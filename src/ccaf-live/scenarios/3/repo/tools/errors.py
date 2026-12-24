@@ -40,52 +40,70 @@ class SearchLog:
         self.log = log
         self.found, self.empty, self.failures = [], [], []
 
+    # We define search(): it runs one search, retrying a timeout, and records what happened; an answer comes back as data, a lasting timeout as a ToolError (-> dict).
     def search(self, query: str) -> dict:
-        # Claude may ask the same thing again. Then only the last outcome counts.
+        # The model may ask the same thing again, so we drop this query's earlier failures and only the last outcome counts (the brackets are a short for loop).
         self.failures = [f for f in self.failures if f["attempted_query"] != query]
+
+        # We try up to ATTEMPTS (3) times; attempt counts 1, 2, 3 (range(1, ATTEMPTS + 1)).
         for attempt in range(1, ATTEMPTS + 1):
+            # We run the search inside try, so the except below can catch a TimeoutError.
             try:
+                # library.search(query) runs the search and returns its results, an empty list when nothing matched.
                 results = library.search(query)
             except TimeoutError as exc:
-                #   Good practice: retry a timeout inside the tool a few times, with a short wait, before telling Claude anything, so a brief hiccup never costs the agent a turn or a new plan.
+                #   Good practice: retry a timeout inside the tool a few times, with a short wait, before telling the model anything, so a brief hiccup never costs the agent a turn or a new plan.
 
-                #   Bad practice: passing every brief timeout straight to Claude: the agent spends turns on a failure that a retry a second later would have fixed.
+                #   Bad practice: passing every brief timeout straight to the model: the agent spends turns on a failure that a retry a second later would have fixed.
 
                 # Step 1:
 
+                # We log the query, the attempt number and the timeout.
                 self.log(f"[1]   '{query}' attempt {attempt}: timeout, {exc}")
-                # With --live the wait doubles, 1 s and then 2 s; the scripted run doesn't wait, so it stays fast.
+
+                # With --live, time.sleep() waits before the next attempt, 1 s and then 2 s (2 ** (attempt - 1) doubles it); the scripted run doesn't wait, so it stays fast.
                 if LIVE and attempt < ATTEMPTS:
                     time.sleep(2 ** (attempt - 1))
+
                 # continue goes round the for loop again: the next attempt, with the same query.
                 continue
 
-            #   Good practice: return "searched, nothing found" as a normal tool result, not an error, so Claude reports it as an answer instead of retrying.
+            #   Good practice: return "searched, nothing found" as a normal tool result, not an error, so the model reports it as an answer instead of retrying.
 
-            #   Bad practice: returning an empty search as an error: Claude may run the same search again and find nothing again, or report a gap that isn't one.
+            #   Bad practice: returning an empty search as an error: the model may run the same search again and find nothing again, or report a gap that isn't one.
 
             # Step 2:
 
+            # We add the url of every result to self.found (the brackets are a short for loop).
             self.found += [r["url"] for r in results]
+
+            # A search that answered with no results adds its query to self.empty (`if … else` adds nothing otherwise).
             self.empty += [] if results else [query]
-            # The log shows every answered search with its number of results, 0 included.
+
+            # We log every answered search with its number of results, 0 included.
             self.log(f"[2]   '{query}': answered, {len(results)} result(s)")
-            # This reply is no error, so Claude reads an empty list as an answer, not as a failure.
+
+            # We return a normal reply with status "answered", not an error, so the model reads an empty list as an answer, not as a failure.
             return {"status": "answered", "results": results}
 
-        #   Good practice: when a tool gives up, return the failure type, what was tried, the partial results and the alternatives, so Claude can choose to wait, switch source or report a gap.
+        #   Good practice: when a tool gives up, return the failure type, what was tried, the partial results and the alternatives, so the model can choose to wait, switch source or report a gap.
 
-        #   Bad practice: returning a generic "search unavailable": Claude can't tell whether to wait, try another source or report a gap, and the partial results are lost.
+        #   Bad practice: returning a generic "search unavailable": the model can't tell whether to wait, try another source or report a gap, and the partial results are lost.
 
         # Step 3:
 
+        # After ATTEMPTS timeouts, we describe the failure in a dict: its category and type, the query, the attempts, that a retry may work, what was found so far, and the ALTERNATIVES.
         failure = {"errorCategory": "transient", "failure_type": "timeout", "attempted_query": query,
                    "attempts": ATTEMPTS, "isRetryable": True, "found_so_far": list(self.found),
                    "alternatives": ALTERNATIVES}
-        # The failure is kept in self.failures, so the report upwards comes from code, not from the subagent's memory.
+
+        # We append the failure to self.failures, so the report upwards comes from code, not from the subagent's memory.
         self.failures.append(failure)
+
+        # We log that the search gave up, with its failure_type and isRetryable.
         self.log(f"[3]   gave up after {ATTEMPTS} attempts: failure_type=timeout, isRetryable=true")
-        # The message says plainly that no answer does not mean no results; call_tool(name, args, allowed, toolbox) hands every field to Claude as an error.
+
+        # We raise ToolError: its message says no answer does not mean no results; `**failure` passes every field as named arguments, and call_tool() hands them to the model as an error.
         raise ToolError(message="The search service did not answer. That does not mean there are no results.",
                         **failure)
 

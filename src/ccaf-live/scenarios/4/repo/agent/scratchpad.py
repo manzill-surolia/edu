@@ -30,40 +30,53 @@ class Scratchpad:
         self.ws, self.log = ws, log
         self.version, self.plan, self.findings, self.seen = 0, [], [], {}
 
+    # We define write_plan(): the function behind the write_plan tool; it saves a new plan (steps) and returns a short confirmation as text (-> str).
     def write_plan(self, steps: list[str]) -> str:
+        # We add 1 to self.version, so each new plan gets the next version number.
         self.version += 1
+
+        # split() and " ".join put each step on one line with single spaces, so load() can read it back (the brackets are a short for loop).
         self.plan = [" ".join(step.split()) for step in steps]
+
+        # self.save() writes the plan to NOTES.md right away.
         self.save()
 
-        #   Good practice: ask Claude to save a first plan before it reads any code, as a best guess it will revise, so the work has a starting order you can see.
+        #   Good practice: ask the model to save a first plan before it reads any code, as a best guess it will revise, so the work has a starting order you can see.
 
-        #   Bad practice: letting Claude read code before it has any plan: it goes from file to file, and you can't see or check its order until the end.
+        #   Bad practice: letting the model read code before it has any plan: it goes from file to file, and you can't see or check its order until the end.
 
         # Step 2:
 
+        # If this is version 1, the model's first plan, we log it under the heading "first plan:".
         if self.version == 1:
             self.log("[2] first plan:")
 
-        #   Good practice: let Claude rewrite its plan through a tool when a finding doesn't fit, instead of making it follow a fixed list of steps.
+        #   Good practice: let the model rewrite its plan through a tool when a finding doesn't fit, instead of making it follow a fixed list of steps.
 
-        #   Bad practice: hard-coding the order of the steps: when Claude finds that the nightly job changes tax.RATE, the work still goes on in the old order.
+        #   Bad practice: hard-coding the order of the steps: when the model finds that the nightly job changes tax.RATE, the work still goes on in the old order.
 
         # Step 3:
 
+        # If the version is higher than 1, the model rewrote its plan, so we log that it changed and its version.
         if self.version > 1:
             self.log(f"[3] plan changed (version {self.version}):")
 
+        # We log each step with its number from 1 (enumerate), wrapped by wrapped() to fit a narrow terminal.
         for n, step in enumerate(self.plan, 1):
             self.log(wrapped(step, f"      {n}. ", " " * 9))
+
+        # We tell the model which version was saved.
         return f"plan version {self.version} saved"
 
-    #   Good practice: have Claude save its plan and findings to a file after every change, because a crash or a shortened conversation loses anything kept only in its context.
+    #   Good practice: have the model save its plan and findings to a file after every change, because a crash or a shortened conversation loses anything kept only in its context.
 
     #   Bad practice: keeping the plan only in the conversation, or saving it once at the end: a crash or a compacted conversation midway loses what was learned.
 
+    # We define save(): it writes the plan, the findings and the files read to NOTES.md in the copy, and returns nothing (-> None).
     def save(self) -> None:
         # Step 4:
 
+        # self.ws.Write() replaces NOTES.md with three parts under "# " headings: the numbered plan, the findings, and each file read with its fingerprint (`*` lays each list out item by item).
         self.ws.Write(NOTES, "\n".join(
             [f"# Plan, version {self.version}", *(f"{n}. {s}" for n, s in enumerate(self.plan, 1)),
              "# Findings", *(f"- {f}" for f in self.findings),

@@ -23,13 +23,15 @@ from runner.claude_cli import ROOT, SOURCE, load_prompt, load_schema
 TOO_NOISY = 0.75
 
 
-#   Good practice: Keep past review comments that people marked real or noise, so you can measure how often Claude's comments are wrong instead of guessing.
+#   Good practice: Keep past review comments that people marked real or noise, so you can measure how often the model's comments are wrong instead of guessing.
 
 #   Bad practice: Judging a review prompt by how convincing its comments sound: without people's labels, a false alarm reads just like a real bug.
 
+# We define past_findings(): it reads the past review findings that people labelled real or noise, as a list of dicts (-> list[dict]).
 def past_findings() -> list[dict]:
     # Step 1:
 
+    # We read evals/past_findings.json under ROOT as text, and json.loads() turns it into a list of dicts.
     return json.loads((ROOT / "evals" / "past_findings.json").read_text(encoding="utf-8"))
 
 
@@ -37,13 +39,18 @@ def past_findings() -> list[dict]:
 
 #   Bad practice: Tracking one overall number: "7 of 12 were noise" hides that most of it comes from remarks about comments and style, not from bugs.
 
+# We define noise_by_category(): it works out, for each category, the share of its findings that people labelled noise (-> dict[str, float]).
 def noise_by_category(findings: list[dict]) -> dict[str, float]:
     # Step 2:
 
+    # labels is a defaultdict(list): a category not seen yet starts with an empty list.
     labels = defaultdict(list)
+
+    # We go through every finding and append its label ("real" or "noise") to the list of its category.
     for f in findings:
         labels[f["category"]].append(f["label"])
-    # A category's noise rate is its "noise" labels over all of its findings.
+
+    # A category's noise rate is the count of its "noise" labels over the number of its findings, len(group) (the braces are a short for loop that builds a dict).
     return {category: group.count("noise") / len(group) for category, group in labels.items()}
 
 
@@ -51,9 +58,11 @@ def noise_by_category(findings: list[dict]) -> dict[str, float]:
 
 #   Bad practice: Leaving a category on when three of every four of its comments are wrong: developers learn to skip the bot, real bug comments included.
 
+# We define switch_off(): it lists the categories to switch off for now, those whose noise rate is TOO_NOISY (0.75) or more (-> list[str]).
 def switch_off(rates: dict[str, float]) -> list[str]:
     # Step 3:
 
+    # We go through rates and keep each category whose rate is TOO_NOISY or more (the brackets are a short for loop).
     return [category for category, rate in rates.items() if rate >= TOO_NOISY]
 
 
@@ -64,7 +73,9 @@ def reported_ids(prompt: str, replay: str, findings: list[dict]) -> set[str]:
     return {item["id"] for item in reply["structured_output"]["reported"]} & {f["id"] for f in findings}
 
 
+# We define main(): it runs the five steps and prints each one: the labelled findings, the noise per category, what to switch off, the new prompt, and both prompts scored on the labels.
 def main() -> None:
+    # explained() gets one note for each step number and returns say(), a print() that writes the note above the first line starting with that [n].
     say = explained({
         1: "People judged these past review findings: real ones led to a fix, noise was dismissed. So noise can be measured.",
         2: "Count per category. One overall number would hide which part of the prompt is weak.",
@@ -73,19 +84,35 @@ def main() -> None:
         5: "The labels score both prompts. Look at missed findings too: fewer reports could just mean fewer bugs found.",
     })
 
+    # We load the labelled past findings with past_findings().
     findings = past_findings()
+
+    # We keep the ids of the findings labelled "real" in a set (the braces are a short for loop that builds a set).
     real = {f["id"] for f in findings if f["label"] == "real"}
+
+    # We print how many findings there are, how many are real, and how many are noise (all of them minus the real ones).
     say(f"[1] {len(findings)} past findings: {len(real)} real, {len(findings) - len(real)} noise")
 
+    # noise_by_category(findings) gives each category's noise rate.
     rates = noise_by_category(findings)
+
+    # We print one line per category: its name padded to 9 characters ({category:9}) and its rate as a percent ({rate:4.0%}).
     for category, rate in rates.items():
         say(f"[2]   {category:9} {rate:4.0%} noise")
 
+    # switch_off(rates) lists the categories too noisy to keep on.
     off = switch_off(rates)
+
+    # lost lists the real findings in those categories, which switching them off hides as well (the brackets are a short for loop).
     lost = [f["id"] for f in findings if f["category"] in off and f["label"] == "real"]
+
+    # We print the categories switched off for now and the real findings that hides, or "nothing" (`or` gives the second text when the first is empty).
     say(f"[3] off for now: {', '.join(off)} (also hides {', '.join(lost) or 'nothing'})")
 
+    # load_prompt() reads both prompts, the vague one and the explicit one, without their notes for people.
     vague, explicit = load_prompt("criteria_vague"), load_prompt("criteria")
+
+    # We print how many kinds of problem the new prompt asks for: count() counts the lines that start with "- " (chr(10) is the newline character).
     say(f"[4] new prompt: {explicit.count(chr(10) + '- ')} things to report, and what to skip")
 
     #   Good practice: Score a changed prompt on noise and on real bugs missed, using labelled cases it was not written from; fewer comments may just mean fewer bugs found.
@@ -94,15 +121,24 @@ def main() -> None:
 
     # Step 5:
 
+    # We print the heading of step 5, with SOURCE: "claude -p" or "saved reply".
     say(f"[5] both prompts on the same snippets ({SOURCE}):")
+
+    # We run the same snippets through both prompts, the vague one and the explicit one, each with its name.
     for name, prompt in (("vague", vague), ("explicit", explicit)):
-        # Claude sees each snippet with its id, never its label: the labels only judge what comes back.
+        # The model sees each snippet with its id, never its label: reported_ids() returns the ids it reports, and the labels only judge what comes back.
         reported = reported_ids(prompt, f"criteria/{name}", findings)
-        # Reported but labelled noise is a false positive; labelled real but not reported is a missed bug.
+
+        # Reported but labelled noise is a false positive, so we keep reported minus real, sorted().
         noise = sorted(reported - real)
+
+        # We print how many were reported, how many were noise, and how many real ones were missed: labelled real but not reported (real - reported).
         print(f"      {name:8} {len(reported)} reported, {len(noise)} noise, {len(real - reported)} real missed")
+
+        # We print the noise ids joined by ", ", or "none".
         print(f"               noise: {', '.join(noise) or 'none'}")
-    # Saved replies show what the code does with an answer, not how well Claude reviews: a fair score needs --live.
+
+    # Saved replies show what the code does with an answer, not how well the model reviews, so without --live we say a fair score needs a real run.
     if not LIVE:
         print("\nThese replies were written for this page. Use --live\n"
               "for a real run, and labelled findings the prompt was\nnot written from for a fair one.")

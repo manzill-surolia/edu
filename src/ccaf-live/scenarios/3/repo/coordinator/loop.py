@@ -36,28 +36,28 @@ class Answer:
 
 #   Bad practice: assuming a subagent heard the user's chat with the coordinator: it researches without the budget, and its findings may not fit the user's limits.
 
+# We define delegate(): it runs the subagent of one Agent call and returns its tool result; a subagent that stops early gives a failed result, and the other calls still run (-> dict).
 def delegate(client, call, log=quiet) -> dict:
-    """Run the subagent of one Agent call. One that stops early says so; it doesn't sink the others."""
     # Step 2:
 
+    # We look up the subagent in TEAM by the call's subagent_type, and take the prompt the coordinator wrote for it.
     who, prompt = TEAM[call.input["subagent_type"]], call.input["prompt"]
+
+    # We log the call's short description.
     log(f"[2] coordinator calls Agent: {call.input['description']}")
+
+    # We run the subagent inside try, so the except below can catch AgentStopped when it stops early.
     try:
-        # run_subagent(client, who, prompt, log=log) runs it on that prompt alone; tool_result(call, ...) sends its answer back as an ordinary tool result.
+        # run_subagent(client, who, prompt, log=log) runs it on that prompt alone; we return its answer wrapped by tool_result(call, ...) as an ordinary tool result.
         return tool_result(call, run_subagent(client, who, prompt, log=log))
     except AgentStopped as exc:
-        # A subagent that stops early becomes a failed tool result that says its topic is not covered, and the other calls still run.
+        # We return a failed tool result (failed=True) that says the subagent stopped early and its topic is not covered; the other calls still run.
         return tool_result(call, f"This subagent stopped early ({exc}). Its topic is not covered.", failed=True)
 
 
+# We define run_coordinator(): the coordinator's loop, which returns an Answer; run_calls gets all Agent calls of one reply (decompose.py checks the plan there, recovery.py adds the failures).
 def run_coordinator(client, request: str, *, system: str, tool: dict, run_calls=None, log=quiet) -> Answer:
-    """The coordinator's loop.
-
-    run_calls takes all Agent calls of one reply and returns one result
-    for each: coordinator/decompose.py checks the plan there, and
-    coordinator/recovery.py adds the failures.
-    Left out, the calls simply run one by one.
-    """
+    # If no run_calls is passed, `or` gives a lambda (a small nameless function) that runs the calls one by one with delegate(client, call, log).
     run_calls = run_calls or (lambda calls: [delegate(client, call, log) for call in calls])
 
     #   Good practice: give a coordinator only the Agent tool when its job is to delegate, so the one way it can gather evidence is through the subagents it starts.
@@ -66,20 +66,38 @@ def run_coordinator(client, request: str, *, system: str, tool: dict, run_calls=
 
     # Step 1:
 
+    # We start the messages list with one user message: the request.
     messages = [{"role": "user", "content": request}]
-    # The log shows the request and the coordinator's one tool, tool["name"], which is Agent.
+
+    # We log the request.
     log(f"[1] user: {request}")
+
+    # We log the coordinator's one tool, tool["name"], which is Agent.
     log(f"[1] coordinator's only tool: {tool['name']}")
 
+    # We start delegated at 0; it will count the Agent calls of every round.
     delegated = 0
+
+    # We go round at most MAX_ROUNDS times (`_` because the round number isn't used).
     for _ in range(MAX_ROUNDS):
+        # We send the system prompt, the one tool and all the messages so far to the model with client.messages.create().
         response = client.messages.create(model=MODEL, max_tokens=16000, system=system, tools=[tool],
                                           messages=messages)
+
+        # We append the model's reply (response.content) to messages as an assistant turn.
         messages.append({"role": "assistant", "content": response.content})
+
+        # If the model isn't waiting for tool results (stop_reason is not "tool_use"), break leaves the loop.
         if response.stop_reason != "tool_use":
             break
+
+        # We keep the reply's tool_use blocks, its Agent calls (the brackets are a short for loop).
         calls = [block for block in response.content if block.type == "tool_use"]
-        messages.append({"role": "user", "content": run_calls(calls)})  # all results in one message
+
+        # run_calls(calls) returns one result for each call, and we append all of them in one user message.
+        messages.append({"role": "user", "content": run_calls(calls)})
+
+        # We add this round's number of calls to delegated.
         delegated += len(calls)
 
     #   Good practice: count the subagent calls in code and warn when an answer came with none; never take a confident answer as proof that any research was done.
@@ -88,14 +106,26 @@ def run_coordinator(client, request: str, *, system: str, tool: dict, run_calls=
 
     # Step 6:
 
+    # The turn finished normally only when stop_reason is "end_turn"; we keep True or False in finished.
     finished = response.stop_reason == "end_turn"
+
+    # why says why the loop stopped: "round limit" if the model still asked for tools, else its stop_reason (`if … else`).
     why = "round limit" if response.stop_reason == "tool_use" else response.stop_reason
+
+    # "".join glues the text blocks of the last reply into one text.
     text = "".join(b.text for b in response.content if b.type == "text")
+
+    # If the turn finished, its text is the answer; otherwise the answer says why it stopped early (`if … else`).
     answer = text if finished else f"[stopped early: {why}]"
+
+    # We log the answer.
     log(f"[6] answer: {answer}")
-    # delegated counts the Agent calls of every round; at zero, nothing in the answer was researched, and code says so.
+
+    # If delegated is 0 (no Agent call was made), nothing in the answer was researched, so we log a warning.
     if not delegated:
         log("[6] WARNING: no subagent was started, so nothing in this answer was researched")
+
+    # We return an Answer with the text, whether the turn finished and the number of Agent calls.
     return Answer(answer, finished, delegated)
 
 

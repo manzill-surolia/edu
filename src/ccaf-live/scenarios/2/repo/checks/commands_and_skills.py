@@ -47,11 +47,13 @@ def find_commands(home: Path) -> list[dict]:
 
 #   Good practice: add disable-model-invocation: true to any command or skill whose effects can't be undone, so only a person can start it.
 
-#   Bad practice: leaving a release command open to Claude: when a request matches its description, Claude may start it and push a tag that can't be taken back.
+#   Bad practice: leaving a release command open to the model: when a request matches its description, the model may start it and push a tag that can't be taken back.
 
+# We define who_starts(): it reads one command or skill and returns, as text (-> str), who may start it.
 def who_starts(command: dict) -> str:
     # Step 1:
 
+    # If the frontmatter sets disable-model-invocation (get gives None when it is missing), we return "only you"; otherwise the text says you or the model may start it (`if … else`).
     return "only you" if command["fields"].get("disable-model-invocation") else "you or Claude"
 
 
@@ -59,11 +61,14 @@ def who_starts(command: dict) -> str:
 
 #   Bad practice: copying a team skill into ~/.claude/skills/ under the same name: your old copy runs instead, without the team's later fixes, and you won't notice.
 
+# We define hidden_by_personal(): it returns the names of the team's commands and skills that one person's own copies hide.
 def hidden_by_personal(commands: list[dict]) -> list[str]:
     # Step 2:
 
+    # We keep the names of the team's commands and skills, the ones whose scope is "project" (the brackets are a short for loop).
     team = [c["name"] for c in commands if c["scope"] == "project"]
-    # A personal command or skill with one of those names hides the team's version, for this one person.
+
+    # We return each personal command or skill whose name is also in team: it hides the team's version, for this one person.
     return [c["name"] for c in commands if c["scope"] == "personal" and c["name"] in team]
 
 

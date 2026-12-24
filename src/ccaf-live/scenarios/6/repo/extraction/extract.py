@@ -19,15 +19,18 @@ SYSTEM = ("You extract purchase documents for an accounts payable team. Copy wha
           "and never correct its arithmetic. Dates are YYYY-MM-DD. Record the document by calling a tool once.")
 MAX_TRIES = 2
 
-#   Good practice: ask for the tool call in the prompt when tool_choice is "auto", because auto lets Claude answer in plain text instead of calling a tool.
+#   Good practice: ask for the tool call in the prompt when tool_choice is "auto", because auto lets the model answer in plain text instead of calling a tool.
 
 #   Bad practice: leaving the prompt silent with "auto" and assuming a tool call comes back: some replies are plain text, and code that expects a call has nothing to read.
 
 # Step 2:
 
+# tool_choice "auto" lets the model call a tool or answer in text, and disable_parallel_tool_use True allows at most one tool call per reply.
 TOOL_CHOICE = {"type": "auto", "disable_parallel_tool_use": True}
-# The prompt asks for the call, because "auto" alone doesn't make Claude call a tool.
+
+# The prompt asks for the call, because "auto" alone doesn't make the model call a tool; as_document() puts this line after the document.
 INSTRUCTION = "Record this document by calling the tool that fits it."
+
 # A firmer line for the next try, when a reply gave no record: extract(client, content, tools, log) adds it to the content.
 FIRMER = "Your whole reply must be one tool call. No text."
 
@@ -61,10 +64,14 @@ def read_call(response) -> tuple:
     return next(block for block in response.content if block.type == "tool_use"), ""
 
 
+# We define extract(): it gives the record of one document (-> dict), and raises NoRecord when the model gives none.
 def extract(client, content: str, tools: list[dict] | None = None, log=quiet) -> dict:
-    """The record of one document. Raises NoRecord when Claude gives none."""
+    # We start with why empty; it will keep what went wrong with the last reply.
     why = ""
+
+    # We try at most MAX_TRIES (2) times; attempt counts 1, 2 (range(1, MAX_TRIES + 1)).
     for attempt in range(1, MAX_TRIES + 1):
+        # We send the request to the model with client.messages.create() (`**` passes the dict from request_params(content, tools) as named arguments).
         response = client.messages.create(**request_params(content, tools))
 
         #   Good practice: check stop_reason before you read a reply: only "tool_use" means a finished tool call is there, and retry only when the same request could go better.
@@ -73,26 +80,37 @@ def extract(client, content: str, tools: list[dict] | None = None, log=quiet) ->
 
         # Step 3:
 
+        # read_call(response) gives the tool call and "", or None and what went wrong (the stop_reason, or "no tool call" for plain text).
         call, why = read_call(response)
+
+        # If something went wrong, this reply holds no record.
         if why:
+            # We log the try's number and what went wrong.
             log(f"[3]   try {attempt}: {why}, so no record")
+
             # The same request would most likely stop the same way: a refusal, max_tokens (twice the room would need streaming; batch/failures.py gives it), or a document too long for the model.
             if why in ("refusal", "max_tokens", "model_context_window_exceeded"):
                 break
+
             # Plain text, or a reply that broke the schema, may go right next time: send it again with FIRMER at the end.
             content = f"{content}\n{FIRMER}"
+
+            # continue goes straight to the next try.
             continue
 
         #   Good practice: take structured output from the tool call's input, which arrives already parsed, instead of asking for JSON in the text and parsing it yourself.
 
-        #   Bad practice: asking Claude to write JSON inside its answer and cutting it out of the text: a word before it or a missing bracket breaks the parse.
+        #   Bad practice: asking the model to write JSON inside its answer and cutting it out of the text: a word before it or a missing bracket breaks the parse.
 
         # Step 4:
 
+        # We log the try's number and the name of the tool the model called.
         log(f"[4]   try {attempt}: {call.name}")
+
         # to_record(call) adds the doc_type the tool's name gives (record_invoice: invoice), and null for the fields that tool doesn't have.
         return to_record(call)
 
+    # When the tries end with no record, we raise NoRecord(why) with the last reason, which the caller catches.
     raise NoRecord(why)
 
 

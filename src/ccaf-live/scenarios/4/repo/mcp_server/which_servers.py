@@ -30,11 +30,13 @@ def load(path: Path) -> dict:
 
 #   Good practice: put the MCP servers your whole team needs in the project's .mcp.json and commit it, so everyone's Claude Code gets the same tools.
 
-#   Bad practice: having each developer add the team's servers by hand: setups drift, so Claude has different tools, and works differently, on each machine.
+#   Bad practice: having each developer add the team's servers by hand: setups drift, so the model has different tools, and works differently, on each machine.
 
+# We define servers_by_scope(): it collects one developer's MCP servers, from the project and their home folder (home), and returns them by scope (-> dict).
 def servers_by_scope(home: dict, project_path: str) -> dict[str, dict]:
     # Step 1:
 
+    # load() reads the project's committed .mcp.json; its "mcpServers" are the team's servers, the "project" scope.
     project = load(ROOT / ".mcp.json")["mcpServers"]
 
     #   Good practice: keep personal or experimental MCP servers in your own ~/.claude.json, so you can try them without giving them to everyone who clones the project.
@@ -43,9 +45,13 @@ def servers_by_scope(home: dict, project_path: str) -> dict[str, dict]:
 
     # Step 2:
 
+    # The servers at the top of the home folder's ~/.claude.json load in every project: the "user" scope; get() gives {} when there are none.
     user = home.get("mcpServers", {})
-    # Servers under one project's path load only in that project: the "local" scope.
+
+    # Servers under one project's path in "projects" load only in that project: the "local" scope; each get() gives {} when a part is missing.
     local = home.get("projects", {}).get(project_path, {}).get("mcpServers", {})
+
+    # We return the three scopes, each a dict of server names and their entries.
     return {"local": local, "project": project, "user": user}
 
 
@@ -53,12 +59,18 @@ def servers_by_scope(home: dict, project_path: str) -> dict[str, dict]:
 
 #   Bad practice: editing the shared .mcp.json to try your version: every teammate gets your untested server too, and it is easy to forget to change it back.
 
+# We define merge(): it puts the three scopes together, one server per name, and returns each name with its scope and entry (-> dict[str, tuple]).
 def merge(scopes: dict[str, dict]) -> dict[str, tuple[str, dict]]:
     # Step 3:
 
+    # merged starts as an empty dict.
     merged = {}
+
+    # We add the scopes from weakest to strongest, so for one name local beats project and project beats user (`a |= b` merges b in, and b wins).
     for scope in ("user", "project", "local"):
         merged |= {name: (scope, entry) for name, entry in scopes[scope].items()}
+
+    # We return each server name with the scope it came from and its entry.
     return merged
 
 
@@ -66,35 +78,52 @@ def merge(scopes: dict[str, dict]) -> dict[str, tuple[str, dict]]:
 
 #   Bad practice: pasting the GitHub token into the committed .mcp.json: anyone who can read the repository can use it, and it stays in the git history.
 
+# We define expand(): it fills each ${VAR} in a server's entry (value) from the developer's environment (env), and notes in missing the variables that have no value.
 def expand(value, env: dict[str, str], missing: set[str]):
     # Step 4:
 
+    # We define fill(): it gives the text that replaces one ${VAR} or ${VAR:-default} that re.sub() found (match), as text (-> str).
     def fill(match: re.Match) -> str:
+        # match.group(1) is the variable's name, match.group(2) the default after ":-", or None when there is none.
         name, default = match.group(1), match.group(2)
+
+        # If the environment has the variable, we return its value.
         if name in env:
             return env[name]
+
         # With no value and no default, it stays as written and is noted in missing: the server loads, but its sign-in fails.
         if default is None:
+            # We add the name to missing.
             missing.add(name)
+
+            # We return the text as written, match.group(0), the whole ${VAR}.
             return match.group(0)
+
+        # With no value but a default, we return the default.
         return default
 
+    # For text, re.sub() finds each ${VAR} or ${VAR:-default} with the regular expression and replaces it with what fill() returns.
     if isinstance(value, str):
         return re.sub(r"\$\{(\w+)(?::-([^}]*))?\}", fill, value)
+
+    # For a dict, we call expand() on each value again and keep the keys (the braces are a short for loop).
     if isinstance(value, dict):
         return {k: expand(v, env, missing) for k, v in value.items()}
+
+    # For a list, we call expand() on each item; anything else, such as a number, comes back unchanged (`if … else`).
     return [expand(v, env, missing) for v in value] if isinstance(value, list) else value
 
 
-#   Good practice: connect an agent only to the MCP servers its job needs: every connected server adds tools Claude may choose, and each extra one is a chance of a wrong pick.
+#   Good practice: connect an agent only to the MCP servers its job needs: every connected server adds tools the model may choose, and each extra one is a chance of a wrong pick.
 
 #   Bad practice: letting the agent load every configured server: tools it doesn't need, like github's, are offered too and can be picked by mistake.
 
+# We define agent_options(): it gives the Agent SDK options (-> dict) for an agent connected only to the code-index server (entry).
 def agent_options(entry: dict) -> dict:
     # Step 6:
 
+    # We return the options: only code-index (strict_mcp_config drops every other server), "dontAsk" refuses tools not approved, two built-in resource tools, and allowed_tools approves them and CALLERS.
     return {"mcp_servers": {"code-index": entry}, "strict_mcp_config": True, "permission_mode": "dontAsk",
-            # tools lists the two built-in tools that list and read MCP resources; allowed_tools approves them and CALLERS, find_callers.
             "tools": ["ListMcpResourcesTool", "ReadMcpResourceTool"],
             "allowed_tools": [CALLERS, "ListMcpResourcesTool", "ReadMcpResourceTool"]}
 

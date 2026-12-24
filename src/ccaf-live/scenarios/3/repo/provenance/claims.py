@@ -24,14 +24,12 @@ from tools.scoped import TOOLBOX
 
 # Step 1:
 
+# FINDINGS, made by json_format(), asks for one record per claim: the claim, a word-for-word excerpt, source_name, url, the source's published date, and measure, value, data_year and method to compare.
 FINDINGS = json_format(findings={"type": "array", "items": obj(
-    # The claim and its excerpt, copied word for word, travel in one record with the source's name and url.
     claim=TEXT,
     excerpt={"type": "string", "description": "Copied word for word from the source, no changes"},
     source_name=TEXT, url=TEXT,
-    # The published date is the source's own, so code can check it and a reader can see how recent the claim is.
     published={"type": "string", "description": "YYYY-MM-DD, as given by the source"},
-    # measure and value let code compare two findings; data_year and method later explain why two values differ.
     measure={"type": "string", "enum": MEASURES},
     value={"type": ["number", "null"]},
     data_year={"type": ["integer", "null"], "description": "Year the data describes; null if the source doesn't say"},
@@ -42,16 +40,22 @@ FINDINGS = json_format(findings={"type": "array", "items": obj(
 
 #   Bad practice: trusting a claim because it comes with a quote and a link: the quote can be made up, and a false claim reaches the report looking well sourced.
 
+# We define problem_with(): it returns what is wrong with one finding, or None when its url, date and excerpt all match the source (-> str | None).
 def problem_with(finding: dict) -> str | None:
     # Step 2:
 
+    # library.source_at(url) looks up our source with the finding's url, or gives None.
     source = library.source_at(finding["url"])
+
+    # If source is None (the url is none of our sources), we return the problem "unknown url".
     if source is None:
         return "unknown url"
-    # A date that isn't the source's own would put the claim in the wrong year.
+
+    # If the published date isn't the source's own, we return that problem: it would put the claim in the wrong year.
     if finding["published"] != source["published"]:
         return "the date is not the source's date"
-    # The excerpt must be in the source word for word; code checks the quote, not whether the claim reads it right.
+
+    # We return None (no problem) only if the excerpt is not empty and stands word for word in the source's text (`in`); code checks the quote, not whether the claim reads it right.
     return None if finding["excerpt"] and finding["excerpt"] in source["text"] else "the excerpt is not in the source"
 
 
@@ -76,13 +80,16 @@ def with_ids(records: list[dict]) -> dict[str, dict]:
 
 #   Good practice: let code write each citation (source name, date, url) from the record behind its id, so the citation is exactly what was checked.
 
-#   Bad practice: having Claude retype the date and url under each line: a wrong digit or letter points readers at the wrong year or a page that doesn't exist.
+#   Bad practice: having the model retype the date and url under each line: a wrong digit or letter points readers at the wrong year or a page that doesn't exist.
 
+# We define cite(): it writes the citation of one finding id from the record behind it: source name, date and url (-> str).
 def cite(fid: str, findings: dict[str, dict]) -> str:
     # Step 6:
 
+    # findings.get(fid) gives the record behind the id, or None when there is none.
     f = findings.get(fid)
-    # The citation comes from the record itself; an id that is no finding is shown as such, never hidden.
+
+    # We return the citation built from the record itself; an id that is no finding gets a note that says so, never hidden (`if … else`).
     return f"({f['source_name']}, {f['published']}, {f['url']})" if f else f"({fid}: no such finding)"
 
 

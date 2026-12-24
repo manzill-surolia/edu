@@ -40,48 +40,69 @@ class CaseFacts:
         self.handovers: list[dict] = []
         self.raw_size = 0  # characters of tool output before trimming, to show the difference
 
+    # We define after_tool(): a PostToolUse hook that saves the case facts and gives the model each result in the form the case needs (-> dict).
     def after_tool(self, event: dict) -> dict:
-        """A PostToolUse hook: save the facts, and give Claude the result in the form the case needs."""
+        # short_name() strips the mcp__support__ prefix off the tool's name, and read_result() opens the JSON inside the tool's response.
         name, data = short_name(event["tool_name"]), read_result(event["tool_response"])
+
+        # We add the length of the full result as JSON text, len(json.dumps(data)), to self.raw_size (+= adds to it), to compare with the facts at the end.
         self.raw_size += len(json.dumps(data))
+
+        # If the tool was lookup_order, we cut the order down before the model reads it.
         if name == "lookup_order":
-            #   Good practice: trim tool results to the fields the task needs before Claude reads them, because every tool result stays in the history and is sent again with each later request.
+            #   Good practice: trim tool results to the fields the task needs before the model reads them, because every tool result stays in the history and is sent again with each later request.
 
             #   Bad practice: passing the full record from the shop's system: a dozen warehouse and payment fields fill the context and bury the few that matter.
 
             # Step 1:
 
+            # We keep only the fields named in KEEP (order_id, item, total, status, delivered) and drop the warehouse and payment ones (the braces are a short for loop that builds a dict).
             short = {k: data[k] for k in KEEP}
+
             # self.orders keeps the short order under its order_id, for the case facts.
             self.orders[short["order_id"]] = short
+
+            # We log the [1] line: the order's size in characters as JSON (len of json.dumps), before and after the cut.
             self.log(f"[1] lookup_order {short['order_id']}: {len(json.dumps(data))} -> {len(json.dumps(short))} characters")
-            # new_output(short) is the Agent SDK's updatedToolOutput: Claude reads the short order, not the tool's own result.
+
+            # new_output(short) is the Agent SDK's updatedToolOutput: the model reads the short order, not the tool's own result.
             return new_output(short)
 
-        #   Good practice: turn codes and timestamps into words and dates before Claude reads them, so it never has to guess what a status number or a Unix time means.
+        #   Good practice: turn codes and timestamps into words and dates before the model reads them, so it never has to guess what a status number or a Unix time means.
 
-        #   Bad practice: handing Claude raw values like "status": 2: it may guess the wrong meaning and tell the customer a refund was declined.
+        #   Bad practice: handing the model raw values like "status": 2: it may guess the wrong meaning and tell the customer a refund was declined.
 
         # Step 2:
 
+        # If the tool was process_refund, we put its status number and its Unix time into a word and a date.
         if name == "process_refund":
             # REFUND_STATUS.get(status) turns the number into a word: 2 is "approved", and a number it doesn't know is "unknown".
             word = REFUND_STATUS.get(data["status"], "unknown")
-            # datetime.fromtimestamp(created, timezone.utc) turns the Unix time into an ISO 8601 date, the orders' format.
+
+            # datetime.fromtimestamp(created, timezone.utc) reads the Unix time, and .date().isoformat() writes it as an ISO 8601 date such as 2026-12-15, the orders' format.
             day = datetime.fromtimestamp(data["created"], timezone.utc).date().isoformat()
+
+            # We log the [2] line: the refund's raw status and created values, and the word and date they became.
             self.log(f"[2] {data['refund_id']}: status {data['status']}, created {data['created']} -> {word}, {day}")
-            # The refund keeps its exact refund_id and amount; only the status and the date change form.
+
+            # The refund keeps its exact refund_id and amount; only the status and the date change form (`a | b` merges two dicts, and b wins).
             refund = data | {"status": word, "created": day}
-            # self.refunds keeps it for the case facts, and new_output(refund) gives Claude the same normalized form.
+
+            # self.refunds keeps the refund for the case facts.
             self.refunds.append(refund)
+
+            # new_output(refund) gives the model the same normalized form.
             return new_output(refund)
-        # One match by email is the verified customer, saved as the case's customer.
+
+        # If get_customer found one match by email, that is the verified customer, and we save it as the case's customer.
         if name == "get_customer" and data.get("matched_by") == "email" and len(data["matches"]) == 1:
             self.customer = data["matches"][0]
-        # A hand-over is saved with its ticket_id, reason and root cause, so the facts can answer "what is still open?".
+
+        # If the tool was escalate_to_human, we save the hand-over with its ticket_id, reason and root cause, so the facts can answer "what is still open?".
         elif name == "escalate_to_human":
             self.handovers.append({"ticket_id": data["ticket_id"], "reason": data["reason"], "about": data["summary"]["root_cause"]})
-        # {} for any other result: Claude reads it unchanged.
+
+        # For any other result we return {}, so the model reads it unchanged.
         return {}
 
     def block(self) -> str:
@@ -96,7 +117,9 @@ def shorten(words: str, limit: int = 70) -> str:
     return words if len(words) <= limit else words[:limit].rsplit(" ", 1)[0] + "..."
 
 
+# We define next_request(): it writes the text of the next request (-> str): the case facts, the earlier talk as a recap, then the new message.
 def next_request(facts: CaseFacts, recap: list[str], message: str) -> str:
+    # If there is no recap yet, this is the case's first message, so it goes out as it is.
     if not recap:
         return message
 
@@ -106,32 +129,40 @@ def next_request(facts: CaseFacts, recap: list[str], message: str) -> str:
 
     # Step 3:
 
+    # We put the recap's lines one under another ("\n".join) between <earlier_messages> tags.
     earlier = "<earlier_messages>\n" + "\n".join(recap) + "\n</earlier_messages>"
 
     #   Good practice: put the key facts at the top of a long prompt and the new question at the end, because models can miss details buried in the middle of a long input.
 
-    #   Bad practice: appending everything in the order it came: the exact values end up mid-history, and Claude can overlook them ("lost in the middle").
+    #   Bad practice: appending everything in the order it came: the exact values end up mid-history, and the model can overlook them ("lost in the middle").
 
     # Step 4:
 
+    # We log the [4] line: how many characters the facts block (facts.block()), the recap and the new message each take.
     facts.log(f"[4] sent: facts {len(facts.block())} + recap {len(earlier)} + message {len(message)} characters")
+
     # The facts come first and the new message last, the two places a long input is read best.
     return f"{facts.block()}\n\n{earlier}\n\n{message}"
 
 
-#   Good practice: check every amount and id in Claude's answer against the values your tools returned, and flag any you can't find before the answer goes out.
+#   Good practice: check every amount and id in the model's answer against the values your tools returned, and flag any you can't find before the answer goes out.
 
-#   Bad practice: sending Claude's answer as it is: a misremembered amount or a ticket number that doesn't exist reaches the customer as fact.
+#   Bad practice: sending the model's answer as it is: a misremembered amount or a ticket number that doesn't exist reaches the customer as fact.
 
+# We define not_in_facts(): it lists each amount and id in the answer that the case facts don't hold (-> list[str]).
 def not_in_facts(answer: str, facts: CaseFacts) -> list[str]:
     # Step 5:
 
+    # known holds every order total, refund amount and REFUND_LIMIT written with two decimals, f"{n:.2f}" (`*` lays each group out item by item; the braces make a set).
     known = {f"{n:.2f}" for n in [*(o["total"] for o in facts.orders.values()), *(r["amount"] for r in facts.refunds), REFUND_LIMIT]}
-    # re.findall pulls each $ amount out of the answer, with its commas removed.
+
+    # re.findall pulls each $ amount out of the answer, and replace(",", "") removes its commas.
     amounts = [a.replace(",", "") for a in re.findall(r"\$(\d[\d,]*(?:\.\d\d)?)", answer)]
-    # ids are the A-, R- and H- numbers in the answer, and known_ids those in facts.block().
+
+    # re.findall finds the A-, R- and H- numbers in two texts: ids in the answer, known_ids in facts.block() (the round brackets are a short for loop; its two results go to the two names).
     ids, known_ids = (re.findall(r"\b[ARH]-\d+", words) for words in (answer, facts.block()))
-    # What the answer holds and the facts don't comes back as a list; Conversation.send(message) keeps it in self.unknown.
+
+    # We return each $ amount and id the answer holds and the facts don't, as one list (`+` joins two lists); Conversation.send(message) keeps it in self.unknown.
     return [f"${a}" for a in amounts if f"{float(a):.2f}" not in known] + [i for i in ids if i not in known_ids]
 
 

@@ -40,22 +40,30 @@ def failure(result) -> str:
 
 #   Bad practice: resending every failed request unchanged: an input too long for the context window, or a reply cut off by max_tokens, fails the same way again.
 
+# We define fixed_requests(): it gives the requests to send instead, as a dict {custom_id: params} (-> dict[str, dict]), and an empty dict when a person should take the document.
 def fixed_requests(custom_id: str, why: str, params: dict, document: str) -> dict[str, dict]:
-    """The requests to send instead: {custom_id: params}. Empty when a person should take it."""
     # Step 4:
 
+    # If it was too long and has page breaks (PAGE_BREAK), split() cuts it into pages, and each page gets its own request_params(), with_examples() and the same tools (the braces are a short for loop).
     if why == "too long" and PAGE_BREAK in document:
         return {page_id: request_params(with_examples(page), params["tools"])
                 for page_id, page in split(custom_id, document).items()}
-    # A reply cut off by max_tokens gets the same request with twice the max_tokens.
+
+    # A reply cut off by max_tokens gets the same request with twice the max_tokens (`a | b` merges two dicts, and b's value wins).
     if why == "max_tokens":
         return {custom_id: params | {"max_tokens": params["max_tokens"] * 2}}
+
     # A text reply gets the same document with FIRMER at the end, which asks for one tool call and no text.
     if why == "no tool call":
+        # We put FIRMER on a new line after the content of the first message (params['messages'][0]['content']).
         firmer = f"{params['messages'][0]['content']}\n{FIRMER}"
+
+        # We return the same request with its messages swapped for one user message holding that text (`a | b` merges two dicts).
         return {custom_id: params | {"messages": [{"role": "user", "content": firmer}]}}
+
     # Nothing in the request was wrong (a server error, the 24 hours ran out, schema_enforcement_failed): a cause in SAME_AGAIN sends it unchanged.
     if why in SAME_AGAIN:
         return {custom_id: params}
+
     # Anything else, such as a refusal, gets no new request: an empty dict means a person takes the document.
     return {}

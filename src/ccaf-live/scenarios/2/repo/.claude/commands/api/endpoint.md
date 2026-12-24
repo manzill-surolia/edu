@@ -8,9 +8,9 @@
 # description is what Claude matches to start it by itself;
 #   argument-hint shows while you type.
 
-#   Good practice: give command arguments names, and tell Claude in the text to ask for any that are missing, so it never works from an empty value.
+#   Good practice: give command arguments names, and tell the model in the text to ask for any that are missing, so it never works from an empty value.
 
-#   Bad practice: relying on everyone to type every word: /api:endpoint GET with no path leaves $path empty, and without "ask me" Claude would have to guess one.
+#   Bad practice: relying on everyone to type every word: /api:endpoint GET with no path leaves $path empty, and without "ask me" the model would have to guess one.
 
 # Step 5:
 

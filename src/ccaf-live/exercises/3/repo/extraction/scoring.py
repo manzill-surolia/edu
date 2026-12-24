@@ -22,14 +22,17 @@ def same(field: str, value, label) -> bool:
     return str(value).casefold().removeprefix("the ") == str(label).casefold()
 
 
-#   Good practice: score Claude's output field by field against answers a person wrote, beside each document's layout, so you see which field and format fail.
+#   Good practice: score the model's output field by field against answers a person wrote, beside each document's layout, so you see which field and format fail.
 
 #   Bad practice: one pass or fail per document: it says something broke, not which field the next example or prompt change has to fix.
 
+# We define wrong_fields(): it compares a record (found) with the person's label (gold) and returns the names of the fields that don't match (-> list[str]).
 def wrong_fields(found: dict | None, gold: dict, fields: tuple[str, ...]) -> list[str]:
     # Step 2:
 
+    # If there is no record at all (found is None), every field counts as wrong.
     if found is None:
         return list(fields)
-    # Otherwise same(field, value, label) compares each field: null matches only null, and citations match as a set.
+
+    # Otherwise same(field, value, label) compares each field: null matches only null, and citations match as a set (the brackets are a short for loop).
     return [f for f in fields if not same(f, found[f], gold[f])]

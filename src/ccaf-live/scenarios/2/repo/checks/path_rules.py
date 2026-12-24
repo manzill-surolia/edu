@@ -57,32 +57,41 @@ def read_rules() -> list[dict]:
 
 #   Bad practice: writing topic rules, such as React or API conventions, without paths: they load even in a session that only edits a README.
 
+# We define at_launch(): it returns the rules that load at the start of every session, as a list of dicts.
 def at_launch(rules: list[dict]) -> list[dict]:
     # Step 2:
 
+    # We keep every rule whose paths list is empty (not r["paths"]): such a rule loads at launch (the brackets are a short for loop).
     return [r for r in rules if not r["paths"]]
 
 
-#   Good practice: write each path rule so it still makes sense next to the others, because one file can match several rules and Claude gets all of them together.
+#   Good practice: write each path rule so it still makes sense next to the others, because one file can match several rules and the model gets all of them together.
 
-#   Bad practice: writing two rules that both match the same test files but give opposite advice: Claude receives both and has to pick one, and may pick the wrong one.
+#   Bad practice: writing two rules that both match the same test files but give opposite advice: the model receives both and has to pick one, and may pick the wrong one.
 
+# We define matching(): it returns the names of all the rules whose paths match one file's path.
 def matching(rules: list[dict], path: str) -> list[str]:
     # Step 3:
 
+    # For each rule, expand(glob) turns each glob with {a,b} into plain patterns; if matches(p, path) is True for any() of them, we keep that rule's name (the brackets are a short for loop).
     return [r["name"] for r in rules if any(matches(p, path) for glob in r["paths"] for p in expand(glob))]
 
 
-#   Good practice: scope topic rules to the files they are about, so Claude gets each one just when it opens a matching file, not in every session.
+#   Good practice: scope topic rules to the files they are about, so the model gets each one just when it opens a matching file, not in every session.
 
 #   Bad practice: packing every topic into the root CLAUDE.md: all of it loads before the first message, and most of the context is rules the task at hand never uses.
 
+# We define load_for_file(): when a file is opened, it returns the matching rules that are not in the conversation yet, and adds them to in_context.
 def load_for_file(rules: list[dict], path: str, in_context: list[str]) -> list[str]:
     # Step 4:
 
+    # From the rules that matching(rules, path) finds, we keep only those not already in in_context (the brackets are a short for loop).
     new = [name for name in matching(rules, path) if name not in in_context]
-    # The new rules join the conversation, so the next file that matches them loads nothing more.
+
+    # The new rules join the conversation (+= adds them to the in_context list the caller passed in), so the next file that matches them loads nothing more.
     in_context += new
+
+    # We return only the rules this file brought in.
     return new
 
 
@@ -90,11 +99,14 @@ def load_for_file(rules: list[dict], path: str, in_context: list[str]) -> list[s
 
 #   Bad practice: keeping a CLAUDE.md per test folder: the copies drift apart, and a new folder with tests gets no test rules until someone remembers.
 
+# We define folders_with_tests(): it returns the folders under src/ that hold test files, as text paths.
 def folders_with_tests() -> list[str]:
     # Step 5:
 
+    # rglob("*.*") finds every file with a dot in its name under src/, in every subfolder; relative_to(PROJECT) makes each path start at the project's root.
     found = [p.relative_to(PROJECT) for p in (PROJECT / "src").rglob("*.*")]
-    # The folder of each file that the test glob **/*.test.* matches, each folder once, in order.
+
+    # We take the folder (p.parent) of each file that the test glob **/*.test.* matches; the set {…} keeps each folder once, and sorted() puts them in order.
     return sorted({p.parent.as_posix() for p in found if matches("**/*.test.*", p.as_posix())})
 
 
@@ -102,9 +114,11 @@ def folders_with_tests() -> list[str]:
 
 #   Bad practice: copying a rule from another tool with its globs: field: Claude Code ignores that field with no error, so the rule loads in every session, not only for its files.
 
+# We define ignored_fields(): it returns the frontmatter fields of one rule that Claude Code ignores.
 def ignored_fields(rule: dict) -> list[str]:
     # Step 6:
 
+    # We keep every field name in the rule's frontmatter except "paths", the only one Claude Code reads (the brackets are a short for loop).
     return [field for field in rule["fields"] if field != "paths"]
 
 

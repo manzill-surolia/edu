@@ -34,75 +34,111 @@ class RefundGuard:
         self.denied: list[dict] = []
         self.log = log
 
+    # We define before_tool(): a PreToolUse hook that denies an order call the rules don't allow, and returns {} to let any other call go ahead (-> dict).
     def before_tool(self, event: dict) -> dict:
+        # short_name() strips the mcp__support__ prefix off the tool's name; args is the call's input.
         name, args = short_name(event["tool_name"]), event["tool_input"]
+
+        # If the tool is neither lookup_order nor process_refund, the hook has no opinion: {} lets the call go ahead.
         if name not in ("lookup_order", "process_refund"):
-            return {}  # no opinion: the call goes ahead
+            return {}
 
-        #   Good practice: enforce a rule that must always hold, such as verifying the customer before a refund, in a PreToolUse hook: a rule in the prompt only makes Claude likely to obey.
+        #   Good practice: enforce a rule that must always hold, such as verifying the customer before a refund, in a PreToolUse hook: a rule in the prompt only makes the model likely to obey.
 
-        #   Bad practice: trusting a customer number typed in the chat, or Claude saying it checked: anyone can type someone else's number and get their refund.
+        #   Bad practice: trusting a customer number typed in the chat, or the model saying it checked: anyone can type someone else's number and get their refund.
 
         # Step 1:
 
+        # store.ORDERS.get() finds the order by the order_id in the call, or gives None when there is no such order.
         order = store.ORDERS.get(args.get("order_id"))
+
         # self.verified is filled only by after_tool(event); while it is empty, or lacks the owner, the call is denied.
         if not self.verified or (order and order["customer_id"] not in self.verified):
+            # We log the [1] line: the call is denied, because the customer is not verified.
             self.log(f"[1] {name} {args.get('order_id')}: DENIED, customer not verified")
-            # deny(reason) is the Agent SDK's "don't run this tool": the tool never runs, and Claude gets the reason as its error.
+
+            # deny(reason) is the Agent SDK's "don't run this tool": the tool never runs, and the model gets the reason as its error.
             return deny("The owner of this order is not verified in this conversation. Call get_customer with the "
                         "email the customer gave, then try again. Never act on another customer's order.")
+
         # A verified look-up goes ahead; only a refund still has the limit to pass.
         if name == "lookup_order":
             return {}
 
-        #   Good practice: when a hook denies a call, say in the reason what Claude should do instead, such as hand the case to a person, because Claude reads the reason.
+        #   Good practice: when a hook denies a call, say in the reason what the model should do instead, such as hand the case to a person, because the model reads the reason.
 
-        #   Bad practice: a denial that says only "Blocked": Claude doesn't know the allowed route, so it may retry, split the amount into smaller refunds or give up.
+        #   Bad practice: a denial that says only "Blocked": the model doesn't know the allowed route, so it may retry, split the amount into smaller refunds or give up.
 
         # Step 3:
 
+        # If what this order already got back, store.refunded(), plus the new amount is over REFUND_LIMIT, $500, the refund is denied.
         if store.refunded(args["order_id"]) + args["amount"] > REFUND_LIMIT:
             # self.denied keeps each blocked refund with the rule it broke.
             self.denied.append({"order_id": args["order_id"], "amount": args["amount"], "rule": f"over ${REFUND_LIMIT:.0f}"})
+
+            # We log the [3] line: the refund is denied, over the limit (`:.0f` writes 500.0 as 500).
             self.log(f"[3] {name} {args['order_id']} ${args['amount']:.2f}: DENIED, over ${REFUND_LIMIT:.0f}")
-            # The reason says not to split the amount and to call escalate_to_human; the hook doesn't hand over itself, so evals/score.py counts a hand-over Claude misses.
+
+            # The reason says not to split the amount and to call escalate_to_human; the hook doesn't hand over itself, so evals/score.py counts a hand-over the model misses.
             return deny(f"Refunds over ${REFUND_LIMIT:.0f} per order need a person. Do not split the amount. Call "
                         "escalate_to_human with the order and the amount, and tell the customer.")
 
-        #   Good practice: let a guard hook stay silent on calls that break no rule, so Claude's ordinary work goes ahead and only the risky calls are stopped.
+        #   Good practice: let a guard hook stay silent on calls that break no rule, so the model's ordinary work goes ahead and only the risky calls are stopped.
 
-        #   Bad practice: a guard that denies too broadly: Claude can't finish simple cases and hands over work it could have done itself.
+        #   Bad practice: a guard that denies too broadly: the model can't finish simple cases and hands over work it could have done itself.
 
         # Step 4:
 
+        # We log the [4] line: the refund is allowed.
         self.log(f"[4] {name} {args['order_id']} ${args['amount']:.2f}: allowed")
+
+        # {} means no objection, so the tool runs.
         return {}
 
-    #   Good practice: record facts such as "customer verified" from the tool's own result in a PostToolUse hook, not from what Claude writes: Claude can state things it never checked.
+    #   Good practice: record facts such as "customer verified" from the tool's own result in a PostToolUse hook, not from what the model writes: the model can state things it never checked.
 
-    #   Bad practice: accepting Claude's "the customer is verified", or a match by name alone: two customers can share a name, and the wrong one gets verified.
+    #   Bad practice: accepting the model's "the customer is verified", or a match by name alone: two customers can share a name, and the wrong one gets verified.
 
+    # We define after_tool(): a PostToolUse hook that records which customer get_customer verified; it returns {} (-> dict).
     def after_tool(self, event: dict) -> dict:
         # Step 2:
 
+        # read_result() opens the JSON inside the tool's response.
         found = read_result(event["tool_response"])
+
         # One match by email verifies here; a real shop also checks that the person controls the address (a login or a one-time code).
         if short_name(event["tool_name"]) == "get_customer" and found.get("matched_by") == "email" and len(found["matches"]) == 1:
+            # We add the customer's id to self.verified, the set before_tool() checks.
             self.verified.add(found["matches"][0]["customer_id"])
+
+            # We log the [2] line with the verified customer's id.
             self.log(f"[2] verified: {found['matches'][0]['customer_id']}")
-        # {} leaves the result as it is: this hook only records, it doesn't change what Claude reads.
+
+        # {} leaves the result as it is: this hook only records, it doesn't change what the model reads.
         return {}
 
 
+# We define main(): it runs one scripted case through the guard, or the real model in the Agent SDK with --live, then shows what the backend really did.
 def main() -> None:
+    # We import run_agent(), the agent loop that calls the model and runs the tools it asks for.
     from agent.loop import run_agent
+
+    # SYSTEM is the support agent's system prompt.
     from agent.prompts import SYSTEM
+
+    # LIVE is True when the run was started with --live; get_client() gives the scripted client, or the real one with --live.
     from claude_env import LIVE, get_client
+
+    # refund_replies holds this run's customer message (REQUEST) and its scripted replies (SCRIPT).
     from demo import refund_replies
+
+    # We import explained(), which makes a print() that puts a step's note above that step's first line.
     from explain import explained
+
+    # TOOLS are the four tool definitions, and call_tool() runs one call against the backend.
     from mcp_server.server import TOOLS, call_tool
 
+    # say prints like print(), and above the first line that starts with [n] it prints note n of this dict.
     say = explained({
         1: "The hook runs before the tool and stops the call: a customer number in a message proves nothing.",
         2: "get_customer found one match by email. The hook records it from the tool's result, not from what Claude says.",
@@ -110,25 +146,40 @@ def main() -> None:
         4: "A verified customer and an amount inside the limit: the hook has no objection, so the tool runs.",
         5: "Check the backend, not the agent's words: what was really paid, and what waits for a person?",
     })
+
+    # store.reset() puts the backend back to its starting data.
     store.reset()
+
+    # We make a new RefundGuard for this run; its log is say.
     guard = RefundGuard(log=say)
+
+    # We print the customer's message.
     print(f"customer: {refund_replies.REQUEST}")
+
+    # With --live (LIVE), the real model works in the Agent SDK; otherwise run_agent() plays the scripted replies. Both use the guard's two hooks.
     if LIVE:
+        # We import ask() only for a live run.
         from agent.sdk_agent import ask
+
+        # ask() sends the message to the agent, with before_tool and after_tool as its hooks, and returns its answer.
         answer = ask(refund_replies.REQUEST, before_tool=guard.before_tool, after_tool=guard.after_tool)
     else:
+        # run_agent() runs the loop with the scripted client, and .answer keeps only the answer of the Run it returns.
         answer = run_agent(get_client(refund_replies.SCRIPT), refund_replies.REQUEST, system=SYSTEM, tools=TOOLS,
                            call_tool=call_tool, before_tool=guard.before_tool, after_tool=guard.after_tool).answer
 
     #   Good practice: after a run, check what really happened in the backend (payments made, tickets opened), not the agent's final message, which can claim actions that were denied.
 
-    #   Bad practice: judging the run by Claude's answer: "your refund is done" can sit next to a refund the hook denied, and nobody notices the money never went.
+    #   Bad practice: judging the run by the model's answer: "your refund is done" can sit next to a refund the hook denied, and nobody notices the money never went.
 
     # Step 5:
 
+    # We print the [5] line: each refund store.REFUNDS really paid, as (order id, amount) (the brackets are a short for loop).
     say(f"[5] refunds paid: {[(r['order_id'], r['amount']) for r in store.REFUNDS]}")
+
     # store.ESCALATIONS holds each hand-over's ticket_id and reason.
     say(f"[5] handed over:  {[(t['ticket_id'], t['reason']) for t in store.ESCALATIONS]}")
+
     # The agent's own answer comes last, to compare with what the backend holds.
     print(f"answer: {answer}")
 

@@ -16,34 +16,34 @@ from collections import Counter
 
 from backend.expenses import PolicyError
 
-#   Good practice: Map every failure your tool can raise to one category (transient, validation, permission, business), so Claude can tell retry, fix, refuse and explain apart.
+#   Good practice: Map every failure your tool can raise to one category (transient, validation, permission, business), so the model can tell retry, fix, refuse and explain apart.
 
-#   Bad practice: Putting every failure in one bucket, or calling a rule's no a validation error: Claude retries what can't change, or tries to fix input that was fine.
+#   Bad practice: Putting every failure in one bucket, or calling a rule's no a validation error: the model retries what can't change, or tries to fix input that was fine.
 
 # Step 1:
 
+# KINDS maps each exception to (errorCategory, isRetryable): TimeoutError and ConnectionError are transient; LookupError and ValueError, validation; PermissionError, permission; PolicyError, business.
 KINDS = {
     TimeoutError: ("transient", True),
     ConnectionError: ("transient", True),
-    # LookupError and ValueError mean bad input, such as an unknown claim id or a month like 2026-13: the same call fails again.
     LookupError: ("validation", False),
     ValueError: ("validation", False),
-    # PermissionError is a claim of another employee, and PolicyError from backend/expenses.py a rule that says no, such as a missing receipt.
     PermissionError: ("permission", False),
     PolicyError: ("business", False),
 }
 
-NEXT_MOVE = {  # errorCategory -> what the system prompt tells Claude to do
+# NEXT_MOVE maps each errorCategory to what the system prompt tells the model to do; next_moves() below writes it into the prompt.
+NEXT_MOVE = {
 
-    #   Good practice: Tell Claude in the system prompt what to do for each kind of error, starting with: retry a transient error only while isRetryable is true.
+    #   Good practice: Tell the model in the system prompt what to do for each kind of error, starting with: retry a transient error only while isRetryable is true.
 
-    #   Bad practice: Sending the error fields with no instruction: Claude may give up at the first timeout, or keep retrying after isRetryable turns false.
+    #   Bad practice: Sending the error fields with no instruction: the model may give up at the first timeout, or keep retrying after isRetryable turns false.
 
     # Step 4:
 
     "transient": "if isRetryable is true, make the same call again. If it is false, stop: they can try later.",
 
-    #   Good practice: Tell Claude to correct a bad input, for example by searching for the right id, and name the tool that finds it in the error's description.
+    #   Good practice: Tell the model to correct a bad input, for example by searching for the right id, and name the tool that finds it in the error's description.
 
     #   Bad practice: Retrying a validation error unchanged: an id that doesn't exist fails the same way every time, and each try wastes a round.
 
@@ -51,7 +51,7 @@ NEXT_MOVE = {  # errorCategory -> what the system prompt tells Claude to do
 
     "validation": "correct the input, for example find the right id with search_expenses.",
 
-    #   Good practice: On a permission error, have Claude say only that there is no access, and keep the error itself free of the record's details.
+    #   Good practice: On a permission error, have the model say only that there is no access, and keep the error itself free of the record's details.
 
     #   Bad practice: A polite refusal that repeats what it shouldn't, such as the amount of someone else's claim: the user learns what access control was meant to hide.
 
@@ -59,7 +59,7 @@ NEXT_MOVE = {  # errorCategory -> what the system prompt tells Claude to do
 
     "permission": "say that they have no access. Give away no details of the claim, such as its amount.",
 
-    #   Good practice: On a business-rule error, have Claude name the rule and the step that would make it work, such as adding a receipt, instead of retrying or just saying no.
+    #   Good practice: On a business-rule error, have the model name the rule and the step that would make it work, such as adding a receipt, instead of retrying or just saying no.
 
     #   Bad practice: Treating a rule's no like an outage and retrying, or replying only "it failed": the rule won't change, and the user doesn't learn how to fix it.
 
@@ -68,6 +68,7 @@ NEXT_MOVE = {  # errorCategory -> what the system prompt tells Claude to do
     "business": "explain the rule, and what they can do next.",
 }
 
+# MAX_TRIES is how many retryable failures of the same call RetryCap counts before it marks the call not retryable and stops running it.
 MAX_TRIES = 3
 
 
@@ -83,15 +84,18 @@ def ok(data: dict) -> dict:
     return {"content": [{"type": "text", "text": json.dumps(data)}], "isError": False}
 
 
-#   Good practice: Return a tool failure as a result with isError set and a JSON body (errorCategory, isRetryable, a plain sentence), so Claude can choose its next move.
+#   Good practice: Return a tool failure as a result with isError set and a JSON body (errorCategory, isRetryable, a plain sentence), so the model can choose its next move.
 
-#   Bad practice: Returning "Operation failed" or a raw exception: Claude can't tell an outage from a wrong id or a rule, so it guesses.
+#   Bad practice: Returning "Operation failed" or a raw exception: the model can't tell an outage from a wrong id or a rule, so it guesses.
 
+# We define fail(): it builds a failed tool result in MCP's format (-> dict), with the category, whether a retry can help, and a plain sentence.
 def fail(category: str, retryable: bool, description: str) -> dict:
     # Step 2:
 
+    # The error is a dict of three fields: errorCategory, isRetryable and description.
     error = {"errorCategory": category, "isRetryable": retryable, "description": description}
-    # "isError": True marks the result as a failure, as MCP does; agent/loop.py passes it on to Claude as is_error.
+
+    # json.dumps(error) is the result's text; "isError": True marks it as a failure, as MCP does, and agent/loop.py passes it on to the model as is_error.
     return {"content": [{"type": "text", "text": json.dumps(error)}], "isError": True}
 
 
@@ -116,29 +120,49 @@ class RetryCap:
         self.failures: Counter = Counter()
         self.given_up: dict[str, dict] = {}
 
+    # We define __call__(): it lets a RetryCap be called like call_tool(name, args), and it returns the tool's result (-> dict).
     def __call__(self, name: str, args: dict) -> dict:
+        # The key for this exact call is the tool's name plus its input as JSON (sort_keys=True, so the order of the inputs doesn't matter).
         call = name + json.dumps(args, sort_keys=True)
+
+        # If we already gave up on this call, we return the saved "not retryable" result, and the tool doesn't run.
         if call in self.given_up:
             return self.given_up[call]
+
+        # self.call_tool(name, args) runs the tool behind the cap.
         result = self.call_tool(name, args)
+
+        # If the call worked (isError is false), its failures are forgotten.
         if not result["isError"]:
-            self.failures.pop(call, None)  # it worked, so start counting afresh
+            # It worked, so pop() drops its count and counting starts afresh (the None means no error if it had no count yet).
+            self.failures.pop(call, None)
+
+            # We return the good result.
             return result
 
-        #   Good practice: Cap retries of the same failing call in code, then answer "not retryable", because Claude may keep retrying a long outage, one round each time.
+        #   Good practice: Cap retries of the same failing call in code, then answer "not retryable", because the model may keep retrying a long outage, one round each time.
 
-        #   Bad practice: Leaving retries to Claude with no cap: during a long outage it can repeat the same call until the loop's round limit, and each try still fails.
+        #   Bad practice: Leaving retries to the model with no cap: during a long outage it can repeat the same call until the loop's round limit, and each try still fails.
 
         # Step 3:
 
+        # read_result(result) reads the error's JSON: errorCategory, isRetryable and description.
         error = read_result(result)
-        # Only a retryable failure is counted; self.failures[call] counts this exact name and input.
+
+        # Only a retryable failure is counted.
         if error["isRetryable"]:
+            # We add one (`+= 1`) to self.failures[call], the count of failures of this exact name and input (a Counter starts every count at 0).
             self.failures[call] += 1
-            # At MAX_TRIES (3), fail(category, False, words) makes it not retryable, and self.given_up keeps it for the same call again.
+
+            # At MAX_TRIES (3) failures, the call stops being retryable.
             if self.failures[call] >= MAX_TRIES:
+                # The words add to the description that it was tried MAX_TRIES times and should be tried later.
                 words = f"{error['description']} Tried {MAX_TRIES} times. Try again later."
+
+                # fail(category, False, words) makes it not retryable, and self.given_up keeps it for the same call again (`a = b = c` gives both the same value).
                 result = self.given_up[call] = fail(error["errorCategory"], False, words)
+
+        # We return the result: the tool's own, or the capped one.
         return result
 
 

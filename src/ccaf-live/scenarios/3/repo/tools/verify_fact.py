@@ -17,17 +17,24 @@ from tools.schema import tool
 
 #   Bad practice: sending each small check through the coordinator, or giving it a full search tool: one adds a slow round trip per check, the other lets the agent wander off its job.
 
+# We define verify_fact(): it checks whether one value stands in one of our sources, and returns the answer with the source's text and date (-> dict).
 def verify_fact(url: str, value: str) -> dict:
     # Step 1:
 
+    # library.source_at(url) looks up our source with that url, or gives None.
     source = library.source_at(url)
-    # A url that isn't one of our sources is refused with ToolError(errorCategory="validation", ...).
+
+    # If source is None (the url isn't one of our sources), we refuse it: raise ToolError(errorCategory="validation", ...).
     if source is None:
         raise ToolError(errorCategory="validation", isRetryable=False, message=f"{url} is not one of our sources")
-    # The value must stand whole in the text: "12" is not found in "412", nor "$90" in "$900".
+
+    # whole is a regex for the value alone: re.escape makes it literal, (?<![\d.,]) bars a digit, dot or comma before it, (?!\d|[.,]\d) more digits after, so "12" is not found in "412".
     whole = rf"(?<![\d.,]){re.escape(value)}(?!\d|[.,]\d)"
+
+    # re.search(whole, source["text"]) looks for it in the source's text; found is True when it matched (is not None).
     found = re.search(whole, source["text"]) is not None
-    # The reply holds the source's text and date too, so synthesis can see what the value refers to.
+
+    # We return found with the source's text and date (published) too, so synthesis can see what the value refers to.
     return {"found": found, "source_text": source["text"], "published": source["published"]}
 
 

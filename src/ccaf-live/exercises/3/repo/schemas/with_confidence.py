@@ -16,11 +16,12 @@ SCORED = ("study_type", "published", "sample_size", "funder")
 
 # Step 1:
 
+# CONFIDENCE asks for a number from 0 to 1 for each field in SCORED, all required; its description says the score is for the value or the null, so a field the model left empty is scored as well.
 CONFIDENCE = {"type": "object", "additionalProperties": False, "required": list(SCORED),
-              # The score is for the value or the null, so a field Claude left empty is scored as well.
               "description": "For each field, 0 to 1: how sure you are that the value, or null, is what the "
                              "document says.",
               "properties": {f: {"type": "number"} for f in SCORED}}
-# SCORED_TOOL is TOOL from schemas/study_record.py, with confidence added to its properties and to its required list.
+
+# SCORED_TOOL is TOOL from schemas/study_record.py with confidence added to its properties and to its required list (`**` and `*` lay the old ones out first).
 SCORED_TOOL = {**TOOL, "input_schema": {**SCHEMA, "properties": {**FIELDS, "confidence": CONFIDENCE},
                                         "required": [*FIELDS, "confidence"]}}

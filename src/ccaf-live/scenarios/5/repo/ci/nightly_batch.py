@@ -27,25 +27,36 @@ from runner.claude_cli import load_prompt, load_schema
 
 #   Bad practice: Matching batch results to requests by their position: results come back in any order, so the test ideas for one file land on another.
 
+# We define build_requests(): it makes a batch request for every source file, or only for the custom_ids in only that have to be sent again (-> list[dict]).
 def build_requests(only: list[str] | None = None) -> list[dict]:
-    """A request for every file, or only for the custom_ids that have to be sent again."""
     # Step 5:
 
+    # shared is the text every request gets, as a batch loads no CLAUDE.md: shop/CLAUDE.md with its name (labelled()), then the shop's tests and fixtures (as_text()).
     shared = labelled(SHOP, "CLAUDE.md") + "\n\n" + as_text(FIRST_PUSH, python_files(FIRST_PUSH, "tests"))
-    # files maps each custom_id, such as tests-cart, to its file, so a result can be matched back to it.
+
+    # files maps each custom_id, such as tests-cart (the file's name without folder and .py), to its file, so a result can be matched back (the braces are a short for loop that builds a dict).
     files = {"tests-" + file.split("/")[-1].removesuffix(".py"): file for file in python_files(FIRST_PUSH)}
+
+    # We start with an empty list of requests.
     requests = []
-    # only names the custom_ids to send again after a failure; without it, every file gets a request.
+
+    # only names the custom_ids to send again after a failure; without it (`only or files`), we go through every custom_id in files.
     for custom_id in only or files:
+        # We look up the file that belongs to this custom_id.
         file = files[custom_id]
-        # The prompt is prompts/suggest_tests.md with the file's name, then the shared text, then the file itself.
+
+        # The prompt is prompts/suggest_tests.md (load_prompt()) with the file's name, then the shared text, then the file itself with its name (labelled()).
         prompt = f"{load_prompt('suggest_tests')} {file}\n\n{shared}\n\n{labelled(FIRST_PUSH, file)}"
-        # output_config asks for JSON in the shape of schemas/tests.json, as --json-schema does for claude -p.
+
+        # output_config asks for JSON in the shape of schemas/tests.json, from load_schema("tests"), as --json-schema does for claude -p.
         output = {"format": {"type": "json_schema", "schema": load_schema("tests")}}
-        # Each request carries its custom_id beside the params of one Messages API call.
+
+        # We append one request: its custom_id beside the params of one Messages API call (the model, max_tokens, output_config and the user message with the prompt).
         requests.append({"custom_id": custom_id,
                          "params": {"model": MODEL, "max_tokens": 16000, "output_config": output,
                                     "messages": [{"role": "user", "content": prompt}]}})
+
+    # We return the list, ready for messages.batches.create().
     return requests
 
 

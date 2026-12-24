@@ -25,47 +25,72 @@ SYSTEM = """You plan tests for legacy code. Do not write the tests yet.
 - Two or three modules are enough for one session. Finish with one or two sentences."""
 
 
-#   Good practice: give Claude a short map of who depends on what before it plans, because it starts knowing nothing about your code, and the full code costs far more context.
+#   Good practice: give the model a short map of who depends on what before it plans, because it starts knowing nothing about your code, and the full code costs far more context.
 
-#   Bad practice: asking for a test plan with no map: Claude guesses where to start, or reads file after file to find out, and the plan may start in the wrong place.
+#   Bad practice: asking for a test plan with no map: the model guesses where to start, or reads file after file to find out, and the plan may start in the wrong place.
 
+# We define code_map(): it writes a short map of the copy ws as text (-> str): each shop module, how many modules depend on it, and whether it has tests.
 def code_map(ws: CodingTools) -> str:
     # Step 1:
 
+    # modules(ws.root) from mcp_server/code_index.py lists every module and the project modules it imports; we keep them as {module: uses} (the braces are a short for loop).
     listing = {m["module"]: m["uses"] for m in modules(ws.root)}
+
+    # For each module whose name starts with "shop." (startswith), used_by starts a set holding only the module itself; the modules that depend on it are added below.
     used_by = {name: {name} for name in listing if name.startswith("shop.")}
-    # One pass per module is enough for the longest chain of imports, so modules that depend on it only indirectly count too; tests don't count.
+
+    # We repeat once per module, which is enough for the longest chain of imports, so modules that depend on it only indirectly count too.
     for _ in listing:
+        # We go through each module's set of dependents (used_by.values()).
         for group in used_by.values():
+            # We add (`|=`) every module that imports something in the set (`group & set(uses)` is what they share); tests doesn't count.
             group |= {m for m, uses in listing.items() if group & set(uses) and m != "tests"}
-    # The map lists the modules with the most dependents first, and says which ones the old tests already cover.
+
+    # sorted() puts the modules with the most dependents first (the minus sign reverses the count), and same counts in name order.
     ranked = sorted(used_by, key=lambda name: (-len(used_by[name]), name))
+
+    # One line per module: its name padded to 13 characters (`:<13`), its dependents without itself (- 1), and ", has tests" if the old tests import it.
     return "\n".join(f"{name:<13} {len(used_by[name]) - 1} depend on it"
                      + (", has tests" if name in listing["tests"] else "") for name in ranked)
 
 
+# We define pick_up(): it decides how session 2 goes on, and returns (-> tuple) the messages to send and the same choice as Agent SDK options.
 def pick_up(history: list, pad: Scratchpad, log=quiet) -> tuple[list, dict]:
-    """How to continue. Returns the messages to send, and the same choice as Agent SDK options."""
-    if NOTES not in pad.ws.files():  # nothing to load or to compare: ask session 1's question again
+    # If session 1 left no NOTES.md in the copy, there is nothing to load or to compare, so we ask session 1's question again.
+    if NOTES not in pad.ws.files():
+        # We log that a new session starts with session 1's question.
         log("[5] session 1 left no notes: new session with its question")
+
+        # We return only the first message of history (history[:1]) and no options ({}).
         return history[:1], {}
 
-    #   Good practice: name the changed files when you resume a session after code changed, so Claude reads them again; if much changed, start fresh from saved notes.
+    #   Good practice: name the changed files when you resume a session after code changed, so the model reads them again; if much changed, start fresh from saved notes.
 
-    #   Bad practice: resuming without a word about the changes: the old tool results still show the old code, and Claude treats them as current.
+    #   Bad practice: resuming without a word about the changes: the old tool results still show the old code, and the model treats them as current.
 
     # Step 5:
 
+    # pad.changed() lists the files read in session 1 that are different now, or gone.
     changed = pad.changed()
-    # Informing a resumed session about specific file changes lets Claude read just those again, not the whole project.
+
+    # news names the changed files, so a resumed session reads just those again, not the whole project; with no changes it is empty ("").
     news = f"These files changed since you read them: {', '.join(changed)}. Read them again. " if changed else ""
+
+    # ask is the new user message: the news, then the question whether the plan still holds.
     ask = {"role": "user", "content": news + "Does the plan still hold? Answer in two sentences."}
-    # Half the files read is this project's rule of thumb: at most half changed, resume the same session.
+
+    # Half the files read (pad.seen) is this project's rule of thumb: if at most half changed, we resume the same session.
     if 2 * len(changed) <= len(pad.seen):
+        # We log how many files changed, which ones, and that the session resumes.
         log(f"[5] {len(changed)} of {len(pad.seen)} files changed ({', '.join(changed) or 'none'}): resume")
+
+        # We return the whole history with ask added at the end (`*` lays the list out item by item), and the SDK option "resume".
         return [*history, ask], {"resume": "<session_id>"}
-    # More changed: a new conversation that starts from the text of NOTES.md, the plan and findings, and the same question.
+
+    # More changed, so we log that a new session starts from NOTES.md.
     log(f"[5] {len(changed)} of {len(pad.seen)} files changed: new session from {NOTES}")
+
+    # A new conversation: one message with the text of NOTES.md (the plan and findings) and the same question, and no options.
     return [{"role": "user", "content": pad.ws.text(NOTES) + "\n\n" + ask["content"]}], {}
 
 
@@ -73,13 +98,20 @@ def pick_up(history: list, pad: Scratchpad, log=quiet) -> tuple[list, dict]:
 
 #   Bad practice: asking about both ideas one after the other in one conversation: the first answer stays in the context and shapes the second.
 
+# We define fork(): it asks about one idea in a copy of the conversation, and returns the answer as text (-> str).
 def fork(client, history: list, pad: Scratchpad, idea: str) -> str:
     # Step 6:
 
+    # An f-string puts the idea into the question: its main risk, in one sentence.
     question = f"Consider this approach only: {idea}. Its main risk, in one sentence?"
+
+    # branch is a new list: the whole history (`*` lays it out item by item) and the question; history itself stays unchanged.
     branch = [*history, {"role": "user", "content": question}]
-    # A fork gets only Read and Grep from pad.functions(), so it may look at the code but not change the shared plan.
+
+    # A fork gets only Read and Grep from pad.functions(), so it may look at the code but not change the shared plan (the braces are a short for loop).
     looking = {name: pad.functions()[name] for name in ("Read", "Grep")}
+
+    # run_agent() in agent/loop.py runs the model on branch with the same SYSTEM prompt and only the read-only tools (READ_ONLY), and returns its answer.
     return run_agent(client, branch, SYSTEM, READ_ONLY, looking)
 
 

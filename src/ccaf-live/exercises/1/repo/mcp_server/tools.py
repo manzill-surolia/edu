@@ -21,28 +21,28 @@ def tool(name: str, description: str, **props: dict) -> dict:
                             "additionalProperties": False}}
 
 
-#   Good practice: Give each tool a description that says how it differs from similar tools, because Claude chooses between tools mainly by reading their descriptions.
+#   Good practice: Give each tool a description that says how it differs from similar tools, because the model chooses between tools mainly by reading their descriptions.
 
-#   Bad practice: Describing two look-up tools both as "Gets expense information" (VAGUE here): Claude has to guess, and picks the wrong one for some questions.
+#   Bad practice: Describing two look-up tools both as "Gets expense information" (VAGUE here): the model has to guess, and picks the wrong one for some questions.
 
 # Step 1:
 
+# VAGUE holds two look-up descriptions that say nearly the same; main() prints them and, with --live, tests them against the clear ones.
 VAGUE = {"get_expense": "Gets expense information.", "search_expenses": "Gets expense information for an employee."}
 
 #   Good practice: Write each tool description with its purpose, an example question, the input format, what it returns, its edge cases and which tool to use instead.
 
-#   Bad practice: A one-line description that only restates the tool's name: Claude can't tell when to use it or what input it expects.
+#   Bad practice: A one-line description that only restates the tool's name: the model can't tell when to use it or what input it expects.
 
 # Step 2:
 
+# SIMILAR holds two tools made with tool(): get_expense is for ONE claim whose id you have; search_expenses lists a month's claims when there is no id; each names the other for what it doesn't cover.
 SIMILAR = [
-    # tool("get_expense", ...) is for ONE claim whose id you already have; an unknown id is an error, and questions by person or month go to search_expenses.
     tool("get_expense",
          "Get ONE expense claim when you already have its id, for example 'What is the status of EX-204?'. Input: "
          "expense_id, format EX-123. Returns amount, category, status and receipt. An unknown id is an error. "
          "Do not use it to find claims by person or month: use search_expenses.",
          expense_id={"type": "string", "description": "Claim id, format EX-123"}),
-    # tool("search_expenses", ...) lists one month's claims when there is no id; an empty list means none, and status or receipt questions go to get_expense.
     tool("search_expenses",
          "List an employee's expense claims for one month when you do NOT have an id, for example 'What did I claim "
          "in November 2026?'. Input: employee_id (format EMP-12) and month (YYYY-MM). Returns the id, category and "
@@ -54,17 +54,16 @@ SIMILAR = [
 
 #   Good practice: State the limits of tools that change things, such as an amount or when to hand over, in their descriptions, and enforce the same limits in code.
 
-#   Bad practice: Leaving an action tool's limits unstated: Claude learns of the $500 limit only from a blocked payment, so it escalates late or tries again.
+#   Bad practice: Leaving an action tool's limits unstated: the model learns of the $500 limit only from a blocked payment, so it escalates late or tries again.
 
 # Step 3:
 
+# ACTIONS holds the two tools that change things: approve_reimbursement pays up to $500; escalate_to_manager says when to hand over (not for a missing receipt) and pays nothing.
 ACTIONS = [
-    # tool("approve_reimbursement", ...) pays up to $500, sends larger amounts to escalate_to_manager, and asks for get_expense first to confirm the amount.
     tool("approve_reimbursement",
          "Pay back one claim. Input: expense_id and the exact amount in dollars. Works up to $500; larger amounts "
          "must go to escalate_to_manager. Call get_expense first to confirm the amount.",
          expense_id={"type": "string"}, amount={"type": "number"}),
-    # tool("escalate_to_manager", ...) says when to hand over and when not (a missing receipt), and that it returns a ticket id but pays nothing.
     tool("escalate_to_manager",
          "Hand a claim to a manager when it is over $500, when the policy doesn't cover the case, or at once when "
          "the employee asks for a person. Not for a missing receipt: explain the rule instead. Input: expense_id, a "
@@ -73,7 +72,8 @@ ACTIONS = [
                      "description": "The claim, or null if the employee just wants a person"},
          reason={"type": "string"}, recommended_action={"type": "string"}),
 ]
-# TOOLS = SIMILAR + ACTIONS is the one set of four: agent/loop.py gives it to Claude, mcp_server/server.py serves it.
+
+# TOOLS = SIMILAR + ACTIONS is the one set of four: agent/loop.py gives it to the model, mcp_server/server.py serves it.
 TOOLS = SIMILAR + ACTIONS
 
 
@@ -87,16 +87,19 @@ def for_claude(tools: list[dict]) -> list[dict]:
             for t in tools]
 
 
-#   Good practice: Test tool descriptions by sending Claude sample questions with all the tools and checking which tool it calls, before you rely on them.
+#   Good practice: Test tool descriptions by sending the model sample questions with all the tools and checking which tool it calls, before you rely on them.
 
-#   Bad practice: Judging descriptions only by reading them yourself: wording that looks clear to you can still send Claude to the wrong tool.
+#   Bad practice: Judging descriptions only by reading them yourself: wording that looks clear to you can still send the model to the wrong tool.
 
+# We define pick_tool(): it sends one message to the model with the given tools and returns the name of the tool it picks (-> str).
 def pick_tool(client, message: str, tools: list[dict]) -> str:
     # Step 4:
 
+    # client.messages.create() sends the message, and for_claude(tools) gives the tools in the Messages API's format.
     response = client.messages.create(model=MODEL, max_tokens=16000, tools=for_claude(tools),
                                       messages=[{"role": "user", "content": message}])
-    # The name of the first tool_use block in response.content is Claude's pick, or "no tool" if Claude answered in text.
+
+    # next() takes the name of the first tool_use block in response.content, the model's pick, or "no tool" if the model answered in text.
     return next((b.name for b in response.content if b.type == "tool_use"), "no tool")
 
 

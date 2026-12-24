@@ -32,26 +32,35 @@ def load(path) -> dict:
 
 #   Bad practice: pasting a real token into .mcp.json: anyone who can read the repository has it, and it stays in the git history even after you remove it.
 
+# We define literal_secrets(): it lists (-> list[str]) the settings whose name says "secret" and that hold plain text, also as the default in ${VAR:-default}.
 def literal_secrets(servers: dict) -> list[str]:
-    """Settings whose name says "secret" and that hold plain text, also as the default in ${VAR:-default}."""
     # Step 1:
 
+    # We start an empty list, flagged, for the settings we find.
     flagged = []
-    # Each server's env and headers settings are read, since a token can be passed either way.
+
+    # We read each server's env and headers settings, since a token can be passed either way.
     for name, server in servers.items():
-        # {**env, **headers} puts both into one dict, so each setting is checked the same way, named "server.SETTING".
+        # {**env, **headers} puts both into one dict (`**` lays a dict out key by key), so each setting is checked the same way; get() gives {} when one is missing.
         settings = {**server.get("env", {}), **server.get("headers", {})}
+
+        # We go through each setting's name (key) and value.
         for key, value in settings.items():
-            # A setting named like a credential (SECRET_NAME) is flagged if REFERENCE finds no ${VAR} in it, or finds one with a :-default.
+            # If the name looks like a credential (SECRET_NAME) and REFERENCE finds no ${VAR} in the value, or one with a :-default (m[2]), we append it as "server.SETTING".
             if SECRET_NAME.search(key) and (not REFERENCE.search(value) or any(m[2] for m in REFERENCE.finditer(value))):
                 flagged.append(f"{name}.{key}")
+
+    # We return the settings we flagged.
     return flagged
 
 
+# We define expand(): it fills in ${VAR} and ${VAR:-default} in a server's settings (value), at any depth, from the person's env; a name with no value and no default goes on `missing`.
 def expand(value, env: dict, missing: list[str]):
-    """Fill in ${VAR} and ${VAR:-default} in a server's settings, at any depth."""
+    # If value is a dict, we call expand() again on each of its values and keep the keys (the braces are a short for loop).
     if isinstance(value, dict):
         return {k: expand(v, env, missing) for k, v in value.items()}
+
+    # If value is a list, we call expand() again on each of its items (the brackets are a short for loop).
     if isinstance(value, list):
         return [expand(v, env, missing) for v in value]
 
@@ -59,20 +68,29 @@ def expand(value, env: dict, missing: list[str]):
 
     #   Bad practice: putting a real key in as the default (${TOKEN:-abc123}): it is committed like a pasted token, and every teammate quietly uses yours.
 
+    # We define fill(): it gets one ${...} that REFERENCE found (m) and returns the text that takes its place (-> str).
     def fill(m: re.Match) -> str:
         # Step 2:
 
+        # m.groups() gives the variable's name, and its default after ":-", or None when it has none.
         name, default = m.groups()
-        # The person's own environment comes first: Alice's TRACKER_TOKEN is used as it is.
+
+        # The person's own environment comes first: if it has the name, its value is used as it is, like Alice's TRACKER_TOKEN.
         if name in env:
             return env[name]
-        # With no value and no default, the name goes on the missing list, and ${NAME} stays as it was, as Claude Code leaves it.
+
+        # If the name has no value and no default (default is None), we report it and leave it as written:
         if default is None:
+            # We append the name to the missing list, so it can be reported by name.
             missing.append(name)
+
+            # We return the whole match, m.group(0), so ${NAME} stays as it was, as Claude Code leaves it.
             return m.group(0)
+
         # Otherwise the default fills in, as it does for TRACKER_URL.
         return default
 
+    # REFERENCE.sub() calls fill() for every ${...} in the text (value) and puts its answer in that place.
     return REFERENCE.sub(fill, value)
 
 
@@ -80,12 +98,14 @@ def expand(value, env: dict, missing: list[str]):
 
 #   Bad practice: adding an untested server to the shared .mcp.json: every teammate who pulls is asked to approve it, then gets its tools, bugs and all.
 
+# We define servers_for(): it returns (-> tuple) every server one person's session gets, as {name: (scope, settings)}, and the variables nobody set.
 def servers_for(env: dict, project_file: dict, personal_file: dict) -> tuple[dict, list[str]]:
-    """Every server one person's session gets: {name: (scope, settings)}, and the variables nobody set."""
     # Step 3:
 
+    # The local scope is the person's entry for this project in ~/.claude.json: "projects", then the project's path, then "mcpServers"; each get() gives {} when a level is missing.
     local = personal_file.get("projects", {}).get(str(PROJECT), {}).get("mcpServers", {})
-    # The order matters for the merge below: a later scope wins a name it shares with an earlier one.
+
+    # We list the three scopes in order, user, project, local; the order matters for the merge below: a later scope wins a name it shares with an earlier one.
     scopes = [("user", personal_file.get("mcpServers", {})), ("project", project_file["mcpServers"]), ("local", local)]
 
     #   Good practice: to change a team MCP server for yourself, copy its whole entry into your local scope under the same name, because Claude Code uses one entry whole, never a mix.
@@ -94,10 +114,13 @@ def servers_for(env: dict, project_file: dict, personal_file: dict) -> tuple[dic
 
     # Step 4:
 
+    # We put every server of every scope into one dict by name (the braces are a short for loop); a name seen again replaces the earlier entry whole, so the later scope wins.
     merged = {name: (scope, server) for scope, servers in scopes for name, server in servers.items()}
-    # missing collects every variable nobody set, so it can be reported by name.
+
+    # missing starts empty and collects every variable nobody set, so it can be reported by name.
     missing: list[str] = []
-    # expand(server, env, missing) fills in each kept server's ${VAR} settings for this person.
+
+    # We return each kept server with its scope, after expand(server, env, missing) fills in its ${VAR} settings for this person, and the missing list.
     return {name: (scope, expand(server, env, missing)) for name, (scope, server) in merged.items()}, missing
 
 

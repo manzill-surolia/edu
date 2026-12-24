@@ -48,62 +48,82 @@ class Review:
     def claims(self, *fields: str) -> str:
         return json.dumps([{k: f[k] for k in fields} for f in self.findings])
 
+    # We define pass_per_file(): it reviews each file in a run of its own, with only that file in the prompt, and adds the new findings to self.findings.
     def pass_per_file(self, files: list[str]) -> None:
+        # We go through the files one by one.
         for file in files:
-            #   Good practice: Review a large change one file per run, with only that file in the prompt, so Claude gives each file its full attention.
+            #   Good practice: Review a large change one file per run, with only that file in the prompt, so the model gives each file its full attention.
 
             #   Bad practice: Sending a whole large pull request in one prompt and trusting the result: some files get a careful read, others hardly any, and you can't tell which.
 
             # Step 1:
 
+            # We print which file is reviewed alone, and SOURCE: "claude -p" or "saved reply".
             self.say(f"[1] {file} alone ({SOURCE})")
+
             # labelled(FIRST_PUSH, file, numbers=True) is that one file with its name and line numbers, so a finding can point at a line.
             code = labelled(FIRST_PUSH, file, numbers=True)
-            # prompts/one_file.md keeps the run to problems it can see inside the file, instead of guesses about files it can't see.
+
+            # one_pass() sends prompts/one_file.md, which keeps the run to problems it can see inside the file; the file's stem (cart for shop/cart.py) names the saved reply.
             self.one_pass(load_prompt("one_file"), PurePosixPath(file).stem, code)
 
     #   Good practice: After the per-file passes, add one pass with all the files that looks only for problems between them, and don't show it the earlier findings.
 
     #   Bad practice: Stopping at per-file passes: a bug that takes two files to see, like a percent in one read as a fraction in the other, is invisible to every run.
 
+    # We define pass_across_files(): it reviews all the files together in one run that looks only for problems between them, and adds its new findings.
     def pass_across_files(self, files: list[str]) -> None:
         # Step 2:
 
+        # We print the heading of step 2.
         self.say("[2] all files together, only how they connect")
-        # as_text(FIRST_PUSH, files, numbers=True) puts every file, named and numbered, on stdin, under prompts/across_files.md.
+
+        # one_pass() sends prompts/across_files.md, with every file, named and numbered by as_text(FIRST_PUSH, files, numbers=True), on stdin.
         self.one_pass(load_prompt("across_files"), "across", as_text(FIRST_PUSH, files, numbers=True))
 
-    #   Good practice: Check findings in a fresh claude -p run that gets only the claims and the code, because in the same session Claude remembers its reasons and rarely questions them.
+    #   Good practice: Check findings in a fresh claude -p run that gets only the claims and the code, because in the same session the model remembers its reasons and rarely questions them.
 
     #   Bad practice: Asking the reviewer to double-check its own findings in the same session (--continue or --resume): it tends to confirm what it already believed.
 
+    # We define verify(): it has a fresh run check every finding against the code, and returns the verdicts by finding id (-> dict[str, dict]).
     def verify(self, files: list[str]) -> dict[str, dict]:
         # Step 3:
 
+        # The prompt is prompts/verify.md followed by the claims: each finding's id, file, line and issue, as JSON from self.claims().
         prompt = f"{load_prompt('verify')} {self.claims('id', 'file', 'line', 'issue')}"
+
         # The checker gets the same code, as_text(FIRST_PUSH, files, numbers=True), to test each claim against.
         code = as_text(FIRST_PUSH, files, numbers=True)
-        # A plain `claude -p` always starts a new session; only --continue or --resume would carry the earlier reasoning over.
+
+        # ask() runs a plain `claude -p`, which always starts a new session; only --continue or --resume would carry the earlier reasoning over.
         checked = ask(prompt, load_schema("verdicts"), "multi_pass/verify", stdin=code, cwd=FIRST_PUSH)
+
         # Its session_id is kept with the others, so the output can show that every run had a session of its own.
         self.sessions.append(checked["session_id"])
+
+        # We print how many runs there were and how many different sessions (set() keeps each session_id once).
         self.say(f"[3] independent check: {len(self.sessions)} runs, {len(set(self.sessions))} different sessions")
+
+        # We return each verdict under its finding's id (the braces are a short for loop that builds a dict).
         return {v["id"]: v for v in checked["structured_output"]["verdicts"]}
 
 
 NO_VERDICT = {"verdict": "missing", "confidence": "low", "why": "no verdict returned"}
 
 
-#   Good practice: Act on a sure verdict only and send anything less sure, or missing, to a person; first check on labelled cases how often Claude's "high" is right.
+#   Good practice: Act on a sure verdict only and send anything less sure, or missing, to a person; first check on labelled cases how often the model's "high" is right.
 
 #   Bad practice: Posting every finding as fact, or dropping the doubtful ones: a wrong comment costs the team's trust, and a dropped one can hide a real bug.
 
+# We define route(): it decides what happens to one finding from its verdict: post it, drop it, or ask a person (-> str).
 def route(verdict: dict) -> str:
     # Step 4:
 
+    # If the checker is not sure (its confidence is not "high"), we return "ask a person".
     if verdict["confidence"] != "high":
         return "ask a person"
-    # A sure "confirmed" is posted as a comment, and a sure "rejected" is dropped.
+
+    # A sure "confirmed" is posted as a comment, and a sure "rejected" is dropped: we look the verdict up in a small dict.
     return {"confirmed": "post", "rejected": "drop"}[verdict["verdict"]]
 
 

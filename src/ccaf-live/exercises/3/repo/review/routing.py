@@ -24,17 +24,21 @@ MIN_LABELS = 5  # fewer accepted labels than this prove nothing. Use far more fo
 
 #   Good practice: set a separate confidence threshold for each document type and field from labelled data, and always send a segment where no score is safe to a person.
 
-#   Bad practice: one threshold for everything: where Claude is wrong with high confidence, its wrong values pass without review.
+#   Bad practice: one threshold for everything: where the model is wrong with high confidence, its wrong values pass without review.
 
+# We define threshold(): from one segment's labelled rows, it returns the lowest confidence from which the accepted values are right often enough, or None if there is none (-> float | None).
 def threshold(rows: list[dict]) -> float | None:
     # Step 4:
 
+    # We try each confidence that occurs in the rows as a limit, from the lowest up (the braces make a set, so each score comes once, and sorted() puts them in order).
     for limit in sorted({r["confidence"] for r in rows}):
-        # The values a person would skip at this limit: those scored at or above it.
+        # The values a person would skip at this limit: those scored at or above it (the brackets are a short for loop).
         accepted = [r for r in rows if r["confidence"] >= limit]
-        # The first limit with at least MIN_LABELS accepted values, TARGET (95%) of them right, is the threshold.
+
+        # The first limit with at least MIN_LABELS accepted values, TARGET (95%) of them right by accuracy(accepted), is the threshold.
         if len(accepted) >= MIN_LABELS and accuracy(accepted) >= TARGET:
             return limit
+
     # None: no score separates right from wrong here, so a person checks every value of this segment.
     return None
 
@@ -43,8 +47,9 @@ def set_thresholds(rows: list[dict]) -> dict[tuple[str, str], float | None]:
     return {(kind, field): threshold(segment(rows, kind, field)) for kind in KINDS for field in SCORED}
 
 
+# We define route(): it splits the new values into the accepted ones and the ones a person checks, using each segment's threshold in limits (-> tuple[list[dict], list[dict]]).
 def route(rows: list[dict], limits: dict) -> tuple[list[dict], list[dict]]:
-    """The accepted values, and the ones a person checks."""
+    # Both lists start empty.
     accepted, queue = [], []
 
     #   Good practice: route review value by value, not record by record: a value below its segment's threshold goes to a person, and the others are accepted.
@@ -53,26 +58,33 @@ def route(rows: list[dict], limits: dict) -> tuple[list[dict], list[dict]]:
 
     # Step 5:
 
+    # We go through the values one by one.
     for r in rows:
         # limits[kind, field] is the threshold set_thresholds(rows) found for this value's segment, or None.
         limit = limits[r["kind"], r["field"]]
-        # Accepted only with a threshold and a confidence at or above it; everything else joins the queue for a person.
+
+        # The value is appended to accepted only with a threshold and a confidence at or above it; everything else joins the queue for a person (`a if … else b` picks the list).
         (accepted if limit is not None and r["confidence"] >= limit else queue).append(r)
+
+    # We return both lists.
     return accepted, queue
 
 
-#   Good practice: keep a person checking a sample of the values you accept without review, from every segment, so errors Claude makes with high confidence still show.
+#   Good practice: keep a person checking a sample of the values you accept without review, from every segment, so errors the model makes with high confidence still show.
 
 #   Bad practice: cutting human review because the overall accuracy looks high: 97% right overall can hide a segment that is only 50% right.
 
+# We define measure(): it returns the accuracy of the accepted values, then the weakest segment and its accuracy (-> tuple[float, tuple[str, str], float]).
 def measure(accepted: list[dict]) -> tuple[float, tuple[str, str], float]:
-    """Accuracy of the accepted values, then the weakest segment and its accuracy."""
     # Step 6:
 
+    # by_segment(accepted) gives the accuracy of each document type and field among the accepted values.
     split = by_segment(accepted)
-    # The weakest segment is the one with the lowest accuracy: the first place to look before trusting the thresholds.
+
+    # The weakest segment is the one with the lowest accuracy: min() compares the segments by their value in split (key=split.get).
     weakest = min(split, key=split.get)
-    # The overall accuracy, then the weakest segment and its own accuracy.
+
+    # We return the overall accuracy from accuracy(accepted), then the weakest segment and its own accuracy.
     return accuracy(accepted), weakest, split[weakest]
 
 

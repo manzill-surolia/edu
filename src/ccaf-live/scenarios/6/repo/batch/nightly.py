@@ -37,8 +37,9 @@ class Night:
     sent: int = 0  # requests, over all batches
 
 
+# We define run_night(): it sends the night's documents as batches and returns a Night (-> Night); batches is client.messages.batches, documents is {document id: its text}.
 def run_night(batches, documents: dict[str, str], log=quiet) -> Night:
-    """`batches` is client.messages.batches, `documents` is {document id: its text}."""
+    # We make an empty Night(), which will keep the records, the documents with no record, the split pages and the count of requests sent.
     night = Night()
 
     #   Good practice: send work nobody needs right away through the Batch API at half the price, and set each request's custom_id to its input's own id.
@@ -47,9 +48,13 @@ def run_night(batches, documents: dict[str, str], log=quiet) -> Night:
 
     # Step 1:
 
+    # For each document we build one request with request_params(with_examples(text), [CONFIDENT_TOOL]), under its document id, which becomes its custom_id (the braces are a short for loop).
     pending = {doc_id: request_params(with_examples(text), [CONFIDENT_TOOL]) for doc_id, text in documents.items()}
+
+    # We log how many requests there are and their ids (join puts the dict's keys on one line, with commas).
     log(f"[1] {len(pending)} requests: {', '.join(pending)}")
 
+    # We send at most MAX_BATCHES (3) batches; number counts 1, 2, 3 (range(1, MAX_BATCHES + 1)).
     for number in range(1, MAX_BATCHES + 1):
         #   Good practice: poll a batch now and then until processing_status is "ended", plan for up to 24 hours, and then still check every result.
 
@@ -57,12 +62,17 @@ def run_night(batches, documents: dict[str, str], log=quiet) -> Night:
 
         # Step 2:
 
+        # batches.create() makes the batch: one request per pending item, each a dict with its custom_id and its params (the brackets are a short for loop).
         batch = batches.create(requests=[{"custom_id": i, "params": p} for i, p in pending.items()])
+
         # night.sent counts the requests over all batches, to show how few go a second time.
         night.sent += len(pending)
-        # batches.retrieve(batch.id) gives the batch's processing_status; until it says "ended", wait 30 seconds and ask again.
+
+        # batches.retrieve(batch.id) gives the batch's processing_status; until it says "ended", we wait 30 seconds (time.sleep) and ask again (`:=` keeps the answer in batch).
         while (batch := batches.retrieve(batch.id)).processing_status != "ended":
             time.sleep(30)
+
+        # We log the batch's number, how many requests went in it and its processing_status.
         log(f"\n[2] batch {number}: {len(pending)} sent, {batch.processing_status}")
 
         #   Good practice: match each batch result to its request by custom_id, never by position, and check each one for a real record before you use it.
@@ -71,15 +81,22 @@ def run_night(batches, documents: dict[str, str], log=quiet) -> Night:
 
         # Step 3:
 
+        # We start an empty dict failed, which will keep each failed custom_id with the reason it failed.
         failed = {}
-        # batches.results(batch.id) gives the results in any order; failure(entry.result) reads why one gave no record, or "" when it did.
+
+        # batches.results(batch.id) gives the results in any order, and we go through them one by one.
         for entry in batches.results(batch.id):
+            # failure(entry.result) reads why the request gave no record, or gives "" when it did.
             why = failure(entry.result)
+
+            # We log the custom_id, padded to 10 characters (:<10), and the reason, or "ok" when why is empty (why or 'ok').
             log(f"[3]   {entry.custom_id:<10} {why or 'ok'}")
-            # A failure is kept under its custom_id for the changes below; a success becomes a record under the same id with to_record(read_call(message)[0]).
+
+            # A failure is kept in failed under its custom_id, for the changes below.
             if why:
                 failed[entry.custom_id] = why
             else:
+                # A success becomes a record under the same id: read_call(message)[0] takes its tool call, and to_record() turns that into the record.
                 night.records[entry.custom_id] = to_record(read_call(entry.result.message)[0])
 
         #   Good practice: resubmit only the failed requests, each with its fix, so you never pay again for results you already have.
@@ -88,37 +105,62 @@ def run_night(batches, documents: dict[str, str], log=quiet) -> Night:
 
         # Step 5:
 
+        # We start an empty dict resend, which will collect the changed requests for the next batch.
         resend = {}
-        # fixed_requests(custom_id, why, params, document) gives the changed requests, found by custom_id in pending and documents.
+
+        # We go through each failed custom_id and its reason (items() gives both).
         for custom_id, why in failed.items():
+            # fixed_requests(custom_id, why, params, document) gives the changed requests, found by custom_id in pending and documents (get gives "" for a page's id).
             changed = fixed_requests(custom_id, why, pending[custom_id], documents.get(custom_id, ""))
+
+            # We log the custom_id, its reason and the new custom_ids, or "a person" when there are none (join gives "" for an empty dict).
             log(f"[4]   {custom_id}: {why} -> {', '.join(changed) or 'a person'}")
+
+            # We add the changed requests to resend (`|=` merges one dict into another).
             resend |= changed
-            # No changed request means no change can help, so a person takes it; a split document keeps its pages' custom_ids in night.pages, to join them later.
+
+            # No changed request means no change can help, so we keep the reason in night.no_record and a person takes it.
             if not changed:
                 night.no_record[custom_id] = why
             elif custom_id not in changed:
+                # A split document's own id is not among the new ones, so we keep its pages' custom_ids in night.pages (list(changed)), to join them later.
                 night.pages[custom_id] = list(changed)
+
+        # We log how many requests go into the next batch.
         log(f"[5] to resubmit: {len(resend)}")
-        # The next batch holds only the resubmitted requests; when there are none, the night's batches are done.
+
+        # The next batch holds only the resubmitted requests.
         pending = resend
+
+        # When there are none, the night's batches are done, and break leaves the loop.
         if not pending:
             break
-    # Whatever still fails after MAX_BATCHES batches goes to a person too.
+
+    # Whatever still fails after MAX_BATCHES batches goes to a person too: dict.fromkeys gives each custom_id left the same reason, and `|=` adds them to night.no_record.
     night.no_record |= dict.fromkeys(pending, f"still failing after {MAX_BATCHES} batches")
 
+    # We go through each split document and the custom_ids of its pages.
     for doc_id, ids in night.pages.items():
+        # We drop its pages from night.no_record, because the whole document is judged instead (the braces are a short for loop that builds a dict).
         night.no_record = {i: why for i, why in night.no_record.items() if i not in ids}
+
+        # join(doc_id, ids, night.records, log) takes the pages' records out and gives the whole record; if there is one, we keep it under the document's id (`:=` keeps it in record).
         if record := join(doc_id, ids, night.records, log):
             night.records[doc_id] = record
         else:
+            # Otherwise a page is missing, so the document goes to a person with that reason.
             night.no_record[doc_id] = "a page is missing"
+
+    # We return the Night, with its records and the documents that have none.
     return night
 
 
+# We define hand_over(): the morning after, it sends each of the night's documents down the path of every other document (review/routing.py), and returns nothing (-> None).
 def hand_over(client, night: Night, documents: dict[str, str], router: Router, log=quiet) -> None:
-    """The morning after: the night's documents join the path of every other document (review/routing.py)."""
+    # We log an empty line, to set the morning apart from the night.
     log("")
+
+    # We go through each document's id and its text (source).
     for doc_id, source in documents.items():
         #   Good practice: match the API to who is waiting: batches for work that can wait a day, ordinary calls for a retry needed now, and the same checks for both.
 
@@ -126,14 +168,21 @@ def hand_over(client, night: Night, documents: dict[str, str], router: Router, l
 
         # Step 7:
 
+        # If the night gave this document a record (get gives None when it didn't), it takes the usual path (`:=` keeps the record in record).
         if record := night.records.get(doc_id):
-            # A split document gets no retry (max_retries 0), because it is too long for one ordinary call; any other gets MAX_RETRIES.
+            # A split document gets no retry (max_retries 0), because it is too long for one ordinary call; any other gets MAX_RETRIES (if ... else).
             retries = 0 if doc_id in night.pages else MAX_RETRIES
+
+            # process(client, router, doc_id, source, record, max_retries=retries) checks it, retries while that can help, and routes it to the ledger or a person.
             done = process(client, router, doc_id, source, record, max_retries=retries)
         else:
-            # No record at all: Checked(None, ...) carries the reason, and router.route(doc_id, done, source) puts it in front of a person.
+            # No record at all: Checked(None, ...) carries the reason from night.no_record, so a person types the document in.
             done = Checked(None, "a person types it in", [f"no record ({night.no_record[doc_id]})"])
+
+            # router.route(doc_id, done, source) puts it in front of a person.
             router.route(doc_id, done, source)
+
+        # We log the document's id, padded to 10 characters, and how its path ended (done.outcome).
         log(f"[7] {doc_id:<10} {done.outcome}")
 
 

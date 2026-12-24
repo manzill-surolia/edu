@@ -22,16 +22,19 @@ from papers.library import EXAMPLES, FORMAT_TESTS
 SCORED = ("study_type", "published", "sample_size", "cited_works")
 
 
-#   Good practice: show Claude a few worked examples that cover each layout your documents come in, each with the right answer and why, not only a description of the field.
+#   Good practice: show the model a few worked examples that cover each layout your documents come in, each with the right answer and why, not only a description of the field.
 
-#   Bad practice: only describing the field ("the sample size"): Claude may take the number invited instead of the number analysed, or miss a number in a table.
+#   Bad practice: only describing the field ("the sample size"): the model may take the number invited instead of the number analysed, or miss a number in a table.
 
+# We define with_examples(): it returns the system prompt with the worked examples added, as text (-> str).
 def with_examples() -> str:
     # Step 1:
 
+    # For each of the EXAMPLES, an f-string writes an <example> block: the paper, its right record as JSON (json.dumps) and the reason in <why> (the brackets are a short for loop).
     shown = [f"<example>\n<document>\n{e['text']}\n</document>\n<record>{json.dumps(e['gold'])}</record>\n"
              f"<why>{e['why']}</why>\n</example>" for e in EXAMPLES]
-    # The examples go after the usual SYSTEM text, so the prompt is the only thing that changes.
+
+    # The examples go after the usual SYSTEM text, inside <examples> tags, so the prompt is the only thing that changes.
     return SYSTEM + "\n\n<examples>\n" + "\n".join(shown) + "\n</examples>"
 
 
@@ -51,23 +54,29 @@ def correct_fields(client, system: str, log=lambda line: None) -> int:
 
 #   Bad practice: adding examples with no baseline score: you can't tell whether they helped, did nothing, or only made every request longer and more costly.
 
+# We define compare(): it counts the correct fields without and with the examples, and returns both counts (-> tuple[int, int]).
 def compare(client, say=print) -> tuple[int, int]:
-    """Correct fields without and with the examples."""
     # Step 3:
 
+    # We print that the baseline comes first.
     say("[3] without examples")
-    # correct_fields(client, system, log) extracts every paper in FORMAT_TESTS with this prompt and counts the fields that match.
+
+    # correct_fields(client, system, log) extracts every paper in FORMAT_TESTS with the plain SYSTEM prompt and counts the fields that match the label.
     before = correct_fields(client, SYSTEM, log=lambda line: say(f"[3]   {line}"))
 
-    #   Good practice: test a prompt change on documents that are not among its examples, so a higher score means Claude learned the rule, not copied a shown answer.
+    #   Good practice: test a prompt change on documents that are not among its examples, so a higher score means the model learned the rule, not copied a shown answer.
 
-    #   Bad practice: scoring on the example documents themselves: Claude can repeat the answer it was shown, so the score rises and proves nothing.
+    #   Bad practice: scoring on the example documents themselves: the model can repeat the answer it was shown, so the score rises and proves nothing.
 
     # Step 4:
 
+    # We print that the run with examples comes next.
     say("[4] with examples")
-    # Same client, tool and papers as the baseline; both scores go back to main(), which compares them.
+
+    # Same client, tool and papers as the baseline; only the system prompt changes, to with_examples().
     after = correct_fields(client, with_examples(), log=lambda line: say(f"[4]   {line}"))
+
+    # We return both scores to main(), which compares them.
     return before, after
 
 

@@ -20,24 +20,21 @@ def obj(**fields: dict) -> dict:
     return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
 
 
-#   Good practice: write "may be missing" as a type that allows null, ["string", "null"], and add "other" and "unclear" to lists, so Claude can say what is really there.
+#   Good practice: write "may be missing" as a type that allows null, ["string", "null"], and add "other" and "unclear" to lists, so the model can say what is really there.
 
-#   Bad practice: a list with no "other" or "unclear", such as only GBP, EUR and USD: Claude must force a bare "$" into one of them, and the guess looks certain.
+#   Bad practice: a list with no "other" or "unclear", such as only GBP, EUR and USD: the model must force a bare "$" into one of them, and the guess looks certain.
 
 # Step 2:
 
+# FIELDS describes each field once: TEXT_OR_NULL lets a field be null when the document doesn't print it; doc_type has "other" (doc_type_detail says what it is), currency has "other" and "unclear".
 FIELDS = {
-    # doc_type has "other" for a kind nobody listed, and doc_type_detail (null otherwise) says what it is, such as "pro forma invoice".
     "doc_type": {"type": "string", "enum": ["invoice", "receipt", "credit_note", "other"]},
     "doc_type_detail": TEXT_OR_NULL | {"description": "What it is, when doc_type is other. Else null."},
     "vendor": TEXT,
-    # TEXT_OR_NULL lets a field be null when the document doesn't print it; its description tells Claude when that is.
     "document_number": TEXT_OR_NULL | {"description": "Invoice or receipt number. null if none is printed."},
     "issue_date": TEXT_OR_NULL,
     "due_date": TEXT_OR_NULL | {"description": "Date payment is due. null if the document gives none."},
     "po_number": TEXT_OR_NULL | {"description": "Purchase order number. null if none is printed."},
-    # A currency nobody listed is "other" too. It needs no detail field:
-    # a person takes that record (review/) and reads the document.
     "currency": {"type": "string", "enum": ["GBP", "EUR", "USD", "other", "unclear"],
                  "description": "other for a currency not listed here. unclear when the document doesn't settle "
                                 "it, such as a bare $ sign."},

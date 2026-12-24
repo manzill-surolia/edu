@@ -8,8 +8,8 @@ The folder level: rules for legacy/ only.
 -->
 # legacy: the old carrier feed
 
-<!-- Good practice: put rules for one folder in a CLAUDE.md inside that folder, so Claude gets them only when it works there and other sessions stay uncluttered. -->
-<!-- Bad practice: putting an old folder's ES5 and MySQL rules in the root CLAUDE.md: every session pays for them, and Claude may apply them to new TypeScript code. -->
+<!-- Good practice: put rules for one folder in a CLAUDE.md inside that folder, so the model gets them only when it works there and other sessions stay uncluttered. -->
+<!-- Bad practice: putting an old folder's ES5 and MySQL rules in the root CLAUDE.md: every session pays for them, and the model may apply them to new TypeScript code. -->
 <!-- Step 5: -->
 <!-- The old style: fix a bug the way the file is written, so the change stays small. -->
 - ES5 with callbacks, and no build step. Fix a bug in that style; don't modernise the file on the way.

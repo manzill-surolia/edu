@@ -15,49 +15,50 @@ def nullable(kind: str, words: str) -> dict:
 
 #   Good practice: define the output as a strict tool with a JSON schema, the facts every document has marked required, so each record has the fields your code reads.
 
-#   Bad practice: asking for JSON in the prompt text alone: Claude may rename a field or leave one out, and the code that reads the record breaks.
+#   Bad practice: asking for JSON in the prompt text alone: the model may rename a field or leave one out, and the code that reads the record breaks.
 
 # Step 1:
 
+# ALWAYS holds what every paper has: title, a plain string that is never null, and cited_works, a list of {author, year}, empty when a paper cites nothing; only a cited year may be null.
 ALWAYS = {
-    # title is a plain string: every paper has a title, so it never needs a null.
     "title": {"type": "string"},
-    # cited_works is a list, empty when a paper cites nothing (like light-trial), so it needs no null either.
     "cited_works": {"type": "array", "description": "Works the text cites. Empty if none.", "items": {
         "type": "object", "additionalProperties": False, "required": ["author", "year"],
         "properties": {"author": {"type": "string", "description": "First author's family name"},
-                       # A cited work's year may be missing, so nullable("integer", words) lets it be null.
                        "year": nullable("integer", "Year of the cited work.")}}}}
 
-#   Good practice: end a closed list (an enum) with an "other" value and a detail field, so Claude never has to file an unusual case under a wrong category.
+#   Good practice: end a closed list (an enum) with an "other" value and a detail field, so the model never has to file an unusual case under a wrong category.
 
 #   Bad practice: a closed enum with no way out: a diary study has to be stored as a trial or a cohort, and your counts are quietly wrong.
 
 # Step 2:
 
+# TYPE holds study_type, a closed list (enum) of the four designs we count plus other, and study_type_detail, string or null, whose description asks for it only when study_type is other.
 TYPE = {
-    # The closed list: the four designs we count, and other for everything else.
     "study_type": {"type": "string",
                    "enum": ["randomized_trial", "cohort", "case_control", "systematic_review", "other"]},
-    # The detail is string or null, and its description asks Claude to fill it only when study_type is other.
     "study_type_detail": nullable("string", "Only when study_type is other: the document's own words for the "
                                             "design.")}
 
-#   Good practice: let a field that a document may not state be null, and say so in its description, so Claude can answer "not there" instead of inventing a value.
+#   Good practice: let a field that a document may not state be null, and say so in its description, so the model can answer "not there" instead of inventing a value.
 
-#   Bad practice: a required number for a fact the text may lack: the schema leaves Claude no honest answer, so it may make a number up.
+#   Bad practice: a required number for a fact the text may lack: the schema leaves the model no honest answer, so it may make a number up.
 
 # Step 3:
 
+# OPTIONAL holds what a paper may leave out: nullable(kind, words) gives each field the type [kind, "null"] and adds "Null if the document does not state it." to its description.
 OPTIONAL = {
-    # nullable(kind, words) gives each field the type [kind, "null"] and adds to its description: Null if the document does not state it.
     "published": nullable("string", "Publication month as YYYY-MM."),
     "sample_size": nullable("integer", "Number of people in the analysis."),
     "funder": nullable("string", "Who paid for the study."),
-    # Like published's YYYY-MM, the DOI's description sets one format: it starts with 10., without https://doi.org/.
     "doi": nullable("string", "The DOI, starting with 10. and without https://doi.org/.")}
 
+# We merge the three groups into FIELDS (`**` lays each dict out key by key).
 FIELDS = {**ALWAYS, **TYPE, **OPTIONAL}
+
+# SCHEMA is the record's JSON schema: an object with these properties, every one of them required (a nullable one may still be null), and no other key (additionalProperties False).
 SCHEMA = {"type": "object", "properties": FIELDS, "required": list(FIELDS), "additionalProperties": False}
+
+# TOOL is the record_study tool: "strict": True holds the model's tool input to SCHEMA, and its description says every value must come from the document.
 TOOL = {"name": "record_study", "strict": True, "input_schema": SCHEMA,
         "description": "Save one study record. Every value must come from the document itself."}

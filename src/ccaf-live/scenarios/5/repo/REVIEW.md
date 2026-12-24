@@ -24,7 +24,7 @@ For code reviews only. What every task needs to know about the shop, such as the
 
 ## Severity
 
-<!-- Good practice: Define each severity level with a short rule and one real line of code, so Claude compares new code with examples instead of guessing what "high" means. -->
+<!-- Good practice: Define each severity level with a short rule and one real line of code, so the model compares new code with examples instead of guessing what "high" means. -->
 <!-- Bad practice: Writing only "rate it high, medium or low": each run guesses what the levels mean, so the same bug comes back high in one run and medium in the next. -->
 <!-- Step 1: -->
 <!-- high is about harm: money, data or security, as in a refund that multiplies cents by 100 once more. -->
@@ -34,8 +34,8 @@ For code reviews only. What every task needs to know about the shop, such as the
 <!-- low works today but misleads: a constant named for retries that is used as seconds. -->
 - low: works today, will mislead the next developer. `MAX_RETRIES = 3  # used as the timeout in seconds`
 
-<!-- Good practice: Add 2-4 worked examples of the borderline cases, each with its reason ("not high: the payment is correct"), so Claude can carry the reason over to new code. -->
-<!-- Bad practice: Giving examples of easy cases only, or without a reason: Claude copies how they look and still guesses on the borderline code where it matters. -->
+<!-- Good practice: Add 2-4 worked examples of the borderline cases, each with its reason ("not high: the payment is correct"), so the model can carry the reason over to new code. -->
+<!-- Bad practice: Giving examples of easy cases only, or without a reason: the model copies how they look and still guesses on the borderline code where it matters. -->
 <!-- Step 2: -->
 <examples>
 <!-- A medium: an error swallowed in silence, and why it is not high. -->
