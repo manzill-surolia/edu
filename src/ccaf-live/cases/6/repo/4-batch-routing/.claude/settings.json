@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m unittest)",
+      "Bash(python -m unittest *)",
+      "Bash(python -m routing.day)"
+    ],
+    "ask": [
+      "Bash(* --live)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Edit(./claims/inbox/**)",
+      "Edit(./claims/labels.json)"
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+# C5.3 · Refine the prompt on 5 pull requests before a batch of 200
+# What it is for: it tries the test standards on the sample, whenever a pull request changes them. The job is red when
+# fewer than 90% of the sample get good tests, so a standard that makes things worse is seen before it is merged.
+#   pull_request        the files that make up the prompt or the checks have changed
+#   workflow_dispatch   by hand, in the Actions tab
+# The job changes no file. A person reads what failed and writes the rule, and that goes through a review like code.
+# To use it: add an ANTHROPIC_API_KEY secret (repository Settings, Secrets and variables, Actions), and let
+# pull_requests/backlog.py read your own pull requests.
+name: Try the test standards
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [".claude/CLAUDE.md", "refine/**", "checks/**", "billing/tests/**"]
+permissions:
+  contents: read
+
+jobs:
+  sample:
+    # A pull request from a fork gets no secrets, so the job could not sign in.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20 # also the end of a generated test that never stops
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - name: One round on the sample
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python -m ci.batch sample --live

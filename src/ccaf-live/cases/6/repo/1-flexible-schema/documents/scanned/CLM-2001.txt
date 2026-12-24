@@ -1,0 +1,6 @@
+LARKFIELD INSURANCE   claim form, scanned
+claim_id     CLM-2001
+claim_date   01/15/2024
+policy_no    PN-90417
+amount       USD 640.00
+details      Broken car window

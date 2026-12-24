@@ -1,0 +1,11 @@
+{
+  "question": "Trace the authentication flow from login endpoint to database.",
+  "steps": [
+    {"file": "web/login.py", "function": "login", "calls": ["sign_in"]},
+    {"file": "accounts/sign_in.py", "function": "sign_in", "calls": ["find_by_email", "matches", "open_session"]},
+    {"file": "accounts/users.py", "function": "find_by_email", "calls": ["run"]},
+    {"file": "accounts/passwords.py", "function": "matches", "calls": []},
+    {"file": "accounts/sessions.py", "function": "open_session", "calls": ["run"]},
+    {"file": "storage/database.py", "function": "run", "calls": ["execute"]}
+  ]
+}

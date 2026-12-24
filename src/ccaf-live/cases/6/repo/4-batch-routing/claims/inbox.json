@@ -1,0 +1,11 @@
+[
+  {"claim_id": "CLM-4201", "group": "same-day", "file": "CLM-4201.txt"},
+  {"claim_id": "CLM-4202", "group": "same-day", "file": "CLM-4202.txt"},
+  {"claim_id": "CLM-4203", "group": "same-day", "file": "CLM-4203.txt"},
+  {"claim_id": "CLM-4101", "group": "backlog", "file": "CLM-4101.txt"},
+  {"claim_id": "CLM-4102", "group": "backlog", "file": "CLM-4102.txt"},
+  {"claim_id": "CLM-4103", "group": "backlog", "file": "CLM-4103.txt"},
+  {"claim_id": "CLM-4104", "group": "backlog", "file": "CLM-4104.tiff.b64", "media_type": "image/tiff"},
+  {"claim_id": "CLM-4105", "group": "backlog", "file": "CLM-4105.txt"},
+  {"claim_id": "CLM-4106", "group": "backlog", "file": "CLM-4106.txt"}
+]

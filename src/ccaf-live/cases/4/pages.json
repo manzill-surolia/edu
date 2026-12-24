@@ -1,0 +1,138 @@
+{
+ "title": "Developer Productivity with Claude",
+ "intro": "Scenario 4's case studies as projects you can run, one folder each: three code search tools that Claude can tell apart, conventions that load for the right files only, and an exploring agent that knows when it is done.",
+ "moved": {},
+ "projects": [
+  {
+   "folder": "1-search-tools",
+   "case": 1,
+   "title": "MCP Tool Ambiguity in Codebase Exploration",
+   "problem": [
+    "Your team built a developer productivity agent using Claude Agent SDK. Engineers use it to explore unfamiliar codebases. The agent has access to three MCP tools:",
+    {"list": [
+     "search_codebase (searches function names, classes, imports)",
+     "grep_files (searches file contents for patterns)",
+     "find_references (finds where symbols are used)"
+    ]},
+    "In production, developers report the agent often selects the wrong tool. When asked \"Find all places where the UserService class is used,\" the agent calls grep_files instead of find_references, producing noisy results with false positives (matching \"UserService\" in comments, strings, variable names)."
+   ],
+   "about": {
+    "project": "Engineers ask an agent about a codebase they don't know. It has three search tools, and one line of description for each, so a question about the uses of a class often went to the text search. This project rewrites the three descriptions, then counts what comes back for the same questions, before and after.",
+    "backend": "`codebase/teamcal/` is a small team calendar: 11 Python files and a settings file. The tools only read it. The letters UserService stand in 17 lines, and 6 of those are real uses. Two more uses have another name, because one file imports the class as People. `evals/questions.json` lists five questions with the right tool and the right places.",
+    "flow": [
+     "An engineer asks: \"Find all places where the UserService class is used.\" `agent/explore.py` sends it with the old descriptions from `mcp_server/tool_descriptions.py`. The text search is picked.",
+     "`mcp_server/search_tools.py` runs it and returns 17 lines. That is no error, so nothing in a log shows the mistake.",
+     "`evals/noise.py` looks at each line: 6 are uses, the others are comments, texts in quotes, longer names and the definition. Two real uses are missing.",
+     "`mcp_server/tool_descriptions.py` holds the new descriptions: purpose, input, output, example questions, limits, and when each of the other two tools is right.",
+     "`agent/loop.py` sends the same question with the new words, and `find_references` is picked.",
+     "`mcp_server/code_index.py` reads the parsed code instead of the text. It follows the import as People and returns the 8 uses and nothing else.",
+     "`agent/explore.py` asks four more questions, about a module, a definition, a message and notes, to see that the new words didn't move the mistake to another tool.",
+     "`mcp_server/server.py` offers the same three tools, with the new descriptions, to Claude Code and to `agent/sdk_agent.py`."
+    ],
+    "structure": {
+     ".claude/": "Claude Code's settings for this project, and /explore, a command that asks for everything about one name.",
+     "agent/": "The program that compares the two sets of descriptions, the agent loop, and the same agent in the Claude Agent SDK.",
+     "codebase/": "Teamcal, the sample code the tools search in. Nothing here is run.",
+     "demo/": "A stand-in for Claude that reads the descriptions it is sent, so the program runs without a key.",
+     "evals/": "Five questions with their right answers, and a check that says what each match of a text search is.",
+     "mcp_server/": "The three tools: their descriptions before and after, the code behind them, and the MCP server that offers them.",
+     "tests/": "Eighteen tests: the words, the picks, and every claim a description makes; python -m unittest runs them offline."
+    }
+   },
+   "page": {
+    "id": "C4.1",
+    "title": "Three search tools Claude can tell apart: describe them in full",
+    "tasks": ["2.1", "2.4"],
+    "files": ["agent/explore.py", "mcp_server/tool_descriptions.py", "mcp_server/search_tools.py", "mcp_server/code_index.py", "evals/noise.py", "mcp_server/server.py", ".mcp.json", ".claude/skills/explore/SKILL.md", "CLAUDE.md"]
+   }
+  },
+  {
+   "folder": "2-path-rules",
+   "case": 2,
+   "title": "Path-Specific Rules for Inconsistent Convention Enforcement",
+   "problem": [
+    "A team maintains a legacy codebase with three distinct patterns:",
+    {"list": [
+     "Frontend: React components (hooks, functional style)",
+     "API: Node/Express (async/await, middleware pattern)",
+     "Database: Sequelize models (ORM, class-based)"
+    ]},
+    "Test files are scattered throughout (e.g., src/components/Button.test.tsx, src/api/routes/users.test.js). When developers use Claude Code to generate tests, it sometimes applies the wrong convention set. Frontend tests get API-style async patterns. Database tests get React-style rendering logic."
+   ],
+   "about": {
+    "project": "A gym's old web app has tests for React components, Express routes and Sequelize models. Developers let Claude Code write tests, and one CLAUDE.md held the conventions of all three areas. This project moves each set into a path rule, and a program works out which conventions Claude has in context for every test file, before and after.",
+    "backend": "`src/` is part of the app: 8 test files in 8 folders, beside the code they test. `before/CLAUDE.md` is the old file with all three sets, `CLAUDE.md` the new, short one. The program only reads these files. It starts neither Claude nor Claude Code, and `demo/work.py` says which files Claude works on.",
+    "flow": [
+     "A developer asks for a test of `src/models/User.js`. `checks/rule_loader.py` starts a session with `before/CLAUDE.md`: the conventions of all three areas are in context.",
+     "`checks/which_rules.py` opens the model's test. One set says \"Mock the models.\", another says \"Never mock a model.\" Claude has to work out which one counts.",
+     "Each set moves into a rule of its own. `.claude/rules/testing-database.md` names the test files in `src/models/` and `src/db/` under `paths`.",
+     "Claude opens the same test again. `checks/rule_loader.py` compares its path with every pattern, and only the database rule arrives.",
+     "For a new test file the rule arrives after the first write. `.claude/commands/generate-test.md` has Claude create the file with one comment line first, then write the tests.",
+     "`checks/coverage.py` compares each test's rule with the tools the test uses: one rule for every file, and the right one. A test in a new folder is reported.",
+     "`checks/which_rules.py` counts the characters in context, before and after."
+    ],
+    "structure": {
+     ".claude/": "One test rule per area, the /generate-test command, and Claude Code's settings for this project.",
+     "before/": "The old CLAUDE.md with the test conventions of all three areas, as the program's starting point.",
+     "checks/": "The program, a small reader that says what Claude Code loads and when, and the check of the patterns.",
+     "demo/": "The paths that the program plays through: one session across two areas, a new test, two future tests.",
+     "src/": "Part of the gym's app: React, Express and Sequelize code, with its tests beside it. Nothing here runs.",
+     "tests/": "Twenty-three tests of the rules, the reader and the check; python -m unittest runs them offline."
+    }
+   },
+   "page": {
+    "id": "C4.2",
+    "title": "Test conventions by path: one rule per area, not one CLAUDE.md",
+    "tasks": ["3.3", "3.1"],
+    "files": ["checks/which_rules.py", "checks/rule_loader.py", "checks/coverage.py", "before/CLAUDE.md", "CLAUDE.md", ".claude/rules/testing-frontend.md", ".claude/rules/testing-api.md", ".claude/rules/testing-database.md", ".claude/commands/generate-test.md"],
+    "live": false
+   }
+  },
+  {
+   "folder": "3-explorer-loop",
+   "case": 3,
+   "title": "Agentic Loop Control Flow in Codebase Exploration",
+   "problem": [
+    "Your developer productivity agent helps engineers explore unfamiliar codebases using built-in tools (Read, Write, Bash, Grep, Glob). When an engineer asks \"Trace the authentication flow from login endpoint to database,\" the agent should:",
+    {"list": [
+     "Find the login endpoint file",
+     "Read it to understand the flow",
+     "Follow imports to identify helper functions",
+     "Grep for database calls",
+     "Compile findings into a summary",
+     "Return when the engineer's question is fully answered"
+    ]},
+    "Your agent sometimes loops until it hits its iteration cap. It keeps calling Grep even after finding all results, or it returns incomplete answers before all tools finish executing."
+   ],
+   "about": {
+    "project": "Engineers ask an agent about a codebase they don't know. Its loop looked for the word \"summary\" to find out if Claude was done. So it returned half a trace on one wording, and searched on until its cap on another. This project shows both on the same exploration, then lets `stop_reason` end the loop.",
+    "backend": "`codebase/boxoffice/` is the web app of a small theatre: 15 Python files that the tools only read. The login passes through six functions in six files, from the login page to the database. One of them stands in the middle of a file that is too long to be sent whole. `evals/login_flow.json` lists the six steps.",
+    "flow": [
+     "An engineer asks: \"Trace the authentication flow from login endpoint to database.\" `before/explorer.py` runs the old loop. In round 4 Claude writes \"Summary so far\" and asks for three files. The loop returns, and the files are never read.",
+     "The same loop, another wording: Claude finishes, but never writes the word. `before/explorer.py` sends \"Continue.\", Claude searches again, and the cap of 10 rounds returns its last sentence.",
+     "`agent/explorer.py` reads `stop_reason` instead. At `tool_use` it runs every call of the reply, whatever the text says.",
+     "`agent/tools.py` runs Grep, Glob and Read inside the sample code. A wrong path or input comes back as an error that says what to do.",
+     "`agent/normalizer.py` cuts long results and names what is missing. Claude reads the users file again from line 51, and finds the function there.",
+     "`agent/explorer.py` adds the reply and all its results to the conversation, so the next request holds everything seen so far.",
+     "At `end_turn`, `agent/explorer.py` gives the text to the engineer. A cut-off reply, a refusal or 40 rounds without an end are reported as unfinished.",
+     "`evals/flow_check.py` counts how many of the six steps were read, and how many are in the answer."
+    ],
+    "structure": {
+     ".claude/": "The rule for exploring, which is also the agent's prompt, and Claude Code's settings for this project.",
+     "agent/": "The new loop, the three tools, the code that cuts long results, and the same agent in the Claude Agent SDK.",
+     "before/": "The two old loops with their four bugs, kept to compare.",
+     "codebase/": "The box office app that the agent explores. This project never runs it.",
+     "demo/": "A stand-in for Claude that plays one exploration in three wordings, so the program runs without a key.",
+     "evals/": "The six steps of the login flow, and the check that counts how many a run has found.",
+     "tests/": "Twenty-eight tests of the loops, the tools and the cutting; python -m unittest runs them offline."
+    }
+   },
+   "page": {
+    "id": "C4.3",
+    "title": "The exploring loop: stop_reason decides when the answer is done",
+    "tasks": ["1.1", "2.5"],
+    "files": ["agent/explorer.py", "before/explorer.py", "agent/normalizer.py", "agent/tools.py", "agent/prompts.py", ".claude/rules/codebase-exploration.md", "evals/flow_check.py", "agent/sdk_agent.py", "CLAUDE.md"]
+   }
+  }
+ ]
+}

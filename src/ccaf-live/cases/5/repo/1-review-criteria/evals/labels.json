@@ -1,0 +1,26 @@
+{
+  "101-create-user": [
+    {"file": "api/routes/users.js", "lines": [4, 5, 6], "bug": null, "why": "the middleware, the model and app.js take care of it"}
+  ],
+  "102-order-list": [
+    {"file": "api/routes/orders.js", "lines": [13, 14], "categories": ["security_vulnerability"], "bug": "req.query.status inside the SQL text"},
+    {"file": "api/routes/orders.js", "lines": [7, 8], "bug": null, "why": "the ORDER BY text comes from a fixed list in the code"},
+    {"file": "api/routes/orders.js", "lines": [6, 9, 12, 14, 15], "bug": null, "why": "the middleware and app.js take care of it"}
+  ],
+  "103-import-users": [
+    {"file": "jobs/import_users.js", "lines": [7, 8, 12], "categories": ["unhandled_exception", "logic_error"], "bug": "one bad row stops the import, the rest is lost"},
+    {"file": "jobs/import_users.js", "lines": [7], "bug": null, "why": "names are the linter's job"}
+  ],
+  "104-search-page": [
+    {"file": "api/routes/search.js", "lines": [7], "categories": ["security_vulnerability"], "bug": "req.query.q inside the HTML"},
+    {"file": "api/routes/search.js", "lines": [2, 3, 4], "bug": null, "why": "three commented-out lines are fine here"}
+  ],
+  "105-ship-order": [
+    {"file": "api/routes/shipping.js", "lines": [5], "categories": ["race_condition", "logic_error", "unhandled_exception"], "bug": "the update is not awaited"},
+    {"file": "api/routes/shipping.js", "lines": [6], "categories": ["race_condition", "logic_error"], "bug": "the update is not awaited"},
+    {"file": "api/routes/shipping.js", "lines": [4, 6, 7, 8], "bug": null, "why": "the middleware and app.js take care of it"}
+  ],
+  "106-price-format": [
+    {"file": "api/format.js", "lines": [1, 3, 4], "bug": null, "why": "names and unused imports are the linter's job"}
+  ]
+}

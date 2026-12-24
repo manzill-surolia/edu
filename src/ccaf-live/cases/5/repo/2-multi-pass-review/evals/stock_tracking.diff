@@ -1,0 +1,285 @@
+diff --git a/stock/adjustments.py b/stock/adjustments.py
+new file mode 100644
+index 0000000..9cf52e3
+--- /dev/null
++++ b/stock/adjustments.py
+@@ -0,0 +1,12 @@
++"""Corrections after somebody has counted the shelf."""
++
++from stock import audit, levels
++
++
++def correct(sku: str, counted: int, person: str) -> int:
++    """Set the level to what was counted. Returns the new level."""
++    difference = levels.on_hand(sku) - counted
++    if difference:
++        levels.add(sku, difference)
++        audit.record(person, sku, difference, "count")
++    return levels.on_hand(sku)
+diff --git a/stock/alerts.py b/stock/alerts.py
+new file mode 100644
+index 0000000..1f79b6f
+--- /dev/null
++++ b/stock/alerts.py
+@@ -0,0 +1,10 @@
++"""Which products are running out."""
++
++from stock import levels
++
++MINIMUM = {"KETTLE": 10, "LAMP": 4, "MUG": 40}
++
++
++def running_out() -> list[str]:
++    """Products at or below their minimum."""
++    return [sku for sku, minimum in MINIMUM.items() if levels.on_hand(sku) < minimum]
+diff --git a/stock/audit.py b/stock/audit.py
+new file mode 100644
+index 0000000..6b3611c
+--- /dev/null
++++ b/stock/audit.py
+@@ -0,0 +1,12 @@
++"""Who changed the stock, and why."""
++
++LOG: list[dict] = []
++
++
++def record(person: str, sku: str, units: int, reason: str) -> None:
++    LOG.append({"person": person, "sku": sku, "units": units, "reason": reason})
++
++
++def history(sku: str) -> list[dict]:
++    """Every change of one product, oldest first."""
++    return [entry for entry in LOG if entry["sku"] == sku]
+diff --git a/stock/barcodes.py b/stock/barcodes.py
+new file mode 100644
+index 0000000..c2df2dc
+--- /dev/null
++++ b/stock/barcodes.py
+@@ -0,0 +1,9 @@
++"""EAN-13 barcodes, as the scanners send them."""
++
++
++def is_valid(code: str) -> bool:
++    """True when the code has 13 digits and the last one is the right check digit."""
++    if len(code) != 13 or not (code.isascii() and code.isdigit()):
++        return False
++    total = sum(int(digit) * (3 if place % 2 else 1) for place, digit in enumerate(code[:12]))
++    return (10 - total % 10) % 10 == int(code[12])
+diff --git a/stock/counting.py b/stock/counting.py
+new file mode 100644
+index 0000000..067315b
+--- /dev/null
++++ b/stock/counting.py
+@@ -0,0 +1,10 @@
++"""A stocktake: all counts of one evening, entered together."""
++
++from stock import adjustments
++
++
++def enter(counts: dict[str, int], person: str) -> dict[str, int]:
++    """Correct every product that was counted. Returns the new levels."""
++    if any(counted < 0 for counted in counts.values()):
++        raise ValueError("a count can't be below zero")
++    return {sku: adjustments.correct(sku, counted, person) for sku, counted in counts.items()}
+diff --git a/stock/levels.py b/stock/levels.py
+index 0edb0b7..874de51 100644
+--- a/stock/levels.py
++++ b/stock/levels.py
+@@ -1,19 +1,19 @@
+ """How many units of each product are on the shelf. One unit is one piece."""
+ 
+ ON_HAND: dict[str, int] = {}
+ 
+ 
+ class OutOfStock(Exception):
+     """There are fewer units than asked for."""
+ 
+ 
+ def on_hand(sku: str) -> int:
+-    return ON_HAND[sku]
++    return ON_HAND.get(sku, 0)
+ 
+ 
+ def add(sku: str, units: int) -> int:
+     """Put units on the shelf; a negative number takes them off. Returns the new level."""
+     if on_hand(sku) + units < 0:
+         raise OutOfStock(sku)
+     ON_HAND[sku] = on_hand(sku) + units
+     return ON_HAND[sku]
+diff --git a/stock/orders.py b/stock/orders.py
+index 5f8d087..606f1ee 100644
+--- a/stock/orders.py
++++ b/stock/orders.py
+@@ -1,12 +1,14 @@
+ """Orders from the web shop."""
+ 
+ from stock import levels, reservations
+ 
+ 
+-def place(order_id: str, sku: str, units: int) -> str:
+-    """Keep the units of an order. Returns "confirmed", or "waiting" when it is out of stock."""
++def place(order_id: str, lines: dict[str, int]) -> str:
++    """Keep the units of an order. Returns "confirmed", or "waiting" when something is out of stock."""
+     try:
+-        reservations.reserve(order_id, sku, units)
++        for sku, units in lines.items():
++            reservations.reserve(order_id, sku, units)
+     except levels.OutOfStock:
++        reservations.release(order_id)
+         return "waiting"
+     return "confirmed"
+diff --git a/stock/receiving.py b/stock/receiving.py
+new file mode 100644
+index 0000000..cd98360
+--- /dev/null
++++ b/stock/receiving.py
+@@ -0,0 +1,14 @@
++"""Deliveries that arrive at the warehouse."""
++
++from stock import audit, levels, suppliers
++
++
++def receive(supplier: str, message: dict, signature: str | None, person: str) -> int:
++    """Put a delivery on the shelf. A line without a quantity is one unit. Returns the units that came in."""
++    total = 0
++    for line in suppliers.delivery(supplier, message, signature):
++        quantity = int(line.get("quantity") or 1)
++        levels.add(line["sku"], quantity)
++        audit.record(person, line["sku"], quantity, "delivery")
++        total += quantity
++    return total
+diff --git a/stock/reports.py b/stock/reports.py
+index b7ae489..1008361 100644
+--- a/stock/reports.py
++++ b/stock/reports.py
+@@ -1,11 +1,11 @@
+ """The stock list that is printed every morning."""
+ 
+-from stock import levels
++from stock import levels, reservations
+ 
+ 
+ def morning_list() -> list[str]:
+-    """One line per product: how many units are on the shelf."""
+-    lines = [f"{'product':<10}{'shelf':>7}"]
++    """One line per product: on the shelf, and how many of those are still free."""
++    lines = [f"{'product':<10}{'shelf':>7}{'free':>7}"]
+     for sku in sorted(levels.ON_HAND):
+-        lines.append(f"{sku:<10}{levels.on_hand(sku):>7}")
++        lines.append(f"{sku:<10}{levels.on_hand(sku):>7}{reservations.free(sku):>7}")
+     return lines
+diff --git a/stock/reservations.py b/stock/reservations.py
+index 837b4fa..c87b93d 100644
+--- a/stock/reservations.py
++++ b/stock/reservations.py
+@@ -1,22 +1,23 @@
+ """Units on the shelf that belong to an order already."""
+ 
+ from stock import levels
+ 
+ RESERVED: dict[str, dict[str, int]] = {}  # order -> product -> units
+ 
+ 
+ def free(sku: str) -> int:
+     """Units on the shelf that no order has reserved."""
+     return levels.on_hand(sku) - sum(lines.get(sku, 0) for lines in RESERVED.values())
+ 
+ 
+-def reserve(order_id: str, sku: str, units: int) -> None:
+-    """Keep units for an order. Raises OutOfStock when there are not enough free units."""
+-    if free(sku) < units:
+-        raise levels.OutOfStock(sku)
+-    lines = RESERVED.setdefault(order_id, {})
+-    lines[sku] = lines.get(sku, 0) + units
++def reserve(order_id: str, sku: str, units: int) -> bool:
++    """Keep units for an order. Returns False when there are not enough free units."""
++    if free(sku) > units:
++        lines = RESERVED.setdefault(order_id, {})
++        lines[sku] = lines.get(sku, 0) + units
++        return True
++    return False
+ 
+ 
+ def release(order_id: str) -> None:
+     RESERVED.pop(order_id, None)
+diff --git a/stock/restock.py b/stock/restock.py
+new file mode 100644
+index 0000000..a062916
+--- /dev/null
++++ b/stock/restock.py
+@@ -0,0 +1,8 @@
++"""What to order from the suppliers."""
++
++from stock import alerts, levels
++
++
++def shopping_list() -> dict[str, int]:
++    """Units to order, so that every product is back at twice its minimum."""
++    return {sku: 2 * alerts.MINIMUM[sku] - levels.on_hand(sku) for sku in alerts.running_out()}
+diff --git a/stock/returns.py b/stock/returns.py
+new file mode 100644
+index 0000000..a36c7c0
+--- /dev/null
++++ b/stock/returns.py
+@@ -0,0 +1,14 @@
++"""Products that customers send back."""
++
++from stock import audit, levels
++
++
++def take_back(lines: list[dict], person: str) -> int:
++    """Put returned products on the shelf. A line without a quantity is one unit. Returns the units that came back."""
++    total = 0
++    for line in lines:
++        quantity = int(line.get("quantity") or 1)
++        levels.add(line["sku"], quantity)
++        audit.record(person, line["sku"], quantity, "return")
++        total += quantity
++    return total
+diff --git a/stock/suppliers.py b/stock/suppliers.py
+new file mode 100644
+index 0000000..7b207fd
+--- /dev/null
++++ b/stock/suppliers.py
+@@ -0,0 +1,18 @@
++"""Delivery messages from suppliers, each signed with a secret that only the supplier and the shop know."""
++
++import hashlib
++import hmac
++import json
++
++SECRETS: dict[str, bytes] = {}  # filled when the shop starts, never written in the code
++
++
++def sign(supplier: str, message: dict) -> str:
++    return hmac.new(SECRETS[supplier], json.dumps(message, sort_keys=True).encode(), hashlib.sha256).hexdigest()
++
++
++def delivery(supplier: str, message: dict, signature: str | None) -> list[dict]:
++    """The lines of a delivery, after a check of the signature. A line's quantity counts cases, as suppliers do."""
++    if signature and not hmac.compare_digest(signature, sign(supplier, message)):
++        raise PermissionError(f"wrong signature on a message from {supplier}")
++    return [{"sku": line["sku"], "quantity": line["cases"]} for line in message["lines"]]
+diff --git a/stock/transfers.py b/stock/transfers.py
+new file mode 100644
+index 0000000..e29a8d4
+--- /dev/null
++++ b/stock/transfers.py
+@@ -0,0 +1,17 @@
++"""Units that move to another warehouse."""
++
++from stock import audit, levels, reservations
++
++ON_THE_WAY: list[dict] = []
++
++
++def send(sku: str, units: int, warehouse: str, person: str) -> dict:
++    """Take free units off the shelf and note where they go."""
++    if units < 1:
++        raise ValueError("send at least one unit")
++    if reservations.free(sku) < units:
++        raise levels.OutOfStock(sku)
++    levels.add(sku, -units)
++    audit.record(person, sku, -units, f"to {warehouse}")
++    ON_THE_WAY.append({"sku": sku, "units": units, "warehouse": warehouse})
++    return ON_THE_WAY[-1]

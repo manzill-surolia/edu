@@ -1,0 +1,3 @@
+# The scripted run and the tests need plain Python only. These two are for --live, which calls real Claude with the key in .env.
+anthropic         # claude_env.py: the Claude API, for python -m agent.explorer --live
+claude-agent-sdk  # agent/sdk_agent.py: the same agent in the Claude Agent SDK, for python -m agent.sdk_agent --live

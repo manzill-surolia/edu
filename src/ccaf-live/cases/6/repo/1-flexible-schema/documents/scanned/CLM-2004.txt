@@ -1,0 +1,6 @@
+LARKFIELD INSURANCE   claim form, scanned (sent in from abroad)
+claim_id     CLM-2004
+claim_date   15/01/2024
+policy_no    PN-90502
+amount       EUR 900.00
+details      Suitcase lost on the way home
