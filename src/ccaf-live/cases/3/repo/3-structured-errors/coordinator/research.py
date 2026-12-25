@@ -88,16 +88,26 @@ class Research:
             return {"isError": True, "failure_description": f"{section.name} has a hand-over already. Use handle_subagent_error"}
         return self.work(section, prompt)
 
-    # We define recover(): it carries out the coordinator's decision after an error, given through handle_subagent_error, and returns the tool's result as a dict (-> dict).
+    # recover(): carries out the coordinator's decision after an error.
+    #   def recover(...)  makes a method with this name; run_call()
+    #                     above runs it for each handle_subagent_error call
+    #   self              the Research object: the report and its sections
+    #   args: dict        input: the decision, {"subagent_id": ...}
+    #   -> dict           returns the tool's result, {"isError": False, ...}
     def recover(self, args: dict) -> dict:
-        # try reads the decision; read_decision() raises ValueError when it can't be carried out.
+        # The try block reads the decision; read_decision() raises ValueError when it can't be carried out.
         try:
             # read_decision() gives the section, the action, and for a new search its source and years.
+            #   section, action, ... =  fills four names, one per value
+            #   args                    the decision as the model wrote it
+            #   self.sections           every section of the report, by name
             section, action, source, years = read_decision(args, self.sections)
 
         # A decision that can't be carried out comes here, with the reason in problem.
         except ValueError as problem:
             # We log the section and the action, marked NOT DONE.
+            #   args.get('subagent_id')      the section: "inspections"
+            #   args.get('recovery_action')  the action it asked for
             self.log(f"[6] {args.get('subagent_id')}: {args.get('recovery_action')}, NOT DONE")
 
             # We log the reason on the next line.
@@ -112,13 +122,20 @@ class Research:
 
         # Step 5:
 
-        # what describes the decision for the log: the new source and years, or the years it goes on without.
-        what = f"{source} {spans(years)}" if source else f"without {spans(section.missing)}"
+        # If there is a new search (source is not ""), what names its source and years, for the log: "register 2023-2024".
+        if source:
+            what = f"{source} {spans(years)}"
+        else:
+            # If not, what names the years the section goes on without: "without 2022".
+            what = f"without {spans(section.missing)}"
 
         # We log the section, the action and what.
         self.log(f"[5] {section.name}: {action}, {what}")
 
         # A changed search, fewer years or another source, runs in a new subagent: Research.work(section, task).
+        #   self.work(section, f"...")  runs a new subagent
+        #   SECTIONS[section.name]      what the section is about
+        #   {source}, {spans(years)}    "register, 2023-2024"
         if source:
             return self.work(section, f"Section {section.name}: {SECTIONS[section.name]}. Search the {source}, {spans(years)}.")
 

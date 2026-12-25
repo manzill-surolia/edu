@@ -23,6 +23,11 @@ from subagents.tools import string, tool
 
 MAX_ROUNDS = 12  # safety net only
 
+# What the coordinator gets back for one Agent call: the text, and whether it is an error.
+Answer = tuple[str, bool]
+# The answers of one reply: call id -> its Answer.
+Answers = dict[str, Answer]
+
 
 def quiet(line: str) -> None:
     """The default log: say nothing."""
@@ -56,7 +61,13 @@ class Research:
         self.results: dict[str, Result] = {}  # domain -> what its subagent brought back
         self.report = ""
 
-    # We define first_request(): it builds the system prompt, the tools and the first message as a dict (-> dict); they stay the same for the whole conversation.
+    # first_request(): builds the system prompt, the tools and the first message, which stay the same for the whole conversation.
+    #   def first_request(...)  makes a function with this name; run() calls
+    #                           it once, at the start
+    #   self                    the Research object: its topic, "emerging
+    #                           blockchain applications in healthcare"
+    #   -> dict                 returns {"system": ..., "tools": [...],
+    #                           "messages": [...]}
     def first_request(self) -> dict:
         # If the coordinator is the one before the fix (not self.mapped), we return the old prompt coordinator_before, only the Agent tool, and the bare topic as the first message.
         if not self.mapped:
@@ -69,16 +80,36 @@ class Research:
 
         # Step 1:
 
-        # We write one line per angle in ANGLES, its name and what it is about, and join the lines with "\n" (the brackets are a short for loop).
-        angles = "\n".join(f"- {name}: {about}" for name, about in ANGLES.items())
+        # We start an empty list for the lines that name the angles.
+        angle_lines = []
 
-        # files.prompt("decomposition_template") reads prompts/decomposition_template.md, and two replace() calls fill in its {topic} and {angles}.
-        request = files.prompt("decomposition_template").replace("{topic}", self.topic).replace("{angles}", angles)
+        # We go through ANGLES, each angle's name with what it is about (.items() gives the pairs).
+        for name, about in ANGLES.items():
+            # We add one line for the angle: "- money: payments, insurance, costs".
+            angle_lines.append(f"- {name}: {about}")
+
+        # We join the lines one under another with "\n".
+        angles = "\n".join(angle_lines)
+
+        # files.prompt("decomposition_template") reads prompts/decomposition_template.md, without the comment at its top.
+        template = files.prompt("decomposition_template")
+
+        # replace() fills the topic in where the template says {topic}.
+        with_topic = template.replace("{topic}", self.topic)
+
+        # replace() fills the lines of the angles in where it says {angles}; that is the first message.
+        request = with_topic.replace("{angles}", angles)
 
         # We log how many angles the request names (len(ANGLES)), as step [1].
         self.log(f"[1] the request names {len(ANGLES)} angles and asks for a map first")
 
-        # The system prompt of .claude/agents/research-coordinator.md says map first; think_tool(team) hands the map in, agent_tool(team) starts subagents.
+        # We return the system prompt of .claude/agents/research-coordinator.md, which says map first, the two tools, and the request.
+        #   files.agent(files.COORDINATOR).prompt  the system prompt of the
+        #                                          coordinator's agent file
+        #   think_tool(list(self.team))            the tool that hands the
+        #                                          map in
+        #   agent_tool(self.team)                  the tool that starts a
+        #                                          subagent
         return {"system": files.agent(files.COORDINATOR).prompt,
                 "tools": [think_tool(list(self.team)), agent_tool(self.team)],
                 "messages": [{"role": "user", "content": request}]}
@@ -145,12 +176,21 @@ class Research:
             self.log(f"[4]   {files.GENERAL} takes: {', '.join(general) or 'nothing'}")
         return self.research(calls)
 
-    # We define research(): it runs one subagent per call and returns, for each call id, the text for the coordinator and whether it is an error (-> dict[str, tuple[str, bool]]).
-    def research(self, calls: list) -> dict[str, tuple[str, bool]]:
+    # research(): runs one subagent per call, and gives back for each call what the coordinator reads.
+    #   def research(...)  makes a function with this name; start() calls it
+    #                      with the Agent calls of one reply
+    #   self               the Research object: its map and its results
+    #   calls: list        input: the reply's Agent calls (tool_use blocks)
+    #   -> Answers         returns call id -> (the text for the coordinator,
+    #                      True when it is an error)
+    def research(self, calls: list) -> Answers:
         # We start with an empty dict of answers, call id -> (text, is it an error).
         answers = {}
 
-        # zip pairs each call with its Result from self.run_all(calls), which runs all the subagents of the reply.
+        # We run all the subagents of the reply and go through each call with its Result.
+        #   self.run_all(calls)  runs them: one Result for each call
+        #   zip(calls, ...)      pairs each call with its Result
+        #   for call, result in  fills two names from each pair
         for call, result in zip(calls, self.run_all(calls)):
             #   Good practice: return each subagent's result labelled with the task it was given, and say plainly when one found nothing or stopped early, so the model can act on it.
 
@@ -158,23 +198,34 @@ class Research:
 
             # Step 5:
 
-            # self.map.find() gives the domain's name as the map writes it; if the map doesn't know it, we keep the name the call gave (`or`).
+            # self.map.find() gives the domain's name as the map writes it; if the map doesn't know it, we keep the name the call gave.
+            #   self.map.find(...)       the name in the map, or None
+            #   or call.input["domain"]  when that is None: the call's name
             domain = self.map.find(call.input["domain"]) or call.input["domain"]
 
             # self.results keeps the Result under that name, for the coverage note under the report.
             self.results[domain] = result
 
-            # We log the domain with why it stopped, or its sources joined with spaces, or "nothing found" (`or` takes the first that is not empty).
+            # We log the domain with why it stopped, or its sources, or "nothing found": "[5] Medical records: S-04 S-05 S-06".
+            #   result.stopped      why it stopped; "" when it didn't
+            #   or ' '.join(...)    else its sources, joined with spaces
+            #   or 'nothing found'  else these words
             self.log(f"[5] {domain}: {result.stopped or ' '.join(result.sources) or 'nothing found'}")
 
             # The coordinator reads the findings, or "searched, nothing found" when the subagent brought back an empty list.
+            #   result.findings or "..."  the findings; the words when the
+            #                             list is empty
             back = {"domain": domain, "findings": result.findings or "searched, nothing found"}
 
             # A subagent that stopped early comes back as an error message instead, so the coordinator knows it can start it again.
             if result.stopped:
                 back = {"domain": domain, "error": f"no result: {result.stopped}. You can start it again"}
 
-            # json.dumps turns back into text (ensure_ascii=False keeps letters as they are), and bool(result.stopped) says whether it is an error (is_error).
+            # We keep the answer for this call: back as text, and whether it is an error.
+            #   json.dumps(back, ...)  back as JSON text
+            #   ensure_ascii=False     keeps letters such as "é" as they are
+            #   bool(result.stopped)   True when it stopped early: is_error
+            #   ..., ...               the two together, as a tuple
             answers[call.id] = json.dumps(back, ensure_ascii=False), bool(result.stopped)
 
         # We return the answers, one per call id.

@@ -61,12 +61,23 @@ class Coverage:
         if name in self.open and (not stopped or self.searches[name] >= MAX_SEARCHES):
             self.open.remove(name)
 
-    # We define take_report(): it keeps synthesis's new draft and turns its gaps back into work in self.open (-> None, it returns nothing).
+    # take_report(): keeps synthesis's new draft and turns its gaps into work.
+    #   def take_report(...)  makes a method with this name; Research.take()
+    #                         in research.py calls it after synthesis
+    #   self                  the Coverage of this report
+    #   report: dict          input: the draft, with its "statements" and
+    #                         its "coverage_gaps": [{"missing": "EU", ...}]
+    #   -> None               returns nothing: it sets self.open
     def take_report(self, report: dict) -> None:
-        # We keep the draft in self.report and count one more draft since the last new finding (self.drafts).
-        self.report, self.drafts = report, self.drafts + 1
+        # We keep the draft in self.report.
+        self.report = report
+
+        # We count one more draft since the last new finding in self.drafts (+= adds 1).
+        self.drafts += 1
 
         # named collects what each gap of the draft says is missing (coverage_gaps), as a set.
+        #   {... for gap in ...}  a set made by a short for loop
+        #   gap["missing"]        what one gap names: "EU"
         named = {gap["missing"] for gap in report["coverage_gaps"]}
 
         #   Good practice: turn every gap the model's draft names, and every area with no source, back into work in code, with a cap on searches per area so the loop ends.
@@ -75,19 +86,37 @@ class Coverage:
 
         # Step 5:
 
-        # self.open gets every area or region the draft names as a gap or that has no source (self.sources), while it has had fewer than MAX_SEARCHES searches.
-        self.open = [name for name in self.brief.needs
-                     if (name in named or not self.sources(name)) and self.searches[name] < MAX_SEARCHES]
+        # We start an empty list for what still needs a search.
+        still_open = []
+
+        # We go through every area and region the report needs (self.brief.needs), in their order.
+        for name in self.brief.needs:
+            # The draft's own gaps are not enough: if it forgot one, a name with no source (self.sources) counts too, while it has had fewer than MAX_SEARCHES searches.
+            #   name in named              the draft names it as a gap
+            #   or not self.sources(name)  or no finding covers it yet
+            #   and ... < MAX_SEARCHES     and it has had fewer than 2
+            #                              searches, so the loop ends
+            if (name in named or not self.sources(name)) and self.searches[name] < MAX_SEARCHES:
+                # We add the name to still_open.
+                still_open.append(name)
+
+        # self.open gets that list: these names need a search now ("EU" after the first draft).
+        self.open = still_open
 
     #   Good practice: gate the publish tool in code: refuse it with a reason while a gap still needs a search, or while the draft is older than the newest finding.
 
     #   Bad practice: letting the model decide alone when the report is ready: it can call publish while its own draft still names a gap.
 
-    # We define not_yet(): it says why the report can't go out now, as text (-> str); "" means publish it.
+    # not_yet(): says why the report can't go out now; "" means publish it.
+    #   def not_yet(...)  makes a method with this name; Research.not_yet()
+    #                     in research.py hands its question on to it
+    #   self              the Coverage of this report
+    #   -> str            returns the reason: "a search is still needed
+    #                     for: EU", or "" when nothing stands in the way
     def not_yet(self) -> str:
         # Step 6:
 
-        # While self.open names anything, a search is still needed for it.
+        # While self.open names anything, a search is still needed for it, and we return the names joined with commas.
         if self.open:
             return f"a search is still needed for: {', '.join(self.open)}"
 
@@ -99,8 +128,14 @@ class Coverage:
         if not self.report or not self.drafts:
             return "synthesis has not seen all findings: start it again"
 
-        # unused lists every area or region that has sources but none the report uses (self.used).
-        unused = [name for name in self.brief.needs if self.sources(name) and not self.used(name)]
+        # We start an empty list for the names whose sources the report leaves out.
+        unused = []
+
+        # We go through every area and region the report needs, in their order.
+        for name in self.brief.needs:
+            # If it has sources (self.sources) but the report uses none of them (self.used), we add it to unused.
+            if self.sources(name) and not self.used(name):
+                unused.append(name)
 
         # Synthesis is sent back for them, but only while it has written fewer than MAX_DRAFTS drafts from the same findings.
         if unused and self.drafts < MAX_DRAFTS:

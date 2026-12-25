@@ -54,12 +54,21 @@ class Coordinator:
                         "tools": [agent_tool(manifest.domains)]}
         self.messages = [{"role": "user", "content": self.first_message()}]
 
-    # We define first_message(): it writes the coordinator's first message as text (-> str): the topic and its domains, and on resume what the manifest says is done and open.
+    # first_message(): writes the coordinator's first message: the topic and its domains, and on resume what the manifest says is done and open.
+    #   def first_message(...)  makes a function with this name; __init__()
+    #                           runs it for the conversation's first message
+    #   self                    the Coordinator object it works on
+    #   -> str                  returns the message: "Research topic:
+    #                           quantum computing in finance\n..."
     def first_message(self) -> str:
-        # state is the manifest, where the research so far is recorded.
+        # We call the manifest state: the research so far is recorded there.
         state = self.manifest
 
-        # task names the topic and the domains the report needs, joined with commas.
+        # We write the task: the topic and the domains the report needs, joined with commas.
+        #   f"..."                    a text with a value in each { }
+        #   {state.topic}             "quantum computing in finance"
+        #   ', '.join(state.domains)  "portfolio optimization, risk
+        #                             analysis, ..."
         task = f"Research topic: {state.topic}\nThe report needs these domains: {', '.join(state.domains)}"
 
         # If no subagent has handed over yet (state.outputs is empty), the task alone is the first message.
@@ -73,15 +82,34 @@ class Coordinator:
         # Step 7:
 
         # We take only the summary (compact_output) of every hand-over in the manifest, and json.dumps writes them as one text.
+        #   {who: ... for ... in ...}  a new dict (the brackets are a short
+        #                              for loop): a subagent -> its summary
+        #   state.outputs.items()      each subagent with its manifest entry
+        #   entry["compact_output"]    the summary it handed over
+        #   ensure_ascii=False         keeps letters such as "é" as they are
         done = json.dumps({who: entry["compact_output"] for who, entry in state.outputs.items()}, ensure_ascii=False)
 
         # We log how many tokens of summaries the new coordinator starts with (tokens(done)).
+        #   tokens(done)  the estimate of the summaries' size
+        #   :,            writes 1432 as "1,432"
         self.log(f"[7] a new coordinator starts with {tokens(done):,} tokens of summaries")
 
-        # We log the domains still open, or "nothing".
-        self.log(f"[7]   still open: {', '.join(state.open()) or 'nothing'}")
+        # We ask the manifest for the domains still open with state.open(): ["hybrid protocols"].
+        still_open = state.open()
+
+        # We join them with commas, or take "nothing" when the list is empty.
+        #   ", ".join(still_open)  "hybrid protocols"
+        #   or "nothing"           the text when the join gives ""
+        open_text = ", ".join(still_open) or "nothing"
+
+        # We log the domains still open: "[7]   still open: hybrid protocols".
+        self.log(f"[7]   still open: {open_text}")
 
         # state.open() names the domains still open, so the new coordinator starts with the task, the summaries and exactly what is left.
+        #   {task}                   the topic and the domains
+        #   {done}                   the summaries, as JSON text
+        #   ', '.join(state.open())  the open domains, asked for again
+        #   or 'nothing'             when no domain is open
         return (f"{task}\n\nThis session has started already. The summaries so far:\n{done}\n\n"
                 f"Still open: {', '.join(state.open()) or 'nothing'}")
 
@@ -89,14 +117,23 @@ class Coordinator:
         """Everything the coordinator has in its context: instructions, tools and the whole conversation."""
         return tokens([self.request["system"], self.request["tools"], self.messages])
 
-    # We define coordinate(): it lets the coordinator work until it ends its turn, and returns what it says then (-> str).
+    # coordinate(): lets the coordinator work until it ends its turn, and returns what it says then.
+    #   def coordinate(...)  makes a function with this name; main() runs it
+    #   self                 the Coordinator object it works on
+    #   rounds: int          input: the most rounds, 2 in the scripted run
+    #                        before the program is closed
+    #   = MAX_ROUNDS         when it is left out: 15
+    #   -> str               returns the text of its last reply, or ""
     def coordinate(self, rounds: int = MAX_ROUNDS) -> str:
-        # reminded says whether the coordinator was already reminded of an open domain; once is enough.
+        # We set reminded to False: the coordinator has not been reminded of an open domain yet, and once is enough.
         reminded = False
 
         # We go round at most rounds times, MAX_ROUNDS unless the caller gives another number.
         for _ in range(rounds):
-            # We send the request and a copy of the messages so far (list()) to the model with client.messages.create() (`**` passes the dict as named arguments).
+            # We send the request and a copy of the messages so far to the model with client.messages.create().
+            #   **self.request       passes the dict's keys as named
+            #                        arguments: model=..., tools=...
+            #   list(self.messages)  a copy of the whole conversation
             response = self.client.messages.create(**self.request, messages=list(self.messages))
 
             # If the reply has content, we add it to the conversation as the assistant's message.
@@ -105,8 +142,14 @@ class Coordinator:
 
             # If the model asked for tools (stop_reason "tool_use"), we run its calls.
             if response.stop_reason == "tool_use":
-                # self.run_call() runs each tool call of the reply and gives its tool result (the brackets are a short for loop).
-                results = [self.run_call(block) for block in response.content if block.type == "tool_use"]
+                # We start an empty list for the tool results of this reply.
+                results = []
+
+                # We go through the blocks of the reply (response.content) one at a time, in their order.
+                for block in response.content:
+                    # If the block is a tool call (its type is "tool_use"), self.run_call() runs it and we add its tool result to results.
+                    if block.type == "tool_use":
+                        results.append(self.run_call(block))
 
                 #   Good practice: add only compact summaries as tool results to the coordinator, and watch its context size each round, so a long session stays within budget.
 
@@ -126,12 +169,15 @@ class Coordinator:
             # self.left_open() names the domains manifest.open() still lists.
             left = self.left_open()
 
-            # When the coordinator ends its turn while a domain is still open, it is reminded once.
+            # When the coordinator ends its turn while a domain is still open, it is reminded once: a model's memory of a long session is no proof that all is done.
+            #   ... == "end_turn"  the model ended its turn by itself
+            #   and left           a domain is still open
+            #   and not reminded   no reminder was given yet
             if response.stop_reason == "end_turn" and left and not reminded:
                 # We note that the reminder was given.
                 reminded = True
 
-                # The reminder names the open domains and asks for a subagent, or for the turn to end again.
+                # We append the reminder as a user message: it names the open domains (left) and asks for a subagent, or for the turn to end again.
                 self.messages.append({"role": "user", "content": f"No findings yet, and not everybody has looked: {left}. "
                                                                  "Start a subagent for it, or end your turn again."})
 
@@ -142,8 +188,17 @@ class Coordinator:
             if response.stop_reason != "end_turn":
                 self.log(f"    the coordinator stopped early: {response.stop_reason}")
 
-            # We return the text blocks of the last reply, joined into one text.
-            return "".join(block.text for block in response.content if block.type == "text")
+            # We start an empty list for the texts of the last reply.
+            texts = []
+
+            # We go through the blocks of the reply (response.content) one at a time, in their order.
+            for block in response.content:
+                # If the block is text (its type is "text"), we add its words (block.text) to texts.
+                if block.type == "text":
+                    texts.append(block.text)
+
+            # We return the texts joined into one text, with nothing between them ("".join).
+            return "".join(texts)
 
         # After all the rounds without an end, there is nothing to return but an empty text.
         return ""

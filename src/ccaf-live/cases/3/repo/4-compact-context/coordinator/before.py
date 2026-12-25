@@ -29,14 +29,28 @@ class Before(Coordinator):
 
     #   Bad practice: Before.hand_over in coordinator/before.py returns the subagent's full conversation, pages and thoughts, so the coordinator's context nearly fills up.
 
-    # We define hand_over(): it is the hand-over before the fix, the subagent's whole conversation as a dict (-> dict), which becomes the coordinator's tool result.
+    # hand_over(): the hand-over before the fix: the subagent's whole conversation, which becomes the coordinator's tool result.
+    #   def hand_over(...)  makes a function with this name; run_call() in
+    #                       coordinator/research.py runs it after a subagent
+    #   self                the Before object it works on
+    #   done: HandOver      input: what one subagent did, web-search-1's
+    #                       name, summary and whole conversation
+    #   -> dict             returns {"output": [...every message...]}
     def hand_over(self, done: HandOver) -> dict:
         # Step 1:
 
-        # json.dumps writes all of done.conversation.messages as text (default=vars writes an object by its fields) and json.loads turns it back into plain lists and dicts.
-        everything = {"output": json.loads(json.dumps(done.conversation.messages, default=vars))}
+        # json.dumps writes all of done.conversation.messages as one JSON text.
+        #   done.conversation.messages  all messages: pages, thoughts
+        #   default=vars                writes a reply's block by its fields
+        messages_as_json = json.dumps(done.conversation.messages, default=vars)
 
-        # tokens(everything) estimates its size, and we log it with commas between the thousands (`:,`).
+        # json.loads turns that text back into plain lists and dicts.
+        plain_messages = json.loads(messages_as_json)
+
+        # The mistake: all of it goes into the hand-over, under "output", though the coordinator needs only a summary.
+        everything = {"output": plain_messages}
+
+        # tokens(everything) estimates its size, and we log it with commas between the thousands (`:,`): "[1] web-search-1 hands over 4,345 tokens".
         self.report(f"[1] {done.who} hands over {tokens(everything):,} tokens")
 
         # library.read_again() counts the pages read a second time, as when a search is repeated; if it went up since the last hand-over, we say so.

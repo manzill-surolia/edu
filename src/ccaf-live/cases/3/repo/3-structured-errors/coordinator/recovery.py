@@ -61,10 +61,22 @@ def read_decision(args: object, sections: dict[str, Section]) -> tuple[Section, 
     return section, action, source, years
 
 
-# We define no_use(): it says why this new search can't help, as text (-> str); "" means go ahead.
+# no_use(): says why a new search can't help; "" means go ahead.
+#   def no_use(...)   makes a function with this name; read_decision()
+#                     above calls it before a new search
+#   section: Section  input: the section to search again, "inspections"
+#   source: str       input: the source to ask, "register"
+#   years: list[int]  input: the years to ask for, [2023, 2024]
+#   -> str            returns the reason, or "" when nothing is in the way
 def no_use(section: Section, source: str, years: list[int]) -> str:
-    # before lists the searches of this section that already went to the same source.
-    before = [s for s in section.searches if s.source == source]
+    # We start before as an empty list: the searches of this section that already went to the same source.
+    before = []
+
+    # We go through the searches of the section, in their order.
+    for search in section.searches:
+        # If the search went to the same source, we add it to before.
+        if search.source == source:
+            before.append(search)
 
     #   Good practice: enforce retry limits in code and tell the model why a retry was refused, so it picks another way; a rule in the prompt alone doesn't stop it repeating a call.
 
@@ -72,15 +84,30 @@ def no_use(section: Section, source: str, years: list[int]) -> str:
 
     # Step 6:
 
-    # next() finds the first error of that source with is_retryable false (`:=` keeps it in refused); then the source is not asked again.
-    if refused := next((s.error for s in before if s.error and not s.error["is_retryable"]), None):
+    # We start refused at None: it will hold the first error of that source with is_retryable false.
+    refused = None
+
+    # We go through the searches in before, in their order.
+    for search in before:
+        # If the search failed and is_retryable is false, we keep its error in refused and stop looking (break).
+        if search.error and not search.error["is_retryable"]:
+            refused = search.error
+            break
+
+    # If that source refused once (an expired key), it will refuse again, so we return why it is not asked again.
+    if refused:
         return f"is_retryable is false for the {source}: {refused['error_type']}"
 
-    # A search that failed is not repeated for the same years or more (`>=` on two sets: the new years hold all the old ones): only for fewer years, or at another source.
+    # A search that failed is not repeated for the same years or more: only for fewer years, or at another source.
+    #   any(... for s in before)  True when one search of before fits
+    #   s.error                   the search failed
+    #   set(...) >= set(...)      the new years hold all of its years
     if any(s.error and set(years) >= set(s.years) for s in before):
         return f"the {source} failed on these years already. Ask for fewer, or ask another source"
 
-    # A new search must ask for at least one year that section.missing still lists (`&` gives the years both sets have).
+    # A new search must ask for at least one year that section.missing still lists.
+    #   set(years) & set(...)  the years both sets have: {2024}
+    #   not ...                True when they have no year in common
     if not set(years) & set(section.missing):
         return f"these years are there. Missing: {spans(section.missing)}"
 

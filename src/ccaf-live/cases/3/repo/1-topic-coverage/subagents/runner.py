@@ -40,23 +40,42 @@ class Result:
 
 #   Bad practice: expecting a subagent to know the plan or what the others cover: it starts with an empty conversation, so only the coordinator can spot a domain given to nobody.
 
-# We define run_subagent(): it runs one search subagent in a conversation of its own and returns what it brought back as a Result (-> Result).
+# run_subagent(): runs one search subagent in a conversation of its own and returns what it brought back.
+#   def run_subagent(...)  makes a function with this name; run_all() in
+#                          coordinator/research.py runs it for each call
+#   client                 the connection to the model
+#   who: Definition        input: the subagent's file from .claude/agents/,
+#                          "search-compliance": its prompt and its tools
+#   prompt: str            input: the prompt the coordinator wrote: "Topic:
+#                          ... Your domain: Regulatory compliance. ..."
+#   -> Result              returns a Result: its findings, each with its
+#                          source, or why it stopped (stopped)
 def run_subagent(client, who: Definition, prompt: str) -> Result:
     # Step 4:
 
     # The conversation starts with one user message: the prompt the coordinator wrote, and nothing else.
     messages = [{"role": "user", "content": prompt}]
 
-    # who.prompt is the definition's system prompt, FOR[name] gives only the tools it lists, and FINDINGS (output_config) asks for claims with their source ids.
+    # We build what goes with every request: the model, the definition's system prompt, its tools, and the shape of its last message.
+    #   "system": who.prompt         the system prompt of the agent file
+    #   [FOR[name] for name in ...]  the tool for each name the file
+    #                                lists: WebSearch -> search_web
+    #                                (a short for loop)
+    #   "output_config": FINDINGS    asks for claims with their source ids
     request = {"model": MODEL, "max_tokens": 16000, "system": who.prompt,
                "tools": [FOR[name] for name in who.tools], "output_config": FINDINGS}
 
-    # We count the searches that worked (searches) and keep the ids of the sources the subagent opened (opened, a set).
-    searches, opened = 0, set()
+    # We count the searches that worked in searches, from 0.
+    searches = 0
+
+    # We keep the ids of the sources the subagent opened in opened, an empty set to start with.
+    opened = set()
 
     # We go round at most MAX_ROUNDS times, a safety net only.
     for _ in range(MAX_ROUNDS):
-        # We send the request and the messages so far to the model with client.messages.create() (`**` passes the dict as named arguments).
+        # We send the request and the messages so far to the model with client.messages.create().
+        #   **request          lays the dict out as named arguments
+        #   messages=messages  the whole conversation so far
         response = client.messages.create(**request, messages=messages)
 
         # We add the model's reply to the conversation, as the assistant's message.
@@ -69,32 +88,61 @@ def run_subagent(client, who: Definition, prompt: str) -> Result:
         # results will hold one tool result for each tool call of this reply.
         results = []
 
-        # We go through the tool_use blocks of the reply (the brackets are a short for loop).
-        for block in (b for b in response.content if b.type == "tool_use"):
+        # We go through the blocks of the reply (response.content), in their order.
+        for block in response.content:
+            # If the block is not a tool call (its type is not "tool_use"), we skip it: continue goes on with the next block.
+            if block.type != "tool_use":
+                continue
+
             # call_tool() runs the tool with its input on the pretend library and says whether it failed.
+            #   data, failed = ...  fills two names: the tool's answer, and
+            #                       True when the call failed
             data, failed = call_tool(block.name, block.input)
 
             # as_result() wraps the data as a tool_result with the call's id and is_error, and we append it.
             results.append(as_result(block, data, failed))
 
-            # A search_web call that didn't fail adds 1 to searches (True counts as 1).
+            # A search_web call that didn't fail adds 1 to searches; any other call adds 0.
+            #   block.name == "search_web"  True for a search
+            #   and not failed              ... that worked; else the value
+            #                               is False
+            #   searches += ...             True counts as 1, False as 0
             searches += block.name == "search_web" and not failed
 
-            # A fetch_document call that didn't fail adds its source_id to opened (`|=` joins two sets).
-            opened |= {data["source_id"]} if block.name == "fetch_document" and not failed else set()
+            # If a fetch_document call didn't fail, we add the source it opened (data["source_id"], "S-04") to opened.
+            if block.name == "fetch_document" and not failed:
+                opened.add(data["source_id"])
 
         # All the tool results go back in one user message.
         messages.append({"role": "user", "content": results})
 
-    # If the model didn't end its turn ("end_turn"), there is no result: we say why it stopped, "round limit" when it still wanted a tool.
+    # If the model didn't end its turn ("end_turn"), there is no result, and we say why it stopped.
     if response.stop_reason != "end_turn":
-        return Result(stopped="round limit" if response.stop_reason == "tool_use" else response.stop_reason)
+        # If it still wanted a tool (stop_reason "tool_use"), the rounds ran out: we return a Result stopped by "round limit".
+        if response.stop_reason == "tool_use":
+            return Result(stopped="round limit")
 
-    # We collect the text blocks of the last reply (the brackets are a short for loop).
-    texts = [b.text for b in response.content if b.type == "text"]
+        # Otherwise we return a Result stopped by the stop_reason itself, such as "max_tokens".
+        return Result(stopped=response.stop_reason)
 
-    # The JSON is in the last text block (texts[-1]); read_result() checks it against the sources this subagent opened and its number of searches.
-    return read_result(texts[-1] if texts else "", opened, searches)
+    # We start an empty list for the text blocks of the last reply.
+    texts = []
+
+    # We go through the blocks of the last reply, in their order.
+    for block in response.content:
+        # If the block is text (its type is "text"), we add its words (block.text) to texts.
+        if block.type == "text":
+            texts.append(block.text)
+
+    # If there is a text block, the JSON is in the last one (texts[-1]), and last_text holds it.
+    if texts:
+        last_text = texts[-1]
+    else:
+        # If there is no text block, last_text is "", which read_result() turns into "no result in its last message".
+        last_text = ""
+
+    # read_result() checks the answer against the sources this subagent opened and its number of searches, and we return its Result.
+    return read_result(last_text, opened, searches)
 
 
 def read_result(answer: str, opened: set[str], searches: int) -> Result:
