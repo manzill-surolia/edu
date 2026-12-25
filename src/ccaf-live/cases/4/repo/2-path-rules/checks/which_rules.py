@@ -15,6 +15,9 @@ from __future__ import annotations
 from checks.coverage import file_problem, find_tests, pattern_problems
 from checks.rule_loader import PROJECT, Session, Setup, conventions, read_setup
 
+# What write_a_new_test() gives back: the conventions in context while the model wrote, and the names of the rules that came too late.
+WritingContext = tuple[str, list[str]]
+
 
 def names(session: Session) -> str:
     """The areas whose test conventions are in the session's context."""
@@ -35,8 +38,17 @@ def says_about(word: str, text: str) -> str:
                  if line.startswith("- ") and word in line.lower()), "")
 
 
-# We define write_a_new_test(): the model writes a test file that doesn't exist yet; it returns what was in context while it wrote, and the rules that came too late (-> tuple).
-def write_a_new_test(setup: Setup, file: str, create_first: bool) -> tuple[str, list[str]]:
+# write_a_new_test(): the model writes a test file that doesn't exist yet; it returns what was in context while it wrote, and the rules that came too late.
+#   def write_a_new_test(...)  makes a function with this name; main()
+#                              and the tests call it
+#   setup: Setup               input: the new setup, one rule per area
+#   file: str                  input: the new test file,
+#                              "src/components/Card.test.tsx"
+#   create_first: bool         input: True when the first Write only
+#                              creates the file, as /generate-test does
+#   -> WritingContext          returns two results: ("no test
+#                              conventions", ["testing-frontend.md"])
+def write_a_new_test(setup: Setup, file: str, create_first: bool) -> WritingContext:
     # We start a new session with this setup (Session): only CLAUDE.md and the rules without paths are in context.
     session = Session(setup)
 
@@ -50,11 +62,27 @@ def write_a_new_test(setup: Setup, file: str, create_first: bool) -> tuple[str, 
     if create_first:
         session.use("Write", file)
 
-    # names(session) is what the model had while it wrote the tests; session.use() for the tests' own call (Edit, or Write in one go) returns the rules that came too late.
-    return names(session), session.use("Edit" if create_first else "Write", file)
+    # names(session) is what the model had in context while it wrote the tests, and we keep it in known.
+    known = names(session)
+
+    # If the file was created first, the tests go in with an Edit, so tool is "Edit".
+    if create_first:
+        tool = "Edit"
+    else:
+        # If not, the tests go in with the Write that creates the file, so tool is "Write".
+        tool = "Write"
+
+    # session.use() for the tests' own call returns the rules that came with it: too late, as the tests are already written.
+    late = session.use(tool, file)
+
+    # We return both results: what was in context, and the rules that came too late.
+    return known, late
 
 
-# We define main(): it shows step by step which test conventions each setup loads, for which file, and how many characters each puts in context.
+# main(): shows step by step which test conventions each setup loads, for which file, and how many characters each puts in context.
+#   def main()  makes a function with this name; `python -m
+#               checks.which_rules` runs it
+#   -> None     returns nothing: it prints the run
 def main() -> None:
     # We import the files the run pretends the model works on, from demo/work.py.
     from demo.work import MODEL_TEST, NEW_TEST, NEXT_MONTH, ONE_PER_AREA, TWO_AREAS
@@ -73,13 +101,19 @@ def main() -> None:
         7: "Count all that is loaded: CLAUDE.md, plus the rule that the test file brings in.",
     })
 
-    # We read both setups with read_setup(): the old one in before/ (one CLAUDE.md with all conventions) and the new one in this folder (one rule per area).
-    before, after = read_setup(PROJECT / "before"), read_setup(PROJECT)
+    # We read the old setup in before/ with read_setup(): one CLAUDE.md with all conventions (`/` joins a folder and a name into one path).
+    before = read_setup(PROJECT / "before")
+
+    # We read the new setup in this folder with read_setup(): one rule per area.
+    after = read_setup(PROJECT)
 
     # We read every test file below src/ with find_tests(), as a dict {path: text}.
     files = find_tests()
 
-    # We collect the folders of the test files: rpartition("/")[0] keeps the part of each path before its last slash (the braces make a set, so each folder counts once).
+    # We collect the folders of the test files (the braces make a set, so each folder counts once).
+    #   file.rpartition("/")     splits the path at its last /
+    #   [0]                      the part before it: "src/models"
+    #   {... for file in files}  a set of them, one for each test file
     folders = {file.rpartition("/")[0] for file in files}
 
     # We print how many test files there are, and in how many folders.
@@ -91,8 +125,17 @@ def main() -> None:
     # We print the first line of step 1, which gets its note above it.
     say("[1] sets of conventions when a session starts:")
 
-    # For each set in a new session of the old setup (conventions() finds them by their headings), we print its area and its length in characters.
-    for area, text in conventions(Session(before).context).items():
+    # We start a new session of the old setup with Session(before), before any file is read.
+    old_start = Session(before)
+
+    # conventions() finds the sets of test conventions in its context by their headings: {area: text}.
+    old_sets = conventions(old_start.context)
+
+    # For each set, we print its area and its length in characters.
+    #   .items()        each area with its text: ("api", "- Mock ...")
+    #   {area:<9}       the area, left-aligned in 9 places
+    #   {len(text):>4}  its length, right-aligned in 4 places: " 469"
+    for area, text in old_sets.items():
         print(f"      {area:<9}{len(text):>4} characters")
 
     #   Good practice: Load only the conventions that apply to the file at hand, so the model never has to choose between rule sets that contradict each other.
@@ -107,15 +150,41 @@ def main() -> None:
     # names(session) lists the areas whose test conventions are in session.context (all three), and we print them under step 2.
     say(f"\n[2] Claude opens {MODEL_TEST}\n      in context: {names(session)}")
 
-    # says_about("mock", text) quotes what the API set and the database set say about mocks, and we print both.
+    # We go through the API set and the database set, the two that disagree about mocks.
     for area in ("api", "database"):
-        print(f'      {area} says "{says_about("mock", conventions(session.context)[area])}"')
+        # conventions() finds the sets in the session's context: {area: text}.
+        sets_in_context = conventions(session.context)
 
-    # The same for every test file: we count the sets in context after opening it with the old setup (the braces keep each count once, sorted puts them in order).
-    counts = sorted({len(conventions(after_opening(before, file).context)) for file in files})
+        # says_about("mock", ...) quotes the first sentence of this area's set that is about mocks: "Mock the models."
+        about_mocks = says_about("mock", sets_in_context[area])
 
-    # We print the counts, joined with commas (map(str, ...) turns each number into text): with the old setup it is 3 for every file.
-    say(f"[2] sets in context, for each test file: {', '.join(map(str, counts))}")
+        # We print the area and its sentence.
+        print(f'      {area} says "{about_mocks}"')
+
+    # We start an empty set for the counts: a set keeps each count once.
+    different_counts = set()
+
+    # The same for every test file: we count the sets in context after opening it with the old setup.
+    for file in files:
+        # With after_opening(), we start a new session of the old setup in which the model reads this file.
+        old_session = after_opening(before, file)
+
+        # conventions() finds the sets of test conventions in that session's context.
+        old_session_sets = conventions(old_session.context)
+
+        # We add their number to the set of counts.
+        different_counts.add(len(old_session_sets))
+
+    # sorted() puts the counts in order, as a list.
+    counts = sorted(different_counts)
+
+    # We join the counts with commas: with the old setup it is "3", for every file.
+    #   map(str, counts)  turns each number into text: "3"
+    #   ", ".join(...)    one text, with ", " between them
+    counts_as_text = ", ".join(map(str, counts))
+
+    # We print the counts under step 2.
+    say(f"[2] sets in context, for each test file: {counts_as_text}")
 
     # We print the heading of the new setup.
     print("\nAFTER: one rule per area in .claude/rules/\n")
@@ -129,44 +198,80 @@ def main() -> None:
         for pattern in rule.paths:
             print(f"      {pattern}")
 
-    # We print the test conventions of a new session of the new setup, before any file is read: none, because CLAUDE.md holds none and every rule has paths.
-    say(f"\n[4] when a session starts: {names(Session(after))}")
+    # We start a new session of the new setup with Session(after), before any file is read.
+    new_start = Session(after)
+
+    # We print its test conventions: none, because CLAUDE.md holds none and every rule has paths.
+    say(f"\n[4] when a session starts: {names(new_start)}")
 
     # We print the heading for the test files, each in a new session.
     print("    each test file, opened in a new session:")
 
-    # For each test file, we start a new session of the new setup that reads it, and print the areas whose conventions came in.
+    # We go through every test file.
     for file in files:
-        say(f"[4] {file} -> {names(after_opening(after, file))}")
+        # With after_opening(), we start a new session of the new setup in which the model reads this file.
+        new_session = after_opening(after, file)
+
+        # We print the file and the areas whose conventions came in with it.
+        say(f"[4] {file} -> {names(new_session)}")
 
     # We print the heading for one session that reads files of two areas.
     print("    one session that goes on to another area:")
 
-    # One session reads both files in TWO_AREAS (`*` lays the list out item by item); we print their names (the part after the last slash) and the areas in context.
-    say(f"[4] {', '.join(file.rpartition('/')[2] for file in TWO_AREAS)} -> {names(after_opening(after, *TWO_AREAS))}")
+    # We start an empty list for the file names of TWO_AREAS, without their folders.
+    short_names = []
+
+    # We go through the two files in TWO_AREAS.
+    for file in TWO_AREAS:
+        # We add the part of the path after its last slash: "Button.test.tsx" (rpartition("/") splits at the last /, [2] is what follows it).
+        short_names.append(file.rpartition("/")[2])
+
+    # We join the names with commas: "Button.test.tsx, User.test.js".
+    names_as_text = ", ".join(short_names)
+
+    # One session reads both files in TWO_AREAS, one after the other (`*` lays the list out item by item).
+    both_session = after_opening(after, *TWO_AREAS)
+
+    # We print the names and the areas in context: both areas, as each file brought its own rule in.
+    say(f"[4] {names_as_text} -> {names(both_session)}")
 
     # We print the heading of step 5: a new test file, with all its tests in the first Write.
     say("\n[5] a new test file, all tests in the first Write")
 
-    # write_a_new_test() lets the model write NEW_TEST in one Write (create_first=False): known is what it had in context, late the rules that came after.
+    # write_a_new_test() lets the model write NEW_TEST in one Write (create_first=False), and gives back two results.
+    #   known, late = ...  fills two names from the two results
+    #   known              what it had in context: "no test conventions"
+    #   late               the rules that came after: testing-frontend.md
     known, late = write_a_new_test(after, NEW_TEST, create_first=False)
 
-    # We print both: the conventions in context while writing, and the rules that came too late.
+    # We print both: the conventions in context while writing, and the rules that came too late (`\n` starts a new line).
     print(f"      in context while writing: {known}\n      too late: {', '.join(late)}")
 
     # We print the second way: /generate-test creates the file first, with one comment line.
     say("[5] with /generate-test: one comment line first")
 
-    # We write NEW_TEST again with create_first=True and print what was in context while writing ([0] takes the first of the two results).
-    print(f"      in context while writing: {write_a_new_test(after, NEW_TEST, create_first=True)[0]}")
+    # We write NEW_TEST again with create_first=True: /generate-test creates the file first.
+    with_create_first = write_a_new_test(after, NEW_TEST, create_first=True)
 
-    # We keep the problem of every test file for which file_problem() finds one (`:=` stores the result in problem while it is tested).
-    wrong = [problem for file, text in files.items() if (problem := file_problem(file, text, after.rules))]
+    # We print what was in context while writing ([0] takes the first of the two results): "frontend".
+    print(f"      in context while writing: {with_create_first[0]}")
+
+    # We start an empty list for the problems of the test files.
+    wrong = []
+
+    # We go through every test file with its text (files.items()).
+    for file, text in files.items():
+        # file_problem() says what is wrong with the rules of this file, or gives "" when it gets the one rule of its area.
+        problem = file_problem(file, text, after.rules)
+
+        # If there is a problem (the text is not empty), we keep it in wrong.
+        if problem:
+            wrong.append(problem)
 
     # We print how many test files get exactly one rule, and the right one.
     say(f"\n[6] one rule, and the right one: {len(files) - len(wrong)} of {len(files)} test files")
 
-    # We print every problem: those of the test files, then those pattern_problems() finds in the patterns (a rule with no paths, a pattern that matches no test file).
+    # We print every problem: those of the test files, then those pattern_problems() finds in the patterns (a rule with no paths, a pattern that matches no test file); `+` joins the two lists.
     for problem in wrong + pattern_problems(files, after.rules):
         print(f"      {problem}")
 
@@ -175,8 +280,11 @@ def main() -> None:
 
     # We go through NEXT_MONTH, two test files that somebody may add next month.
     for file in NEXT_MONTH:
-        # We start a new session of the new setup that reads the file, and join the areas whose conventions came in.
-        found = ", ".join(conventions(after_opening(after, file).context))
+        # With after_opening(), we start a new session of the new setup in which the model reads the file.
+        later_session = after_opening(after, file)
+
+        # We join the areas whose conventions came in, with commas; none gives "".
+        found = ", ".join(conventions(later_session.context))
 
         # We print the areas, or NO RULE when nothing came in (`or` takes the second text when the first is empty).
         say(f"[6] {file} -> {found or 'NO RULE'}")
@@ -190,10 +298,33 @@ def main() -> None:
     # We print the heading of step 7: the characters in context, before and after.
     say("\n[7] characters in context      before   after")
 
-    # We go through the start of a session (no file opened) and one test file per area from ONE_PER_AREA (`**` puts that dict's items into this one).
+    # We go through the start of a session (no file opened) and one test file per area from ONE_PER_AREA.
+    #   {"start of a session": [], ...}  a new dict: no file for the start
+    #   **ONE_PER_AREA                   adds that dict's items to it
+    #   for work, opened in ...          the kind of work, the files opened
     for work, opened in {"start of a session": [], **ONE_PER_AREA}.items():
-        # We add up the lengths of all the texts in context after opening those files (sum(map(len, ...))), once for each setup: old, then new.
-        old, new = (sum(map(len, after_opening(setup, *opened).context.values())) for setup in (before, after))
+        # We start an empty list for the two totals: the old setup's, then the new one's.
+        totals = []
+
+        # We go through both setups: old, then new.
+        for setup in (before, after):
+            # With after_opening(), we start a new session of this setup in which the model reads those files (`*` lays the list out item by item).
+            loaded = after_opening(setup, *opened)
+
+            # We take the texts in its context (context.values()).
+            texts = loaded.context.values()
+
+            # We add up their lengths in characters (map(len, ...) gives the length of each text, sum() adds them up).
+            total = sum(map(len, texts))
+
+            # We add the total to totals.
+            totals.append(total)
+
+        # We keep the first total, the old setup's, in old.
+        old = totals[0]
+
+        # We keep the second total, the new setup's, in new.
+        new = totals[1]
 
         # We print the kind of work, left-aligned in 24 places (`:<24`), and both counts, right-aligned in 7 places with a comma every three digits (`:>7,`).
         print(f"      {work:<24}{old:>7,} {new:>7,}")

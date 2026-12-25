@@ -15,21 +15,35 @@ from agent.explorer import Exploration, ask, calls_in, quiet, run_calls, words
 MAX_ITERATIONS = 10
 
 
-# We define waits_for_a_word(): the first loop, in which the exploration is over when the model writes "summary" (-> Exploration).
+# waits_for_a_word(): the first old loop. It stops as soon as the model writes "summary" in its text, and never reads stop_reason.
+#   def waits_for_a_word(...)  makes a function with this name; main() in
+#                              agent/explorer.py runs it, and so do the
+#                              tests
+#   client                     the connection to the model
+#   question: str              input: "Trace the authentication flow
+#                              from login endpoint to database."
+#   log=quiet                  where the log goes; quiet writes it nowhere
+#   -> Exploration             returns an Exploration: what happened
 def waits_for_a_word(client, question: str, log=quiet) -> Exploration:
     # The conversation starts with one user message: the question.
     messages = [{"role": "user", "content": question}]
 
-    # run keeps what happens, with the same messages list; asked_again notes whether the loop has sent "Continue." yet, and starts as False.
-    run, asked_again = Exploration(messages=messages), False
+    # run keeps what happens; it holds the same messages list, so every message added below is in run.messages too.
+    run = Exploration(messages=messages)
+
+    # asked_again notes whether the loop has sent "Continue." yet; it starts as False.
+    asked_again = False
 
     # We go round after round, counting from 1, at most MAX_ITERATIONS (10) times.
     for round_no in range(1, MAX_ITERATIONS + 1):
         # ask() sends the prompt, the tools and all messages so far to the model with client.messages.create(), and returns its reply.
         response = ask(client, messages)
 
-        # We note the round and the reply's text, which words(response) joins from its text blocks; stop_reason is never read.
-        run.rounds, run.answer = round_no, words(response)
+        # We note the round's number in run.rounds.
+        run.rounds = round_no
+
+        # We note the reply's text in run.answer, which words(response) joins from its text blocks; stop_reason is never read.
+        run.answer = words(response)
 
         #   Good practice: End an agent loop on stop_reason, never on words in the model's text, because a reply can say "Summary" and still ask for tools.
 
@@ -37,16 +51,22 @@ def waits_for_a_word(client, question: str, log=quiet) -> Exploration:
 
         # Step 1:
 
-        # If the text holds the word "summary" (lower() makes it lower case first), the loop stops here.
+        # The mistake: if the text holds the word "summary" (lower() makes it lower case first), the loop stops here, whatever stop_reason says.
         if "summary" in run.answer.lower():
             # We log under step 1 that the word is in the text, so the loop returns.
             log(f'[1] round {round_no}: "summary" is in the text, so it returns')
 
-            # We log the text, and how many tool calls calls_in(response) still finds in that reply: none of them ever runs.
-            log(f'    "{run.answer}"\n    calls of that reply that never run: {len(calls_in(response))}')
+            # We count the tool calls that calls_in(response) still finds in that reply, with len(): none of them ever runs.
+            unrun_calls = len(calls_in(response))
 
-            # finished = True calls half a trace an answer, so the engineer can't tell it from a full one.
-            run.stopped_by, run.finished = "the word", True
+            # We log the text, and that count.
+            log(f'    "{run.answer}"\n    calls of that reply that never run: {unrun_calls}')
+
+            # stopped_by names the word as what ended the run.
+            run.stopped_by = "the word"
+
+            # The mistake: finished = True calls half a trace an answer, so the engineer can't tell it from a full one.
+            run.finished = True
 
             # We return the run as if it were done.
             return run
@@ -63,7 +83,7 @@ def waits_for_a_word(client, question: str, log=quiet) -> Exploration:
         # We add the model's reply to messages as an assistant message.
         messages.append({"role": "assistant", "content": response.content})
 
-        # With no results to send, "Continue." takes their place (`or` takes the second when the list is empty), and the finished answer is passed over.
+        # The mistake: with no results to send, "Continue." takes their place (`or` takes the second when the list is empty), and the finished answer is passed over.
         messages.append({"role": "user", "content": results or "Continue."})
 
         # A reply without calls was the answer, but the loop only notes that it asked again.
@@ -77,8 +97,11 @@ def waits_for_a_word(client, question: str, log=quiet) -> Exploration:
             # From then on, each round logs the last call it ran (run.calls[-1]): the search the model makes again.
             log(f"    round {round_no}: {run.calls[-1]}")
 
-    # BUG 4: a number ends the run: after MAX_ITERATIONS rounds we name the cap in stopped_by and set finished = True, so the last sentence is returned as if it were the answer.
-    run.stopped_by, run.finished = f"the cap of {MAX_ITERATIONS}", True
+    # BUG 4: a number ends the run: after MAX_ITERATIONS rounds, stopped_by names the cap.
+    run.stopped_by = f"the cap of {MAX_ITERATIONS}"
+
+    # The mistake: finished = True, so the last sentence is returned as if it were the answer.
+    run.finished = True
 
     # We return the run, as if it were finished.
     return run

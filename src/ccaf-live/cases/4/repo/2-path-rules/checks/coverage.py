@@ -40,18 +40,37 @@ def style_of(text: str) -> str:
 
 #   Bad practice: Trusting the patterns without a check: a test added in a new folder such as src/jobs/ silently gets no rule, so the model writes it with no conventions.
 
-# We define file_problem(): it says what is wrong with the rules of one test file, or returns "" when the file gets the one rule of its area (-> str).
+# file_problem(): says what is wrong with the rules of one test file, or "" when it gets the one rule of its area.
+#   def file_problem(...)    makes a function with this name; main() in
+#                            checks/which_rules.py and problems() call it
+#   file: str                input: the test file's path,
+#                            "src/models/User.test.js"
+#   text: str                input: what the test file says
+#   rules: tuple[Rule, ...]  input: the rules of .claude/rules/,
+#                            testing-api.md and the others
+#   -> str                   returns the problem,
+#                            "src/jobs/cleanUp.test.js: NO RULE", or ""
 def file_problem(file: str, text: str, rules: tuple[Rule, ...]) -> str:
     # Step 6:
 
     # We take the names of the rules whose paths match this file, from rules_for(file, rules) (the brackets are a short for loop).
+    #   rules_for(file, rules)  the rules whose patterns match the file
+    #   rule.name for rule in   the name of each: "testing-database.md"
+    #   [...]                   a new list of those names
     found = [rule.name for rule in rules_for(file, rules)]
 
-    # If no rule matches, or more than one, we return the problem: NO RULE, or the names of the rules that overlap, joined with " and ".
-    if len(found) != 1:
-        return f"{file}: {'NO RULE' if not found else ' and '.join(found)}"
+    # If no rule matches, we return NO RULE: a test file that no rule's paths match gives no error in Claude Code, so this check has to say it.
+    if not found:
+        return f"{file}: NO RULE"
+
+    # If more than one rule matches, we return their names joined with " and ": the rules overlap, and the model would get two sets.
+    if len(found) > 1:
+        return f"{file}: {' and '.join(found)}"
 
     # style_of(text) reads the area from the tools the test uses (BUILT_ON); if the one rule is not that area's rule, we return that it got the wrong one.
+    #   style_of(text)       the area of the test: "database"
+    #   f"testing-{...}.md"  that area's rule: "testing-database.md"
+    #   found[0] != ...      True when the rule is another one
     if found[0] != f"testing-{style_of(text)}.md":
         return f"{file}: gets {found[0]}, but uses the tools of {style_of(text)}"
 
