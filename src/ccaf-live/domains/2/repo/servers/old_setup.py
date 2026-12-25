@@ -18,6 +18,11 @@ from descriptions.contracts import schema
 
 # Step 1:
 
+# OLD_HOMES: what stood in each person's own ~/.claude.json, by name.
+#   "Priya": {...}       a person's name -> the content of the file at home
+#   "mcpServers": {...}  in it: a server's name -> how to start it
+#   "command", "args"    the program to run, and the file it gets
+#   "env": {...}         variables for that program: here, a token
 OLD_HOMES = {
     # Priya: the claims server, and an issues server with its GitHub token written in plain text.
     "Priya": {"mcpServers": {
@@ -31,6 +36,10 @@ OLD_HOMES = {
     "Lena": {"mcpServers": {}},  # her first day
 }
 
+# ISSUE_TOOLS: the tool list of the issues server the team built: one tool.
+#   "name": "find_issue"  the name the model calls the tool by
+#   "description": ...    one sentence: what the model chooses it by
+#   schema(words={...})   its input: one field, words, a text
 ISSUE_TOOLS = [{"name": "find_issue", "description": "Finds an issue in our repository by its words.",
                 "input_schema": schema(words={"type": "string", "description": "One to three words of the title"})}]
 
@@ -39,10 +48,23 @@ ISSUE_TOOLS = [{"name": "find_issue", "description": "Finds an issue in our repo
 
 #   Bad practice: A home-built server like find_issue: it reads only the first page of 30 entries, so an older issue such as #7 is never found, and it still looks right.
 
+# find_issue(): looks for an issue by the words of its title.
+#   def find_issue(...)  makes a function with this name
+#   words: str           input: what to look for, such as "payout letter"
+#   -> dict              returns the words, the matches and their number
 def find_issue(words: str) -> dict:
     # Step 7:
 
+    # issue_tracker.words_of() makes a set of the words asked for, in small letters; words of up to three letters are left out.
     asked = issue_tracker.words_of(words)
+
     # issue_tracker.page(1) is only the 30 newest entries, pull requests among them, so an older issue on page 2, such as #7, is never searched.
+    #   for entry in issue_tracker.page(1)  goes through page 1, no further
+    #   if asked and ...                    false when asked has no words
+    #   asked <= ...words_of(...)           on sets, <= is true when every
+    #                                       word asked for is in the title
+    #   [entry for ...]                     a new list: the entries kept
     matches = [entry for entry in issue_tracker.page(1) if asked and asked <= issue_tracker.words_of(entry["title"])]  # WRONG on purpose
+
+    # We return the words asked for, the matches, and their number (len counts them).
     return {"words": words, "matches": matches, "total": len(matches)}

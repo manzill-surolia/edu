@@ -244,8 +244,8 @@ domain, in the exam guide's order (`tasks.json`). Check with `python build_live.
   folder at least once (the build checks it). The task's problem, fix and lectures are in the library, not here.
 - **Every bullet links to its code.** Each page has `guide`: for every Knowledge (`k1`, `k2`, …) and Skills (`s1`, …)
   bullet of its task, in `tasks.json` order, where it shows: a step of this program, `{"step": 2, "words": ["access
-  failures", "valid empty results"], "explain": {…}}`, or a place in a file of the project, `{"file": "loop/old_loops.py",
-  "at": "loop_by_text", "words": […], "explain": {…}}` (an anti-pattern's "before" file, a README). `at` names the function,
+  failures", "valid empty results"]}`, or a place in a file of the project, `{"file": "loop/old_loops.py",
+  "at": "loop_by_text", "words": […]}` (an anti-pattern's "before" file, a README). `at` names the function,
   class or `NAME =` (Python), heading (Markdown) or key (YAML, JSON) that shows the bullet: the link lights those lines,
   the comment above them included, and the build fails a file link without one (a folder needs none). That comment
   says in plain English what the code is for and who calls it (`# Called as self.saved.fork(name, new_name) in
@@ -253,34 +253,11 @@ domain, in the exam guide's order (`tasks.json`). Check with `python build_live.
   own words, word for word, that the step's text in `steps.json` (or the file's header or folder README) says too.
   The bullet becomes a link that opens it (a step lights up), with "Step 2 · agent_loop.py" after it.
   The build fails on a bullet with none, a step the program doesn't have, or a file that isn't there.
-- **Every bullet explains itself with the code it lights, and nothing else** (the owner's choice, 2026-12-25: "explain
-  in the right pane, in narrative English, what each of the functions is doing", "the point should get proven").
-  `explain` is `{"rule", "lines", "proof"}` (task 1.6 in `domains/1/pages.json` is the example; pages with only `rule`
-  and `how` move to it):
-  - `rule`: what the exam's bullet means, in the exam's own terms (at most 260 characters).
-  - `lines`: `[{"code", "does"}]`, the lit lines in the code's order. `code` is the start of a lit line; the build copies
-    the line itself to the page, so the right pane can't show code that differs from the middle pane. No code from
-    another place: **if the lit code can't prove the exam's line, move the bullet** (`step`, or `file` and `at`) to the
-    code that can, as `handle()` and `FileReview.run()` were for task 1.6.
-  - A row for every `def`, `if`, loop and `return` (an `if` is told with the `return` under it), and for each line that makes
-    a value the next ones use. Lines that only log or count need none.
-  - A statement of many lines (a `TOOLS = [...]` list, a dict of subagents, a long call) is told part by part: a row
-    may start on a line inside it (an entry, a named argument), and shows that part whole. The statement's own row then
-    shows its first line only.
-  - A bullet that lights a Markdown or YAML file (a `CLAUDE.md`, a rule, a skill, a workflow) quotes its lines the same
-    way, headings included; `does` says what that line makes Claude Code or the model do.
-  - `does`, 1-3 short sentences: what the line does with a real job (Q-1, CL-306), and which part of the rule it shows.
-    A function, class or name that is not lit is explained in the sentence that names it.
-  - `proof`: `{"say", "run"}`. `run` holds 1-5 lines that the program prints, word for word and in their order; `say`
-    says what they show. Where a line is the model's choice, say that the replies are written in advance in this run.
-    When the task's own program never runs the lit code (task 1.3's `fork()`), `"program": "sessions/long_claim.py"`
-    names the project's program that does; the page then says "Proof, when you run sessions/long_claim.py:".
-  - "The model" for the model. The build fails when a row is not a lit line or out of order, when a lit `def`, `if`, loop
-    or `return` has no row, when the program doesn't print a `run` line, or when the bullet's `words` aren't said.
-
-  A click on the bullet opens it under the bullet (the one open before closes), with a generated "Where:"
-  line (folder › file · lines · step); "Expand all" / "Collapse all" open or close them all. A backticked path must be
-  a file or folder of the project (it becomes a link); the build fails on a bullet without `explain` or with a `why`.
+- **Nothing is written under a bullet** (the owner's choice, 2026-12-25: "the code themselves are self-explanatory").
+  A click on a bullet lights its code and opens nothing: no rule, no line-by-line text, no proof, no "Expand all".
+  What the reader needs is in the code: the Good and Bad practice lines, the breakdown above the `def`, and the comment
+  above each line. So a bullet must light the code that shows the exam's line: **if the lit code can't show it, move
+  the bullet** (`step`, or `file` and `at`) to the code that can. The build fails on a bullet with `explain`.
 - **One page per task** is written beside the domain's, at the task's own address from the CCAF library's
   `site/data/index.json` (`…/agentic-loop-implementation/task1a`; `--only domains/N` before a full build skips them).
   It is the same project with `focus` on that task: the tree shows only its folder, the shared folders, the folders

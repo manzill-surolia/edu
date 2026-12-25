@@ -27,6 +27,13 @@ from roles.team_tools import HANDLERS, Work, sources_in
 
 MOST_QUESTIONS = 3  # that the writer may send to the coordinator for one report
 
+# Names for the types below, from the inside out.
+# One agent's work: who it was and what it did, ("researcher", run).
+AgentRun = tuple[str, Run]
+
+# The work of the whole team: one entry for each agent that was started.
+AgentRuns = list[AgentRun]
+
 
 def quiet(line: str) -> None:
     """The default log: say nothing."""
@@ -47,7 +54,7 @@ class EventDesk:
     def __init__(self, client, document_id: str, claims, *, log=quiet):
         self.client, self.claims, self.log = client, claims, log
         self.work = Work(document_id, sources={document_id: documents.document(document_id)["text"]})
-        self.runs: list[tuple[str, Run]] = []  # who worked, in order, and what each one did
+        self.runs: AgentRuns = []  # who worked, in order, and what each one did
         self.questions = 0
 
     def write(self) -> str:
@@ -108,7 +115,12 @@ class EventDesk:
 
     #   Bad practice: Giving the writer search tools just in case: like the old writer in Step 1, it redoes the research itself and writes figures nobody found.
 
-    # We define find_out(): the code behind the tool ask_coordinator; it gives the writer's question to the researcher and returns the answer with its sources (-> dict).
+    # find_out(): the code behind the tool ask_coordinator: the researcher looks up the writer's question.
+    #   def find_out(...)  makes a function with this name
+    #   self               the EventDesk object it works on
+    #   question: str      input: the writer's question, as one sentence
+    #   -> dict            returns a tool result: the answer with its
+    #                      sources, or an error
     def find_out(self, question: str) -> dict:
         # Step 6:
 
@@ -122,7 +134,13 @@ class EventDesk:
         # We log the writer's question.
         self.log(f'[6] the writer asks: "{question}"')
 
-        # self.start("researcher", ...) runs the researcher with its own tools, and tells it that the event is recorded already (json.dumps of self.work.event).
+        # We start the researcher in a conversation of its own, with its own tools, and give it the writer's question.
+        #   self.start(...)       runs the agent called "researcher"
+        #   f"{question}\n\n..."  the question, an empty line, and a note:
+        #                         the event is recorded already
+        #   json.dumps(...)       the event as JSON text, for that note:
+        #                         {"flight": "TA214", ...}
+        #   run = ...             the Run: its answer and the calls it made
         run = self.start("researcher", f"{question}\n\nThe event is recorded already: {json.dumps(self.work.event)}")
 
         # We start an empty dict for the sources; a dict keeps each one once, in the order found.
@@ -132,7 +150,12 @@ class EventDesk:
         for call in run.calls:
             # We look only at results that came back without an error.
             if not call.result["isError"]:
-                # sources_in(call.name, ...) names the sources in the result, and each goes into the dict as a key.
+                # Each source that this result has opened goes into the dict as a key.
+                #   read_result(call.result)    the result's JSON, as a dict
+                #   sources_in(call.name, ...)  what it opened: name -> text
+                #   for source in ...           goes through the names
+                #   sources[source] = None      the name becomes a key; its
+                #                               value is not used
                 for source in sources_in(call.name, read_result(call.result)):
                     sources[source] = None
 
@@ -143,7 +166,11 @@ class EventDesk:
         # We log the researcher's answer.
         self.log(f"    the researcher: {run.answer}")
 
-        # We return with ok() the question, the answer and the sources as a list.
+        # We return the question, the answer and the sources to the writer, as a tool result without an error.
+        #   ok({...})             wraps the dict as a tool result, no error
+        #   "answer": run.answer  what the researcher wrote at the end
+        #   list(sources)         the dict's keys as a list: the sources'
+        #                         names, each once
         return ok({"question": question, "answer": run.answer, "sources": list(sources)})
 
     def give_up(self, why: str) -> str:

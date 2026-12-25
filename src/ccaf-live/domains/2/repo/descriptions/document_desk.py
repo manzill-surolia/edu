@@ -26,7 +26,7 @@ from descriptions.prompts import PULLING, REPAIRED, SYSTEM
 class Outcome:
     """One question, judged by what was called and what came back, not by the words of the answer."""
     run: Run
-    first: str  # the tool Claude called first, by the name it had; "" when it called none
+    first: str  # the tool the model called first, by the name it had; "" when it called none
     right: bool  # that was the tool the question is labelled with
     answered: bool  # what the question asks for is in the results
 
@@ -35,20 +35,50 @@ class Outcome:
 
 #   Bad practice: Judging only the final answer: a wrong tool often returns a neat result, such as a summary without the limit asked for, and the mistake goes unseen.
 
-# We define ask(): it puts one labelled question to the model in a conversation of its own, and judges the run as an Outcome.
+# ask(): puts one labelled question to the model, in a conversation of its own, and judges the run.
+#   def ask(...)          makes a function with this name
+#   client                the connection to the model
+#   item: dict            input: one question, with the tool that fits
+#                         it and the words its answer needs
+#   *                     the inputs after it are passed by name: tools=
+#   tools: list[dict]     input: the set of tools the model picks from
+#   run_tool              input: the function that runs a tool of the set
+#   system: str = SYSTEM  input: the system prompt; SYSTEM if left out
+#   -> Outcome            returns the run and how it was judged
 def ask(client, item: dict, *, tools: list[dict], run_tool, system: str = SYSTEM) -> Outcome:
     # Step 5:
 
-    # We run the question (item["ask"]) through run_agent(), with this set of tools and run_tool behind them.
+    # run_agent() is the loop: the model asks for tools until it is done.
+    #   item["ask"]         the question, as the first message
+    #   system=system       the system prompt for this run
+    #   tools=tools         the tools that the model may ask for
+    #   call_tool=run_tool  the function that runs a tool (no () behind
+    #                       it: we pass it on, not call it)
     run = run_agent(client, item["ask"], system=system, tools=tools, call_tool=run_tool)
 
-    # We take the name of the first tool the model called, by the name it had in that set, or "" when it called none (`if … else`).
+    # The name of the first tool that the model called, or "" when it called none.
+    #   run.calls               the calls that the model made, in order
+    #   run.calls[0].name       the first call's tool: "analyze_content"
+    #   A if run.calls else ""  A when there was a call, "" when none
     first = run.calls[0].name if run.calls else ""
 
-    # We join into one text every block of every result that came back without an error, to look for the needed words in.
+    # Everything that came back without an error, as one text to look for the needed words in.
+    #   for c in run.calls               goes through the calls
+    #   if not c.result["isError"]       leaves out a call that failed
+    #   for part in c.result["content"]  then through that result's blocks
+    #   part["text"]                     the text of one block
+    #   " ".join(...)                    puts a space between the texts
     came_back = " ".join(part["text"] for c in run.calls if not c.result["isError"] for part in c.result["content"])
 
-    # We return the Outcome: right if RENAMED.get() (old name to new) gives the labelled tool, answered if every item["needs"] is in came_back, commas taken out.
+    # We return the Outcome: was the first tool the right one, and did the answer come back?
+    #   Outcome(run, first, ...)    makes the object, with its four fields
+    #   RENAMED.get(first, first)   the new name of an old tool; any
+    #                               other name stays as it is
+    #   == item["tool"]             True when it is the labelled tool
+    #   came_back.replace(",", "")  the text without commas: 2,000 is 2000
+    #   for words in item["needs"]  goes through the needed words: "2000"
+    #   words in ...                True when the text holds them
+    #   all(...)                    True only when every one is there
     return Outcome(run, first, right=RENAMED.get(first, first) == item["tool"],
                    answered=all(words in came_back.replace(",", "") for words in item["needs"]))
 

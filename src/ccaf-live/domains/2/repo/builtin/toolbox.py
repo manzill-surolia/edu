@@ -159,11 +159,22 @@ class Toolbox:
         found = [line for _, line in lines] if output_mode == "content" else dict.fromkeys(name for name, _ in lines)
         return "\n".join(found) or "No matches found"
 
-    # Runs when Claude calls Glob: call_tool() above sends the call here, and
-    # builtin/portal_desk.py hands that call_tool to run_agent().
-    # It stands in for Claude Code's built-in Glob tool.
-    # Glob is file path pattern matching: finding files by name or extension patterns, with fits(pattern, name); it opens no file.
+    # Glob(): does file path pattern matching, finding files by name or extension patterns, and opens no file.
+    #   def Glob(...)  makes a function with this name. It stands in for
+    #                  Claude Code's built-in Glob tool: when the model
+    #                  calls Glob, call_tool() above sends the call here
+    #                  (builtin/portal_desk.py hands that call_tool to
+    #                  run_agent())
+    #   self           the Toolbox object it works on
+    #   pattern: str   input: the pattern, "**/*.py"
+    #   -> str         returns a text: one path on each line
     def Glob(self, pattern: str) -> str:
+        # The paths that fit the pattern, one under the other, or "No files found".
+        #   for name in ...files    goes through every path in the copy
+        #   if fits(pattern, name)  keeps a path when it fits the pattern;
+        #                           fits() tests the name and opens no file
+        #   "\n".join(...)          one text: the kept paths, a line each
+        #   or "No files found"     this text instead, when no path was kept
         return "\n".join(name for name in self.copy.files if fits(pattern, name)) or "No files found"
 
     def Read(self, file_path: str) -> str:
@@ -171,7 +182,15 @@ class Toolbox:
         self.read.add(name)
         return "\n".join(f"{n}\t{line}" for n, line in enumerate(self.copy.files[name].splitlines(), 1)) or "The file is empty."
 
-    # We define Edit(): it swaps one piece of a file (old_string) for new_string and says, as text (-> str), how many places changed.
+    # Edit(): swaps one piece of a file's text for another.
+    #   def Edit(...)              makes a function with this name
+    #   self                       the Toolbox object it works on
+    #   file_path: str             input: the file, "portal/letters.py"
+    #   old_string: str            input: the text that is in the file now
+    #   new_string: str            input: the text to put in its place
+    #   replace_all: bool = False  input: True to change every place;
+    #                              False when the call leaves it out
+    #   -> str                     returns a text: how many places changed
     def Edit(self, file_path: str, old_string: str, new_string: str, replace_all: bool = False) -> str:
         # We check the path with known(), which refuses a file that is not in the copy, and keep its tidied name.
         name = self.known(file_path)
@@ -193,6 +212,11 @@ class Toolbox:
             raise Refused(f"old_string is not in {name}. It has to be the same text, with every space")
 
         # If it is there more than once and replace_all is not set, Refused says to take more lines along, or to set replace_all.
+        #   found > 1            the text is there twice or more
+        #   and not replace_all  and the call didn't ask for every place
+        #   f"..." "..."         two texts side by side: Python joins them
+        #   {name} {found}       filled with values: "portal/letters.py 2"
+        #   \n                   a line break: the reason has three lines
         if found > 1 and not replace_all:
             raise Refused(f"old_string is in {name} {found} times.\nTake more of the lines around it along, until it is there once.\n"
                           "Or set replace_all, if every place should change.")
@@ -210,18 +234,40 @@ class Toolbox:
         # We swap the old text for the new one with replace(); the checks above made sure it is there only once, unless replace_all is set.
         self.copy.files[name] = text.replace(old_string, new_string)
 
-        # We report how many places changed, so the model can see it was one (`'s' * (found > 1)` adds the s only for more than one).
+        # We return how many places changed, so the model can see it was one.
+        #   f"..."                 a text; each { } is filled with a value
+        #   {name}: {found} place  "portal/letters.py: 1 place"
+        #   's' * (found > 1)      adds "s" only for more than one place
         return f"{name}: {found} place{'s' * (found > 1)} changed"
 
-    # We define Write(): it creates a file, or replaces all of one, with content, and says, as text (-> str), how many lines it wrote.
+    # Write(): creates a file, or replaces everything in one.
+    #   def Write(...)  makes a function with this name
+    #   self            the Toolbox object it works on
+    #   file_path: str  input: the file, "forms/claim_slip.txt"
+    #   content: str    input: the whole text that the file gets
+    #   -> str          returns a text: the file and its number of lines
     def Write(self, file_path: str, content: str) -> str:
         # We tidy the path with posixpath.normpath(), so ./portal/web.py and portal/web.py become one name.
         name = posixpath.normpath(file_path)
 
-        # We collect the folder of every file in the copy with posixpath.dirname() (the braces make a set with a short for loop).
+        # We collect the folder of every file in the copy, each folder once.
+        #   {... for ...}             a short for loop in braces makes a set
+        #   for known in ...files     goes through the paths in the copy
+        #   posixpath.dirname(known)  the folder of a path: "portal" for
+        #                             "portal/web.py"
         folders = {posixpath.dirname(known) for known in self.copy.files}
 
-        # If the name is not plain (re.fullmatch: a letter, digit or _, then at most 150 of those, dots, spaces, / or -), is a folder, or its folder is a file, we refuse.
+        # If the name can't be a file of the project, we refuse: three tests, and one that is true is enough.
+        #   re.fullmatch(r"...", name)  does the whole name fit the pattern?
+        #   (?a: ... )                  only a-z and A-Z count as letters
+        #   \w                          first a letter, a digit or _
+        #   [\w. /-]{,150}              then at most 150 of those, dots,
+        #                               spaces, / or -
+        #   not re.fullmatch(...)       test 1: the name doesn't fit
+        #   or name in folders          test 2: the name is a folder
+        #   or ...dirname(name) in ...  test 3: its folder is a file
+        #   raise Refused(...)          stops here: the model gets this text
+        #                               back as an error
         if not re.fullmatch(r"(?a:\w[\w. /-]{,150})", name) or name in folders or posixpath.dirname(name) in self.copy.files:
             raise Refused(f"{file_path} can't be a file of this project")
 
@@ -241,7 +287,10 @@ class Toolbox:
         # We add the name to self.read, so the file counts as read and another Write may follow.
         self.read.add(name)
 
-        # We report the file's name and how many lines it has now (len() of content.splitlines()).
+        # We return the file's name and how many lines it has now.
+        #   content.splitlines()  the text as a list of its lines
+        #   len(...)              how many lines that is: 15
+        #   f"..."                "forms/claim_slip.txt written, 15 lines"
         return f"{name} written, {len(content.splitlines())} lines"
 
     def Bash(self, command: str) -> str:
