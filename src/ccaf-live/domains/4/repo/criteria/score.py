@@ -12,14 +12,36 @@ from dataclasses import dataclass, field
 
 from backend.decisions import DECISIONS
 
+# Names for the types below, from the inside out.
+# One finding: what the model reports about one line of a change.
+Finding = dict
+
+# Several findings, in a list.
+Findings = list[Finding]
+
+# Each pull request -> its findings: {"PR-61": [finding, finding]}
+Reviews = dict[str, Findings]
+
+# One decision of the team about some lines (backend/decisions.py).
+Decision = dict
+
+# A finding that is no problem, and why: (finding, "only a name")
+Dismissed = tuple[Finding, str]
+
+# A problem that was found: (its finding, the team's decision)
+Found = tuple[Finding, Decision]
+
+# The counts of one category: (posted, no problem), such as (3, 2)
+Counts = tuple[int, int]
+
 
 @dataclass
 class Score:
     """One review, or several added up."""
     posted: int = 0
-    no_problem: list[tuple[dict, str]] = field(default_factory=list)  # a finding, and why the team dismissed it
+    no_problem: list[Dismissed] = field(default_factory=list)  # a finding, and why the team dismissed it
     undecided: list[dict] = field(default_factory=list)  # nobody has decided on this line: a person has to look
-    found: dict[str, tuple[dict, dict]] = field(default_factory=dict)  # a problem -> (its finding, the decision)
+    found: dict[str, Found] = field(default_factory=dict)  # a problem -> (its finding, the decision)
     missed: list[str] = field(default_factory=list)
 
     @property
@@ -42,14 +64,19 @@ def decision_for(pr: str, finding: dict) -> dict | None:
 
 #   Bad practice: judging a new prompt by fewer comments: it can look better only because it now misses real problems too.
 
-# We define score(): it counts the findings of these reviews against the team's decisions and returns one Score for all of them.
-def score(reviews: dict[str, list[dict]]) -> Score:
+# score(): counts the findings of reviews against the team's decisions.
+#   def score(...)    makes a function with this name
+#   reviews: Reviews  input: each pull request -> its findings
+#   -> Score          returns one Score that adds up all the reviews
+def score(reviews: Reviews) -> Score:
     # Step 1:
 
     # We start an empty Score that adds up every review.
     total = Score()
 
-    # We go through each pull request and its findings (items() gives both).
+    # We go through each pull request and its findings.
+    #   reviews.items()  gives each key of the dict with its value
+    #   pr, findings     fills two names: "PR-61" and its list of findings
     for pr, findings in reviews.items():
         # We go through the findings of this pull request one by one.
         for finding in findings:
@@ -65,21 +92,32 @@ def score(reviews: dict[str, list[dict]]) -> Score:
                 total.undecided.append(finding)
             elif decision["problem"]:
                 # A real problem, found: it is kept once, with the team's decision and its level.
+                #   total.found          the dict of the problems found
+                #   .setdefault(k, v)    stores v under k only if k is new
+                #   decision["problem"]  k: "the last invoice is never paid"
+                #   (finding, decision)  v: the two together, as a tuple
                 total.found.setdefault(decision["problem"], (finding, decision))
             else:
                 # A false positive: the team said it is no problem, and why.
                 total.no_problem.append((finding, decision["why"]))
 
-        # The problems the team knows of that no finding named count as missed, so a quiet review can't look good (the brackets are a short for loop).
+        # The problems the team knows of that no finding named count as missed, so a quiet review can't look good.
+        #   total.missed += [...]      adds the new list to the missed ones
+        #   [... for d in ... if ...]  a short for loop with a test
+        #   DECISIONS.get(pr, [])      the decisions on this pull request;
+        #                              [] when the team made none
+        #   d["problem"]               goes in the list: the problem's name
+        #   if d["problem"]            skips a dismissed line: it has None
+        #   not in total.found         true when no finding hit it
         total.missed += [d["problem"] for d in DECISIONS.get(pr, []) if d["problem"] and d["problem"] not in total.found]
 
     # We return the Score of all the reviews together.
     return total
 
 
-def by_category(reviews: dict[str, list[dict]]) -> dict[str, tuple[int, int]]:
+def by_category(reviews: Reviews) -> dict[str, Counts]:
     """{category: (posted, no problem)}. One number for everything would hide where the noise comes from."""
-    counts: dict[str, tuple[int, int]] = {}
+    counts: dict[str, Counts] = {}
     dismissed = [id(finding) for finding, _ in score(reviews).no_problem]
     for finding in (f for findings in reviews.values() for f in findings):
         posted, noise = counts.get(finding["category"], (0, 0))

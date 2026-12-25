@@ -24,6 +24,13 @@ RULES = Path(__file__).resolve().with_name("rules.md")
 REPORT, LEAVE_OUT, LEVEL = "Report", "Leave out", "Level"  # the ## parts of the rules
 LEVELS = ["high", "medium", "low"]
 
+# Names for the types below, from the inside out.
+# One part's ### names -> their text: {"logic": "logic\nThe code ..."}
+Names = dict[str, str]
+
+# Each ## part of the rules -> its names: {"Report": {"logic": ...}}
+Parts = dict[str, Names]
+
 
 class NotReviewed(RuntimeError):
     """There is no usable review of this pull request. The message says why; a person takes it."""
@@ -42,7 +49,7 @@ def for_claude(path: Path = RULES) -> str:
     return text
 
 
-def parts(text: str) -> dict[str, dict[str, str]]:
+def parts(text: str) -> Parts:
     """{part: {name: its text}} for the ## parts and the ### names in them."""
     found = {}
     for part in re.split(r"^## ", text, flags=re.M)[1:]:

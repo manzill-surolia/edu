@@ -39,11 +39,18 @@ TODAY = ["HP-4417-pdf", "HP-4417-mail", "BF-61", "QC-77", "NL-0912", "PF-9060", 
 PROMISE = next(work.needed_in for work in MONTH if work.name == "invoice")  # 30 hours after an invoice came in
 MAX_ROUNDS = 3  # the first batch, and two more for what failed
 
+# Names for the types below, from the inside out.
+# The custom_ids of a document's requests: ["BF-61"], or one for each page.
+CustomIds = list[str]
+
+# Each document -> the custom_ids of its requests: {"BF-61": ["BF-61"]}
+IdsByDocument = dict[str, CustomIds]
+
 
 @dataclass
 class Night:
     """What one round after the other has brought."""
-    made_of: dict[str, list[str]]  # document -> the custom_ids of its requests: its own name, or one for each page
+    made_of: IdsByDocument  # document -> the custom_ids of its requests: its own name, or one for each page
     first: dict[str, Answer] = field(default_factory=dict)  # custom_id -> the first answer with a record
     records: dict[str, dict] = field(default_factory=dict)  # custom_id -> its last record
     person: dict[str, str] = field(default_factory=dict)  # document -> why no other try can help
@@ -56,15 +63,32 @@ class Night:
         return next(document for document, ids in self.made_of.items() if custom_id in ids)
 
 
-# We define run_night(): it carries every document to its end, a record on the pay list or a person who has it, and returns the Night (`needed_in` is the time left from now).
+# run_night(): carries every document to its end: a record on the pay list, or a person who has it.
+#   def run_night(...)     makes a function with this name
+#   client                 the connection to the model
+#   documents: list[str]   input: the documents' names, ["BF-61", ...]
+#   needed_in: timedelta   input: the time left from now, 26 hours
+#   sleep                  input: a function that waits some seconds
+#   log=lambda line: None  where the log goes; nowhere when left out
+#   -> Night               returns the Night: all that the rounds brought
 def run_night(client, documents: list[str], needed_in: timedelta, sleep, log=lambda line: None) -> Night:
     # check_names(documents) makes sure every name can be a custom_id; if one can't, it raises ValueError before anything is sent.
     check_names(documents)
 
-    # We start a Night whose made_of gives each document a list with its own name, and keep the time left in `left`.
+    # We start a Night for these documents, and keep the time left in left.
+    #   night, left = A, B          fills two names at once, in this order
+    #   {document: [document] ...}  what the dict gets for each document:
+    #                               its name -> a list with that name
+    #   for document in documents   goes through the documents' names
+    #   Night({...})                a new Night; the dict is its made_of,
+    #                               {"BF-61": ["BF-61"], ...}
+    #   needed_in                   the time left: it goes into left
     night, left = Night({document: [document] for document in documents}), needed_in
 
-    # We build one request per document with document_request(), keyed by its name (the braces are a short for loop that makes a dict).
+    # We build one request for each document, under the document's name.
+    #   {document: ... for ...}     a short for loop that makes a dict
+    #   for document in ...         goes through the names in night.made_of
+    #   document_request(document)  the request that asks for its record
     waiting = {document: document_request(document) for document in night.made_of}
 
     # We go round at most MAX_ROUNDS (3) times, counting the rounds in `tries` from 1.
@@ -75,10 +99,21 @@ def run_night(client, documents: list[str], needed_in: timedelta, sleep, log=lam
 
         # Step 6:
 
-        # way(left) picks "now" or "batch" from the time left; `begin`, the start of the log lines, is "[4]" in round one, later "[6]" and hours(left) (`if ... else`).
+        # We pick the way for this round from the time left, and the start of its log lines.
+        #   go, begin = A, B     fills two names at once, in this order
+        #   way(left)            "now" or "batch": a batch needs 25 hours
+        #   "[4]" if tries == 1  the first round's lines start with "[4]"
+        #   else f"[6] ..."      the later ones: "[6] 25.4 hours left:"
+        #   {hours(left)}        puts the time left in, as hours: 25.4
         go, begin = way(left), "[4]" if tries == 1 else f"[6] {hours(left)} hours left:"
 
-        # send() sends only `waiting`, the way `go` says, and the lambda puts `begin` in front of each log line; after the first round read_round() has left just what failed in it.
+        # send() sends only what waits, the way that go says; after the first round, only what failed still waits.
+        #   waiting                 the requests to send, by custom_id
+        #   go                      "now": ordinary calls; "batch": a batch
+        #   sleep                   waits between two looks at a batch
+        #   lambda line: ...        a small function without a name: it gets
+        #                           a log line
+        #   log(f"{begin} {line}")  and logs it with begin in front
         sent = send(client, waiting, go, sleep, lambda line: log(f"{begin} {line}"))
 
         # We take the time the round took (sent.took, 0 for ordinary calls) off the time left.
@@ -87,7 +122,12 @@ def run_night(client, documents: list[str], needed_in: timedelta, sleep, log=lam
         # We log what send() said about the round (sent.said).
         log(f"    {sent.said}")
 
-        # We count the results of type "succeeded" under this way (each True counts as 1 in sum): the others are not billed.
+        # We count the answers that came, under the way they went: only those are billed.
+        #   for result in ...values()   goes through the round's results
+        #   result.type == "succeeded"  True for an answer, False for an
+        #                               error or a request that expired
+        #   sum(...)                    adds them up: each True counts as 1
+        #   night.paid[go] += ...       adds that number to the count for go
         night.paid[go] += sum(result.type == "succeeded" for result in sent.results.values())
 
         # read_round() takes the results in and returns the requests that go out again; after the last round (tries == MAX_ROUNDS) none.

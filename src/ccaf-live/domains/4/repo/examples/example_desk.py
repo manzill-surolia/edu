@@ -27,8 +27,27 @@ TODAY = ["HP-4417-pdf", "HP-4417-scan", "HP-4417-mail", "NL-0912", "QC-77"]  # a
 CHANGE = "PR-67"
 SHORT = {"invoice_number": "number", "invoice_date": "date"}  # as the run prints them
 
+# Names for the types below, from the inside out.
+# One record: what was read in one document, each field -> its value.
+InvoiceRecord = dict
 
-def read_post(client, system: str) -> dict[str, dict]:
+# Each document -> its record: {"NL-0912": {"supplier": "Noordzee Linnen", ...}}
+Records = dict[str, InvoiceRecord]
+
+# One wrong field: its document and its name, ("QC-77", "total").
+WrongField = tuple[str, str]
+
+# Several wrong fields, in a list.
+WrongFields = list[WrongField]
+
+# One document, before and after: ("QC-77", "slip", ["invoice_date", "total"], ["total"])
+BeforeAfter = tuple[str, str, list[str], list[str]]
+
+# One entry for each document, in a list.
+Comparison = list[BeforeAfter]
+
+
+def read_post(client, system: str) -> Records:
     """Today's documents, read with this prompt and filed on an empty desk. Returns {document: its record}."""
     store.reset()
     records = {}
@@ -45,15 +64,31 @@ def read_post(client, system: str) -> dict[str, dict]:
 
 #   Bad practice: filling an empty field with a default or a guess to keep work moving: the made-up value looks real, so the record gets through unchecked.
 
-# We define file_record(): it puts a complete record on the pay list, or hands the document to a person with the reason.
+# file_record(): puts a complete record on the pay list, or hands the document to a person with the reason.
+#   def file_record(...)  makes a function with this name
+#   document: str         input: the document's name, "HP-4417-scan"
+#   record: dict          input: what the model read in it, field -> value
+#   -> None               returns nothing: it adds to the pay list,
+#                         or to the work for a person
 def file_record(document: str, record: dict) -> None:
     # Step 2:
 
-    # gap(record) says why the record can't go on the list, or "" (`:=` keeps it in `reason`); with a reason, store.hand_over() gives it to a person.
+    # If gap(record) gives a reason why the record can't go on the list, store.hand_over() gives the document to a person.
+    #   gap(record)           the reason as a text: "no date", or ""
+    #   reason := ...         names that text, inside the if
+    #   if (a text)           true when the text is not empty
+    #   store.hand_over(...)  adds the document and the reason to the
+    #                         work for a person
     if reason := gap(record):
         store.hand_over(document, reason)
 
-    # store.put_on_list(record) adds an invoice once; "differs" means the same invoice with another value, which a person must settle.
+    # Without a gap, store.put_on_list() adds the invoice; if it answers "differs", a person must settle which value is right.
+    #   elif                       runs only when gap(record) gave no reason
+    #   store.put_on_list(record)  adds the invoice once, and says what
+    #                              it did: "new", "copy" or "differs"
+    #   == "differs"               true when the list has this invoice with
+    #                              another value: it was not added
+    #   store.hand_over(...)       gives the document to a person
     elif store.put_on_list(record) == "differs":
         store.hand_over(document, "differs from the list")
 
@@ -73,18 +108,29 @@ def gap(record: dict) -> str:
 
 #   Bad practice: judging the prompt by one overall score: it hides that the date is wrong only on scans and mails, so you add examples where none are needed.
 
-# We define wrong_fields(): it returns every (document, field) whose value differs from what a person read (-> list of tuples).
-def wrong_fields(records: dict[str, dict]) -> list[tuple[str, str]]:
+# wrong_fields(): lists every field that differs from what a person read.
+#   def wrong_fields(...)  makes a function with this name
+#   records: Records       input: each document -> the record read from it
+#   -> WrongFields         returns a list of pairs: [("QC-77", "total")]
+def wrong_fields(records: Records) -> WrongFields:
     # Step 1:
 
     # We start with an empty list of wrong fields.
     wrong = []
 
     # We go through each document and its record (items() gives both).
+    #   records.items()       pairs: a document's name and its record
+    #   for document, record  takes each pair apart into two names
     for document, record in records.items():
         # We go through the fields the pay list needs (FIELDS: supplier, invoice_number, invoice_date, total).
         for field in FIELDS:
-            # store.as_compared() ignores capitals and extra spaces; if the value still differs from the person's ("right"), we append (document, field).
+            # If the value read differs from the one a person read ("right"), we append (document, field) to the list.
+            #   record[field]           the value read: "2026-04-03"
+            #   INVOICES[document]      what we know of this document
+            #   ...["right"][field]     the value a person read in it
+            #   store.as_compared(...)  ignores capitals and extra spaces
+            #   A != B                  true when the two differ
+            #   wrong.append(...)       adds ("NL-0912", "invoice_date")
             if store.as_compared(record[field]) != store.as_compared(INVOICES[document]["right"][field]):
                 wrong.append((document, field))
 
@@ -96,14 +142,29 @@ def wrong_fields(records: dict[str, dict]) -> list[tuple[str, str]]:
 
 #   Bad practice: testing only on the documents the examples were copied from: the model may just copy the answers, and you learn nothing about new layouts.
 
-# We define compare(): it returns, for each document, its layout and its wrong fields before and after the examples (-> list of tuples).
-def compare(before: dict[str, dict], after: dict[str, dict]) -> list[tuple[str, str, list[str], list[str]]]:
+# compare(): each document's layout, and its wrong fields before and after the examples.
+#   def compare(...)  makes a function with this name
+#   before: Records   input: the records read without the examples
+#   after: Records    input: the records read with the examples
+#   -> Comparison     returns a list: one entry for each document
+#                     that both runs read
+def compare(before: Records, after: Records) -> Comparison:
     # Step 5:
 
     # wrong_fields() lists the wrong (document, field) pairs of each run: `old` without the examples, `new` with them.
+    #   old, new = A, B       fills two names at once, in this order
+    #   wrong_fields(before)  the pairs that are wrong without examples
+    #   wrong_fields(after)   the pairs that are wrong with the examples
     old, new = wrong_fields(before), wrong_fields(after)
 
-    # For each document of TODAY that both runs read, we pick its layout and its own wrong fields from each run (the brackets are short for loops).
+    # For each document of TODAY that both runs read, we return its layout and its own wrong fields from each run (the brackets are short for loops).
+    #   for d in TODAY                 goes through today's documents
+    #   if d in before and d in after  keeps d only if both runs read it
+    #   (d, ..., [...], [...])         the entry made for d: four values
+    #   INVOICES[d]["layout"]          the document's layout: "scan"
+    #   [f for x, f in old if x == d]  its wrong fields before: of each
+    #                                  pair (x, f) in old, f when x is d
+    #   [f for x, f in new if x == d]  the same from new, with examples
     return [(d, INVOICES[d]["layout"], [f for x, f in old if x == d], [f for x, f in new if x == d]) for d in TODAY if d in before and d in after]
 
 
@@ -123,7 +184,7 @@ def shown(value: object) -> str:
     return "null" if value is None else f"${value:,.2f}" if isinstance(value, float | int) else str(value)
 
 
-def in_words(records: dict[str, dict], document: str, field: str) -> str:
+def in_words(records: Records, document: str, field: str) -> str:
     right = INVOICES[document]["right"][field]
     return f"{document:<14}{SHORT.get(field, field):<7}{shown(records[document][field])}, not {shown(right)}"
 
