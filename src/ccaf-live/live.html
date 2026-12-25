@@ -997,7 +997,8 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     var t = path ? pageOf(path) : null, at = path ? sectionOf(path) : -1;
     if (!t && /^course\//.test(path) && at >= 0) t = PAGES[SECTIONS[at].page]; // a lecture's sample: Run starts its task's program
     if (at >= 0) t = PAGES[SECTIONS[at].page]; // any file of a section's folder belongs to that section's program
-    if (FOCUS) t = PAGES[FOCUS.page]; // a task's own page: Run always starts that task's program
+    // A task's own page: Run starts that task's program, or another task's program when that file itself is open (a proof may name it).
+    if (FOCUS) t = PAGES.filter(function (p) { return p.run === path; })[0] || PAGES[FOCUS.page];
     if (t && t !== page) { page = t; termReset(); }
     if (at >= 0 && at !== secAt) openSection(at);
     briefEl.querySelectorAll("details.lec").forEach(function (d) { // a sample's lecture opens with it
