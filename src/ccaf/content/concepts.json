@@ -1454,7 +1454,7 @@
     {
      "exam": "Grep and Glob are built-in tools.",
      "today": "On Mac, Linux and WSL, Claude Code leaves them out unless you name them in tools; without them Claude runs grep and find through Bash.",
-     "to": "live-case-studies4#/3-explorer-loop/README.md"
+     "to": "live-domain2#/builtin/README.md"
     },
     {
      "exam": "When Edit finds no unique match, fall back to Read + Write.",
@@ -2140,7 +2140,7 @@
     {
      "exam": "Avoid repeated CI comments by putting earlier findings in the prompt.",
      "today": "Also works: compare file, line and category in code, so it doesn't depend on Claude.",
-     "to": "live-case-studies2#/5-ci-findings/README.md"
+     "to": "live-example5#/review/rerun.py"
     }
    ]
   },

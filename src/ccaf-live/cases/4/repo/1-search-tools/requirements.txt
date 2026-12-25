@@ -1,4 +1,0 @@
-# The scripted run and the tests need plain Python only. These three are for real Claude.
-anthropic         # claude_env.py: the Claude API, for python -m agent.explore --live
-claude-agent-sdk  # agent/sdk_agent.py: the same agent in the Claude Agent SDK
-mcp>=2            # mcp_server/server.py: the MCP server that Claude Code and the Agent SDK start

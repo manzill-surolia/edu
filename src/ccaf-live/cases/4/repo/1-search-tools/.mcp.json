@@ -1,9 +1,0 @@
-{
-  "mcpServers": {
-    "code-search": {
-      "command": "${SEARCH_PYTHON:-python}",
-      "args": ["-m", "mcp_server.server"],
-      "alwaysLoad": true
-    }
-  }
-}

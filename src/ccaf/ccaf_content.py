@@ -10,9 +10,8 @@ extra layers kept in `content/` and attaches them to parsed pages:
   and a flow of numbered steps in lanes), plus the `pipeline` explainer shown on
   the index page. A note whose text starts `Step n:` marks where step n
   happens in the code; the flow links to it.
-- `content/journeys.json`: the site-wide workflows shown after the practice
-  assessments. A flow whose steps link to the pages that teach them, and
-  decision cards (a question, when to use each option, the common trap).
+- `content/concepts.json`: the exam layer (concepts, anti-patterns, exact names).
+- `content/assessments/`: the practice assessments.
 
 Both the site and the PDF builder use these helpers.
 """
@@ -38,12 +37,6 @@ STEP_MARK = re.compile(r"^Steps? (\d+)(?:\s*[–-]\s*(\d+))?:\s")
 
 # Flow limits, as in CCAF-2: short steps in at most 4 lanes of 2-6 steps.
 MAX_LANES, MAX_STEPS, MAX_STEP_CHARS, MAX_LABEL = 4, 6, 42, 24
-# Decision cards on the site-wide workflows (content/journeys.json): one short
-# question, 2-4 options that fit side by side, and one line for the trap.
-MAX_QUESTION, MAX_OPTIONS, MAX_OPTION_NAME, MAX_WHEN, MAX_TRAP = 70, 4, 28, 110, 140
-# Decision trees: each check, and each answer's code example.
-MAX_ASK, MAX_CODE_LINES, MAX_CODE_WIDTH = 90, 8, 64
-CODE_LANGS = ("python", "json", "yaml", "bash", "markdown", "text")
 
 # Code strip labels. A first line naming a file ("# tools/agent.py",
 # "// File: src/a.ts (AFTER)") gives the name and, from its extension, the
@@ -190,24 +183,14 @@ def attach_notes(slug: str, blocks: list[dict], stats: dict) -> None:
 
 
 def _number_lanes(raw_lanes: list[dict]) -> tuple[list[dict], int]:
-    """Lanes with their steps numbered 1..N in reading order, and N.
-
-    A step is a string, or {text, to} where `to` is the slug of the page that
-    teaches it (the site-wide workflows); `to` is kept only when given.
-    """
+    """Lanes with their steps numbered 1..N in reading order, and N."""
     n = 0
     lanes = []
     for lane in raw_lanes:
         steps = []
         for step in lane.get("steps", []):
             n += 1
-            if isinstance(step, dict):
-                item = {"n": n, "text": str(step.get("text", "")).strip()}
-                if step.get("to"):
-                    item["to"] = str(step["to"]).strip()
-            else:
-                item = {"n": n, "text": str(step).strip()}
-            steps.append(item)
+            steps.append({"n": n, "text": str(step).strip()})
         lanes.append({"label": str(lane.get("label", "")).strip(),
                       "loop": bool(lane.get("loop")), "steps": steps})
     return lanes, n
@@ -257,62 +240,6 @@ def workflow_warnings(workflows: dict[str, dict]) -> list[str]:
 def workflows_for(slug: str, workflows: dict[str, dict]) -> list[dict]:
     """The explainer specs that list `slug` in their `pages`, each with its `id`."""
     return [{"id": k, **w} for k, w in workflows.items() if slug in w.get("pages", [])]
-
-
-# ------------------------------------------------------- site-wide workflows
-#
-# content/journeys.json holds the workflows that span the whole site (the
-# "Workflows" nav group). A journey is one page: a flow like an explainer's,
-# except that every step names the page that teaches it, plus decision cards.
-# "Journey" is only the internal name, to keep them apart from the per-page
-# explainers above, which the code has always called workflows.
-
-def load_journeys() -> tuple[list[dict], dict[str, dict]]:
-    """The journeys in page order and the decision cards by id (empty if none).
-
-    A journey comes back as {n, slug, title, summary, problem, solution,
-    scenarios, lanes (numbered, as load_workflows gives them), step_count,
-    choices: [ids]}; `"choices": "all"` becomes every card, by domain. A card
-    is {id, domain, question, options: [{name, when, to}], trap, note}.
-    """
-    f = CONTENT / "journeys.json"
-    if not f.exists():
-        return [], {}
-    raw = json.loads(f.read_text(encoding="utf-8"))
-    choices: dict[str, dict] = {}
-    for cid, c in raw.get("choices", {}).items():
-        # A card is a yes/no ladder: `steps` are checks asked in order (the first
-        # Yes wins) and `otherwise` is the answer when every check says No. Both
-        # become `options`, so links and coverage treat every answer alike; an
-        # option's `ask` is its check ("" for the fallback).
-        raw_opts = c.get("options") or (list(c.get("steps", [])) + ([c["otherwise"]] if c.get("otherwise") else []))
-        choices[cid] = {
-            "id": cid, "domain": int(c.get("domain", 0)),
-            "question": str(c.get("question", "")).strip(),
-            # `to` may name a step ("task-1-5#step-3"): `to` keeps the page, `at` the step.
-            "options": [{"name": str(o.get("name", "")).strip(), "when": str(o.get("when", "")).strip(),
-                         "to": str(o.get("to", "")).strip().partition("#")[0],
-                         "at": str(o.get("to", "")).strip().partition("#")[2], "ask": str(o.get("ask", "")).strip(),
-                         "code": [str(x) for x in o.get("code", [])], "lang": str(o.get("lang", "")).strip()}
-                        for o in raw_opts],
-            "tree": "steps" in c,
-            "trap": str(c.get("trap", "")).strip(), "note": str(c.get("note", "")).strip(),
-        }
-    # "all" keeps the file's order within each domain, so related cards stay together.
-    every = sorted(choices, key=lambda cid: choices[cid]["domain"])
-    journeys = []
-    for j in sorted(raw.get("journeys", []), key=lambda j: j.get("n", 0)):
-        lanes, n = _number_lanes(j.get("lanes", []))
-        picked = j.get("choices", [])
-        journeys.append({
-            "n": int(j["n"]), "slug": f'workflow-{j["n"]}',
-            "title": str(j.get("title", "")).strip(), "summary": str(j.get("summary", "")).strip(),
-            "problem": str(j.get("problem", "")).strip(), "solution": str(j.get("solution", "")).strip(),
-            "scenarios": list(j.get("scenarios", [])), "lanes": lanes, "step_count": n,
-            "all_choices": picked == "all",
-            "choices": list(every) if picked == "all" else list(picked),
-        })
-    return journeys, choices
 
 
 def load_concepts() -> dict:
@@ -392,77 +319,6 @@ def concept_warnings(concepts: dict, slugs: set[str]) -> tuple[list[str], dict]:
         if not v or not v["summary"] or not 6 <= len(v["lastHour"]) <= 8:
             warnings.append(f"domain {d}: needs a summary and 6-8 last-hour lines")
     return warnings, stats
-
-
-def journey_warnings(journeys: list[dict], choices: dict[str, dict], slugs: set[str]) -> list[str]:
-    """Shape and coverage problems in content/journeys.json (the build prints them).
-
-    `slugs` are the content pages. Every one of them must be linked from a
-    step, an option or a journey's `scenarios`, so the workflows really do
-    cover the whole site.
-    """
-    warnings: list[str] = []
-    linked: set[str] = set()
-    used: set[str] = set()
-    for j in journeys:
-        wid = j["slug"]
-        for key in ("title", "summary"):
-            if not j[key]:
-                warnings.append(f"{wid}: no {key}")
-        if j["lanes"]:
-            # The flow obeys the explainers' limits (lanes, steps, lengths, labels).
-            warnings.extend(workflow_warnings({wid: j}))
-            for lane in j["lanes"]:
-                for s in lane["steps"]:
-                    if not s.get("to"):
-                        warnings.append(f"{wid}: step {s['n']} links to no page")
-                    elif s["to"] not in slugs:
-                        warnings.append(f"{wid}: step {s['n']} links to unknown page {s['to']!r}")
-                    else:
-                        linked.add(s["to"])
-        for slug in j["scenarios"]:
-            if slug not in slugs:
-                warnings.append(f"{wid}: unknown scenario page {slug!r}")
-            linked.add(slug)
-        if len(set(j["choices"])) != len(j["choices"]):
-            warnings.append(f"{wid}: a decision is listed twice")
-        for cid in j["choices"]:
-            if cid not in choices:
-                warnings.append(f"{wid}: unknown decision {cid!r}")
-            elif not j["all_choices"]:
-                used.add(cid)
-    for cid, c in choices.items():
-        if c["domain"] not in DOMAINS:
-            warnings.append(f"{cid}: domain {c['domain']} is not 1-5")
-        if not c["question"] or len(c["question"]) > MAX_QUESTION or not c["question"].endswith("?"):
-            warnings.append(f"{cid}: the question must end with ? and stay within {MAX_QUESTION} chars")
-        if not 2 <= len(c["options"]) <= MAX_OPTIONS:
-            warnings.append(f"{cid}: {len(c['options'])} options (keep it to 2-{MAX_OPTIONS})")
-        for k, o in enumerate(c["options"]):
-            last = k == len(c["options"]) - 1
-            if c["tree"] and (o["ask"] or not last) and (not o["ask"].endswith("?") or len(o["ask"]) > MAX_ASK):
-                warnings.append(f"{cid}: check {k + 1} must end with ? and stay within {MAX_ASK} chars")
-            if c["tree"] and not 2 <= len(o["code"]) <= MAX_CODE_LINES:
-                warnings.append(f"{cid}: option {o['name']!r} needs 2-{MAX_CODE_LINES} lines of code")
-            if any(len(x) > MAX_CODE_WIDTH for x in o["code"]):
-                warnings.append(f"{cid}: option {o['name']!r} has a code line over {MAX_CODE_WIDTH} chars")
-            if o["code"] and o["lang"] not in CODE_LANGS:
-                warnings.append(f"{cid}: option {o['name']!r} has lang {o['lang']!r}")
-            if not o["name"] or len(o["name"]) > MAX_OPTION_NAME:
-                warnings.append(f"{cid}: option {o['name']!r} is empty or over {MAX_OPTION_NAME} chars")
-            if not o["when"] or len(o["when"]) > MAX_WHEN:
-                warnings.append(f"{cid}: option {o['name']!r} needs a `when` of at most {MAX_WHEN} chars")
-            if o["to"] not in slugs:
-                warnings.append(f"{cid}: option {o['name']!r} links to unknown page {o['to']!r}")
-            else:
-                linked.add(o["to"])
-        if not c["trap"] or len(c["trap"]) > MAX_TRAP:
-            warnings.append(f"{cid}: needs a trap of at most {MAX_TRAP} chars")
-        if cid not in used:
-            warnings.append(f"{cid}: no workflow's own list uses this decision")
-    for slug in sorted(slugs - linked):
-        warnings.append(f"{slug}: no workflow step or decision links to this page")
-    return warnings
 
 
 # ------------------------------------------------------------ MCQ detection

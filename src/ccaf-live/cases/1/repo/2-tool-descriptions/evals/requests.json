@@ -1,7 +1,0 @@
-[
-  {"request": "Please check my order O-13072, it still isn't here.", "tool": "lookup_order"},
-  {"request": "Was O-13035 delivered?", "tool": "lookup_order"},
-  {"request": "Show me everything I bought in the last 6 months.", "tool": "lookup_customer_order_history"},
-  {"request": "Can you list my orders? I need them for my budget.", "tool": "lookup_customer_order_history"},
-  {"request": "Can you look at my order? Something seems wrong.", "tool": null}
-]

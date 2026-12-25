@@ -215,9 +215,9 @@
     if (headings.length && tocLinks.length) {
       // The active heading is the last one above a line 180px below the top
       // (under the sticky topbar, with room for a heading that sits a little
-      // inside a card the browser scrolled to, as on the Mindmap).
+      // inside a card the browser scrolled to).
       // Measured from the viewport, so a heading inside a positioned box
-      // (decision trees, the Mindmap) still counts from the page top.
+      // (a decision tree) still counts from the page top.
       var line = 180;
       var active = headings[0];
       for (var i = 0; i < headings.length; i++) {
@@ -381,12 +381,11 @@
   // (.is-armed). The animation itself is CSS (app.css "explainers"), which also
   // switches it off under prefers-reduced-motion; without JS it is static.
   var flows = Array.prototype.slice.call(document.querySelectorAll(".flow"));
-  // Decision cards on the site-wide workflows play the same way (app.css
-  // "site-wide workflows"): question, branch, options in turn, then the trap.
-  // So do the decision trees, and the cheat-sheet and Mindmap blocks (which
-  // just fade in and draw their branch).
+  // Decision cards play the same way: question, branch, options in turn,
+  // then the trap. So do the decision trees, and the cheat-sheet blocks
+  // (which just fade in).
   var players = flows.concat(Array.prototype.slice.call(
-    document.querySelectorAll(".choice, .tree, .cs-block, .mm-block")));
+    document.querySelectorAll(".choice, .tree, .cs-block")));
 
   function playFlow(fig) {
     fig.classList.remove("is-playing");
@@ -400,10 +399,7 @@
   function fitFlow(fig) {
     var most = 0, label = 0;
     each(fig.querySelectorAll(".flow-steps"), function (ol) { most = Math.max(most, ol.children.length); });
-    // On the site-wide workflows (.flow--pages) the labels sit above their lanes.
-    if (!fig.classList.contains("flow--pages") && !fig.classList.contains("mm-flow")) {
-      each(fig.querySelectorAll(".flow-label"), function (l) { label = Math.max(label, l.offsetWidth + LABEL_GAP); });
-    }
+    each(fig.querySelectorAll(".flow-label"), function (l) { label = Math.max(label, l.offsetWidth + LABEL_GAP); });
     var room = fig.querySelector(".flow-lanes").clientWidth - label;
     fig.classList.toggle("is-stacked", (room - (most - 1) * STEP_GAP) / most < STEP_MIN);
   }

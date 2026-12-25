@@ -1,3 +1,0 @@
-# The scripted run and the tests need jsonschema. anthropic is for --live, which calls real Claude with the key in .env.
-anthropic   # claude_env.py: the Messages API, for python -m coordinator.research --live
-jsonschema  # session/manifest.py: checks a hand-over against its JSON schema

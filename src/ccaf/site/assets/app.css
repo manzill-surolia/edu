@@ -263,8 +263,7 @@ body.drawer-open { overflow: hidden; }
 /* ---------------------------------------------------------------- nav */
 /* The left index: grouped page links; .is-current marks this page and
    .is-hidden is set by the filter in app.js. Titles use --text and labels
-   --nav-label, not the soft greys: the menu has to read at a glance. The
-   project guide copies these rules (../project-workflow/index.html, .cc-rail). */
+   --nav-label, not the soft greys: the menu has to read at a glance. */
 
 .nav-group + .nav-group { margin-top: 22px; }
 .nav-group-title {
@@ -809,63 +808,8 @@ body.drawer-open { overflow: hidden; }
 :is(.flow.is-stacked, html:not(.js) .flow) .flow-loop > span { left: -2px; bottom: auto; top: 50%; transform: translate(-50%, -50%) rotate(-90deg); }
 .flow.is-stacked.is-playing .flow-loop { animation-name: flow-fade; }
 
-/* ---------------------------------------------------------------- site-wide workflows */
-/* The "Workflows" pages after the practice assessments (build_site.journey_html):
-   a flow whose steps open the pages that teach them (.flow--pages, each step
-   with a page chip and id wf-n), decision cards (.choice), and the "Where this
-   fits" line that content pages carry back to them (.fits). */
-
+/* A page's lead line under its title. */
 .journey-summary { margin: -12px 0 24px; max-width: 72ch; font-size: 16px; line-height: 1.6; color: var(--text-soft); }
-.journey-note { margin: 0 0 6px; max-width: 72ch; font-size: 14.5px; color: var(--text-soft); }
-.journey .explainer-title.doc-h { margin: 0 0 12px; font-size: 16px; font-weight: 700; letter-spacing: -.005em; }
-.journey .explainer-title.doc-h::after { content: none; }
-.journey-pages { margin-top: 8px; }
-
-/* A longer flow plays a little faster, so 20 steps take about 8 seconds. Lane
-   labels sit above their lanes, leaving the steps the full width (app.js fitFlow). */
-.flow--pages { --flow-step: .35s; }
-.flow--pages.has-labels .flow-lanes { grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
-.flow--pages .flow-label { margin-top: 6px; font-size: var(--fs-label); font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--accent-text); }
-.flow--pages .flow-steps { padding-top: 4px; }
-.flow--pages .flow-step { scroll-margin-top: calc(var(--topbar-h) + 90px); }
-/* The page a step opens, as a chip on the box's top edge ("3.1", "S2"). */
-.flow-ref {
-  position: absolute;
-  top: -8px;
-  right: 6px;
-  padding: 0 5px;
-  font: 600 var(--fs-tiny)/14px var(--mono);
-  color: var(--text-faint);
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: 99px;
-  pointer-events: none;
-}
-.flow-step.is-linked:hover .flow-ref { color: var(--accent-text); border-color: var(--accent); }
-/* Arriving from a "Where this fits" link: the step is ringed. */
-.flow-step:target { outline: 2px solid var(--accent); outline-offset: 3px; }
-
-/* "Where this fits", under a content page's source line. */
-.fits {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 5px 16px;
-  margin: -14px 0 24px;
-  padding: 8px 12px;
-  font-size: var(--fs-small);
-  line-height: 1.5;
-  color: var(--text-soft);
-  background: var(--bg-sunken);
-  border: 1px solid var(--border);
-  border-radius: 9px;
-}
-.fits-label { font-size: var(--fs-label); font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--accent-text); }
-.fits a { color: var(--accent-text); }
-.fits a:hover { text-decoration: underline; }
-.fits-item > a:first-child { font-weight: 650; }
-.fits-steps { margin-left: 2px; }
-/* A scenario page's way to its runnable code (src/ccaf-live). */
 
 /* Decision card: question box, a branch line, 2-4 option boxes, then the trap. */
 .choice {
@@ -1367,110 +1311,6 @@ body.drawer-open { overflow: hidden; }
 .cs-block.is-armed:not(.is-playing) { opacity: .25; transform: translateY(10px); }
 .cs-block.is-armed { transition: opacity .5s ease, transform .5s ease; }
 @media (prefers-reduced-motion: reduce) { .cs-block.is-armed { opacity: 1 !important; transform: none !important; } }
-
-/* ---------------------------------------------------------------- mindmap */
-/* The whole site as one tree (build_site.mindmap_html): a spine from the root
-   to each domain, a branch to each task card; in each card the page's flow
-   (steps open the code), its concepts and anti-patterns, then chips. Each
-   domain has its own colour (--dc). Cards fade in and their branch draws once
-   in view (.mm-block in app.js players). */
-:root { --dom-1: #4f46e5; --dom-2: #0e7490; --dom-3: #7c3aed; --dom-4: #b45309; --dom-5: #be123c; --dom-s: #15803d; }
-[data-theme="dark"] { --dom-1: #818cf8; --dom-2: #22d3ee; --dom-3: #c4b5fd; --dom-4: #fbbf24; --dom-5: #fb7185; --dom-s: #4ade80; }
-.mm { position: relative; padding: 0 0 10px; }
-.mm::before { content: ""; position: absolute; left: 21px; top: 30px; bottom: 30px; width: 3px; border-radius: 3px; background: var(--border-strong); }
-.mm-root {
-  position: relative;
-  display: inline-flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 4px 0 18px;
-  padding: 10px 18px;
-  color: #fff;
-  background: linear-gradient(135deg, var(--dom-1), var(--dom-3));
-  border-radius: 12px;
-  box-shadow: var(--shadow-lg);
-}
-.mm-root b { font-size: 17px; }
-.mm-root span { font-size: 13.5px; opacity: .9; }
-.mm-dom { position: relative; margin: 0 0 26px; padding-left: 46px; }
-.mm-dom::before { content: ""; position: absolute; left: 22px; top: 22px; width: 24px; height: 3px; background: var(--dc); }
-.mm-dom-h.doc-h {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin: 6px 0 4px;
-  padding: 6px 14px 6px 6px;
-  font-size: 18px;
-  color: var(--text);
-  background: var(--surface);
-  border: 2px solid var(--dc);
-  border-radius: 12px;
-  scroll-margin-top: calc(var(--topbar-h) + 16px);
-}
-.mm-dom-h.doc-h::after { content: none; }
-.mm-dnum { padding: 2px 8px; font: 700 13px/1.5 var(--mono); color: #fff; background: var(--dc); border-radius: 8px; }
-[data-theme="dark"] .mm-dnum { color: #0f1115; }
-.prose .mm-sum, .mm-sum { max-width: 70ch; margin: 4px 0 12px; font-size: 15px; color: var(--text-soft); }
-.mm-tasks { position: relative; margin-left: 14px; padding-left: 26px; border-left: 2px solid color-mix(in srgb, var(--dc) 55%, transparent); }
-.mm-task {
-  position: relative;
-  margin: 0 0 16px;
-  padding: 8px 14px 12px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-top: 3px solid var(--dc);
-  border-radius: var(--radius);
-  scroll-margin-top: calc(var(--topbar-h) + 16px);
-}
-.mm-task::before { content: ""; position: absolute; left: -27px; top: 20px; width: 26px; height: 2px; background: color-mix(in srgb, var(--dc) 55%, transparent); transform-origin: left; }
-.mm-task:target { outline: 2px solid var(--dc); outline-offset: 3px; }
-.mm-task-h.doc-h { margin: 2px 0 8px; font-size: 17px; scroll-margin-top: calc(var(--topbar-h) + 60px); }
-.mm-task-h.doc-h::after { content: none; }
-.mm-task-h a { color: inherit; }
-.mm-task-h a:hover { color: var(--accent-text); }
-.mm-num { display: inline-block; margin-right: 8px; padding: 0 7px; font: 700 13px/1.7 var(--mono); color: var(--dc); background: color-mix(in srgb, var(--dc) 12%, transparent); border-radius: 6px; vertical-align: 1px; }
-.mm-flow { --flow-step: .28s; padding: 8px 10px 12px; }
-.mm-flow .flow-head { font-size: var(--fs-label); }
-.mm-flow.has-labels .flow-lanes { grid-template-columns: minmax(0, 1fr); row-gap: 6px; }
-.mm-flow .flow-label { margin-top: 4px; font-size: var(--fs-label); font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--dc); }
-.mm-flow .flow-step { font-size: var(--fs-small); padding: 7px 10px; }
-.flow-lane--anti .flow-label { color: var(--problem-text); }
-.flow-lane--anti .flow-label::before { content: "✗ "; }
-.flow-lane--anti .flow-step { background: var(--problem-bg); border-color: var(--problem-border); border-style: dashed; }
-.flow-lane--anti .flow-n { color: var(--problem-text); background: color-mix(in srgb, var(--problem-border) 45%, transparent); }
-.mm-branches { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 10px; }
-.mm-br { min-width: 0; padding: 6px 10px 8px; border: 1px solid var(--border); border-radius: 8px; font-size: var(--fs-small); line-height: 1.55; }
-.mm-br--concepts { background: var(--bg-sunken); }
-.mm-br--anti { background: var(--problem-bg); border-color: var(--problem-border); }
-.prose .mm-br h4, .mm-br h4 { margin: 0 0 4px; font-size: var(--fs-label); font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--dc); }
-.mm-br--anti h4 { color: var(--problem-text); }
-.mm-br ul { margin: 0; padding: 0 0 0 14px; }
-.mm-br li { margin: 0 0 4px; }
-.mm-br a { color: inherit; }
-.mm-br a:hover { color: var(--accent-text); }
-.mm-br--concepts li::marker { color: var(--dc); }
-.mm-bad { color: var(--problem-text); }
-.mm-bad::after { content: " → "; color: var(--text-faint); }
-.mm-fix { color: var(--correct-text); }
-.mm-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0; }
-.mm-chips-label { font-size: var(--fs-label); font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--text-faint); }
-.mm-chip { padding: 2px 9px; font-size: var(--fs-meta); color: var(--text-soft); background: var(--bg-sunken); border: 1px solid var(--border-strong); border-radius: 99px; }
-.mm-chip:hover { color: var(--accent-text); border-color: var(--accent); }
-.mm-chip--decide::before { content: "◇ "; color: var(--dc); }
-.mm-chip--sheet::before { content: "▤ "; color: var(--dc); }
-@media (max-width: 760px) {
-  .mm-branches { grid-template-columns: minmax(0, 1fr); }
-  .mm-dom { padding-left: 30px; }
-  .mm::before { left: 9px; }
-  .mm-dom::before { left: 10px; width: 20px; }
-  .mm-tasks { margin-left: 4px; padding-left: 14px; }
-  .mm-task::before { left: -15px; width: 14px; }
-}
-.mm-block.is-armed { transition: opacity .5s ease, transform .5s ease; }
-.mm-block.is-armed:not(.is-playing) { opacity: .2; transform: translateX(12px); }
-.mm-block.is-armed:not(.is-playing)::before { transform: scaleX(0); }
-.mm-block.is-playing::before { transition: transform .4s ease; }
-@media (prefers-reduced-motion: reduce) { .mm-block.is-armed { opacity: 1 !important; transform: none !important; } }
 
 /* ---------------------------------------------------------------- mcq cards */
 
@@ -2234,41 +2074,10 @@ html:not(.js) .assess-bar, html:not(.js) .assess-result { display: none; }
   .code pre { box-shadow: none; }
 }
 
-/* ---------------------------------------------------------------- course guide (merged)
- * "From the course" on a task page: lectures from the course guide (course/,
- * formerly the CCAF-2 site) drawn by course_merge.render_course(). Scoped to
- * .course-part so nothing here touches the workbook's own blocks. */
-.course-part { margin-top: 44px; padding-top: 6px; border-top: 1px solid var(--border); }
-.course-part .course-h { margin-top: 18px; }
-.course-lead { color: var(--text-soft); }
-.course-part p { margin: 0 0 12px; }
-.course-part .lecture-h {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
-  margin: 34px 0 4px; font-size: 18px;
-}
-.course-part .lecture-h::after { flex-basis: 100%; margin-top: 5px; }
-.course-part .lecture-ref {
-  padding: 2px 9px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent-text);
-  font-size: var(--fs-small); font-weight: 650; letter-spacing: 0; font-variant-numeric: tabular-nums;
-}
-.course-part .lecture-title { flex: 1; min-width: 0; }
-.course-part .lecture-dur { font-family: var(--mono); font-size: var(--fs-meta); font-weight: 500; letter-spacing: 0; color: var(--text-faint); }
-.course-part .lecture-src { margin: 0 0 12px; font-size: var(--fs-small); color: var(--text-faint); }
-.course-part .is-empty { color: var(--text-faint); font-style: italic; }
-.course-part .course-note { font-size: var(--fs-small); font-style: italic; color: var(--text-faint); }
-.course-part .doc-list { padding-left: 20px; }
-.course-part .doc-list li + li { margin-top: 3px; }
-.course-part .explainer { margin: 16px 0 14px; }
-.course-part .course-flow-title { font-size: 15px; }
-.course-part.is-standalone { margin-top: 0; padding-top: 0; border-top: 0; }
-.syllabus-go { margin: 8px 0 0; font-size: 13px; }
-.syllabus-go a, .glance a, .lecture-table a { color: var(--accent-text); }
-.syllabus-go a:hover, .glance a:hover, .lecture-table a:hover { text-decoration: underline; }
-.lecture-table td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
-
 /* "Exam at a glance" on the home page (course_merge.exam_box). */
 .glance { margin-top: 26px; padding: 16px 18px; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius); }
+.glance a { color: var(--accent-text); }
+.glance a:hover { text-decoration: underline; }
 .glance-title { margin: 0 0 4px; font-size: 15px; font-weight: 700; }
 .glance-format { margin: 0 0 10px; color: var(--text-soft); }
 .glance-list { display: grid; gap: 6px; margin: 0 0 10px; padding: 0; list-style: none; }

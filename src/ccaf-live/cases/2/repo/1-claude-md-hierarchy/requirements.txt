@@ -1,2 +1,0 @@
-# The audit and the tests need plain Python only, and nothing here calls Claude. Every project of this library holds the same claude_env.py.
-anthropic  # claude_env.py: the Claude API, for the projects that call Claude

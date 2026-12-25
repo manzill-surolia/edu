@@ -1,16 +1,16 @@
 # CLAUDE.md
 
 edu.manzill.com: the institute homepage (`index.html`) plus one study library per exam
-(`src/ccaf`, `src/az-305`, `src/az-700`) and the CCAF live code (`src/ccaf-code`, `src/ccaf-live`), built into `_site/` by `python build.py --strict`
+(`src/ccaf`, `src/az-305`, `src/az-700`) and the CCAF live code (`src/ccaf-live`), built into `_site/` by `python build.py --strict`
 and deployed by `.github/workflows/pages.yml`. See README.md.
 
 - **URLs:** every page address follows `URLS.md` (`/<EXAM>/<page-name>/<label><number>`, domain items and foundations under their family,
   e.g. `/AZ-700/application-delivery-services/azure-front-door/skill3c`). The rules are code in `src/sitekit.py`;
   change both together. Never break a published address: add it to `sitekit.aliases` so it
   gets a redirect page.
-- **Live examples, case studies in code, domains in code and exercises** (`src/ccaf-live`: `scenarios/`, `cases/`, `domains/`, `exercises/`):
-  read its `AUTHORING.md` before changing a page; `python build_live.py --only scenarios/1` (or `cases/1`, `domains/1`) checks one.
-  `cases/` and `domains/` quote the CCAF workbooks, and the build checks each quote against the sheet.
+- **Live examples, domains in code and exercises** (`src/ccaf-live`: `scenarios/`, `domains/`, `exercises/`):
+  read its `AUTHORING.md` before changing a page; `python build_live.py --only scenarios/1` (or `domains/1`) checks one.
+  `domains/` quotes the CCAF task workbook, and the build checks each quote against the sheet.
 - **New exam:** follow "Adding a new exam" in `URLS.md`.
 - **Checks:** `python build.py --strict` must pass (links, anchors, old addresses, no baked-in
   AI key). Preview with `python serve.py`.
@@ -26,8 +26,7 @@ and deployed by `.github/workflows/pages.yml`. See README.md.
   → how it works → the rest. The README keeps its own structure; the project's explanation goes in the right pane.
 - **Left pane, a real tree:** top-level folders open one level on load; guide lines you can see (3:1 or more) with
   elbows; 18px per level; folder names semibold with an item count; open and closed folder icons; the active file's
-  folder line in the accent colour; a tooltip saying what each folder is for. On a case-study page the first page lists
-  all projects; with one case study chosen, only its files and its text show.
+  folder line in the accent colour; a tooltip saying what each folder is for.
 - **One source of truth, no duplicates:** the code page is the one place to learn a scenario or a task, and each story is told
   once. Its right pane reads as one flow, on the same page (no links away): the problem, then **How the developer fixes it**
   as one numbered timeline (each step's Good and Bad practice, its action in bold, why, and `[n]` that lights it in the code), then the course lectures
@@ -40,15 +39,15 @@ and deployed by `.github/workflows/pages.yml`. See README.md.
   **Every Knowledge / Skills bullet is a link to the code that shows it**, as an exercise's steps are (`guide` in
   `domains/N/pages.json`; the build fails on a bullet with none).
 - **The CCAF menu is the exam guide's three parts, then the practice exams:** Scenarios, the task statements by domain,
-  Exercises, Practice Assessments. Nothing else is listed (workflows, cheat sheets, Mindmap, guides and live examples
-  keep their addresses). A scenario opens its live example (`live-exampleN`): one project covering the scenario's
-  text, every phrase a link to its code. The case-studies pages (`live-case-studiesN`) are out of the menu and the live examples' top bar, but still built:
-  practice-assessment sources and cheat sheets link to their files.
+  Exercises, Practice Assessments, then the Final Cheat Sheet. CCAF has no other pages (owner's choice, 2026-12-25: the
+  workflows, cheat sheets, Mindmap, course pages, case-studies pages, Code Explorer and project guide were deleted,
+  with no redirects). A scenario opens its live example (`live-exampleN`): one project covering the scenario's
+  text, every phrase a link to its code.
 - **Right pane:** the exam's text first, then "How this project works" (the project, the backend, the logic step by
   step, the code structure, with links into the tree). Running text strong enough to read, weight 450: `#f3f5f8` on
   dark, `#20262d` on light; its small headings `#c3cad4` and `#4a5460`. Never faint grey (7:1 or more).
 - **The code is real code:** no exam notes (WHAT THE EXAM TESTS, KEY IDEAS, Distractor), no domain line and no page id
-  (C2.3, S1.3, Topic 5.2) in any file of a project or the Code Explorer; the builds fail on them.
+  (C2.3, S1.3, Topic 5.2) in any file of a project; the builds fail on them.
 - **Every key file says what it is for** at the top, in a multi-line comment of short lines (76 characters at most; step and teacher lines follow their own rules below): purpose,
   how it is loaded or called (e.g. `/pr-check src/api security`). JSON can't hold comments, so its folder README says it.
 - **A step in the code is three lines** (AUTHORING.md; `domains/3/repo/refine/next_message.py` `one_message()` is the example):

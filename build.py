@@ -5,18 +5,15 @@
 
 Layout of _site/:
     /            index.html, CNAME (the institute homepage, from the repo root)
-    /CCAF/       src/ccaf    (exam-task library merged with the course guide)
+    /CCAF/       src/ccaf    (home page and practice assessments)
     /AZ-305/     src/az-305
     /AZ-700/     src/az-700
-    /project-kickoff   how to run a project with Claude, step by step, from src/project-workflow
-    /ccaf-code   CCAF Code Explorer: the exam syllabus as an example repo (tree | code | contents),
-                 built by src/ccaf-code/build_viewer.py
     /CCAF/<scenario title>/live-example<N>, /CCAF/<exercise title>/exercise<N>
                  runnable code for the exam's 6 scenarios and 4 hands-on exercises,
                  built by src/ccaf-live/build_live.py (which runs every script and checks its output)
-    /CCAF/<scenario title>/live-case-studies<N>, /CCAF/<domain name>/live-domain<N>
-                 the same builder: each scenario's case studies as one project per case study, and each
-                 domain as one project with a program per task statement (checked against the workbooks)
+    /CCAF/<domain name>/live-domain<N>, /CCAF/<domain name>/<task name>/task<X><letter>
+                 the same builder: each domain as one project with a program per task statement, and each
+                 task's own page showing only its program (checked against the workbooks)
 
 Each library's builder writes its own src/<lib>/site/ (index.html, a folder
 per page such as custom-slash-commands-and-skills/task3b.html (see URLS.md),
@@ -49,10 +46,6 @@ LIBRARIES = [
     ("AZ-700", ROOT / "src" / "az-700", []),
 ]
 HOME_FILES = ["index.html", "CNAME", ".nojekyll"]
-# The project workflow, a page to read before starting a project. Only its link leads to it.
-PROJECT_WORKFLOW = ROOT / "src" / "project-workflow" / "index.html"
-# The CCAF Code Explorer: every syllabus topic as a file in an example repo, browsed in three panes.
-CODE_EXPLORER = ROOT / "src" / "ccaf-code"
 # Runnable code for the CCAF scenarios and exercises, published inside /CCAF/.
 CCAF_LIVE = ROOT / "src" / "ccaf-live"
 # The ids a builder uses for a baked-in AI key; none may reach the public site.
@@ -64,7 +57,7 @@ WARNING = re.compile(r"warning:|Traceback")
 # redirect pages may still exist there, and nothing may link to them.
 OLD_ADDRESS = re.compile(
     r"(?:^|\.\./|^/[^/]+/)(?:task-\d+(?:-\d+|[a-z])|scenario-\d+|found-\d+|assessment-\d+|workflow-\d+"
-    r"|cheatsheet-\d+|course-extras|syllabus|lectures)$"
+    r"|cheatsheet-\d+)$"
 )
 
 HREF = re.compile(r"""\s(?:href|src)=["']([^"']*)["']""")
@@ -76,7 +69,6 @@ ID = re.compile(r"""\sid=["']([^"']+)["']""")
 def run_builders(strict: bool) -> list[str]:
     problems: list[str] = []
     builders = [(name, src, [sys.executable, "build_site.py", *(extra if strict else [])]) for name, src, extra in LIBRARIES]
-    builders.append(("ccaf-code", CODE_EXPLORER, [sys.executable, "build_viewer.py"]))
     builders.append(("ccaf-live", CCAF_LIVE, [sys.executable, "build_live.py"]))
     for name, src, args in builders:
         res = subprocess.run(args, cwd=src, capture_output=True, text=True, encoding="utf-8")
@@ -89,20 +81,6 @@ def run_builders(strict: bool) -> list[str]:
     return problems
 
 
-def kickoff_page() -> str:
-    """The project guide, inside the CCAF library's frame: the library's left menu, taken from its built home
-    page so it never goes stale, goes where the guide has its <!-- CCAF-NAV --> marker. The menu's links are
-    relative to /CCAF/, so they become absolute, and the guide's own entry (Guides group) is marked current."""
-    page = PROJECT_WORKFLOW.read_text(encoding="utf-8")
-    home = (ROOT / "src" / "ccaf" / "site" / "index.html").read_text(encoding="utf-8")
-    m = re.search(r'<nav class="rail rail-left"[^>]*>\s*<div class="rail-inner">(.*?)</div>\s*</nav>', home, re.S)
-    if not m or "<!-- CCAF-NAV -->" not in page:
-        sys.exit("error: cannot put the CCAF menu into the project guide (menu or marker not found)")
-    nav = re.sub(r'href="(?!/|https?:|#|mailto:)([^"]*)"', r'href="/CCAF/\1"', m.group(1))
-    nav = nav.replace('class="nav-link" href="/project-kickoff/"', 'class="nav-link is-current" aria-current="page" href="/project-kickoff/"')
-    return page.replace("<!-- CCAF-NAV -->", nav)
-
-
 def assemble() -> None:
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir()
@@ -111,10 +89,7 @@ def assemble() -> None:
             shutil.copy2(ROOT / f, OUT / f)
     for name, src, _ in LIBRARIES:
         shutil.copytree(src / "site", OUT / name)
-    (OUT / "project-kickoff").mkdir()
-    (OUT / "project-kickoff" / "index.html").write_text(kickoff_page(), encoding="utf-8")
-    shutil.copytree(CODE_EXPLORER / "site", OUT / "ccaf-code")
-    # A scenario's folder already holds its page, so the live example goes in beside it.
+    # The code pages share folders with the library's redirect pages (a scenario's old address sits beside its live example).
     shutil.copytree(CCAF_LIVE / "site", OUT / "CCAF", dirs_exist_ok=True)
 
 
@@ -183,7 +158,7 @@ def write_not_found() -> None:
             for old in (p["slug"], flat_slug(p["slug"]), p["href"], *p.get("aliases", [])):
                 m[old.lower()] = p["href"]
             # <page name>/skill3c: found by its last part even if the name part is out of date
-            if "/" in p["href"] and not p["href"].startswith("course/"):
+            if "/" in p["href"]:
                 m["id:" + p["href"].split("/")[-1]] = p["href"]
             for old in p.get("aliases", []):
                 if "/live-" in p["href"] and "/" in old:  # a page that a code page replaced: also by its last part (task5a)
@@ -221,7 +196,7 @@ def check_links() -> list[str]:
     projects: dict[Path, tuple[str, ...]] = {}
 
     def has_file(f: Path, name: str) -> bool:
-        """Does this code page (a live project or the Code Explorer) hold a file or folder of this name?"""
+        """Does this code page (a live project) hold a file or folder of this name?"""
         if f not in projects:
             data = PROJECT.search(f.read_text(encoding="utf-8"))
             projects[f] = tuple(json.loads(data[1])["files"]) if data else ()
