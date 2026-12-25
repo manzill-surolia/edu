@@ -70,17 +70,27 @@ class Manifest:
 
     #   Bad practice: relying on the coordinator's memory of a long session: it can call a domain uncovered that already has findings, and send the work out twice.
 
-    # We define record(): it writes one subagent's hand-over into the manifest the moment it hands over, and saves the file (-> None, it returns nothing).
+    # record(): writes one subagent's hand-over into the manifest the moment it hands over, and saves the file.
+    #   def record(...)       makes a function with this name; research()
+    #                         in subagents/research.py runs it
+    #   self                  the Manifest object it works on
+    #   who: str              input: the subagent, "web-search-1"
+    #   compact_output: dict  input: the hand-over compact() built
+    #   findings_by_domain    input: each domain -> its number of
+    #                         findings, {"risk analysis": 9}
+    #   -> None               returns nothing: it writes the file
     def record(self, who: str, compact_output: dict, findings_by_domain: dict[str, int]) -> None:
         # Step 4:
 
         # self.outputs keeps the subagent's summary (compact_output) and its number of findings per domain, under its name (who).
         self.outputs[who] = {"compact_output": compact_output, "findings_by_domain": findings_by_domain}
 
-        # last_decision says which subagent was started for which domains, for whoever reads the manifest next.
+        # last_decision says which subagent was started for which domains, for whoever reads the manifest next: "start web-search-1 for: portfolio optimization, ...".
+        #   ', '.join(findings_by_domain)  the dict's keys, the domains,
+        #                                  joined with commas
         self.last_decision = f"start {who} for: {', '.join(findings_by_domain)}"
 
-        # Manifest.save() writes the file at once, with coverage_status: the domains covered, those with nothing found, those still open.
+        # Manifest.save() writes the file at once, with coverage_status: the domains covered, those with nothing found, those still open; the file remembers, not the model.
         self.save()
 
     def save(self) -> None:
@@ -148,23 +158,58 @@ class Manifest:
 
     #   Bad practice: trusting the coordinator not to repeat itself: late in a long session it restarts a finished search, and the same pages are read and paid for twice.
 
-    # We define refusal(): it says why this subagent would only repeat work, as text (-> str); "" means go ahead.
+    # refusal(): says why this subagent would only repeat work; "" means go ahead.
+    #   def refusal(...)    makes a function with this name; repeats() in
+    #                       coordinator/research.py runs it before a start
+    #   self                the Manifest object it works on
+    #   kind: str           input: the kind of subagent, "web-search"
+    #   domains: list[str]  input: the domains asked for: ["error
+    #                       correction"]
+    #   -> str              returns the refusal, "web-search-1 has finished
+    #                       error correction: ...", or ""
     def refusal(self, kind: str, domains: list[str]) -> str:
         # Step 6:
 
-        # done lists each (subagent, domain) pair where a subagent of the same kind (kind_of(who)) has already finished one of these domains (self.finished_by).
-        done = [(who, domain) for domain in domains for who in self.finished_by(domain) if kind_of(who) == kind]
+        # We start an empty list for each (subagent, domain) pair where a subagent of the same kind has already finished the domain.
+        done = []
+
+        # We go through the domains asked for, in their order.
+        for domain in domains:
+            # We go through the subagents that looked at this domain to the end (self.finished_by), in the manifest's order.
+            for who in self.finished_by(domain):
+                # Only a subagent of the same kind counts (kind_of(who) is "web-search" for web-search-1): another kind reads other sources, so it may still look.
+                if kind_of(who) == kind:
+                    done.append((who, domain))
 
         # With no such subagent, the start goes ahead.
         if not done:
             return ""
 
         # found gives each pair its number of findings, from findings_by_domain in the manifest.
+        #   {pair: ... for pair in done}  a new dict (the brackets are a
+        #                                 short for loop): pair -> number
+        #   self.outputs[pair[0]]         the entry of the subagent, who
+        #   ["findings_by_domain"]        its number of findings per domain
+        #   [pair[1]]                     the number for this domain: 6
         found = {pair: self.outputs[pair[0]]["findings_by_domain"][pair[1]] for pair in done}
 
-        # For each pair we write who finished the domain and either its number of findings with self.location(who), the file they are in, or that it found nothing.
-        there = [f"{who} has finished {domain}: " + (f"{n} findings in {self.location(who)}" if n else "it found nothing")
-                 for (who, domain), n in found.items()]
+        # We start an empty list for one line per pair.
+        there = []
 
-        # The answer joins those lines with "; " and adds what is still open (self.open()).
+        # We go through the pairs with their numbers; (who, domain), n fills three names from each item.
+        for (who, domain), n in found.items():
+            # If the subagent found something (n is not 0), we name the number and self.location(who), the file the findings are in.
+            if n:
+                what_it_found = f"{n} findings in {self.location(who)}"
+            else:
+                # If not, we say that it found nothing.
+                what_it_found = "it found nothing"
+
+            # We add the line: who finished the domain, then what it found.
+            there.append(f"{who} has finished {domain}: " + what_it_found)
+
+        # The answer joins those lines with "; " and adds what is still open (self.open()), so the coordinator sends the next subagent there.
+        #   '; '.join(there)        the lines, with "; " between them
+        #   ', '.join(self.open())  the open domains: "hybrid protocols"
+        #   or 'nothing'            when no domain is open
         return f"{'; '.join(there)}. Still open: {', '.join(self.open()) or 'nothing'}"

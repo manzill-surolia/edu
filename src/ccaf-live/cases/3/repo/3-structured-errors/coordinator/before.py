@@ -20,10 +20,18 @@ LOG_FILE: list[str] = []  # only a developer reads it, and it doesn't say what w
 SYNTHESIS = "You get the results of a research team. Combine them into one coherent report."
 
 
-# We define old_search(): it is the search before the fix and returns what every subagent got from it as a dict (-> dict), whatever happened.
+# old_search(): the search before the fix; whatever happens, it says "success".
+#   def old_search(...)  makes a function with this name; run() below
+#                        calls it once for each section
+#   section: str         input: the section to search, "guidance"
+#   log=quiet            where the log goes; quiet writes it nowhere
+#   -> dict              returns {"status": "success", "documents": [...]}
 def old_search(section: str, log=quiet) -> dict:
-    # documents starts as an empty list and seconds at 0.
-    documents, seconds = [], 0
+    # We start documents as an empty list: the documents that arrive go in it.
+    documents = []
+
+    # We start seconds at 0: the time the register has taken so far.
+    seconds = 0
 
     #   Good practice: return a failed tool call as an error the model can see, marked as an error with its reason, never as a success with an empty list.
 
@@ -31,29 +39,39 @@ def old_search(section: str, log=quiet) -> dict:
 
     # Step 1:
 
-    # try runs the search; a failure jumps to except.
+    # The try block runs the search; a failure jumps to except.
     try:
-        # sources.read() gives the register's documents for this section, one year after the other, each year with the seconds it took.
+        # We go through what sources.read() sends for this section: each year of the register, the seconds it took and its documents.
+        #   sources.read(...)      sends (year, seconds, documents)
+        #   "register"             the source: the regulators' register
+        #   list(sources.YEARS)    all years: [2020, 2021, 2022, 2023, 2024]
+        #   for year, took, found  fills three names from each item it sends
         for year, took, found in sources.read("register", section, list(sources.YEARS)):
-            # We add the year's seconds to seconds and its documents to documents.
-            seconds, documents = seconds + took, documents + found
+            # We add the year's seconds to the total.
+            seconds = seconds + took
 
-            # If the seconds pass LIMIT, we raise a TimeoutError that names the year.
+            # We add the year's documents to documents (+ makes a new, longer list).
+            documents = documents + found
+
+            # If the seconds pass LIMIT (30), we raise a TimeoutError that names the year.
             if seconds > LIMIT:
                 raise TimeoutError(year)
 
     # Any OSError, a timeout or an expired key, is caught here.
     except OSError:
-        # LOG_FILE, which only a developer reads, gets "Search unavailable" and nothing about what went wrong.
+        # The mistake: LOG_FILE, which only a developer reads, gets "Search unavailable" and nothing about what went wrong.
         LOG_FILE.append(f"{section}: Search unavailable")
 
-        # The documents that did arrive are dropped.
+        # The mistake: the documents that did arrive are dropped.
         documents = []
 
     # Whatever happened, the coordinator gets "success" and a list that may be empty: that is silently suppressing errors.
     result = {"status": "success", "documents": documents}
 
     # We log the status and how many documents came back, next to how many the register really has (sources.published).
+    #   result['status']            "success", always
+    #   len(documents)              how many came back: 0 for guidance
+    #   sources.published(section)  how many the register has: 5
     log(f"[1] {section}: {result['status']}, {len(documents)} documents (the register has {sources.published(section)})")
 
     # We return the result, "success" in every case.

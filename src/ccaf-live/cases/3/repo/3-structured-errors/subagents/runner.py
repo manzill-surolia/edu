@@ -44,17 +44,39 @@ class HandOver:
         return {**(self.error or {"isError": False, "documents": documents}), "findings": self.findings}
 
 
-# We define run_subagent(): it runs one subagent in a conversation of its own, where task is all it knows, and returns what it brings back as a HandOver (-> HandOver).
+# run_subagent(): runs one subagent in a conversation of its own, where task is all it knows.
+#   def run_subagent(...)  makes a function with this name; Research.work()
+#                          in coordinator/research.py calls it
+#   client                 the connection to the model
+#   section: str           input: the section it searches, "guidance"
+#   task: str              input: its whole task, "Search the register..."
+#   log=quiet              where the log goes; quiet writes it nowhere
+#   -> HandOver            returns what it brings back: findings, searches
 def run_subagent(client, section: str, task: str, log=quiet) -> HandOver:
-    # The conversation starts with the task as one user message; done is an empty HandOver, text and wrong_call are empty texts.
-    messages, done, text, wrong_call = [{"role": "user", "content": task}], HandOver(), "", ""
+    # The conversation starts with the task as one user message.
+    messages = [{"role": "user", "content": task}]
 
-    # The request holds the model, the most tokens of a reply, the system prompt of .claude/agents/document-analysis.md and the one search tool.
+    # done starts as an empty HandOver: no findings, no searches yet.
+    done = HandOver()
+
+    # text starts empty: it will hold what the subagent writes down.
+    text = ""
+
+    # wrong_call starts empty: it will hold the failure_description of a wrong tool call.
+    wrong_call = ""
+
+    # The request holds the model, the most tokens of a reply, the system prompt and the one search tool.
+    #   "model": MODEL                      which model answers
+    #   "max_tokens": 16000                 the reply's upper limit
+    #   system_prompt("document-analysis")  from .claude/agents/
+    #   "tools": [SEARCH_TOOL]              search_documents only
     request = {"model": MODEL, "max_tokens": 16000, "system": system_prompt("document-analysis"), "tools": [SEARCH_TOOL]}
 
-    # We go round at most MAX_ROUNDS times, a safety net only.
+    # We go round at most MAX_ROUNDS (8) times, a safety net only.
     for _ in range(MAX_ROUNDS):
-        # We send the request and the messages so far to the model with client.messages.create() (`**` passes the dict as named arguments).
+        # We send the request and the messages so far to the model with client.messages.create().
+        #   **request          each key of request, as a named argument
+        #   messages=messages  the whole conversation so far
         response = client.messages.create(**request, messages=messages)
 
         # If the reply has content, we add it to the conversation as the assistant's message.
@@ -66,15 +88,23 @@ def run_subagent(client, section: str, task: str, log=quiet) -> HandOver:
             # results will hold one tool result per call.
             results = []
 
-            # We go through the tool_use blocks of the reply (the brackets are a short for loop).
-            for block in (b for b in response.content if b.type == "tool_use"):
+            # We go through the blocks of the reply, in their order.
+            for block in response.content:
+                # If the block is not a tool call (its type is not "tool_use"), we skip it (continue).
+                if block.type != "tool_use":
+                    continue
+
                 # call_tool() runs the call: it gives the Search, or None when the call was wrong, and the result for the model.
+                #   search, result = ...  fills two names
+                #   block.name            "search_documents"
+                #   block.input           {"source": "register", ...}
                 search, result = call_tool(section, block.name, block.input, log)
 
-                # A search that ran is recorded in done.searches; for a wrong call we keep its failure_description in wrong_call.
+                # If a search ran, we record it in done.searches.
                 if search:
                     done.searches.append(search)
                 else:
+                    # If not, the call was wrong, and we keep its failure_description in wrong_call.
                     wrong_call = result["failure_description"]
 
                 # Each result goes back as a tool_result with the call's id, the result as JSON text (json.dumps) and its isError.
@@ -91,8 +121,20 @@ def run_subagent(client, section: str, task: str, log=quiet) -> HandOver:
         if response.stop_reason != "end_turn":
             break
 
-        # We join the text blocks of the reply into one text, without spaces at the ends (strip).
-        text = "".join(b.text for b in response.content if b.type == "text").strip()
+        # We start text_parts as an empty list: the text blocks of the reply.
+        text_parts = []
+
+        # We go through the blocks of the reply, in their order.
+        for block in response.content:
+            # If the block is text, we add its text to text_parts.
+            if block.type == "text":
+                text_parts.append(block.text)
+
+        # We join the text parts into one text, with nothing between them.
+        joined = "".join(text_parts)
+
+        # We take away the spaces and line breaks at both ends (strip).
+        text = joined.strip()
 
         # If there is text, the subagent has written down what the documents say, and the loop ends.
         if text:
@@ -113,7 +155,7 @@ def run_subagent(client, section: str, task: str, log=quiet) -> HandOver:
     # report(section, done, log) prints what the coordinator will read: isError, the error_type, the documents and the years missed.
     report(section, done, log)
 
-    # The coordinator gets done.as_result(): the last error no later search solved, or isError false and the documents, with the findings.
+    # We return done; the coordinator reads done.as_result(): the last error no later search solved, or isError false and the documents.
     return done
 
 

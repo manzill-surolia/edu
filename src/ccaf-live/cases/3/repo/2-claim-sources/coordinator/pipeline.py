@@ -64,10 +64,22 @@ def before(client, brief: Brief) -> Outcome:
     return out
 
 
-# We define after(): it runs the team with a contract (findings go in, claims with their sources come out) and returns the run as an Outcome (-> Outcome).
+# after(): runs the team with a contract: findings go in, claims with their sources come out.
+#   def after(...)  makes a function with this name; main() runs it
+#   client          the connection to the model, or the scripted replies
+#   brief: Brief    input: what to research: "blockchain in clinical
+#                   trials", its domains and its documents
+#   log=quiet       where the log goes; quiet writes it nowhere
+#   -> Outcome      returns the run: the claims, the notes, the sources
 def after(client, brief: Brief, log=quiet) -> Outcome:
-    # contract.finding_format(brief.domains) gives the one format of a finding; out is an empty Outcome and found an empty list for the accepted findings.
-    finding, out, found = contract.finding_format(brief.domains), Outcome(), []
+    # contract.finding_format(brief.domains) gives the one format of a finding.
+    finding = contract.finding_format(brief.domains)
+
+    # out is an empty Outcome; the run fills it.
+    out = Outcome()
+
+    # found is an empty list for the accepted findings.
+    found = []
 
     # We log how many fields the format has (its "properties") and how many of them are "required".
     log(f"[1] one format for all: {len(finding['properties'])} fields, {len(finding['required'])} of them required")
@@ -82,10 +94,14 @@ def after(client, brief: Brief, log=quiet) -> Outcome:
     parts = files.sections("coordinator_subagent_context.md")
 
     # known holds the topic, the domains, the documents and the required fields of finding_format(domains), each list joined into one text.
+    #   ", ".join(brief.domains)  "enrollment, trial data"
+    #   finding["required"]       the fields every finding must have
     known = {"topic": brief.topic, "domains": ", ".join(brief.domains), "documents": ", ".join(brief.documents),
              "fields": ", ".join(finding["required"])}
 
     # files.fill(text, values) puts them into each part, so every member of TEAM gets a prompt that stands on its own.
+    #   {name: ... for name in TEAM}  a dict: one prompt per subagent
+    #   files.fill(parts[name], ...)  its template, with known filled in
     prompts = {name: files.fill(parts[name], known) for name in TEAM}
 
     # We log how many prompts were written and how many domains each one names.
@@ -93,13 +109,23 @@ def after(client, brief: Brief, log=quiet) -> Outcome:
 
     # We run the members of TEAM one after another.
     for name in TEAM:
-        # We define check(): it reads one hand-over of this subagent and returns its problems as a list (-> list[str]); run_subagent() calls it after each hand-over.
+        # check(): reads one hand-over of this subagent and returns its problems; run_subagent() calls it after each hand-over.
+        #   def check(...)  makes a function with this name, inside after()
+        #   text: str       input: the hand-over, '{"findings": [...]}'
+        #   sources: dict   input: what the tool returned, by url
+        #   -> list[str]    returns the problems; [] means it is accepted
         def check(text: str, sources: dict) -> list[str]:
             # contract.check() keeps the findings that keep the contract and lists what is wrong with the others.
             kept, problems = contract.check(text, sources, finding)
 
-            # We log how many findings were accepted and how many problems there are (many() adds the s unless the number is 1).
-            log(f"[3] {name}: {many(len(kept), 'finding')} accepted, {many(len(problems), 'problem')}")
+            # many() writes how many findings were accepted, with an s unless the number is 1: "2 findings".
+            accepted = many(len(kept), 'finding')
+
+            # many() writes how many problems there are: "0 problems".
+            problem_count = many(len(problems), 'problem')
+
+            # We log both for this subagent: "[3] web-search: 2 findings accepted, 0 problems".
+            log(f"[3] {name}: {accepted} accepted, {problem_count}")
 
             # We log each problem on a line of its own.
             for problem in problems:
@@ -109,6 +135,9 @@ def after(client, brief: Brief, log=quiet) -> Outcome:
             return problems
 
         # run_subagent() runs the subagent from its agent file with its prompt; schema= is the format of its hand-over, check= reads each hand-over.
+        #   files.agent(name)            the subagent's .claude/agents file
+        #   contract.hand_over(finding)  the hand-over's format: an object
+        #                                with a list of findings
         result = run_subagent(client, files.agent(name), prompts[name], schema=contract.hand_over(finding),
                               check=check, log=log)
 
@@ -140,7 +169,15 @@ def missing_from(name: str, result: Result, kept: list[dict], problems: list[str
     return notes + ([] if kept else [f"No finding from {name}"])
 
 
-# We define merge(): it runs synthesis, which turns the findings of all subagents into the claims of the report, and returns the Outcome (-> Outcome).
+# merge(): runs synthesis, which turns the findings of all subagents into the claims of the report.
+#   def merge(...)     makes a function with this name; after() runs it
+#   client             the connection to the model, or the scripted
+#                      replies
+#   brief: Brief       input: the topic, its domains and its documents
+#   found: list[dict]  input: the accepted findings of all subagents
+#   out: Outcome       input: the run so far, with its sources and notes
+#   log                where the log goes
+#   -> Outcome         returns out, with the claims and notes added
 def merge(client, brief: Brief, found: list[dict], out: Outcome, log) -> Outcome:
     # If no finding was accepted (found is empty), there is nothing to write a report from.
     if not found:
@@ -156,25 +193,42 @@ def merge(client, brief: Brief, found: list[dict], out: Outcome, log) -> Outcome
 
     # Step 5:
 
-    # sorted() puts the findings in the order of the brief's domains (key= gives each finding the place of its domain in brief.domains).
+    # sorted() puts the findings in the order of the brief's domains.
+    #   key=lambda f: ...         gives each finding a place to sort by
+    #   brief.domains.index(...)  its domain's place: "enrollment" is 0
     in_order = sorted(found, key=lambda f: brief.domains.index(f["domain"]))
 
-    # Each finding gets an id, F1, F2 and so on (enumerate counts from 1): the only thing that synthesis has to name.
+    # Each finding gets an id, F1, F2 and so on: the only thing that synthesis has to name.
+    #   enumerate(in_order, 1)      numbers the findings from 1
+    #   {f"F{n}": finding for ...}  a dict: "F1" -> the first finding
     findings = {f"F{n}": finding for n, finding in enumerate(in_order, 1)}
 
     # json.dumps(findings) keeps every field; out.passed_on is the findings part of synthesis's prompt, and Outcome.count() counts the sources named in it.
     out.passed_on = json.dumps(findings, ensure_ascii=False, indent=1)
 
-    # We log how many findings synthesis gets.
-    log(f"[5] synthesis gets {many(len(findings), 'finding')}, with all fields")
+    # many() writes how many findings synthesis gets: "5 findings".
+    handed = many(len(findings), 'finding')
 
-    # We define check(): it reads one draft of synthesis and returns its problems as a list (-> list[str]); run_subagent() calls it after each draft.
+    # We log how many findings synthesis gets, each with all its fields.
+    log(f"[5] synthesis gets {handed}, with all fields")
+
+    # check(): reads one draft of synthesis and returns its problems; run_subagent() calls it after each draft.
+    #   def check(...)  makes a function with this name, inside merge()
+    #   text: str       input: the draft, '{"claims": [...], ...}'
+    #   sources: dict   input: the sources read; synthesis reads none
+    #   -> list[str]    returns the problems; [] means it is accepted
     def check(text: str, sources: dict) -> list[str]:
         # report.read_draft() checks the draft against the findings: the claims that hold, and the problems.
         draft = report.read_draft(text, findings)
 
-        # We log how many claims were accepted and how many problems there are.
-        log(f"[6] draft: {many(len(draft.claims), 'claim')} accepted, {many(len(draft.problems), 'problem')}")
+        # many() writes how many claims were accepted: "3 claims".
+        accepted = many(len(draft.claims), 'claim')
+
+        # many() writes how many problems there are: "2 problems".
+        problem_count = many(len(draft.problems), 'problem')
+
+        # We log both: "[6] draft: 3 claims accepted, 2 problems".
+        log(f"[6] draft: {accepted} accepted, {problem_count}")
 
         # We log each problem on a line of its own.
         for problem in draft.problems:
@@ -184,6 +238,8 @@ def merge(client, brief: Brief, found: list[dict], out: Outcome, log) -> Outcome
         return draft.problems
 
     # files.fill() puts the topic and the findings into the synthesis part of prompts/coordinator_subagent_context.md.
+    #   files.sections(...)["synthesis"]  the template for synthesis
+    #   {"topic": ..., "findings": ...}   what goes into it
     prompt = files.fill(files.sections("coordinator_subagent_context.md")["synthesis"],
                         {"topic": brief.topic, "findings": out.passed_on})
 
@@ -196,8 +252,9 @@ def merge(client, brief: Brief, found: list[dict], out: Outcome, log) -> Outcome
     # report.write() writes the claims of the report, each with its sources, in code.
     out.claims = report.write(draft, findings)
 
-    # If synthesis stopped early, a note says why (`if ... else` adds nothing otherwise).
-    out.notes += [f"synthesis stopped early: {result.stopped}"] if result.stopped else []
+    # If synthesis stopped early, a note says why, so the reader knows the report may be incomplete.
+    if result.stopped:
+        out.notes += [f"synthesis stopped early: {result.stopped}"]
 
     # report.left_over() adds what the claims don't show: findings in no claim, claims taken out, questions not covered.
     out.notes += report.left_over(draft, findings)

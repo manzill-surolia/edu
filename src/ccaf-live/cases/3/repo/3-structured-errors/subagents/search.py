@@ -106,12 +106,19 @@ def fetch(search: Search) -> None:
                 raise
 
 
-# We define run_search(): it runs one search of a source for a section and some years, and always returns a Search (-> Search), with a structured error when something went wrong.
+# run_search(): runs one search and always returns a Search, with an error if it failed.
+#   def run_search(...)  makes a function with this name; call_tool() below
+#                        calls it for each search_documents call
+#   section: str         input: the section, "guidance"
+#   source: str          input: the source to ask, "register"
+#   years: list[int]     input: the years to read, [2020, ..., 2024]
+#   log=quiet            where the log goes; quiet writes it nowhere
+#   -> Search            returns the search: years reached, documents, error
 def run_search(section: str, source: str, years: list[int], log=quiet) -> Search:
     # We make a Search that records what was asked: the section, the source and the years.
     search = Search(section, source, years)
 
-    # try runs the search; a failure jumps to except.
+    # The try block runs the search; a failure jumps to except.
     try:
         # fetch() reads the source year by year into search, and tries once more after a timeout.
         fetch(search)
@@ -124,15 +131,41 @@ def run_search(section: str, source: str, years: list[int], log=quiet) -> Search
 
         # Step 2:
 
-        # next() finds the first row of KINDS whose Python error the failure is (isinstance): its error_type and whether the same source can still answer.
-        kind, retryable = next((k, again) for error, k, again in KINDS if isinstance(failure, error))
+        # We go through the rows of KINDS, in their order: a Python error, its error_type, and whether the same source can still answer.
+        for error_class, error_type, can_retry in KINDS:
+            # If the failure is that Python error (isinstance), its row decides: we keep the row's error_type in kind.
+            if isinstance(failure, error_class):
+                kind = error_type
 
-        # A short failure text such as "reset" says too little, so it becomes "the register did not answer: reset".
+                # We keep whether the same source can still answer in retryable.
+                retryable = can_retry
+
+                # The first row that fits decides, so we stop looking (break); OSError, the last row, fits every failure.
+                break
+
+        # We write a longer text, used below when the failure's own text is too short: "the register did not answer: reset".
+        #   failure or ...          the failure as its own text: "reset"
+        #   type(failure).__name__  its class name; never used here: an
+        #                           exception always counts as true
         what = f"the {source} did not answer: {failure or type(failure).__name__}"
 
-        # structured_error(kind, description, search, ...) keeps the documents that arrived and checks the schema; ways_on(search, kind, retryable) adds what to try next.
-        search.error = structured_error(kind, what if len(str(failure)) < 20 else str(failure), search, retryable=retryable,
-                                        suggestions=ways_on(search, kind, retryable))
+        # If the failure's own text is short (under 20 characters), it says too little, so the description is what.
+        if len(str(failure)) < 20:
+            description = what
+        else:
+            # If not, the failure's own text is the description: "the register had not finished 2022 after 30 seconds...".
+            description = str(failure)
+
+        # ways_on(search, kind, retryable) lists what the coordinator could try next.
+        suggestions = ways_on(search, kind, retryable)
+
+        # structured_error() builds the error in the one format, keeps the documents that arrived and checks the schema.
+        #   kind                     the error_type: "timeout"
+        #   description              what went wrong, in words
+        #   search                   what arrived and what is missing
+        #   retryable=retryable      can the same source still answer: True
+        #   suggestions=suggestions  what to try next
+        search.error = structured_error(kind, description, search, retryable=retryable, suggestions=suggestions)
 
         # We log the section, the search, its error_type and how many documents were kept.
         log(f"[2] {section}, {search}: {kind}, {len(search.documents)} kept")

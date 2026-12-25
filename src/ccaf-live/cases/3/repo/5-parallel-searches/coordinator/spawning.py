@@ -38,19 +38,47 @@ def usable(call, brief: Brief) -> bool:
     return isinstance(prompt, str) and bool(prompt.strip()) and (kind == SYNTHESIS or kind == SEARCH and covers in brief.needs)
 
 
-# We define held_back(): it finds the Agent calls of one reply that don't start, as a dict of call id -> why (-> dict[str, str]); all the others start together.
+# held_back(): finds the Agent calls of one reply that must not start yet.
+#   def held_back(...)  makes a function with this name;
+#                       Research.held_back() in research.py calls
+#                       it for each reply
+#   calls: list         input: the Agent calls of one reply, such as the
+#                       one search for "devices" (id "search-devices")
+#   coverage: Coverage  input: the report's state; coverage.open lists
+#                       what needs a search now: "devices", "liability"...
+#   -> dict[str, str]   returns call id -> why it waits; a call that is not
+#                       in it starts, together with the others
 def held_back(calls: list, coverage: Coverage) -> dict[str, str]:
-    # Every call that usable() refuses gets a reason that says what an Agent call needs.
-    reasons = {c.id: "Agent needs a subagent_type, a prompt, and an area or a region in covers"
-               for c in calls if not usable(c, coverage.brief)}
+    # We start an empty dict of call id -> why the call waits.
+    reasons = {}
 
-    # good keeps the calls without a reason.
-    good = [c for c in calls if c.id not in reasons]
+    # We go through the Agent calls of the reply, in their order.
+    for call in calls:
+        # If usable() refuses the call, it gets a reason that says what an Agent call needs.
+        if not usable(call, coverage.brief):
+            reasons[call.id] = "Agent needs a subagent_type, a prompt, and an area or a region in covers"
 
-    # searches keeps the good calls for a web-search subagent (SEARCH).
-    searches = [c for c in good if c.input["subagent_type"] == SEARCH]
+    # We start an empty list for the calls without a reason.
+    good = []
 
-    # names lists what each search covers, an area or a region.
+    # We go through the calls again, in their order.
+    for call in calls:
+        # If the call has no reason in reasons, we keep it in good.
+        if call.id not in reasons:
+            good.append(call)
+
+    # We start an empty list for the good calls for a web-search subagent.
+    searches = []
+
+    # We go through the good calls.
+    for call in good:
+        # If the call asks for a web-search subagent (SEARCH), we keep it in searches.
+        if call.input["subagent_type"] == SEARCH:
+            searches.append(call)
+
+    # names lists what each search covers, an area or a region (the brackets are a short for loop).
+    #   c.input["covers"]  what one search is for: "devices"
+    #   for c in searches  once for each search, in their order
     names = [c.input["covers"] for c in searches]
 
     #   Good practice: hold back a coordinator reply that leaves out an independent task, and say which tasks to add, so the model sends them all in one reply.
@@ -59,27 +87,58 @@ def held_back(calls: list, coverage: Coverage) -> dict[str, str]:
 
     # Step 3:
 
-    # missing lists every name in coverage.open that no search of this reply covers.
-    missing = [name for name in coverage.open if name not in names]
+    # We start an empty list for what still needs a search but has none in this reply.
+    missing = []
 
-    # If the reply has searches and one is missing, none of the reply's usable calls starts, and the reason asks for all of them in one reply (`|` merges two dicts).
+    # We go through every name in coverage.open, in its order.
+    for name in coverage.open:
+        # If no search of this reply covers the name, we add it to missing.
+        if name not in names:
+            missing.append(name)
+
+    # If the reply has searches and one is missing, none of the reply's usable calls starts: they would only run one after another, so the reason asks for all of them in one reply.
     if searches and missing:
+        # We return the reasons with one more for each good call (`|` merges two dicts, the brackets are a short for loop).
+        #   reasons | {...}       reasons, and the new dict after it
+        #   c.id: f"..."          each good call's id -> the reason
+        #   {', '.join(missing)}  the names: "patient data, liability"
         return reasons | {c.id: f"Not started. These need a search too: {', '.join(missing)}. Send all of them in one reply"
                           for c in good}
 
     # We go through the searches with their names, numbered by enumerate.
+    #   zip(searches, names)  pairs each search with the name it covers
+    #   enumerate(...)        numbers the pairs: 0, 1, 2...
+    #   n, (call, name)       the number, then the search and its name
     for n, (call, name) in enumerate(zip(searches, names)):
-        # A search is held back if an earlier one of this reply covers the same name (names[:n]), or if its name is no longer open and was searched already.
+        # A search is held back if an earlier one of this reply covers the same name, or if its name is no longer open and was searched already.
+        #   name in names[:n]          an earlier search covers it too
+        #   name not in coverage.open  nothing about it is open now
+        #   coverage.searches[name]    and it was searched at least once
         if name in names[:n] or (name not in coverage.open and coverage.searches[name]):
             reasons[call.id] = f"Not started. {name} has its search already"
 
-    # We go through the synthesis calls, numbered by enumerate: synthesis does need the results of the searches.
-    for n, call in enumerate(c for c in good if c.input["subagent_type"] == SYNTHESIS):
-        # Synthesis waits while searches run or are due; a second synthesis call (n > 0), or one with no finding to write from, doesn't start either.
+    # We start an empty list for the good calls for synthesis.
+    syntheses = []
+
+    # We go through the good calls.
+    for call in good:
+        # If the call asks for synthesis (SYNTHESIS), we keep it in syntheses.
+        if call.input["subagent_type"] == SYNTHESIS:
+            syntheses.append(call)
+
+    # We go through the synthesis calls, numbered by enumerate (n is 0 for the first).
+    for n, call in enumerate(syntheses):
+        # Synthesis needs the results of the searches, so it waits while searches run in this reply or are still due.
         if searches or coverage.open:
             reasons[call.id] = "Not started. synthesis needs the results of the searches: start it when they are back"
-        elif n or not coverage.findings:
-            reasons[call.id] = "Not started. One synthesis is enough" if n else "Not started. There is no finding to write from"
+
+        # If not, a second synthesis call of the same reply (n above 0) doesn't start either.
+        elif n:
+            reasons[call.id] = "Not started. One synthesis is enough"
+
+        # If not, a synthesis with no finding to write from doesn't start.
+        elif not coverage.findings:
+            reasons[call.id] = "Not started. There is no finding to write from"
 
     # We return the reasons; a call without one starts.
     return reasons
