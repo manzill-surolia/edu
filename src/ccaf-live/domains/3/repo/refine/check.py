@@ -121,11 +121,14 @@ def plain(value: object) -> str:
 #   results: list[Result]  input: what came out, a Result for each case
 #   -> str                 returns the message, or "" when no case failed
 def failures(job: Job, results: list[Result]) -> str:
-    # A short for loop with a test: only the failed results go into wrong.
-    #   [result for ...]       what goes into the new list
-    #   for result in results  goes through all the results
-    #   if not result.right    keeps a result only when its case failed
-    wrong = [result for result in results if not result.right]
+    # We start the list wrong empty: it will hold only the results whose case failed.
+    wrong = []
+
+    # We go through the results one by one, in the order of the cases.
+    for result in results:
+        # If the case of this result failed (result.right is False), we add the result at the end of wrong.
+        if not result.right:
+            wrong.append(result)
 
     # If nothing failed, there is nothing to report, so we return an empty text.
     if not wrong:

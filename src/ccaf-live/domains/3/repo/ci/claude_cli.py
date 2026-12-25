@@ -62,13 +62,13 @@ def command(name: str, schema: str, *prompt_files: str) -> list[str]:
     # We add IN_CI with --append-system-prompt: the line that says nobody answers in CI goes after Claude Code's own system prompt, which stays.
     cmd += ["--append-system-prompt", IN_CI]
 
-    # For each prompt file, we add --append-system-prompt-file and its name: its text goes after Claude Code's own prompt.
-    #   cmd += [...]                 adds the words of the new list to cmd
-    #   for file in prompt_files     goes through the files: "REVIEW.md"
-    #   ("--append-...-file", file)  a pair: the flag, then the file
-    #   for word in (...)            then through the two words of the pair
-    #   word                         each word goes into the new list
-    cmd += [word for file in prompt_files for word in ("--append-system-prompt-file", file)]
+    # We go through the prompt files one by one, such as "REVIEW.md": the text of each goes after Claude Code's own prompt.
+    for file in prompt_files:
+        # We append the flag --append-system-prompt-file to cmd with list.append().
+        cmd.append("--append-system-prompt-file")
+
+        # We append the file's name right after it, because the flag reads the file named next.
+        cmd.append(file)
 
     # We return cmd with the limits for a run that nobody watches.
     #   cmd + [...]                     a new list: cmd, then these words
@@ -107,10 +107,11 @@ class Job:
     #   client                 the connection to the model
     #   files: dict[str, str]  input: the shop's code in src/, path -> text
     def __init__(self, client, files: dict[str, str]):
-        # We keep the client and the files on the job (self).
-        #   self.client, self.files  two names on the job, filled at once
-        #   = client, files          the two inputs, in the same order
-        self.client, self.files = client, files
+        # We keep the client on the job (self.client): run() passes it on, so a run without --live asks the model through it.
+        self.client = client
+
+        # We keep the files on the job too (self.files): the shop's code that a run of the job reads.
+        self.files = files
 
         #   Good practice: review code in a new session, not the one that wrote it, because the author's session reads the code through its own reasons for each line.
 

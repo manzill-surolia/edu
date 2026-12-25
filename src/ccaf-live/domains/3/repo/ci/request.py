@@ -134,12 +134,11 @@ def helpers_in(test_code: str) -> list[str]:
 #   files: dict[str, str]   input: the job's files, path -> text
 #   -> str                  returns the request, as one text
 def tests_request(path: str, test_path: str, files: dict[str, str]) -> str:
-    # We take the text of the code file and of its test file from files.
-    #   code, test_code = A, B    fills two names at once, in this order
-    #   files[path]               the code file's text
-    #   files.get(test_path, "")  the test file's text; "" when there is
-    #                             no test file yet
-    code, test_code = files[path], files.get(test_path, "")
+    # We take the code file's text from files, by its path.
+    code = files[path]
+
+    # We take its test file's text with files.get(): it gives "" when there is no test file yet, instead of an error.
+    test_code = files.get(test_path, "")
 
     #   Good practice: show the model what each existing test covers and which fixtures exist before it writes tests, so it adds new cases and reuses the helpers.
 
@@ -158,17 +157,29 @@ def tests_request(path: str, test_path: str, files: dict[str, str]) -> str:
     #   '; '.join(...)            puts "; " between the rest
     tests = [f"- {t['name']}: {'; '.join(filter(None, [t['says'], *t['does']]))}" for t in tests_in(test_code, functions_of(code))]
 
-    # We return the request: one text, a line for each part.
-    #   "\n".join([...])          puts a line break between the parts
-    #   f"The code: {path}"       the first line: the code file's path
-    #   ""                        an empty line
-    #   *(tests or ["none"])      each test's line; "none" without any test
-    #   helpers_in(test_code)     the fixtures and helpers, written as a
-    #                             new test calls them: "orders()"
-    #   ', '.join(...) or 'none'  as one text; 'none' when there are none
-    #   + "\n"                    a line break at the end
-    return "\n".join([f"The code: {path}", f"Its test file: {test_path}", "", "Tests that exist:", *(tests or ["none"]), "",
-                      f"Fixtures and helpers: {', '.join(helpers_in(test_code)) or 'none'}"]) + "\n"
+    # If no test exists yet, we make tests a list of one word, "none", so the model reads that the file has none.
+    if not tests:
+        tests = ["none"]
+
+    # We list the fixtures and helpers of the test file with helpers_in(), written as a new test calls them: "orders()".
+    helpers = helpers_in(test_code)
+
+    # We put ", " between them with ", ".join(), in one text.
+    helpers_as_text = ", ".join(helpers)
+
+    # If there are none, the text is empty, and we write "none" instead.
+    if not helpers_as_text:
+        helpers_as_text = "none"
+
+    # We put the request's lines in a list, in order: the two paths, an empty line, the tests, an empty line, the helpers.
+    #   f"The code: {path}"  the first line: the code file's path
+    #   ""                   an empty line
+    #   *tests               each test's line, laid out one by one
+    lines = [f"The code: {path}", f"Its test file: {test_path}", "", "Tests that exist:", *tests, "",
+             f"Fixtures and helpers: {helpers_as_text}"]
+
+    # We return the request as one text: "\n".join() puts a line break between the lines, and + "\n" adds one at the end.
+    return "\n".join(lines) + "\n"
 
 
 def read(path: str) -> str:

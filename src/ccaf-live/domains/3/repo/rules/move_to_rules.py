@@ -95,13 +95,15 @@ def move_and_check(repo: dict[str, str], part: str, rule: str, paths: list[str],
     # check(moved, rule, files) opens every file in a new session: which ones bring the rule in, which lack it, which get it for nothing.
     result = check(moved, rule, files)
 
-    # We return two things: the set-up to keep, and the check's result.
-    #   result.clean            True when the rule loads for a file,
-    #                           no file lacks it, and no file gets
-    #                           it without needing it
-    #   moved if ... else repo  the new set-up when clean, else the old one
-    #   (...), result           first the set-up, then the result, as a pair
-    return (moved if result.clean else repo), result
+    # If the check is clean, we return two things: the new set-up to keep, and the check's result.
+    #   result.clean   True when the rule loads for a file, no file
+    #                  lacks it, and no file gets it without needing it
+    #   moved, result  first the set-up, then the result, as a pair
+    if result.clean:
+        return moved, result
+
+    # If the check is not clean, we return the old set-up and the result: a rule with a wrong pattern is not kept, so the next try starts from the set-up before it.
+    return repo, result
 
 
 def load_together(repo: dict[str, str], files: list[str]) -> RulesThatMeet:
@@ -143,12 +145,20 @@ def carries(repo: dict[str, str], path: str) -> tuple[int, int]:
     #   a & b                     a new set: only what is in both
     have = {s["text"] for s in store.STANDARDS} & session.lines()
 
+    # We count the standards in context with len(have).
+    in_context = len(have)
+
+    # We ask store.standards_for(path) for the standards the team agreed on for this file, a list of their sentences.
+    agreed = store.standards_for(path)
+
+    # We keep, with have.intersection(agreed), the standards in context that are also among the agreed ones: a new set.
+    meant_for_it = have.intersection(agreed)
+
+    # We count with len(meant_for_it) how many of the standards in context are meant for this file.
+    its_own = len(meant_for_it)
+
     # We return two numbers, such as (18, 6); the gap between them is what the file doesn't need.
-    #   len(have)                  how many standards are in context
-    #   store.standards_for(path)  the standards agreed for this file
-    #   have.intersection(...)     those of have that are among them
-    #   len(...), len(...)         the two counts, in this order
-    return len(have), len(have.intersection(store.standards_for(path)))
+    return in_context, its_own
 
 
 def at_start(repo: dict[str, str]) -> int:
