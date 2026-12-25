@@ -87,10 +87,6 @@ class Recovery:
         self.final[call], self.unsolved[about] = result, error
         return result
 
-    #   Good practice: Retry in code only the errors marked retryable, a few times with growing waits, then give the model the last error and how many tries were made.
-
-    #   Bad practice: Retrying every error: a wrong claim number or a weekly limit fails again each time, and a payment sent again without the same transfer key could pay twice.
-
     # repeat(): calls a tool up to 3 times, while its error is retryable.
     #   def repeat(...)  makes a function with this name
     #   self             the Recovery object it works on
@@ -160,10 +156,6 @@ class Recovery:
         about = next((key for key in (args["claim_id"], "none") if key in self.unsolved), args["claim_id"])
         ticket = self.open_ticket(about, args["claim_id"], args["note"])
         return ok({"ticket_id": ticket["ticket_id"], "team": ticket["team"]})
-
-    #   Good practice: Route errors that need a person to the right team in code, by the error's category, with what happened on the ticket, so nobody has to read the whole chat.
-
-    #   Bad practice: Sending every escalation to one shared queue, as the old desk does: each ticket waits until somebody reads the conversation to learn who should act.
 
     # open_ticket(): opens one ticket, with the team that the error needs.
     #   def open_ticket(...)  makes a function with this name

@@ -29,10 +29,6 @@ BlindRead = tuple[dict | None, str, int]
 BlindReads = dict[str, BlindRead]
 
 
-#   Good practice: when a check fails, send the model the exact error (which field, which values clash); "try again" gives it nothing to change.
-
-#   Bad practice: retrying blind or adding "fill in every value", as read_blind does: the same wrong date comes back, or the model invents values the document lacks.
-
 # read_blind(): reads one document, and asks again without saying why.
 #   def read_blind(...)  makes a function with this name
 #   client               the connection to the model

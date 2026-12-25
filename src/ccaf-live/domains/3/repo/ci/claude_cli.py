@@ -29,10 +29,6 @@ CI = Path(__file__).resolve().parent
 IN_CI = "This run is in CI, and nobody answers a question. Put the whole answer in the structured output."
 
 
-#   Good practice: run Claude Code in pipelines with -p, and set --max-turns and --max-budget-usd, because nobody is there to answer a question or stop a run that loops.
-
-#   Bad practice: starting claude without -p in CI: it waits for a message that never comes until the job times out; and a run without limits can keep spending.
-
 # command(): builds one claude command line for the pipeline.
 #   def command(...)    makes a function with this name
 #   name: str           input: the slash command's name, "review-pr"
@@ -52,10 +48,6 @@ def command(name: str, schema: str, *prompt_files: str) -> list[str]:
     #   CI / schema                the path: this folder, then the file
     #   .read_text(...)            reads it: the text goes in, not the name
     cmd += ["--output-format", "json", "--json-schema", (CI / schema).read_text(encoding="utf-8")]
-
-    #   Good practice: add your instructions with --append-system-prompt, which keeps Claude Code's built-in system prompt and its rules for tools and safety.
-
-    #   Bad practice: using --system-prompt for a coding run: it replaces the whole default prompt, so the model loses its built-in guidance for tools, edits and safety.
 
     # Step 8:
 
@@ -79,10 +71,6 @@ def command(name: str, schema: str, *prompt_files: str) -> list[str]:
     #   "--model", MODEL                the model that answers
     return cmd + ["--tools", "Read", "--permission-mode", "dontAsk", "--max-turns", "20", "--max-budget-usd", "1", "--model", MODEL]
 
-
-#   Good practice: keep review-only instructions in a file of their own and pass it only to review runs, because everything in CLAUDE.md loads into every session.
-
-#   Bad practice: putting what a review should flag into CLAUDE.md: every coding session then carries review rules it doesn't need.
 
 # review_command(): gives the command line of the review run.
 #   def review_command()  makes a function that takes no input
@@ -112,10 +100,6 @@ class Job:
 
         # We keep the files on the job too (self.files): the shop's code that a run of the job reads.
         self.files = files
-
-        #   Good practice: review code in a new session, not the one that wrote it, because the author's session reads the code through its own reasons for each line.
-
-        #   Bad practice: reviewing with --continue in the session that wrote the code: as in the old pipeline here, it sees what it meant to write and finds nothing.
 
         # Step 6:
 

@@ -76,10 +76,6 @@ class PageNotes:
         # ask_in_shape(client, READ_PAGE, message, CLAUSES) has the model return the page's clauses in fixed fields, or None if nothing usable came back.
         answer = ask_in_shape(self.client, READ_PAGE, message, CLAUSES)
 
-        #   Good practice: have the model quote its source for each note and let code add the page or location, so a note can't name the wrong place.
-
-        #   Bad practice: sending the whole document at once and trusting the page numbers the model writes: a note can name the wrong page, and the reader looks in the wrong place.
-
         # Step 7:
 
         # If no usable answer came back (None), we append a note that a person has to check this page, so it is never left out.

@@ -47,10 +47,6 @@ class Night:
         cut_off = sum(done.cause == CUT_OFF for done in self.tries.get(unit, []))
         return request_for(pull, source, chunk, of, room=ROOM * 2 ** cut_off)
 
-    #   Good practice: Match every batch result to its request by custom_id, never by position, and keep each good answer so you never pay for it twice.
-
-    #   Bad practice: Reading the tenth result as the tenth pull request gives answers to the wrong files, since batch results return in any order.
-
     # read(): takes the results of one batch in, by custom_id, and keeps every try.
     #   def read(...)  makes a method with this name; main() and retry()
     #                  in recovery/run.py call it
@@ -109,10 +105,6 @@ class Night:
 
     def good(self, unit: str) -> str:
         return next((done.code for done in self.tries.get(unit, []) if done.code), "")
-
-    #   Good practice: Count a split item done only when every chunk has a whole answer: "succeeded" only means the request ran, and its answer may be cut off at max_tokens.
-
-    #   Bad practice: Counting a chunked pull request done when one chunk's answer was cut off leaves a hole in its tests that nobody sees.
 
     # tests(): gives the test files of a pull request, or {} while one of its parts has no good answer.
     #   def tests(...)     makes a method with this name; untested(),
@@ -212,10 +204,6 @@ class Night:
         #   filter(None, ...)          keeps only the texts that aren't ""
         #   ": ".join(...)             "too long: 4,496 tokens, ..."
         why = ": ".join(filter(None, (last.cause, last.detail)))
-
-        #   Good practice: Pick each retry's fix from its cause: the same request after a server error, more max_tokens for a cut-off answer, chunks for a too-long input.
-
-        #   Bad practice: Retrying every failure the same way, or raising max_tokens for a too-long input: max_tokens caps only the answer, so the input still doesn't fit.
 
         # Step 4:
 

@@ -36,10 +36,6 @@ def failure(result) -> str:
     return result.type  # expired, or canceled
 
 
-#   Good practice: fix each failed batch request by its cause: split a too-long input, give a cut-off reply more max_tokens, resend an expired one, pass a refusal to a person.
-
-#   Bad practice: resending every failed request unchanged: an input too long for the context window, or a reply cut off by max_tokens, fails the same way again.
-
 # fixed_requests(): gives the requests to send instead of a failed one, changed by the cause of its failure.
 #   def fixed_requests(...)  makes a function with this name; run_night() in
 #                            batch/nightly.py and tests/test_batch.py run it

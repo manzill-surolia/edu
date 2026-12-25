@@ -68,10 +68,6 @@ def earlier_findings(comments: list[dict]) -> list[dict]:
             if (c.get("user") or {}).get("login") == BOT and level_of(c["body"])]
 
 
-#   Good practice: give a rerun review the earlier findings with their ids and ask which are fixed, because a new run remembers nothing of the last one.
-
-#   Bad practice: rerunning the review on the diff alone: it reports the old problems again, and the pull request gets two comments for one issue.
-
 # review_request(): writes what the review run gets on stdin.
 #   def review_request(...)  makes a function with this name
 #   diff: str                input: the pull request's diff, as text
@@ -139,10 +135,6 @@ def tests_request(path: str, test_path: str, files: dict[str, str]) -> str:
 
     # We take its test file's text with files.get(): it gives "" when there is no test file yet, instead of an error.
     test_code = files.get(test_path, "")
-
-    #   Good practice: show the model what each existing test covers and which fixtures exist before it writes tests, so it adds new cases and reuses the helpers.
-
-    #   Bad practice: giving only the test file's path: the model knows tests exist but not what they cover; in the old pipeline three of six new tests copied an existing one.
 
     # Step 5:
 

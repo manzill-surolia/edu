@@ -39,10 +39,6 @@ def promised_fields(returns: str) -> set[str]:
     return {part.strip(" .") for part in re.sub(r"\([^)]*\)", "", returns).split(",")}
 
 
-#   Good practice: Test tool descriptions in code on every change: run each one's example and compare what comes back with what it promises, because the model believes the text.
-
-#   Bad practice: Changing a tool's code or name and leaving its description as it was: a NOT FOR that still names load_document sends the model to a tool that is gone.
-
 # check_tool(): tests one tool's description against the tool's code.
 #   def check_tool(...)  makes a function with this name
 #   tool: dict           input: one tool, a dict with its "name",
@@ -176,10 +172,6 @@ def same_word(word: str, verb: str) -> bool:
     """analyzing and analysis count as analyze: they share all but its last two letters."""
     return len(commonprefix([word, verb])) >= max(4, len(verb) - 2) and len(word) >= len(verb) - 1
 
-
-#   Good practice: Let code scan the system prompt on every change for words that echo a tool's name, because a person reading the prompt seldom notices them.
-
-#   Bad practice: Relying on a reviewer's eye alone: "analyze", "analyzing" and "analysis" read as ordinary words, and the pull towards analyze_document slips through.
 
 # pulls(): finds the words of the system prompt that echo a tool's name.
 #   def pulls(...)     makes a function with this name

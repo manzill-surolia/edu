@@ -34,10 +34,6 @@ Every date you read is a day, YYYY-MM-DD, and every status is a word. cannot_rea
 give that claim to a person. A call can be refused. Then nothing has happened, and the answer says what to do instead."""
 
 
-#   Good practice: give each hook one job and a matcher that names its tool, because all hooks that match a call run in parallel, and two rewrites of one result collide.
-
-#   Bad practice: one hook for the results of every tool, as in the old version: it also turned the reference number 1204004417 into the date 2008-02-26.
-
 # desk_hooks(): lists the desk's five hooks, each with one job.
 #   def desk_hooks(...)  makes a function with this name
 #   log=quiet            where the hooks' log lines go; quiet writes

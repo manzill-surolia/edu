@@ -39,10 +39,6 @@ class NoResult(Exception):
     """The run ended without data. Its text says why."""
 
 
-#   Good practice: check that an automated run finished with a result (subtype success, structured output present) before reading its findings.
-
-#   Bad practice: counting findings without checking how the run ended: a run stopped by its turn or budget limit has no findings, so a broken review looks clean.
-
 # data_of(): gives the data of a run, but only when the run finished.
 #   def data_of(...)  makes a function with this name
 #   stdout: str       input: what claude printed, as text
@@ -92,10 +88,6 @@ def by_status(data: dict, comments: list[dict]) -> OpenAndFixed:
 def comment_text(finding: dict) -> str:
     return f"{finding['severity']}: {finding['finding']}\n\nFix: {finding['fix']}"
 
-
-#   Good practice: ask for findings as data with file and line fields (--json-schema), and let code decide which ones can be inline comments on the diff.
-
-#   Bad practice: posting each finding straight on its line: one line the diff doesn't show and GitHub refuses the whole review; findings in prose can't be placed at all.
 
 # github_review(): builds the body for POST /repos/{owner}/{repo}/pulls/{number}/reviews from a run's findings.
 #   def github_review(...)  makes a function with this name

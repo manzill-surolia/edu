@@ -34,10 +34,6 @@ def is_about(issue: dict, bug: dict) -> bool:
     return any(issue["file"] == at["file"] and issue["line"] in at["lines"] for at in bug["places"])
 
 
-#   Good practice: Before blaming the prompt for a missed bug, check that some request actually held every file the bug needs.
-
-#   Bad practice: Counting a bug as "missed" by a pass that never got both files blames the model for context it was never given.
-
 # verdict(): says whether the requests could see a bug at all, and if they could, whether an issue found it.
 #   def verdict(...)     makes a function with this name; main() in
 #                        review/multi_pass.py runs it for every bug

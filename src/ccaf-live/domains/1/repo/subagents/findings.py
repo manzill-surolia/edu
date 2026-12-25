@@ -22,10 +22,6 @@ Your last message is JSON and nothing else, with one entry per fact:
 "confidence": "high, medium or low"}], "not_covered": "what you could not find out, or an empty string"}"""
 
 
-#   Good practice: ask subagents for findings as JSON fields (claim, evidence, source, date) and check the shape in code as each arrives, so the source survives every hand-off.
-
-#   Bad practice: accepting findings as sentences with the source in brackets: the next agent retells the fact and drops the source, as the third old version's writer did.
-
 # read_findings(): turns a researcher's last message into checked data.
 #   def read_findings(...)  makes a function with this name
 #   last_message: str       input: the text that the researcher ended with

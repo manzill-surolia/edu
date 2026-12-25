@@ -60,10 +60,6 @@ def read_post(client, system: str) -> Records:
     return records
 
 
-#   Good practice: send any record with an empty or badly formed required field to a person, and let only complete records go on automatically.
-
-#   Bad practice: filling an empty field with a default or a guess to keep work moving: the made-up value looks real, so the record gets through unchecked.
-
 # file_record(): puts a complete record on the pay list, or hands the document to a person with the reason.
 #   def file_record(...)  makes a function with this name
 #   document: str         input: the document's name, "HP-4417-scan"
@@ -102,10 +98,6 @@ def gap(record: dict) -> str:
     return "" if written == record["invoice_date"] else f"{record['invoice_date']} is no date in the form YYYY-MM-DD"
 
 
-#   Good practice: before adding examples to a prompt, count the model's mistakes field by field and layout by layout, so you know which example is missing.
-
-#   Bad practice: judging the prompt by one overall score: it hides that the date is wrong only on scans and mails, so you add examples where none are needed.
-
 # wrong_fields(): lists every field that differs from what a person read.
 #   def wrong_fields(...)  makes a function with this name
 #   records: Records       input: each document -> the record read from it
@@ -135,10 +127,6 @@ def wrong_fields(records: Records) -> WrongFields:
     # We return the wrong fields, document by document, and field by field within each.
     return wrong
 
-
-#   Good practice: prove the examples help: rerun with the same words and schema plus the examples, and include a layout no example covers, to see if the model generalizes.
-
-#   Bad practice: testing only on the documents the examples were copied from: the model may just copy the answers, and you learn nothing about new layouts.
 
 # compare(): each document's layout, and its wrong fields before and after the examples.
 #   def compare(...)  makes a function with this name

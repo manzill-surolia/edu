@@ -52,10 +52,6 @@ class RiskDesk:
         # We start an empty list of the claims that history holds.
         self.remembers: list[str] = []
 
-        #   Good practice: give the coordinator only the tools to delegate and decide, no search or read tools, so the work and every result must pass through its subagents.
-
-        #   Bad practice: giving the coordinator the subagents' search and policy tools too: it can do the research itself, skip its team, and nothing is routed through the hub any more.
-
         # Step 1:
 
         # We give the coordinator its tools with risk_tools.coordinator_tools(TEAM): judge_claim, start_subagent and hand_to_person, and nothing that searches or reads.
@@ -94,10 +90,6 @@ class RiskDesk:
             return fail(f"the input has no {missing}, or it names no such subagent")
         except ValueError as problem:
             return fail(str(problem))
-
-    #   Good practice: have the coordinator classify each request before it delegates, and refuse in code any subagent start until that judgement is recorded.
-
-    #   Bad practice: running every subagent on every request: slow searches that add nothing to a simple case, and more for the synthesis to sort through.
 
     # judge(): records how much work a claim needs, before anybody starts.
     #   def judge(...)  makes a function with this name
@@ -261,10 +253,6 @@ class RiskDesk:
         #   .append(...)              adds the findings at its end
         if "findings" in data:
             case.findings.setdefault(subagent, []).append(data["findings"])
-
-        #   Good practice: have the coordinator read each report's gaps, send one targeted question to the subagent that can fill each, then run synthesis again.
-
-        #   Bad practice: accepting the first report as complete, or restarting the whole team for one missing fact, which repeats every search.
 
         # Step 5:
 

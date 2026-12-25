@@ -16,10 +16,6 @@ from descriptions.lookups import call_tool, fail, ok, read_result
 
 TEXT = {"type": "string"}
 
-#   Good practice: Write each tool's description as the model's only manual, because it picks a tool by its name, description and input fields alone, never by its code.
-
-#   Bad practice: One short sentence per tool, as OLD_TOOLS has: tools that all say "document" look alike, and the model picks one that returns no figure for the question.
-
 # Step 1:
 
 # OLD_TOOLS: the six tools as they were, one short sentence each.

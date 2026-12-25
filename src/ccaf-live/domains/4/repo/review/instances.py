@@ -68,10 +68,6 @@ def alone(request: dict, message: str) -> dict:
     return request | {"messages": [{"role": "user", "content": message}]}
 
 
-#   Good practice: give each file its own review request with the same rules and nothing else, so every file gets full attention and the verdicts stay consistent.
-
-#   Bad practice: reviewing every file in one long conversation: each pass sees the last one's findings, so it judges the file by what came before, not on its own.
-
 # file_request(): builds the request that reviews one file of a change.
 #   def file_request(...)  makes a function with this name
 #   pr: str                input: the pull request's number, "PR-68"
@@ -104,10 +100,6 @@ def file_request(pr: str, file: str) -> dict:
     # We return the request with alone(): this file is its only message, so nothing from another pass comes along.
     return alone(request, message)
 
-
-#   Good practice: add one separate pass that gets all the files and asks only about data that crosses between them, since a per-file pass can't see the other side.
-
-#   Bad practice: relying on per-file passes alone: a value sent in dollars and read as cents in another file looks right in each file, so nobody reports it.
 
 # across_request(): builds the one request that gets all files at once.
 #   def across_request(...)  makes a function with this name

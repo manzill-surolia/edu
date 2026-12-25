@@ -41,10 +41,6 @@ class Outcome:
     size: int  # characters of tool results: Claude reads them again on every later turn
 
 
-#   Good practice: Test tool choice on sample requests, each labelled with the right tool or none, and judge each run by the calls it made, not by its answer.
-
-#   Bad practice: Comparing set-ups that also differ in model, loop or messages: when the score changes, you can't tell whether the new words did it.
-
 # try_request(): runs one labelled request with one set-up's tools and system prompt, and judges the run by what it called and what came back.
 #   def try_request(...)  makes a function with this name; main() calls it
 #                         for every request in every set-up
@@ -108,10 +104,6 @@ def try_request(client, item: dict, tools: list[dict], system: str) -> Outcome:
     # We return an Outcome with the run and the three things we worked out.
     return Outcome(run, right=right, orders=orders, size=size)
 
-
-#   Good practice: Score each set-up over all test requests, counting wrong picks and the size of what the tools sent back, because every result stays in context for later turns.
-
-#   Bad practice: Judging by one request, or by the answer's text: a set-up that always picks one tool can look fine, and a wrong pick raises no error, so only counting shows it.
 
 # score(): sums up one set-up's outcomes in one line of text: how many were right, how many orders came back and how many characters.
 #   def score(...)           makes a function with this name; main() calls

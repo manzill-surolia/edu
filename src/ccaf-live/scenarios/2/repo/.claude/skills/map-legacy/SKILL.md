@@ -9,17 +9,9 @@ name: map-legacy
 description: Map how a legacy module works before someone changes it. Use for questions about code under legacy/.
 argument-hint: "[folder]"
 
-#   Good practice: lock the edit tools out of any skill that should only read, because the model may fix a bug it spots on the way even when asked only to explain.
-
-#   Bad practice: giving a mapping skill the edit tools: asked only to explain old code, the model may "helpfully" change a file nobody meant to touch.
-
 # Step 7:
 
 disallowed-tools: Edit Write NotebookEdit
-
-#   Good practice: run skills that read a lot with context: fork, and write the skill text so it stands alone, because the forked subagent does not see your conversation.
-
-#   Bad practice: running a heavy-reading skill inline: every file it reads lands in your conversation and stays there, all for a 12-line answer.
 
 # Step 8:
 

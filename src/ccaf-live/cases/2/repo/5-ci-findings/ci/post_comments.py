@@ -51,10 +51,6 @@ def comment_text(issue: dict) -> str:
     return f"[{issue['severity']}] {issue['category']}: {issue['message']}{fix}"
 
 
-#   Good practice: check each finding's file and line against the diff before posting it inline, since the model may report on files the pull request didn't change.
-
-#   Bad practice: posting every finding as an inline comment: GitHub refuses a line outside the diff, and that finding is lost unless it goes in the summary.
-
 # takes_comment(): True when the issue's file and line are in the diff,
 # the only places GitHub takes an inline comment.
 #   def takes_comment(...)  makes a function with this name; post() and
@@ -71,10 +67,6 @@ def takes_comment(issue: dict, shown: ShownLines) -> bool:
     #   ... in shown                    True when shown holds that pair
     return (issue["path"], issue["line"]) in shown
 
-
-#   Good practice: before posting, skip a finding that already has a comment on the same file, line and category; don't compare wording, as the model words an issue differently each run.
-
-#   Bad practice: posting every finding again after each push: the same SQL injection gets a new comment every time, and comparing comment text won't catch it.
 
 # has_comment(): True when a comment from an earlier push is on the same
 # file, line and category as this issue.
@@ -139,10 +131,6 @@ def post(review: dict, shown: ShownLines, github: GitHub) -> Posted:
         # If has_comment() finds a comment for it from an earlier push, we note it in done.already and post nothing new.
         elif has_comment(issue, there):
             done.already.append(issue)
-
-        #   Good practice: post one inline comment per finding, on its file and line, most serious first, so the developer sees each of the model's issues right where the code is.
-
-        #   Bad practice: posting the whole review as one long comment: the developer must match each issue to its line by hand, and minor ones bury the serious ones.
 
         # Step 6:
 

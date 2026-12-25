@@ -6,10 +6,6 @@
 #   - Claude Code removes this frontmatter, comments included,
 #     before the rule reaches Claude.
 
-#   Good practice: Put conventions that apply to only some files in a .claude/rules/ file with a paths list of glob patterns, so Claude Code loads them only for those files.
-
-#   Bad practice: Copying a CLAUDE.md into each folder an area spans: the copies drift apart, and a folder added later gets none.
-
 # Step 3:
 
 paths:

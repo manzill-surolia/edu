@@ -85,10 +85,6 @@ class CaseFacts:
         #   args.get("order_id", "")  the order's number, or "" if none
         call = (tool, args.get("order_id", ""))
 
-        #   Good practice: Record a failed tool call as a visible NOT DONE line in what the model reads, so it can make the call again instead of taking silence as a good result.
-
-        #   Bad practice: Saving nothing when a tool fails: the model sees no problem in the facts and can tell the user all is well, when the check never ran.
-
         # Step 4:
 
         # If the tool failed (a PostToolUseFailure event), we record the failure and save no value.
@@ -135,10 +131,6 @@ class CaseFacts:
         # We start new as an empty list, for the facts seen for the first time.
         new = []
 
-        #   Good practice: Copy amounts, dates and statuses out of each tool result in code the moment it returns, so later turns use the exact value, not a rewording of it.
-
-        #   Bad practice: Leaving the numbers only in the model's replies or a recap: an exact amount can come back rounded or vanish, and nothing exact is left to check against.
-
         # Step 2:
 
         # We go through the fields KEEP lists for this tool, each with the name it gets in the block.
@@ -166,10 +158,6 @@ class CaseFacts:
                 # We add "name value" to new, for the log line at the end.
                 new.append(f"{name} {value}")
 
-            #   Good practice: When a value changes mid-case, store the new one as current and the old one marked "was", so the model gives today's value and can still explain the change.
-
-            #   Bad practice: Overwriting the old value without a trace, or keeping both without saying which is current: the model may tell the user an out-of-date status.
-
             # Step 6:
 
             # If the field had a value before and it is not the same as the new one, the value has changed mid-case.
@@ -195,10 +183,6 @@ class CaseFacts:
         # If any facts were seen for the first time, we log them in one line (", ".join).
         if new:
             self.log(f"[2] {tool}: {', '.join(new)}")
-
-    #   Good practice: Keep a log, written by code, of each action with its reference and who does it, the agent or a person, so the reply can say what is done and what is still open.
-
-    #   Bad practice: Leaving the model to remember what it did: its reply can blur a finished refund with a ticket still waiting for a person, and the user can't tell what is open.
 
     # _act(): records one action, a refund or a ticket, and who does the work.
     #   def _act(...)  makes this function; after_tool() calls it

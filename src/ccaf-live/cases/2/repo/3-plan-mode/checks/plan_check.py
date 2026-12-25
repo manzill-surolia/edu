@@ -81,10 +81,6 @@ def check_plan(plan: object, shop: dict[str, str]) -> list[str]:
     # We keep the plan's phases in phases; the shape is good, so found is an empty list that the checks below add to.
     phases = plan["phases"]
 
-    #   Good practice: ask the model for its plan in a fixed shape, phases with their files and tests, so you can check it for missing files before you approve it.
-
-    #   Bad practice: approving a plan after a quick read: a forgotten file or a phase in the wrong order looks fine in prose and shows up only once the code breaks.
-
     # Step 4:
 
     # affected(shop) gives every file Express touches, with its kind: tests, set-up, route files or shared handlers.

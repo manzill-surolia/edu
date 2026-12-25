@@ -62,10 +62,6 @@ class CaseFacts:
 
         # If the tool was lookup_order, we cut the order down before the model reads it.
         if name == "lookup_order":
-            #   Good practice: trim tool results to the fields the task needs before the model reads them, because every tool result stays in the history and is sent again with each later request.
-
-            #   Bad practice: passing the full record from the shop's system: a dozen warehouse and payment fields fill the context and bury the few that matter.
-
             # Step 1:
 
             # We keep only the fields named in KEEP (order_id, item, total, status, delivered) and drop the warehouse and payment ones (the braces are a short for loop that builds a dict).
@@ -91,10 +87,6 @@ class CaseFacts:
 
             # new_output(short) is the Agent SDK's updatedToolOutput: the model reads the short order, not the tool's own result.
             return new_output(short)
-
-        #   Good practice: turn codes and timestamps into words and dates before the model reads them, so it never has to guess what a status number or a Unix time means.
-
-        #   Bad practice: handing the model raw values like "status": 2: it may guess the wrong meaning and tell the customer a refund was declined.
 
         # Step 2:
 
@@ -170,10 +162,6 @@ def next_request(facts: CaseFacts, recap: list[str], message: str) -> str:
     if not recap:
         return message
 
-    #   Good practice: let a recap shorten the earlier talk, but keep every exact amount, date and id in a separate facts block that no summary rewrites.
-
-    #   Bad practice: making a summary the only place a value lives: shortened lines drop words, and an amount or a date is gone for good.
-
     # Step 3:
 
     # We put the recap's lines one under another ("\n".join) between <earlier_messages> tags.
@@ -181,10 +169,6 @@ def next_request(facts: CaseFacts, recap: list[str], message: str) -> str:
     #   "\n".join(recap)        the recap's lines, each on a line of its own
     #   + ... +                 joins the three texts into one
     earlier = "<earlier_messages>\n" + "\n".join(recap) + "\n</earlier_messages>"
-
-    #   Good practice: put the key facts at the top of a long prompt and the new question at the end, because models can miss details buried in the middle of a long input.
-
-    #   Bad practice: appending everything in the order it came: the exact values end up mid-history, and the model can overlook them ("lost in the middle").
 
     # Step 4:
 
@@ -199,10 +183,6 @@ def next_request(facts: CaseFacts, recap: list[str], message: str) -> str:
     #   \n\n           an empty line between the parts
     return f"{facts.block()}\n\n{earlier}\n\n{message}"
 
-
-#   Good practice: check every amount and id in the model's answer against the values your tools returned, and flag any you can't find before the answer goes out.
-
-#   Bad practice: sending the model's answer as it is: a misremembered amount or a ticket number that doesn't exist reaches the customer as fact.
 
 # not_in_facts(): lists each amount and id in the answer that the case facts don't hold.
 #   def not_in_facts(...)  makes a function with this name;

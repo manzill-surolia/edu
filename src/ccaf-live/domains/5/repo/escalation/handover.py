@@ -16,10 +16,6 @@ from escalation.identify import Case
 AMOUNT = re.compile(r"\$\s?\d+(?:,\d{3})*(?:\.\d+)?|\b\d[\d,.]*\s?(?:dollars?|USD)\b", re.IGNORECASE)
 
 
-#   Good practice: fill a hand-over note's facts (amounts, dates, ids) in code, and let the model add only a short marked comment, because a retelling can blur exact values.
-
-#   Bad practice: asking the model to retell the case for the person taking over: exact amounts and dates get rounded or lost, and they must call the customer back.
-
 # write_note(): writes the note for the person who takes over.
 #   def write_note(...)   makes a function with this name
 #   case: Case            input: what code knows of this conversation

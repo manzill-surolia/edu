@@ -85,10 +85,6 @@ def write_report(client, manifest: Manifest, log=quiet) -> dict[str, str]:
     #   ["external_reference"]["storage_location"]  the file's path in it
     needed = [summary["external_reference"]["storage_location"] for summary in summaries.values()]
 
-    #   Good practice: let synthesis read the full findings from files with a tool, in its own conversation, and let that tool open only the files your record lists.
-
-    #   Bad practice: routing every finding through the coordinator to synthesis: they stay in its context and are sent again with each of its later requests.
-
     # call(): runs synthesis's read_findings call.
     #   def call(...)  makes a function inside write_report();
     #                  run_subagent() runs it for each tool call

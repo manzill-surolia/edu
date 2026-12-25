@@ -32,10 +32,6 @@ def escape(value: object, in_property: bool = False) -> str:
     return text.replace(":", "%3A").replace(",", "%2C") if in_property else text
 
 
-#   Good practice: Let the model report and let code decide: block the merge by a fixed rule in a script, and fail any review that did not finish.
-
-#   Bad practice: Asking the model in the prompt whether to block the merge: the verdict can change from run to run, and changing the rule means editing a prompt.
-
 # gate(): turns one review into the exit code of the check and the lines that GitHub shows on the diff.
 #   def gate(...)   makes a function with this name; main() below and
 #                   ci/pipeline.py run it

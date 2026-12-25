@@ -86,10 +86,6 @@ def both_values(record: dict) -> str:
     return sums_disagree(record) or values or "a conflict without its values"
 
 
-#   Good practice: log each error in the model's first answers by pattern, and whether the retry fixed it; turn the ones that keep coming back into prompt examples.
-
-#   Bad practice: only retrying and never counting: you pay a retry for the same mistake every day, and never learn that it belongs in the prompt.
-
 # log_findings(): logs each finding of the first answer by its pattern.
 #   def log_findings(...)  makes a function with this name
 #   document: str          input: the document's name, "NL-0912"

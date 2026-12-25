@@ -48,10 +48,6 @@ def accuracy(rows: CheckedValues) -> float:
     return sum(ok for _, ok in rows) / len(rows)
 
 
-#   Good practice: measure the model's accuracy for each document type and field, not only overall, because a good average can hide one weak corner.
-
-#   Bad practice: reporting one overall accuracy, such as 92%: a field that is right only 73% of the time, a receipt's total here, stays hidden.
-
 # calibrate(): measures the accuracy per segment and gives each its threshold.
 #   def calibrate(...)  makes a function with this name; main() in
 #                       review/routing.py runs it
@@ -99,10 +95,6 @@ def calibrate(segments: dict, log=quiet) -> Thresholds:
     # We return the thresholds.
     return limits
 
-
-#   Good practice: set each review threshold from values people have checked, per type and field, because the confidence the model states is not a measured probability.
-
-#   Bad practice: picking one threshold such as 0.9 by feel for every field: harder fields need a higher bar, so their wrong values pass without review.
 
 # threshold(): finds the lowest confidence that is safe for one segment.
 #   def threshold(...)   makes a function with this name; calibrate()

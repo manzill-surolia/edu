@@ -81,10 +81,6 @@ def held_back(calls: list, coverage: Coverage) -> dict[str, str]:
     #   for c in searches  once for each search, in their order
     names = [c.input["covers"] for c in searches]
 
-    #   Good practice: hold back a coordinator reply that leaves out an independent task, and say which tasks to add, so the model sends them all in one reply.
-
-    #   Bad practice: only asking for parallel calls in the prompt: the model may still start one subagent per reply, and each later one waits a full turn for no reason.
-
     # Step 3:
 
     # We start an empty list for what still needs a search but has none in this reply.

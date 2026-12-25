@@ -80,10 +80,6 @@ class Coverage:
         #   gap["missing"]        what one gap names: "EU"
         named = {gap["missing"] for gap in report["coverage_gaps"]}
 
-        #   Good practice: turn every gap the model's draft names, and every area with no source, back into work in code, with a cap on searches per area so the loop ends.
-
-        #   Bad practice: trusting synthesis to list every gap: if it forgets one, a region with no source goes out looking covered.
-
         # Step 5:
 
         # We start an empty list for what still needs a search.
@@ -102,10 +98,6 @@ class Coverage:
 
         # self.open gets that list: these names need a search now ("EU" after the first draft).
         self.open = still_open
-
-    #   Good practice: gate the publish tool in code: refuse it with a reason while a gap still needs a search, or while the draft is older than the newest finding.
-
-    #   Bad practice: letting the model decide alone when the report is ready: it can call publish while its own draft still names a gap.
 
     # not_yet(): says why the report can't go out now; "" means publish it.
     #   def not_yet(...)  makes a method with this name; Research.not_yet()

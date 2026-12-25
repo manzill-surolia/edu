@@ -58,10 +58,6 @@ class DeskFormat:
         # We start an empty list, unread, for each value that can't be read.
         unread = []
 
-        #   Good practice: convert every source's dates to one format (YYYY-MM-DD) in code, with the reader for that source's known format, instead of leaving the order to the model.
-
-        #   Bad practice: sending dates from different systems as they are: 12/04/2026 could be April or December, and the model may pick one without saying it guessed.
-
         # Step 3:
 
         # We replace the date with the day, written YYYY-MM-DD.
@@ -72,10 +68,6 @@ class DeskFormat:
         #                            for a policy (no (): not called here)
         #   unread                   the list for a value it can't read
         record[self.date_field] = self.convert("[3]", self.date_field, record, self.read_day, unread)
-
-        #   Good practice: translate codes into words with each system's own list before the model sees them, and mark an unknown code as unknown, so nothing has to be guessed.
-
-        #   Bad practice: passing raw status codes like 1 or PD: the model guesses what they mean, and the guess reads like a fact in its answer.
 
         # Step 4:
 

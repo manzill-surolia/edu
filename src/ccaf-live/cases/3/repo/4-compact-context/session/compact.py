@@ -183,10 +183,6 @@ def compact(work: Work, location: str, chosen: object = (), guidance: object = "
         "external_reference": {"storage_location": location},
         "coordinator_guidance": textwrap.shorten(advice, 240, placeholder=" ...")}
 
-    #   Good practice: give hand-overs a fixed compact format and cap their size in code, dropping the least important items first, so the coordinator's context can't grow with the work.
-
-    #   Bad practice: asking in the prompt for "a brief summary" and trusting it: the model's length varies, and summaries grow with the work until the context fills again.
-
     # Step 3:
 
     # While tokens(output) is over BUDGET and findings are left, pop() drops the last finding of findings_compact, the least important one: code caps the size, not a request in the prompt.

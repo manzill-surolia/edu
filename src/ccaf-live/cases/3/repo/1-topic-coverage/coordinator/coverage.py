@@ -44,10 +44,6 @@ def coverage(topic_map: TopicMap, results: dict[str, Result], report: str) -> di
     return states
 
 
-#   Good practice: write the coverage note under the model's report in code, from the plan and the results, so the missing areas are stated whatever the model chose to mention.
-
-#   Bad practice: relying on the model to say what it didn't find: a fluent report reads as complete, and the reader never learns that two domains had no sources at all.
-
 # note(): writes the coverage note that goes under the report, from the map, the results and the report.
 #   def note(...)            makes a function with this name; Research.run()
 #                            in coordinator/research.py calls it
@@ -116,10 +112,6 @@ def note(topic_map: TopicMap, results: dict[str, Result], report: str) -> str:
     # We return the lines one under another, joined with "\n".
     return "\n".join(lines)
 
-
-#   Good practice: test your decomposition prompt on a labelled test set where you know the full answer, and count what the report really used, before trusting it on open data.
-
-#   Bad practice: judging coverage by reading the report: it sounds complete either way, so a prompt that covers 2 of 5 domains looks as good as one that covers all 5.
 
 # by_label(): counts the sources the report cites by the library's own labels.
 #   def by_label(...)  makes a function with this name; main() in

@@ -89,10 +89,6 @@ def load_for_file(opened: str, say=print) -> list[Path]:
     return loaded
 
 
-#   Good practice: compare what a fresh clone loads with what loads for you, because the model follows only the instructions that reach it, and a missing rule gives no error.
-
-#   Bad practice: assuming teammates get the same instructions you do: a rule in your user file never reaches their Claude Code, and their answers quietly break the standard.
-
 # never_reach(): lists the rules that load for me (Priya) but never reach a teammate (Tom).
 #   def never_reach(...)  makes a function with this name; main() runs
 #                         it with what loads for Tom and for Priya
@@ -144,10 +140,6 @@ def never_reach(teammate: list[Path], me: list[Path]) -> list[str]:
     # We return those rules; a script can't tell taste from a misplaced standard, so it only lists them.
     return missing
 
-
-#   Good practice: turn a "never" that must hold into a deny rule and an "every time" into a hook in settings.json, because Claude Code enforces those; CLAUDE.md is only advice.
-
-#   Bad practice: writing "Never read .env" only in CLAUDE.md: the model usually obeys, but nothing stops it the one time it doesn't.
 
 # enforced(): lists, as lines of text, what Claude Code enforces from settings.json.
 #   def enforced(...)  makes a function with this name; main() runs it

@@ -21,10 +21,6 @@ def complete(claim: Labelled) -> bool:
     return not gaps(claim.record, claim.truth)
 
 
-#   Good practice: set the confidence at which output skips review from labelled examples, per type, and send everything to a person when no threshold reaches your target.
-
-#   Bad practice: typing in one threshold for every type, as OLD_THRESHOLD (0.90) does: where higher confidence isn't right more often, wrong results go through.
-
 # threshold(): works out the confidence from which a claim of one type may go on without a person, or None when there is none.
 #   def threshold(...)      makes a function with this name; thresholds()
 #                           runs it once for each claim type

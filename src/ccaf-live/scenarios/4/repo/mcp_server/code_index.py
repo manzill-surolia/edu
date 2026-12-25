@@ -76,10 +76,6 @@ def find_callers(function: str, root: Path = ROOT) -> list[dict]:
     if not same:
         raise ValueError(f"no function named {function!r}. Give the bare name, without a module or brackets.")
 
-    #   Good practice: build a tool for the questions text search answers badly, such as calls under other names, so the model gets exact answers instead of guessing from Grep.
-
-    #   Bad practice: relying on Grep for "who calls shipping_fee?": it misses labels.py's compat.calc and nightly.py's price_it, and the model can't tell they are missing.
-
     # Step 2:
 
     # before keeps how many names were known before a round, so we can tell when a round finds nothing new.

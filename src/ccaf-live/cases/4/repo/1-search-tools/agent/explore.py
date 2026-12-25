@@ -35,10 +35,6 @@ class Outcome:
     missed: list[str]  # places on the hand-made list that no call sent back
 
 
-#   Good practice: Test a description change by changing nothing else, and judge it by which tool the model called, not by how sure its answer sounds.
-
-#   Bad practice: Changing the prompt and the descriptions at once, or reading only the answer text, hides which change worked and lets a wrong tool call pass.
-
 # explore(): asks one question with one set of tool descriptions, and judges the run by what was called and what came back.
 #   def explore(...)   makes a function with this name; main() and the
 #                      tests in tests/test_descriptions.py run it
@@ -86,10 +82,6 @@ def explore(client, item: dict, tools: list[dict]) -> Outcome:
     # We return an Outcome made of the run, right_tool, the matches found and the places missed.
     return Outcome(run, right_tool=right_tool, found=found, missed=missed)
 
-
-#   Good practice: After rewriting tool descriptions, test every kind of question, not only the one you fixed, so a wider description doesn't move the mistake elsewhere.
-
-#   Bad practice: Testing only the question that failed: a description that now grabs too much can quietly take other questions away from the right tool.
 
 # score(): sums up the outcomes of one set of descriptions in one line of text: right tools, places found, and noise.
 #   def score(...)           makes a function with this name; main() and

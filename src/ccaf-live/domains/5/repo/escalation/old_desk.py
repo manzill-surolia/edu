@@ -46,10 +46,6 @@ def mood(message: str) -> int:
     return message.count("!") + len(re.findall(r"\b[A-Z]{4,}\b", message))
 
 
-#   Good practice: decide hand-overs to a person by reasons you can check, not by the customer's mood or the model's own confidence score, since the model can be sure and wrong.
-
-#   Bad practice: escalating on exclamation marks or the model's "sure: 9 of 10", as old_desk.py does: an angry but simple case goes to a person, and a sure, wrong change goes through.
-
 # old_send(): takes one message at the old desk.
 #   def old_send(...)  makes a function with this name
 #   client             the connection to the model

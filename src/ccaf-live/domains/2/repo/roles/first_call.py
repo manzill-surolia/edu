@@ -43,10 +43,6 @@ def worked(run: Run, name: str) -> bool:
     return any(call.name == name and not call.result["isError"] for call in run.calls)
 
 
-#   Good practice: To make one tool run first, force it with tool_choice {"type": "tool", "name": ...} where the model accepts it; else ask for it by name and check in code it ran.
-
-#   Bad practice: Only writing "begin with record_event" in the request and trusting it: with auto, the model may answer in text or call another tool first, and nothing notices.
-
 # run_first(): runs an agent that must begin with one tool, and asks once more if that tool didn't work.
 #   def run_first(...)         makes a function with this name
 #   client                     the connection to the model
@@ -110,10 +106,6 @@ def run_first(client, request: str, first: str, *, log, first_choice: dict | Non
     # We return the Run.
     return run
 
-
-#   Good practice: Use tool_choice "any" when a reply must be a tool call, not text; the model still picks which tool, and the API doesn't allow it with extended thinking on.
-
-#   Bad practice: Leaving tool_choice on auto where a step must call a tool: the model may reply with text alone, as the researcher's first reply to the claim form does here.
 
 # must_call_a_tool(): sends one request that may only be answered with a tool call.
 #   def must_call_a_tool(...)  makes a function with this name

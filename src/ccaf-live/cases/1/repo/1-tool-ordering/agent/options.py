@@ -24,10 +24,6 @@ def quiet(line: str) -> None:
     """The default log: say nothing."""
 
 
-#   Good practice: Tie each hook only to its own tools, by the full tool name (mcp__<server>__<tool> for an MCP tool): PreToolUse to stop a call, PostToolUse to read a result.
-
-#   Bad practice: Matching the guard to every tool, get_customer too: it then blocks the one call that can verify a customer, so no order can ever be looked up or refunded.
-
 # hooks_for(): builds the table that says which hook runs for which tools.
 #   def hooks_for(...)  makes a function with this name; main() in
 #                       agent/loop.py and _ask() below run it

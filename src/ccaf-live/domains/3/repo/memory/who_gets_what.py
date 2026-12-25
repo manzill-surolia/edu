@@ -35,10 +35,6 @@ def start(who: str, repo: dict, homes: dict) -> Session:
     return Session(repo | homes.get(who, {}), on_load=hook)
 
 
-#   Good practice: check first that the person's session has a standard in context (/context lists the memory files loaded) when the model ignores it: unseen text can't be followed.
-
-#   Bad practice: testing the set-up only on the laptop of the person who wrote it: that person has every file, so a newcomer's missing standards stay invisible.
-
 # missing(): the standards for a file that a session lacks.
 #   def missing(...)  makes a function with this name
 #   session: Session  input: one person's session, with its files loaded
@@ -76,10 +72,6 @@ def audit(people: list[str], paths: list[str], repo: dict, homes: dict) -> Stand
             found[path, who] = len(store.standards_for(path)) - len(missing(session, path))
     return found
 
-
-#   Good practice: check the onboarding page's list of memory files against a new developer's fresh session, so the page can't promise files that don't load.
-
-#   Bad practice: writing the list once and trusting it: add a rule next month and the page goes stale, and a newcomer believes the model has instructions it lacks.
 
 # onboarding_gaps(): where the onboarding page and a session differ.
 #   def onboarding_gaps(...)  makes a function with this name

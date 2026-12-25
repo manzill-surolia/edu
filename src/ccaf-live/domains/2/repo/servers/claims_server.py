@@ -41,10 +41,6 @@ RESOURCES = [{"uri": CATALOG, "name": "All policies", "mimeType": "application/j
                              "from the day in as_of: for one payout use the tool verify_claim_against_policy."}]
 
 
-#   Good practice: Say in an MCP tool's description what it finds that built-in tools such as Grep can't, because the model picks among all its tools by their descriptions.
-
-#   Bad practice: Leaving the search tool's text plain: the model uses Grep on data that isn't in files, gets "No matches", and reports it as a true answer.
-
 # beside_grep(): adds to a tool's text what it finds that Grep can't.
 #   def beside_grep(...)  makes a function with this name
 #   tool: dict            input: one tool: name, description, input_schema
@@ -99,10 +95,6 @@ def beside_grep(tool: dict) -> dict:
 
 SERVED = [beside_grep(tool) for tool in TOOLS]  # what tools/list sends: the contracts, and what Grep can't see
 
-
-#   Good practice: Offer a short, seldom-changing list as an MCP resource that the model reads once, instead of making it call a tool for each item just to see what exists.
-
-#   Bad practice: Making the model call a tool ten times only to see what each of ten policies pays: slow and costly, when one read of a resource would show it all.
 
 # catalog(): makes the resource policy://catalog: all policies, in short.
 #   def catalog()  makes a function with this name and no input

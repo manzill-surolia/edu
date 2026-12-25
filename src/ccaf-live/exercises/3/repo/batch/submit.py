@@ -15,10 +15,6 @@ from extraction.extract import ask, request_for
 from extraction.few_shot import with_examples
 
 
-#   Good practice: try a request on a few single documents before you send it as a batch, because a batch reports a broken request only after the whole batch has ended.
-
-#   Bad practice: sending an untested request for 100 documents at once: one mistake in it fails every entry, and you may not find out for up to 24 hours.
-
 # build(): makes one batch request for one paper under its custom_id.
 #   def build(...)   makes a function with this name; process() in
 #                    batch/pipeline.py runs it for every paper
@@ -76,10 +72,6 @@ def run_batch(client, requests: list[dict], log=lambda line: None) -> tuple[dict
 
         # If not, we wait 60 seconds with time.sleep() before we ask again.
         time.sleep(60)
-
-    #   Good practice: give every batch request a unique custom_id and match each result by it, never by position, because batch results can come back in any order.
-
-    #   Bad practice: taking the third result as the third document's: results are not in the order they were sent, so one record is filed under another document.
 
     # Step 2:
 

@@ -35,10 +35,6 @@ def fingerprint(name: str) -> str:
     return hashlib.sha256(read(name).encode()).hexdigest()[:12]
 
 
-#   Good practice: hand broad code reading to the Explore subagent with one specific question, because only its short report comes back into your main conversation.
-
-#   Bad practice: reading every related file in the main session: all that text stays in context to the end, and less room is left for the fix itself.
-
 # explore_command(): the command that starts a session with a name and hands the reading to the Explore subagent.
 #   def explore_command(...)  makes a function with this name; main()
 #                             runs it
@@ -53,10 +49,6 @@ def explore_command(name: str) -> str:
     return f'claude -n {name} "Use the Explore subagent: how does a refund run through {CODE}/?"'
 
 
-#   Good practice: tell /compact what it must keep, such as ids, amounts and times, and keep exact values in a notes file, because a summary keeps the story, not the numbers.
-
-#   Bad practice: running a plain /compact in the middle of debugging: in this project's sample summary, 4 of the 5 exact details, such as the order id and amount, are gone.
-
 # compact_command(): the /compact command that says what the summary must keep.
 #   def compact_command()  makes a function with this name; main() runs it
 #   -> str                 returns the command, and a line under it
@@ -68,10 +60,6 @@ def compact_command() -> str:
     #   {NOTES}  the notes file: workflow/notes/refund-bug.md
     return f"/compact keep the order id, amounts and times.\n      Details are in {NOTES}"
 
-
-#   Good practice: before you resume a session, check which files changed since, and tell the model to read those again, because the old conversation holds their old contents.
-
-#   Bad practice: resuming straight away after a teammate changed a file: the model reasons from the version it read last time and gives answers that no longer fit the code.
 
 # changed_since(): compares each file with the fingerprint saved for it on Monday, and lists the files that changed.
 #   def changed_since(...)  makes a function with this name; main() and
@@ -107,10 +95,6 @@ def changed_since(saved: dict[str, str]) -> list[str]:
     return changed
 
 
-#   Good practice: resume when most of what the model learned is still true, and start a fresh session from your notes when most files changed; decide by counting, not by feel.
-
-#   Bad practice: resuming a session whose files mostly changed: the model keeps working from facts that are no longer true, and you spend the session correcting it.
-
 # how_to_continue(): counts the changed files and picks how to go on: resume the session, or start a new one from the notes.
 #   def how_to_continue(...)  makes a function with this name; main() and
 #                             tests/test_long_sessions.py run it
@@ -137,10 +121,6 @@ def how_to_continue(name: str, changed: list[str], read_files: int) -> tuple[str
     # If nothing changed, we return the command that resumes the session as it is.
     return name, f"claude --resume {name}"
 
-
-#   Good practice: fork a session to try each alternative fix from the same analysis, and give every fork its own git worktree, because a fork copies the conversation, not files.
-
-#   Bad practice: running two forks in one folder: both edit the same files, so each overwrites the other's fix and neither result can be trusted.
 
 # fork_commands(): the commands for one fork per fix: first its own git worktree, then the fork, started inside it.
 #   def fork_commands(...)  makes a function with this name; main() and

@@ -52,10 +52,6 @@ class Research:
 
         # We go through the findings of the output one by one.
         for finding in output["findings"]:
-            #   Good practice: check in code that every quote the model returns is really in the source it names; a schema guarantees the field exists, not that its text is true.
-
-            #   Bad practice: trusting any finding that matches the schema: the model can return a plausible quote the source never had, and it reaches the report as fact.
-
             # Step 2:
 
             # not_in_source(finding) gives the reason this finding can't be trusted, or "" when it is fine; we keep it in reason.
@@ -73,10 +69,6 @@ class Research:
 
                 # The finding is not stored: continue skips to the next finding.
                 continue
-
-            #   Good practice: give each checked finding a short id in code and have agents cite the id, because the model can mistype a URL or a date when it copies one.
-
-            #   Bad practice: passing sources between agents as text they rewrite: each copy is a chance to alter a link or a date, and no check catches it.
 
             # Step 3:
 

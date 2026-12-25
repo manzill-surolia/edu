@@ -24,10 +24,6 @@ from checks.team import PROJECT, check
 
 TICKETS = json.loads((PROJECT / "mcp_servers" / "tickets.json").read_text(encoding="utf-8"))
 
-#   Good practice: before you hand the model a task, ask how many files it touches and whether it has more than one right answer; the two answers decide plan or direct.
-
-#   Bad practice: handing every task over the same way: a one-line fix gets a needless plan, and a multi-file change goes ahead with no plan to catch a missed file.
-
 # Step 1:
 
 # We give each task its ticket, a regex for the code it touches (scope) and its valid approaches: PW-31 one file, one fix; PW-32 every file with moment, one way; PW-33 no file yet (None), two ways.
@@ -42,10 +38,6 @@ TASKS = {
 def request(task: dict) -> str:
     return f"{task['ticket']}: {TICKETS[task['ticket']]}"
 
-
-#   Good practice: use plan mode when a change spans several files or has several valid designs, and go direct for a one-file fix with one right answer.
-
-#   Bad practice: going direct on a multi-file migration: in this scripted run the direct way left moment in 2 files that the plan listed.
 
 # choose_mode(): picks "plan" or "direct" for a task, and says why.
 #   def choose_mode(...)   makes a function with this name;
@@ -96,10 +88,6 @@ def run(replies: list, files: dict[str, str], messages: list, planning: bool) ->
     # We start seen, a dict that records the files edited (none yet) and how many edits were blocked (0).
     seen = {"edited": [], "blocked": 0}
 
-    #   Good practice: use Claude Code's plan mode (Shift+Tab) to explore before any change: Claude Code itself refuses edits until you approve, which a prompt can't promise.
-
-    #   Bad practice: only writing 'plan first, don't edit yet' in the prompt: the model can still try an edit, as in the scripted bug fix, and a prompt alone would let it through.
-
     # use_tool(): handles one tool call of the session, and refuses every edit in plan mode.
     #   def use_tool(...)    makes a function inside run();
     #                        agent_loop() calls it for each
@@ -138,10 +126,6 @@ def run(replies: list, files: dict[str, str], messages: list, planning: bool) ->
     # We return what the session did.
     return seen
 
-
-#   Good practice: approve or redirect the model's plan in the same conversation, so the build still has the files it found and the plan in context.
-
-#   Bad practice: starting a fresh session to build with only 'do the migration': the model has lost what it explored and the plan, and repeats or skips the search.
 
 # plan_then_build(): plans in plan mode, adds your reply, then builds in the same conversation.
 #   def plan_then_build(...)  makes a function with this name;
@@ -281,10 +265,6 @@ def main() -> None:
     #   code.splitlines()[0]                the first line
     #   [3:]                                without the "// " in front
     chosen = {mode: code.splitlines()[0][3:] for mode, code in waitlist.items()}
-
-    #   Good practice: judge plan mode by what it caught (a missed file, a choice you wanted to make) and skip it for tasks where it only adds an approval.
-
-    #   Bad practice: planning every task, or none: a one-line fix pays for an extra approval, and the direct feature run let the model pick the design for you.
 
     # Step 5:
 

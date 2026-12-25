@@ -44,10 +44,6 @@ def build():
         except ValueError as exc:
             raise ToolError(str(exc)) from exc
 
-    #   Good practice: offer a catalogue the model needs often as an MCP resource it reads in one go, instead of making it learn the same thing one tool call per file.
-
-    #   Bad practice: leaving the model to learn a project's modules by opening file after file: each one costs a tool call and context before the real work starts.
-
     # Step 5:
 
     # The decorator @server.resource offers the function below as the resource depot://modules, a JSON list with a description that says to read it first.

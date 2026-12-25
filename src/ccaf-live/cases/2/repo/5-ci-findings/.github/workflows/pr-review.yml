@@ -54,10 +54,6 @@ jobs:
           git -c core.quotePath=false diff "origin/$BASE...HEAD" > pr.diff
           python3 -m ci.diff_lines pr.diff > numbered.diff
 
-      #   Good practice: run Claude Code in CI with -p, plus --output-format json and --json-schema, so it runs once, exits and prints data the next step can read.
-
-      #   Bad practice: running claude without -p in a CI job: it waits for a person to type, nobody does, and the job hangs until it times out.
-
       # Step 3:
 
       - name: Run Claude Code

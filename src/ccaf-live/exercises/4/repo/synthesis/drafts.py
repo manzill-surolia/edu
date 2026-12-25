@@ -20,10 +20,6 @@ Draft = tuple[list, list]
 Drafts = list[Draft]
 
 
-#   Good practice: put the complete findings in the subagent's prompt, inside tags such as <findings> so the model reads them as data, and send them again on a retry.
-
-#   Bad practice: sending only ids, or "see above", to a subagent with no tools: it has nothing to work from, so it invents details or answers vaguely.
-
 # synthesise(): asks synthesis for a draft, checks it, and asks once more when it has problems.
 #   def synthesise(...)  makes a function with this name; combine()
 #                        in synthesis/conflicts.py, main() in

@@ -66,10 +66,6 @@ class Manifest:
     def next_id(self, kind: str) -> str:
         return next(who for n in range(1, len(self.outputs) + 2) if (who := f"{kind}-{n}") not in self.outputs)
 
-    #   Good practice: record each subagent's coverage in a file the moment it hands over, because in a long session the model can misremember what is already done.
-
-    #   Bad practice: relying on the coordinator's memory of a long session: it can call a domain uncovered that already has findings, and send the work out twice.
-
     # record(): writes one subagent's hand-over into the manifest the moment it hands over, and saves the file.
     #   def record(...)       makes a function with this name; research()
     #                         in subagents/research.py runs it
@@ -153,10 +149,6 @@ class Manifest:
     def gaps(self) -> list[str]:
         """Everybody has looked, and there is nothing. That is a result, and the report says so."""
         return [d for d in self.domains if not self.count(d) and d not in self.open()]
-
-    #   Good practice: check each new subagent start against the written record of finished work, and answer a repeat with where the findings already are.
-
-    #   Bad practice: trusting the coordinator not to repeat itself: late in a long session it restarts a finished search, and the same pages are read and paid for twice.
 
     # refusal(): says why this subagent would only repeat work; "" means go ahead.
     #   def refusal(...)    makes a function with this name; repeats() in

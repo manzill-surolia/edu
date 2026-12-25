@@ -18,10 +18,6 @@ from extraction.extract import NoRecord, as_document, extract
 from schemas.fields import TEXT
 from schemas.tools import RECORD_TOOL, strict_tool
 
-#   Good practice: give every field the source may not state a way to say so (null, "other", "unclear"), because a field that must hold a value always gets one.
-
-#   Bad practice: a schema like CLOSED_TOOL, where every field must hold text or a value from a short list: the model has to fill a due date the document never gave.
-
 # Step 1:
 
 # CLOSED_TOOL is a strict tool (strict_tool()) whose fields must hold text or a value from a short list: doc_type only invoice or receipt, currency only GBP, EUR or USD, and no null.
@@ -39,10 +35,6 @@ def refused_fields(tool: dict, record: dict) -> list[str]:
     known = {k: v for k, v in record.items() if k in schema["properties"]}
     return sorted(str(e.path[0]) for e in Draft202012Validator(schema).iter_errors(known))
 
-
-#   Good practice: give each kind of gap the model reports (null, "other", "unclear") its own next step in code, such as leave it blank or ask a person.
-
-#   Bad practice: treating every record the same once it fits the schema: a currency marked "unclear" goes on to the ledger as if it were known.
 
 # next_actions(): gives the next step for each kind of gap in one record.
 #   def next_actions(...)  makes a function with this name; main() runs it
@@ -156,10 +148,6 @@ def main() -> None:
     for doc_id in DOCS:
         # We print the document's id under an empty line.
         say(f"\n[3] {doc_id}")
-
-        #   Good practice: test your extraction on documents that lack a field, and check that the answer there is null, not a nearby value such as another date.
-
-        #   Bad practice: testing only on complete documents: you never see the model copy an "offer valid until" date into the due date when the schema has no null.
 
         # Step 3:
 

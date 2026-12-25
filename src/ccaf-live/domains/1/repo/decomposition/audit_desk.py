@@ -34,10 +34,6 @@ class Job:
     checks: tuple[str, ...] = ()  # the different kinds of check it needs
 
 
-#   Good practice: before you write a prompt, ask whether you could list every step now: if yes, build a fixed pipeline; if each result changes the next step, let the model plan.
-
-#   Bad practice: forcing an open question into a fixed pipeline, or letting the model plan a routine check: the first misses what turns up, the second varies from run to run.
-
 # shape_of(): picks the shape of a job's work, before any call.
 #   def shape_of(...)   makes a function with this name
 #   job: Job            input: one job, an object of the class Job

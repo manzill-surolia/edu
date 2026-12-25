@@ -22,10 +22,6 @@ from validation.rules import problems
 MAX_RETRIES = 2
 
 
-#   Good practice: put the document, the model's failed answer and the exact error message in a retry, because each request is new and the model remembers nothing of the last one.
-
-#   Bad practice: a retry that only says "try again": the model can't look at the document again, may change fields that were right, and can only guess what was wrong.
-
 # retry_prompt(): writes the message for a retry: the paper, the failed record and the exact errors.
 #   def retry_prompt(...)  makes a function with this name;
 #                          extract_checked() calls it for each retry
@@ -126,10 +122,6 @@ def extract_checked(client, paper: dict, draft: dict | None = None, log=lambda l
             if broken_field not in given_up:
                 later[broken_field] = error
 
-        #   Good practice: sort each failed check into a format slip a retry can fix or a fact missing from the source, and stop retrying the missing ones.
-
-        #   Bad practice: asking again and again for a value the document never states: the model can only return null or invent one, and each retry costs a call.
-
         # Step 3:
 
         # We go through the errors the retry was asked to fix.
@@ -179,10 +171,6 @@ def extract_checked(client, paper: dict, draft: dict | None = None, log=lambda l
     return result
 
 
-#   Good practice: send a record to a person when the missing fact lies outside the document you gave the model; a person can find the full source, the model cannot.
-
-#   Bad practice: retrying until the record passes: pressed for a fact that is not in the text, the model may make one up just to satisfy the rule.
-
 # destination(): where a checked record goes, "human review" or "accepted".
 #   def destination(...)  makes a function with this name; main() calls it
 #   result: dict          input: what extract_checked() gave for one paper
@@ -197,10 +185,6 @@ def destination(result: dict) -> str:
     # Otherwise the record is clean, and we return "accepted".
     return "accepted"
 
-
-#   Good practice: count which kinds of errors your retries fix; many format fixes mean the prompt or schema should state the format more clearly up front.
-
-#   Bad practice: leaving retries to fix the same format slip in every document: each fix costs a second call that a clearer schema or prompt would save.
 
 # tally(): counts, over all results, how often each kind of error ended fixed, absent or open.
 #   def tally(...)       makes a function with this name; main() calls it

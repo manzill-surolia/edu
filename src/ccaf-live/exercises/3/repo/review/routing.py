@@ -34,10 +34,6 @@ Segment = tuple[str, str]
 Measurement = tuple[float, Segment, float]
 
 
-#   Good practice: set a separate confidence threshold for each document type and field from labelled data, and always send a segment where no score is safe to a person.
-
-#   Bad practice: one threshold for everything: where the model is wrong with high confidence, its wrong values pass without review.
-
 # threshold(): the lowest confidence from which one segment's accepted values are right often enough, or None if there is none.
 #   def threshold(...)  makes a function with this name; set_thresholds()
 #                       calls it once for each segment
@@ -86,10 +82,6 @@ def route(rows: list[dict], limits: dict) -> AcceptedAndQueue:
     # We start an empty list, queue, for the values a person checks.
     queue = []
 
-    #   Good practice: route review value by value, not record by record: a value below its segment's threshold goes to a person, and the others are accepted.
-
-    #   Bad practice: accepting any value scored high, even where the labels showed no safe threshold: a confidently wrong sample size goes in unchecked.
-
     # Step 5:
 
     # We go through the values one by one.
@@ -107,10 +99,6 @@ def route(rows: list[dict], limits: dict) -> AcceptedAndQueue:
     # We return both lists.
     return accepted, queue
 
-
-#   Good practice: keep a person checking a sample of the values you accept without review, from every segment, so errors the model makes with high confidence still show.
-
-#   Bad practice: cutting human review because the overall accuracy looks high: 97% right overall can hide a segment that is only 50% right.
 
 # measure(): how right the accepted values are, overall and in their weakest segment.
 #   def measure(...)      makes a function with this name; main() calls it

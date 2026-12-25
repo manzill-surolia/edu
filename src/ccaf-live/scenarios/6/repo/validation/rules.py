@@ -57,10 +57,6 @@ def validate(record: dict, document: str) -> FixableAndMissing:
     # We start an empty list, missing, for the gaps only a person can fill.
     missing = []
 
-    #   Good practice: check in code what a schema can't (sums, amounts, dates), and make each error name the field and the numbers, so the model knows what to fix.
-
-    #   Bad practice: a vague retry such as "invalid, try again": the model can't tell which field is wrong, so it may repeat the mistake or change a value that was right.
-
     # Step 2:
 
     # total_gap(record) gives the printed total minus (lines + tax), or None when an amount is missing.
@@ -84,10 +80,6 @@ def validate(record: dict, document: str) -> FixableAndMissing:
         #   {record[name]!r}          the value in quotes: '12 Dec 2026'
         if record[name] is not None and not is_date(record[name]):
             fixable.append(f"{name}: {record[name]!r} is not a YYYY-MM-DD date")
-
-    #   Good practice: check whether the source holds a missing value before you retry; if it doesn't, send the gap to a person, not back to the model.
-
-    #   Bad practice: retrying for a value the document never prints: each retry costs a call and can't find it, and the model may fill the gap with a value that looks real.
 
     # Step 3:
 

@@ -83,10 +83,6 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
         # We append the model's reply (response.content) to messages as an assistant turn, so the next request carries it.
         messages.append({"role": "assistant", "content": response.content})
 
-        #   Good practice: Read stop_reason after every reply, and on "tool_use" run the requested tools in your own code: the model only asks, so that is where a check can still say no.
-
-        #   Bad practice: Running every tool the model asks for at once, with no check in between: a wrong process_refund call is paid the moment the model asks for it.
-
         # Step 2:
 
         # We log the round number and response.stop_reason, the reason the model stopped this reply.
@@ -120,10 +116,6 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
                 # We append the tool's name to run.calls, the list of every call the model asked for, in order.
                 run.calls.append(block.name)
 
-                #   Good practice: Answer every denied call with a tool_result, is_error true and a reason that names the call to make first, because the API needs a result for every tool_use.
-
-                #   Bad practice: Dropping a denied call with no tool_result: the API refuses the next request; a bare "error" with no reason leaves the model guessing what to do next.
-
                 # Step 5:
 
                 # We append a tool_result for this call, for a denied call as well as for one that ran.
@@ -147,10 +139,6 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
 
             # continue starts the next round, so the loop asks the model again.
             continue
-
-        #   Good practice: Count a run as finished only on stop_reason "end_turn", and check what really happened in your own system, not in the model's final words.
-
-        #   Bad practice: Taking any reply without a tool call as the answer: a "max_tokens" stop is cut off, and "The refund is done" proves nothing until the backend shows it.
 
         # Step 7:
 

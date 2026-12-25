@@ -28,10 +28,6 @@ KEEP_READING = """You read a loan contract of Reedmoor Bank, a small bank, one p
 Write each clause as "clause 7 (page 2)", with a few words about it."""
 
 
-#   Good practice: keep requests short and put the facts that count at the start or end, because the model can miss details buried in the middle of a long input.
-
-#   Bad practice: keeping every 40-field look-up whole in the history, as old_case.py does: the disputes drift to the middle, and the last answer can miss them.
-
 # old_conversation(): the old desk, where every look-up stays whole in the history and nothing marks the facts that count.
 #   def old_conversation(...)  makes a function with this name
 #   client                     input: the connection to the model

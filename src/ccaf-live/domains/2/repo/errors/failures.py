@@ -24,10 +24,6 @@ class Category(str, Enum):
 
 @dataclass(eq=False)
 class Failure(Exception):
-    #   Good practice: Return tool errors in one fixed form: a category, a yes or no on retrying, a message for the customer and one for the agent, so the model and your code can act on them.
-
-    #   Bad practice: Sending a raw exception or a bare code as the error: the model can't tell whether a retry may help, and may pass internal details on to the customer.
-
     # Step 2:
 
     # Every Failure has a category, one of the five kinds in Category (transient, validation, business, permission, unknown).

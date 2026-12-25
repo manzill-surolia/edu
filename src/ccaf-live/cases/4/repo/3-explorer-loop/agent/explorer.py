@@ -77,10 +77,6 @@ def run_calls(response, run: Exploration, log=quiet) -> list[dict]:
     # We start the list results empty; it will hold one tool_result per call.
     results = []
 
-    #   Good practice: answer every tool call of a reply, in one message, each result tied to its call's id, failures included.
-
-    #   Bad practice: running only the first call, or skipping the calls because the model also wrote text: the next request is refused.
-
     # Step 4:
 
     # We go through every tool_use block of the reply; calls_in(response) picks them out of response.content.
@@ -145,10 +141,6 @@ def explore_codebase(client, question: str, *, max_rounds: int = MAX_ROUNDS, log
         # ask() sends the system prompt, the tools and all messages so far to the model with client.messages.create(), and returns its reply.
         response = ask(client, messages)
 
-        #   Good practice: Let stop_reason drive the loop: on "tool_use", run the calls and send the results back, even when the reply also has text.
-
-        #   Bad practice: Deciding from the model's text, or from a reply with no tool call, whether to go on: the loop stops too early or hands out a cut-off answer.
-
         # Step 3:
 
         # We note the round's number in run.rounds.
@@ -175,10 +167,6 @@ def explore_codebase(client, question: str, *, max_rounds: int = MAX_ROUNDS, log
             # run_calls() runs every call of the reply and returns their tool_results.
             results = run_calls(response, run, log)
 
-            #   Good practice: Send the whole conversation every round: the model's reply unchanged, then all its tool results in one user message, because the API remembers nothing.
-
-            #   Bad practice: Leaving the reply or its results out of the messages list: the API refuses the request, or the model starts blind and asks for the same files again.
-
             # Step 6:
 
             # We add the model's reply to messages unchanged, as an assistant message: response.content holds its text and tool_use blocks.
@@ -194,10 +182,6 @@ def explore_codebase(client, question: str, *, max_rounds: int = MAX_ROUNDS, log
             # continue starts the next round, whose request to ask(client, messages) holds the whole conversation.
             continue
 
-        #   Good practice: Treat a reply as the answer only when stop_reason is "end_turn" and it has text; report max_tokens or a refusal as unfinished.
-
-        #   Bad practice: Taking "no tool call" as done (waits_for_no_tool_call) hands out an answer cut off mid-sentence by max_tokens.
-
         # Step 7:
 
         # Any other stop_reason ends the loop; the run is finished only when it is "end_turn" and the reply has text (bool() makes the text True or False).
@@ -209,10 +193,6 @@ def explore_codebase(client, question: str, *, max_rounds: int = MAX_ROUNDS, log
 
         # We return the run; no call of this reply runs, because a call cut off by max_tokens can look whole.
         return run
-
-    #   Good practice: Keep a round limit far above a normal run, only as a safety net, and report hitting it as unfinished, never as an answer.
-
-    #   Bad practice: Using a cap of 10 rounds as the way to stop (MAX_ITERATIONS in before/) returns whatever the model said last as if it were the answer.
 
     # Step 8:
 

@@ -13,10 +13,6 @@ from tools.errors import ToolError
 from tools.schema import tool
 
 
-#   Good practice: for a check an agent makes often, give it a narrow tool that does just that check, such as one value in one known source, rather than a broad search tool.
-
-#   Bad practice: sending each small check through the coordinator, or giving it a full search tool: one adds a slow round trip per check, the other lets the agent wander off its job.
-
 # verify_fact(): checks whether one value stands in one of our sources, and gives the answer with the source's text and date.
 #   def verify_fact(...)  makes a function with this name; call_tool() in
 #                         tools/scoped.py runs it when synthesis asks

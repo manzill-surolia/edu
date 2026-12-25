@@ -66,10 +66,6 @@ def read_draft(text: str, findings: dict[str, dict]) -> Draft:
     return draft
 
 
-#   Good practice: reject every claim in the model's draft that cites no real finding id, or holds a number its findings don't have, however well it reads.
-
-#   Bad practice: publishing a draft because it reads well: the model can draw its own conclusion from two findings and state it as if a source had said it.
-
 # unbacked(): says why one claim of the draft is not backed by its findings; an empty list means it holds.
 #   def unbacked(...)       makes a function with this name; read_draft()
 #                           runs it on each claim of a draft
@@ -169,10 +165,6 @@ def write(draft: Draft, findings: FindingsById) -> list[str]:
         # ranked() does the same for the contradicting findings (no).
         no = ranked(entry["contradicting_findings"], findings)
 
-        #   Good practice: write each claim's sources in code from the findings, most credible first, with type and date, and flag conflicts, so the reader can weigh the claim.
-
-        #   Bad practice: asking the model to settle conflicting sources in prose: the opposing study and the dates drop out, and an advert reads like peer-reviewed research.
-
         # Step 7:
 
         # The block starts with the claim: "- Blockchain reduces trial enrollment time".
@@ -256,10 +248,6 @@ def named_in(text: str, sources: dict[str, dict]) -> list[str]:
     """The sources that a text names, by url or by title."""
     return [url for url, source in sources.items() if url in text or source["title"] in text]
 
-
-#   Good practice: measure how many claims in a report name a source a subagent really read, before and after a change, so you know the fix worked.
-
-#   Bad practice: counting any url in the text as a source: the model can write a plausible url it never read, so the number looks good while the trail is broken.
 
 # traced(): counts how many claims of a report name a source that a subagent really read.
 #   def traced(...)    makes a function with this name; Outcome.count()

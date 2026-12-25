@@ -28,10 +28,6 @@ def without(*names: str) -> dict[str, dict]:
 # Called as extract(client, as_document(read_document(doc_id)), BY_TYPE, log=say)
 # in extraction/extract.py, which sends them as the "tools" list of the request.
 
-#   Good practice: have the model return structured data by calling a tool with a JSON schema, and set strict: true so the tool's input always matches that schema.
-
-#   Bad practice: asking for the record as free text and parsing it: field names and formats drift from one reply to the next, and nothing holds them to one shape.
-
 # Step 1:
 
 # BY_TYPE: one strict tool per type, its name giving doc_type; a receipt has no due_date or po_number; record_other is short: the other two use all 16 nullable fields per request (models up to 5.5).

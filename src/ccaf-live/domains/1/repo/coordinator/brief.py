@@ -63,10 +63,6 @@ def write_brief(case: Case, subagent: str, question: str) -> str:
     if others:
         raise ValueError(f"the question names {', '.join(others)}. Ask about {case.claim_id} only.")
 
-    #   Good practice: build each subagent's brief in code from the current task's facts only, because the model treats whatever is in its context as possible evidence.
-
-    #   Bad practice: forwarding the coordinator's whole history: facts from earlier tasks ride along, and a subagent may rate this task on another one's evidence.
-
     # Step 3:
 
     # We start the list of parts with two texts: the claim file, and the question.
@@ -96,10 +92,6 @@ def part_of(case: Case, name: str) -> str:
         lines += [f"It had found: {json.dumps(part)}" for part in error["partial_results"]]
     return "\n".join(lines) or f"{name}: not started. The claim was judged {case.kind}."
 
-
-#   Good practice: stamp each report in code with what it was built from and what failed or was skipped, instead of trusting the model to mention what it never received.
-
-#   Bad practice: leaving coverage unstated: a report made without a search looks just like one whose search found nothing, and the reader trusts it.
 
 # made_from(): writes what a report was built from, and what was missing.
 #   def made_from(...)  makes a function with this name

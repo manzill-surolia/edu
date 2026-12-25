@@ -21,10 +21,6 @@ from mcp_server.descriptions import CALLERS, FIND_CALLERS, VAGUE
 SYSTEM = "You answer questions about the Depot codebase. Start with the one tool call that fits the question best."
 
 
-#   Good practice: measure what the model's default tool misses before you add a new one, so you know which questions the new tool has to win.
-
-#   Bad practice: adding a new tool without first seeing what Grep misses: you can't tell which questions it must win, or later whether it helped at all.
-
 # by_text(): shows what a plain text search finds: the files that hold the function's name, without the one that defines it.
 #   def by_text(...)  makes a function with this name; main() below calls it
 #   ws: CodingTools   input: a throwaway copy of legacy/depot/
@@ -52,10 +48,6 @@ def by_text(ws: CodingTools, function: str) -> list[str]:
 def tools_with(description: str) -> list[dict]:
     return [DEFINITIONS["Grep"], DEFINITIONS["Read"], schema(CALLERS, description, {"function": STR})]
 
-
-#   Good practice: test a tool description by the first tool the model calls, changing only the description; the model never sees the tool's code, only its name, description and inputs.
-
-#   Bad practice: judging a description by reading it yourself: words that look clear to you can still lose to Grep, and only a run (VAGUE against FIND_CALLERS) shows it.
 
 # first_choice(): asks the model one question with the tools of tools_with(description), and gives the first tool it calls.
 #   def first_choice(...)  makes a function with this name; main() below
@@ -191,10 +183,6 @@ def main() -> None:
 
             # We print the question and the pick, with its mark.
             print(f"      {question}\n        {who}: {picked}{mark}")
-
-    #   Good practice: test a new tool description on questions meant for the other tools too, so you see it wins its own questions without taking theirs.
-
-    #   Bad practice: testing only "who calls X?" questions: a description that pulls every search away from Grep scores perfectly, while plain-text searches now go to the wrong tool.
 
     # Step 6:
 

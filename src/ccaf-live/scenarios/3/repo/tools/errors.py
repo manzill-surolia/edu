@@ -66,10 +66,6 @@ class SearchLog:
                 # library.search(query) runs the search and returns its results, an empty list when nothing matched.
                 results = library.search(query)
             except TimeoutError as exc:
-                #   Good practice: retry a timeout inside the tool a few times, with a short wait, before telling the model anything, so a brief hiccup never costs the agent a turn or a new plan.
-
-                #   Bad practice: passing every brief timeout straight to the model: the agent spends turns on a failure that a retry a second later would have fixed.
-
                 # Step 1:
 
                 # We log the query, the attempt number and the timeout.
@@ -81,10 +77,6 @@ class SearchLog:
 
                 # continue goes round the for loop again: the next attempt, with the same query.
                 continue
-
-            #   Good practice: return "searched, nothing found" as a normal tool result, not an error, so the model reports it as an answer instead of retrying.
-
-            #   Bad practice: returning an empty search as an error: the model may run the same search again and find nothing again, or report a gap that isn't one.
 
             # Step 2:
 
@@ -103,10 +95,6 @@ class SearchLog:
 
             # We return a normal reply with status "answered", not an error, so the model reads an empty list as an answer, not as a failure.
             return {"status": "answered", "results": results}
-
-        #   Good practice: when a tool gives up, return the failure type, what was tried, the partial results and the alternatives, so the model can choose to wait, switch source or report a gap.
-
-        #   Bad practice: returning a generic "search unavailable": the model can't tell whether to wait, try another source or report a gap, and the partial results are lost.
 
         # Step 3:
 

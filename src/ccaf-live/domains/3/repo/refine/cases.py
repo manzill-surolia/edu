@@ -71,10 +71,6 @@ HELD_BACK = [
     customer(110, "no address, and the rest is there", "2024-02-29", "0305550190", None, "2024-02-29", "0305550190", None),
 ]
 
-#   Good practice: decide the expected results yourself and write them as tests before the model writes the code, and deny it edits to them, so the tests judge each version.
-
-#   Bad practice: letting the model write the tests from the same vague request: they hold its own guess, so the code passes them and can still be wrong.
-
 # Step 3:
 
 # SLUGS holds the tests for a book's web address (its slug), written by the team before there is any code.

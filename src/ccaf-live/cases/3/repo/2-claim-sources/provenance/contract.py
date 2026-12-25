@@ -33,10 +33,6 @@ Finding = dict
 Findings = list[Finding]
 
 
-#   Good practice: have subagents return each claim as one structured record with its source url, excerpt and date, so the link between claim and source can't be lost on the way.
-
-#   Bad practice: asking subagents for "a short summary" (prompts/before_the_fix.md): the sources blend into one sentence, and nobody can tell which source said what.
-
 # finding_format(): reads the one format of a finding, and lets its domain field hold only this brief's domains.
 #   def finding_format(...)  makes a function with this name; after() in
 #                            coordinator/pipeline.py runs it
@@ -109,10 +105,6 @@ def check(text: str, sources: Sources, finding: dict) -> tuple[Findings, list[st
     #   enumerate(..., 1)    numbers them: 1, 2, 3 ...
     #   for n, entry in ...  fills two names: the number and the entry
     for n, entry in enumerate(map(tidy, listed), 1):
-        #   Good practice: check each finding against what the tool really returned, its url, title, date and quoted sentence, at hand-over, before any other step builds on it.
-
-        #   Bad practice: accepting a quote because it looks right: the model can paraphrase a sentence or attach the wrong url, and the report then cites words no source wrote.
-
         # Step 3:
 
         # misfits() checks the entry against the format; only if it fits does untrue() compare it with the source the tool returned.

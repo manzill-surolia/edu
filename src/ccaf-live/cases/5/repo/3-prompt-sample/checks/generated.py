@@ -77,10 +77,6 @@ def problems(pull: Pull, code: str) -> list[Problem]:
     if why:
         return [*found, Problem(BROKEN, f"not run: {why}")]
 
-    #   Good practice: Run each test the model writes on the code before and after the change: only a test that fails before and passes after really tests the change.
-
-    #   Bad practice: Trusting a name like test_refunds_are_rounded: it can pass on the old code too, which didn't round at all, so it tests nothing new.
-
     # Step 3:
 
     # We run the tests on the code with the pull request (pull.after) with run(): after maps each test's id to what happened, why is the reason when the file doesn't start.

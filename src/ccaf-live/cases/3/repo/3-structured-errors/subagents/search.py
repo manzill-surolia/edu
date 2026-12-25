@@ -125,10 +125,6 @@ def run_search(section: str, source: str, years: list[int], log=quiet) -> Search
 
     # Any OSError comes here, kept in failure; the years and documents that did arrive stay in search.
     except OSError as failure:
-        #   Good practice: build the error where the failure happens, with its type, what was tried, the partial results and what to try next, so the coordinator can choose well.
-
-        #   Bad practice: passing on a bare "search failed": the coordinator can't tell a timeout worth retrying from an expired key, and the documents that did arrive are lost.
-
         # Step 2:
 
         # We go through the rows of KINDS, in their order: a Python error, its error_type, and whether the same source can still answer.
@@ -172,10 +168,6 @@ def run_search(section: str, source: str, years: list[int], log=quiet) -> Search
 
         # We return the search with its error.
         return search
-
-    #   Good practice: report "searched, nothing found" as a success with an empty list, kept apart from errors, so the model can trust a real empty answer and retry only failures.
-
-    #   Bad practice: treating an empty result as an error: the model retries a search that already answered, and spends turns on a source that has nothing to give.
 
     # Step 4:
 

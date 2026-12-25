@@ -54,10 +54,6 @@ def run_night(batches, documents: dict[str, str], log=quiet) -> Night:
     # We make an empty Night(), which will keep the records, the documents with no record, the split pages and the count of requests sent.
     night = Night()
 
-    #   Good practice: send work nobody needs right away through the Batch API at half the price, and set each request's custom_id to its input's own id.
-
-    #   Bad practice: using custom_ids that don't name the input, and keeping no map: results come back in any order, so you can't tell which record is whose.
-
     # Step 1:
 
     # For each document we build one request under its document id, which becomes its custom_id (the braces are a short for loop that builds a dict).
@@ -75,10 +71,6 @@ def run_night(batches, documents: dict[str, str], log=quiet) -> Night:
 
     # We send at most MAX_BATCHES (3) batches; number counts 1, 2, 3 (range(1, MAX_BATCHES + 1)).
     for number in range(1, MAX_BATCHES + 1):
-        #   Good practice: poll a batch now and then until processing_status is "ended", plan for up to 24 hours, and then still check every result.
-
-        #   Bad practice: using a batch for work someone needs now, or its results unchecked once it ends: it can take a day, and some requests may have errored or expired.
-
         # Step 2:
 
         # batches.create() makes the batch: one request per pending item, each a dict with its custom_id and its params (the brackets are a short for loop).
@@ -104,10 +96,6 @@ def run_night(batches, documents: dict[str, str], log=quiet) -> Night:
         # We log the batch's number, how many requests went in it and its processing_status: "[2] batch 1: 6 sent, ended".
         log(f"\n[2] batch {number}: {len(pending)} sent, {batch.processing_status}")
 
-        #   Good practice: match each batch result to its request by custom_id, never by position, and check each one for a real record before you use it.
-
-        #   Bad practice: matching results to documents by their order: batch results can come back in any order, so records end up under the wrong document.
-
         # Step 3:
 
         # We start an empty dict failed, which will keep each failed custom_id with the reason it failed.
@@ -132,10 +120,6 @@ def run_night(batches, documents: dict[str, str], log=quiet) -> Night:
                 #   read_call(...)[0]     the tool call in that reply
                 #   to_record(...)        the record made from the call
                 night.records[entry.custom_id] = to_record(read_call(entry.result.message)[0])
-
-        #   Good practice: resubmit only the failed requests, each with its fix, so you never pay again for results you already have.
-
-        #   Bad practice: resending the whole batch after a few failures: you pay twice for the good results, and failed ones sent unchanged fail again.
 
         # Step 5:
 
@@ -224,10 +208,6 @@ def hand_over(client, night: Night, documents: dict[str, str], router: Router, l
 
     # We go through each document's id and its text (source).
     for doc_id, source in documents.items():
-        #   Good practice: match the API to who is waiting: batches for work that can wait a day, ordinary calls for a retry needed now, and the same checks for both.
-
-        #   Bad practice: sending the morning's retries as one more batch, or letting batch records skip the checks: the fix may come tomorrow, or wrong values get posted.
-
         # Step 7:
 
         # We look up the night's record for this document in night.records; get() gives None when there is none.

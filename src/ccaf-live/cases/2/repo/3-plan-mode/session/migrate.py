@@ -72,10 +72,6 @@ class Review:
         # We show the findings, or that there are none.
         self.say(shown)
 
-        #   Good practice: correct the model's plan at the approval step, while no file has changed yet: one sentence now replaces fixing many files later.
-
-        #   Bad practice: approving the first plan as it is (demo/plan-1.json): it forgets package.json and moves the error handler too late, and both surface mid-migration.
-
         # Step 5:
 
         # A plan with findings is not approved, and neither is the first plan, which always gets the developer's answers.

@@ -85,10 +85,6 @@ def report_with_gaps(client, question: str, took, log=quiet) -> TeamOutcome:
         # partial starts empty for this subagent; with_deadline() puts every tool result into it as it arrives.
         partial: list[dict] = []
 
-        #   Good practice: return a subagent's failure to the coordinator as a tool_result with is_error set, so the model can decide what to do and the other subagents' work survives.
-
-        #   Bad practice: letting one subagent's exception end the whole run: the others' finished reports are thrown away, and the model never gets to choose a retry.
-
         # Step 4:
 
         # run_call() runs the subagent with its tools under a time limit; a timeout comes back as an error tool_result with partial in it, not as an exception.
@@ -132,10 +128,6 @@ def report_with_gaps(client, question: str, took, log=quiet) -> TeamOutcome:
         # The results go back to the coordinator, all in one message.
         return results
 
-    #   Good practice: let the coordinator answer with partial results, and give its output schema a required coverage_gaps field, so what is missing is listed apart, not lost in prose.
-
-    #   Bad practice: stopping the whole report because one subagent failed, or naming gaps only in the prose: the reader loses what was found, or misses what was not.
-
     # Step 5:
 
     # coordinate() runs the coordinator with this file's PROMPT, and its final reply must match REPORT_SCHEMA, with its coverage_gaps field.
@@ -151,10 +143,6 @@ def report_with_gaps(client, question: str, took, log=quiet) -> TeamOutcome:
     #   ..., errors, ...   four values, returned as one tuple
     return read_json(output), errors, came_through, failed
 
-
-#   Good practice: check the gaps in the model's report against the failures your code recorded; don't rely on the model alone to say what it missed.
-
-#   Bad practice: trusting the report's own coverage_gaps: a gap left out looks like full coverage, and the reader can't tell.
 
 # unnamed_gaps(): gives the failed subagents that the report's coverage_gaps leave out.
 #   def unnamed_gaps(...)  makes a function with this name; main() below

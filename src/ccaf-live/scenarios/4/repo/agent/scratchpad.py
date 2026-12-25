@@ -51,19 +51,11 @@ class Scratchpad:
         # self.save() writes the plan to NOTES.md right away.
         self.save()
 
-        #   Good practice: ask the model to save a first plan before it reads any code, as a best guess it will revise, so the work has a starting order you can see.
-
-        #   Bad practice: letting the model read code before it has any plan: it goes from file to file, and you can't see or check its order until the end.
-
         # Step 2:
 
         # If this is version 1, the model's first plan, we log it under the heading "first plan:".
         if self.version == 1:
             self.log("[2] first plan:")
-
-        #   Good practice: let the model rewrite its plan through a tool when a finding doesn't fit, instead of making it follow a fixed list of steps.
-
-        #   Bad practice: hard-coding the order of the steps: when the model finds that the nightly job changes tax.RATE, the work still goes on in the old order.
 
         # Step 3:
 
@@ -79,10 +71,6 @@ class Scratchpad:
 
         # We tell the model which version was saved.
         return f"plan version {self.version} saved"
-
-    #   Good practice: have the model save its plan and findings to a file after every change, because a crash or a shortened conversation loses anything kept only in its context.
-
-    #   Bad practice: keeping the plan only in the conversation, or saving it once at the end: a crash or a compacted conversation midway loses what was learned.
 
     # save(): writes the plan, the findings and the files read to NOTES.md.
     #   def save(...)  makes a method with this name; write_plan(), note()

@@ -33,10 +33,6 @@ def old_search(section: str, log=quiet) -> dict:
     # We start seconds at 0: the time the register has taken so far.
     seconds = 0
 
-    #   Good practice: return a failed tool call as an error the model can see, marked as an error with its reason, never as a success with an empty list.
-
-    #   Bad practice: old_search in coordinator/before.py logs "Search unavailable" and returns success with no documents, so the coordinator reports that no rules exist.
-
     # Step 1:
 
     # The try block runs the search; a failure jumps to except.

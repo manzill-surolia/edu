@@ -53,10 +53,6 @@ def read_rules() -> list[dict]:
     return [read_rule(p) for p in sorted((PROJECT / ".claude" / "rules").rglob("*.md"))]
 
 
-#   Good practice: leave paths off a rule only when it holds for every file, because a rule without paths loads into every session and costs context from the first message.
-
-#   Bad practice: writing topic rules, such as React or API conventions, without paths: they load even in a session that only edits a README.
-
 # at_launch(): picks the rules that load at the start of every session.
 #   def at_launch(...)  makes a function with this name; main() runs it
 #   rules: list[dict]   input: every rule, as read_rules() gives them:
@@ -77,10 +73,6 @@ def at_launch(rules: list[dict]) -> list[dict]:
     # We return the rules that load at launch.
     return always
 
-
-#   Good practice: write each path rule so it still makes sense next to the others, because one file can match several rules and the model gets all of them together.
-
-#   Bad practice: writing two rules that both match the same test files but give opposite advice: the model receives both and has to pick one, and may pick the wrong one.
 
 # matching(): names every rule whose paths match one file.
 #   def matching(...)  makes a function with this name; main() and
@@ -122,10 +114,6 @@ def matching(rules: list[dict], path: str) -> list[str]:
     return names
 
 
-#   Good practice: scope topic rules to the files they are about, so the model gets each one just when it opens a matching file, not in every session.
-
-#   Bad practice: packing every topic into the root CLAUDE.md: all of it loads before the first message, and most of the context is rules the task at hand never uses.
-
 # load_for_file(): when the model opens a file, loads the matching rules that are not in the conversation yet.
 #   def load_for_file(...)  makes a function with this name; main() runs
 #                           it for each file in OPENED
@@ -153,10 +141,6 @@ def load_for_file(rules: list[dict], path: str, in_context: list[str]) -> list[s
     # We return only the rules this file brought in.
     return new
 
-
-#   Good practice: use one path rule with a glob for files spread across many folders, instead of copying the same rules into each folder's CLAUDE.md.
-
-#   Bad practice: keeping a CLAUDE.md per test folder: the copies drift apart, and a new folder with tests gets no test rules until someone remembers.
 
 # folders_with_tests(): finds the folders under src/ that hold test files.
 #   def folders_with_tests()  makes a function with this name; main()
@@ -189,10 +173,6 @@ def folders_with_tests() -> list[str]:
     # We return the folders, put in order by sorted().
     return sorted(folders)
 
-
-#   Good practice: check a new rule's frontmatter before you commit it, because Claude Code reads only the paths field and silently ignores any other.
-
-#   Bad practice: copying a rule from another tool with its globs: field: Claude Code ignores that field with no error, so the rule loads in every session, not only for its files.
 
 # ignored_fields(): lists the frontmatter fields of one rule that Claude Code ignores.
 #   def ignored_fields(...)  makes a function with this name; main() runs

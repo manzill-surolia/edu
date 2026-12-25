@@ -16,10 +16,6 @@ def record(doc_type, vendor, number, issued, due, po, currency, lines, tax, tota
             "lines": [dict(zip(keys, line)) for line in lines], "tax": tax, "total": total}
 
 
-#   Good practice: give the model one worked example per kind of input, each with the right answer and the reason, for cases a written rule can't cover well.
-
-#   Bad practice: showing several examples of the same layout only: the model follows that one pattern and still misreads the formats it never saw.
-
 # Step 1:
 
 # EXAMPLES holds three worked examples, each with its format, what it shows, the reason (why), a document and its right record: an email, a till slip with a bare $, and a table with a discount row.

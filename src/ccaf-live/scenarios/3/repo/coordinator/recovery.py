@@ -49,10 +49,6 @@ def report_up(client, call, log=quiet) -> dict:
         searches.failures.append({"failure_type": f"subagent stopped: {exc}", "attempts": 1,
                                   "attempted_query": call.input["description"]})
 
-    #   Good practice: send a subagent's partial results up together with what failed, in the same fields every time, so the coordinator sees what is done and what is still open.
-
-    #   Bad practice: catching a failed search and saying nothing, or letting it stop the whole run: the first makes a gap look like finished work, the second loses what was already found.
-
     # Step 4:
 
     # answered is not empty when some search got an answer.
@@ -108,10 +104,6 @@ class Recovery:
 
         # We go through the calls one by one.
         for call in calls:
-            #   Good practice: return the whole failure report to the coordinator as the tool result, with what was tried and the alternatives, so the model can choose a different source.
-
-            #   Bad practice: passing back only "failed": the model has nothing to choose from, so it may run the same search again or drop the topic.
-
             # Step 5:
 
             # We log the call's subagent_type and description after why: "coordinator starts: web-search, Protecting older residents".
@@ -134,10 +126,6 @@ class Recovery:
 
         # We return the results, one for each call.
         return results
-
-    #   Good practice: write the coverage notes in code from what was recorded, not from the model's answer, because whether the model mentions a gap can change from one run to the next.
-
-    #   Bad practice: counting on the model's final answer to admit what it couldn't check: one run says so, the next may not, and the report then hides the gap.
 
     # coverage_notes(): writes in code the notes that go under the report, from the reports kept in self.reports.
     #   def coverage_notes(...)  makes a function with this name; research()

@@ -53,10 +53,6 @@ def check(record: dict, text: str) -> list[Found]:
     if record["kind"].casefold() != "invoice":
         return []
 
-    #   Good practice: before retrying on an empty field, check that the document shows a value is there; when it is simply missing, empty is the right answer.
-
-    #   Bad practice: asking the model again about every empty field: for a value that was never printed, the only new answer it can give is a made-up one.
-
     # Step 3:
 
     # We start an empty list for the findings. An empty field is "overlooked" when a value should be there: always for a needed field, else only with a sign in the document.
@@ -91,10 +87,6 @@ def check(record: dict, text: str) -> list[Found]:
     #   f"{field}: {value} is ..."  "lines: 750.00 is not in the document"
     #   found += [...]              adds these findings to the list
     found += [Found("not_printed", field, f"{field}: {value} is not in the document") for field, value in unprinted(record, text)]
-
-    #   Good practice: check the model's record in code by comparing its values with each other (dates, sums), and name both values in every finding.
-
-    #   Bad practice: stopping at schema validation, or reporting only "invalid record": a due date before the invoice date passes, or the model can't tell what to fix.
 
     # Step 2:
 

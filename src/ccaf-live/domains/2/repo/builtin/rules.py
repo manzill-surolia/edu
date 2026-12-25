@@ -26,19 +26,11 @@ calls, such as: sign_in (portal/login.py). Asked for a change, say in two short 
 #   ,                 the comma ends a rule; the next one starts behind it
 RULES = "\n".join([
 
-    #   Good practice: Let the model work its way in: Grep for the function a flow starts with, Read that file, then follow its calls file by file, so it reads only what the question needs.
-
-    #   Bad practice: Opening files in no order, or all of them as READ_ALL does: the model spends its context on files no call leads to, and still has to work out the order.
-
     # Step 2:
 
     # The first rule, for a question about a flow: Grep finds the function it begins with, Read opens that file, and its calls say which file is next.
     "- To understand a flow, Grep for the function that it begins with, and Read that file. Then Grep for the functions that it "
     "calls, and Read those files in the order of the calls. Leave the other files closed.",
-
-    #   Good practice: Before the model changes a function, have it find every caller, including files that pass the function on under another name, and search for those names too.
-
-    #   Bad practice: Searching only for the function's own name: callers that import it under another name are missed, and the change breaks them without a sign.
 
     # Step 4:
 

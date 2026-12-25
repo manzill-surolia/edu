@@ -139,10 +139,6 @@ class Exploration:
             if not run.finished:
                 return run.answer
 
-            #   Good practice: check the model's final answer in code against the saved findings, and send it back once with the reason when a file it names has no proof.
-
-            #   Bad practice: accepting a fluent general answer as the cause: it may describe how such systems usually work rather than this code, and nothing proves it.
-
             # Step 6:
 
             # self.problem() checks that every file the answer names has a finding in the notes; it returns what is wrong, or ''.

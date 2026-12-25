@@ -85,10 +85,6 @@ class Explorer:
         # one_line() gives the finding as one line of text too.
         finding = one_line(args["finding"])
 
-        #   Good practice: have the model save each finding to a notes file the moment it is made, with a quote that code checks is really in the file.
-
-        #   Bad practice: keeping findings only in the conversation, or saving them unchecked: a break loses them, and a guess about "such code" passes as a fact.
-
         # Step 3:
 
         # self.problem() checks the finding: the file was read and is unchanged, the quote is long enough and stands in it, so does `where`, and the finding is short enough; it returns why not, or ''.
@@ -137,10 +133,6 @@ class Explorer:
         return f"the finding has {len(finding)} characters, {LONGEST_FINDING} at most" if len(finding) > LONGEST_FINDING else ""
 
 
-#   Good practice: start each new subagent with the findings so far in its first message, because a subagent sees only the prompt it is given.
-
-#   Bad practice: sending a new subagent only its question: it repeats the reading earlier agents already did, and spends time and tokens on what is known.
-
 # explore(): sends one explorer into the code with one question.
 #   def explore(...)    makes a function with this name
 #   client              the connection to the model
@@ -187,10 +179,6 @@ def explore(client, manifest: Manifest, question: str, log=quiet) -> dict:
     #   fail(...)            a tool result that is marked as an error
     if not run.finished:
         return fail(json.dumps({"error": f"the explorer broke off: {run.stopped_by}", "findings": explorer.saved}))
-
-    #   Good practice: let a subagent do the heavy reading in its own context and return only a short answer and its findings, so the coordinator's context stays small.
-
-    #   Bad practice: handing a subagent's whole transcript up to the coordinator: it undoes the point of delegating, and the coordinator's context fills with raw files.
 
     # Step 4:
 

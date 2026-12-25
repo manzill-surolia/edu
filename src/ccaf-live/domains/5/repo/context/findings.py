@@ -70,10 +70,6 @@ def investigate(client, issue: str, log=quiet) -> IssueFindings:
     #   case_files.as_text(issue)  the 20 entries of its log, one per line
     message = f"Issue: {issue}\n\n{case_files.as_text(issue)}"
 
-    #   Good practice: have subagents return short fixed fields (cause, evidence, source), not long reports, and check them in code before the next agent reads them.
-
-    #   Bad practice: passing each subagent's full report to the next agent unchecked: long reports fill its limited context, and the key facts are easy to miss.
-
     # Step 6:
 
     # We give the investigator two tries at most (range(2) counts 0 and 1 as attempt).

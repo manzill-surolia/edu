@@ -60,10 +60,6 @@ class Section:
         return [s for s in self.searches if s.error and (year in s.missing or not s.years)]
 
 
-#   Good practice: write the gaps under each report section in code, from the search records, so a timeout is stated as a gap and never read as "nothing exists".
-
-#   Bad practice: leaving gaps for synthesis to mention: it writes from what it got, so a source that timed out turns into a confident claim that nothing was published.
-
 # notes(): writes the lines under one section's text, in code, not by the model.
 #   def notes(...)    makes a function with this name; Research.write() in
 #                     coordinator/research.py calls it for each section
@@ -164,10 +160,6 @@ def reason(search: Search) -> str:
 def to_do(failures: list[Search]) -> str:
     return ", or ".join(dict.fromkeys(TO_DO[s.error["error_type"]] for s in failures)) or "run this section again"
 
-
-#   Good practice: keep a record of every search, its source, years and outcome, so anyone can later explain why a document was missed without running the system again.
-
-#   Bad practice: logging only each subagent's final status: when a missing document turns up later, nobody can tell a timeout from a search that found nothing.
 
 # why(): says why a document found later is not in the report.
 #   def why(...)      makes a function with this name; main() in

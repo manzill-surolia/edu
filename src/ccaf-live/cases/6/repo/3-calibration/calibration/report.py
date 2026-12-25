@@ -31,10 +31,6 @@ OLD_THRESHOLD = 0.90  # the old rule: from here on a claim is automatic, whateve
 ClaimsByType = dict[str, list[str]]
 
 
-#   Good practice: report the model's accuracy for each document type, not only one overall number, because the biggest type decides the average and hides a weak one.
-
-#   Bad practice: trusting one 96% overall score, as overall() reports it: vehicle claims wrong one time in five stay hidden behind the many medical claims.
-
 # overall(): one accuracy for the whole month, each type's accuracy weighted by how many claims it had.
 #   def overall(...)          makes a function with this name; main()
 #                             runs it

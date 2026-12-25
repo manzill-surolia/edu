@@ -129,10 +129,6 @@ class NoteDesk:
         if names:
             self.replies.append(names)
 
-        #   Good practice: ask the coordinator in its prompt to start independent subagents in the same reply, and have your code run those calls at the same time.
-
-        #   Bad practice: starting one subagent per reply when none needs another's result: each waits for the one before, as in the second old version's 4 replies for 4 subagents.
-
         # Step 3:
 
         # We log how many calls this one reply holds, and the subagents.
@@ -167,10 +163,6 @@ class NoteDesk:
 
         # We return the results, in the order of the calls.
         return results
-
-    #   Good practice: when a coordinator's job is to delegate, put the Agent tool on its allowed tools, because the model starts every subagent by calling that one tool.
-
-    #   Bad practice: telling the coordinator to delegate but leaving Agent off its list, as the first old version does: it plans the whole note, and no subagent ever starts.
 
     # call_tool(): runs a tool of the coordinator: Agent or hand_to_person.
     #   def call_tool(...)  makes a function with this name
@@ -215,10 +207,6 @@ class NoteDesk:
 
         # If it is the note-writer, we first check that its prompt holds every finding.
         if name == "note-writer":
-            #   Good practice: paste every earlier finding, unchanged, into the prompt of a subagent that builds on them, and check in code before it starts that none is missing.
-
-            #   Bad practice: "Write the note from what the others found", as in the second old version: the writer never saw those findings, so no point of its note has a source.
-
             # Step 6:
 
             # We ask left_out() for the findings that the prompt does not hold word for word.
@@ -243,10 +231,6 @@ class NoteDesk:
                 # We return fail(): an error for the coordinator that says what the prompt must hold, and what is missing.
                 return fail(f"{name} did not start. Its prompt must hold every finding of the researchers, unchanged. "
                             f"Missing: {missing_text}")
-
-        #   Good practice: write into each subagent's prompt everything it needs, the case's facts, the goal and what a good answer looks like, because that one message is all it starts with.
-
-        #   Bad practice: a prompt like "check the shop on this claim" that points at things only the coordinator saw: the subagent has no claim file and works from guesses.
 
         # Step 4:
 
@@ -319,10 +303,6 @@ class NoteDesk:
 
         # We try to file the note; a note in the wrong shape raises one of the errors below.
         try:
-            #   Good practice: check in code that each point of a final document traces to a source that really came back, and mark the rest, because the model can write a source that doesn't exist.
-
-            #   Bad practice: trusting the sources the writer typed: a made-up or missing source looks as solid as a real one, and the person who approves can't tell them apart.
-
             # Step 7:
 
             # We rebuild each point of the note, and mark it: traced or not.

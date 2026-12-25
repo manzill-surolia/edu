@@ -24,10 +24,6 @@ def percentages(value: str) -> set[str]:
     return set(re.findall(r"\d+(?:\.\d+)?%", value))
 
 
-#   Good practice: check in code that each combined statement cites its findings and that its numbers are in them, because merging is where sources get dropped or misplaced.
-
-#   Bad practice: accepting the synthesis draft as written: a statement can keep a number and lose its source, and a whole finding can vanish, with nothing to flag it.
-
 # citation_problems(): says what is wrong with the links between statements and findings, in words the subagent can act on.
 #   def citation_problems(...)  makes a function with this name;
 #                               synthesise() in synthesis/drafts.py runs
@@ -118,10 +114,6 @@ def citation_problems(statements: list[dict], findings: dict) -> list[str]:
     # We return all problems together: the ones found above, then the unused findings (+ makes a new list).
     return problems + unused
 
-
-#   Good practice: build citations in code from stored metadata and let the model choose only the id, so it can't invent a source or a date.
-
-#   Bad practice: letting the model type the source and date into its text: a wrong date, or a study that doesn't exist, looks exactly like a real citation.
 
 # cite(): writes the citation of one finding from its stored metadata.
 #   def cite(...)  makes a function with this name; main() below and

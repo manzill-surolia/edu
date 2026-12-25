@@ -22,10 +22,6 @@ from papers.library import EXAMPLES, FORMAT_TESTS
 SCORED = ("study_type", "published", "sample_size", "cited_works")
 
 
-#   Good practice: show the model a few worked examples that cover each layout your documents come in, each with the right answer and why, not only a description of the field.
-
-#   Bad practice: only describing the field ("the sample size"): the model may take the number invited instead of the number analysed, or miss a number in a table.
-
 # with_examples(): the system prompt with the two worked examples added.
 #   def with_examples()  makes a function with this name; compare() and
 #                        batch/submit.py call it
@@ -61,10 +57,6 @@ def correct_fields(client, system: str, log=lambda line: None) -> int:
     return correct
 
 
-#   Good practice: measure the current prompt on fixed test inputs before you change it, so you can show the change helped and was worth its extra tokens.
-
-#   Bad practice: adding examples with no baseline score: you can't tell whether they helped, did nothing, or only made every request longer and more costly.
-
 # compare(): counts the correct fields without and with the examples.
 #   def compare(...)    makes a function with this name; main() calls it
 #   client              the connection to the model, or scripted replies
@@ -81,10 +73,6 @@ def compare(client, say=print) -> tuple[int, int]:
     #   log=lambda line: ...  a small function: each line it gets is
     #                         printed with say(), after "[3]   "
     before = correct_fields(client, SYSTEM, log=lambda line: say(f"[3]   {line}"))
-
-    #   Good practice: test a prompt change on documents that are not among its examples, so a higher score means the model learned the rule, not copied a shown answer.
-
-    #   Bad practice: scoring on the example documents themselves: the model can repeat the answer it was shown, so the score rises and proves nothing.
 
     # Step 4:
 

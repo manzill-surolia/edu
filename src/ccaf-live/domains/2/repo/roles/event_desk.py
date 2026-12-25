@@ -111,10 +111,6 @@ class EventDesk:
             found = data.get("error") or ("yes" if data["is_verified"] else f"no\n    {data['note']}")
             self.log(f"[5] {args['words']} in {args['source']}: {found}")
 
-    #   Good practice: Send work outside an agent's role back to the coordinator, which starts the right subagent, instead of giving that agent the other role's tools.
-
-    #   Bad practice: Giving the writer search tools just in case: like the old writer in Step 1, it redoes the research itself and writes figures nobody found.
-
     # find_out(): the code behind the tool ask_coordinator: the researcher looks up the writer's question.
     #   def find_out(...)  makes a function with this name
     #   self               the EventDesk object it works on

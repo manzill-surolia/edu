@@ -43,10 +43,6 @@ class Start:
     explore: bool  # does a subagent do the reading?
 
 
-#   Good practice: look, before the first edit, for many files that share values, several valid approaches, or an earlier failed try: any one means start in plan mode.
-
-#   Bad practice: letting the model edit at once on a change that spans files with no approach chosen: it silently picks one, and undoing it costs more than a plan.
-
 # choose(): looks at what a ticket touches and picks how to start it.
 #   def choose(...)        makes a function with this name
 #   ticket: dict           input: one ticket: its id, title, text, ...
@@ -145,10 +141,6 @@ def request(ticket: dict, start: Start) -> str:
     return f"{ticket['id']}: {ticket['title']}. {ticket['text']}" + (" Let the Explore subagent do the reading." if start.explore else "")
 
 
-#   Good practice: let the model edit straight away when the bug's place and its fix are already known, then read the small diff it made.
-
-#   Bad practice: putting every small fix through plan mode: a round of reading and approval with nothing left to decide only slows simple work.
-
 # edit_now(): starts a ticket with direct edits, without a plan.
 #   def edit_now(...)            makes a function with this name
 #   client                       the connection to the model
@@ -181,10 +173,6 @@ class Review:
     start_now: bool = True  # False: the plan is good, and the work begins on another day
     say: Callable[[str], None] = print
     seen: int = 0
-
-    #   Good practice: check that the plan names every file you know is involved before you approve it: a missing file costs a sentence now, and rework after the edits.
-
-    #   Bad practice: approving the first plan because it reads well: here it left out gift-card.ts, the file that had broken twice, and the edits would have missed it.
 
     # __call__(): lets a Review be called like a function, with a plan.
     #   def __call__(...)    the name Python looks for when code says
@@ -258,10 +246,6 @@ class Review:
 def changed(before: dict[str, str], after: dict[str, str]) -> list[str]:
     return sorted(path for path in before.keys() | after.keys() if before.get(path) != after.get(path))
 
-
-#   Good practice: compare the files that really changed with the files the approved plan names, and review any change outside the plan as a surprise.
-
-#   Bad practice: approving the plan and never comparing the edits with it: a change to a file the plan never named slips through unreviewed.
 
 # check(): compares the files that really changed with the approved plan.
 #   def check(...)          makes a function with this name

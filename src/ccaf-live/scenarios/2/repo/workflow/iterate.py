@@ -57,10 +57,6 @@ def run_tests(code: str, tests: list) -> tuple[int, list[str]]:
     return len(tests) - len(failures), failures
 
 
-#   Good practice: ask the model to ask you a few questions before it writes code, because otherwise it silently picks an answer for every case you didn't mention.
-
-#   Bad practice: asking for code straight from a one-line idea: the model guesses what "1,5 kg" or a bare number means, and you find out only when the code is wrong.
-
 # agree_on_the_task(): before any code, the model asks its questions; then we write the request, with our decisions and examples, and the tests.
 #   def agree_on_the_task(...)  makes a function with this name; main() and
 #                               tests/test_iterate.py run it
@@ -92,10 +88,6 @@ def agree_on_the_task(client, messages: list, idea: str, decisions: str, example
     # We print the questions under the [1] line, one under another ("\n".join), so that we can answer every one.
     say("[1] Claude asks:\n" + "\n".join(indented))
 
-    #   Good practice: put a few input and output examples in a request for code, one per kind of case, including an input that should be rejected, so the model has nothing to guess.
-
-    #   Bad practice: describing the result only in words, such as "turn it into grams": the model decides by itself what comes back for text that is no weight.
-
     # Step 2:
 
     # The request is our decisions, then "Examples:" and one line per (input, output) pair, written as parse_weight(input) == output (`!r` prints a value the way Python writes it).
@@ -110,10 +102,6 @@ def agree_on_the_task(client, messages: list, idea: str, decisions: str, example
     #   request.splitlines()[-1]  the last line of request:
     #                             parse_weight('heavy') == None
     say(f"\n[2] we answer, with {len(examples)} examples such as\n      {request.splitlines()[-1]}")
-
-    #   Good practice: write the tests from your decisions before the model writes any code, with edge cases the examples don't show, so the code can't just fit the examples.
-
-    #   Bad practice: asking the model for tests after the code: they tend to check what the code does, not what you decided, so its mistakes pass.
 
     # Step 3:
 
@@ -142,10 +130,6 @@ def iterate(client, messages: list, request: str, tests: list, say=print) -> boo
 
     # We try at most MAX_ATTEMPTS times; range(1, MAX_ATTEMPTS + 1) counts the attempts 1, 2, 3, 4.
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        #   Good practice: ask for the code in the same conversation as the questions and answers, because the model knows only what is in the messages you send it.
-
-        #   Bad practice: starting a new conversation for the code: the model knows none of the answers or examples, so you must retell them or it guesses again.
-
         # Step 4:
 
         # ask() sends the message in the same conversation with output_config=CODE_FORMAT, so the model answers with JSON text: {"code": "..."}.
@@ -159,10 +143,6 @@ def iterate(client, messages: list, request: str, tests: list, say=print) -> boo
 
         # The run prints the size of each attempt, in lines.
         say(f"\n[4] attempt {attempt}: {line_count} lines of code")
-
-        #   Good practice: let tests decide when code is done, and run every test on every attempt, because the model saying "done", or code that looks right, is not proof.
-
-        #   Bad practice: trusting the model's "it's done": in this run the first attempt looked fine but failed 2 of 9 tests, on "1,5 KG" and "2 LB".
 
         # Step 5:
 
@@ -181,10 +161,6 @@ def iterate(client, messages: list, request: str, tests: list, say=print) -> boo
         # If the last attempt failed too, break stops the loop here, before a [6] line could say that the failures were sent back.
         if attempt == MAX_ATTEMPTS:
             break
-
-        #   Good practice: send all related failures back in one message, each with its input, what came back and what was expected, so the model can fix them together.
-
-        #   Bad practice: sending one failure at a time: fix only the capital letters and "1,5 KG" goes from None to 15000, a wrong number that is worse than no answer.
 
         # Step 6:
 

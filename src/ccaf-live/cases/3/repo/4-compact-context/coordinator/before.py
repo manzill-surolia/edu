@@ -25,10 +25,6 @@ class Before(Coordinator):
         super().__init__(client, manifest)
         self.report, self.read_again = log, 0
 
-    #   Good practice: have each subagent return a short summary, not its whole conversation, because everything in a tool result is sent again with every later request.
-
-    #   Bad practice: Before.hand_over in coordinator/before.py returns the subagent's full conversation, pages and thoughts, so the coordinator's context nearly fills up.
-
     # hand_over(): the hand-over before the fix: the subagent's whole conversation, which becomes the coordinator's tool result.
     #   def hand_over(...)  makes a function with this name; run_call() in
     #                       coordinator/research.py runs it after a subagent

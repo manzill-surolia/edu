@@ -59,10 +59,6 @@ def ask(client, messages: list[dict]):
 
     # We ask at most MAX_ASKS (2) times, since a reply without a tool call is asked for once more; the _ means we don't need the number.
     for _ in range(MAX_ASKS):
-        #   Good practice: when a reply has no tool call, read stop_reason first: ask again after end_turn, but stop on refusal or max_tokens, since the same request would stop the same way.
-
-        #   Bad practice: reading response.content[0] as the tool call: the model may write text before the call, or make none, and the code crashes or reads the wrong block.
-
         # Step 2:
 
         # We send SYSTEM, the one TOOL and the messages so far to the model with client.messages.create(); TOOL_CHOICE allows at most one call per reply.
@@ -183,10 +179,6 @@ def extract_with_retry(client, report: str, max_retries: int = MAX_RETRIES, log=
             if route != RETRY:
                 return Result(route, why, record, found, retries)
 
-            #   Good practice: on a retry keep the source and the model's failed tool call in the conversation, and answer that call with a tool_result, is_error true, naming each exact error.
-
-            #   Bad practice: sending a bare "try again" with no error named: the model can't tell what was wrong, so it often returns the same misread figure.
-
             # Step 4:
 
             # We count one more retry.
@@ -244,10 +236,6 @@ def one_try(client, report_id: str, report: str) -> str:
     store.save(report_id, call.input)
     return "saved"
 
-
-#   Good practice: judge an extraction pipeline by comparing the saved values with what a person read, not by how few records it rejected.
-
-#   Bad practice: counting only rejections: a change that saves more records looks better even when some saved figures are wrong, and nobody finds out.
 
 # outcomes(): gives each report its outcome, against the figures a person read.
 #   def outcomes(...)  makes a function with this name; main() runs it

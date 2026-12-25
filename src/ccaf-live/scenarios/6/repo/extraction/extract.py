@@ -19,10 +19,6 @@ SYSTEM = ("You extract purchase documents for an accounts payable team. Copy wha
           "and never correct its arithmetic. Dates are YYYY-MM-DD. Record the document by calling a tool once.")
 MAX_TRIES = 2
 
-#   Good practice: ask for the tool call in the prompt when tool_choice is "auto", because auto lets the model answer in plain text instead of calling a tool.
-
-#   Bad practice: leaving the prompt silent with "auto" and assuming a tool call comes back: some replies are plain text, and code that expects a call has nothing to read.
-
 # Step 2:
 
 # tool_choice "auto" lets the model call a tool or answer in text, and disable_parallel_tool_use True allows at most one tool call per reply.
@@ -90,10 +86,6 @@ def extract(client, content: str, tools: list[dict] | None = None, log=quiet) ->
         #                                   as a named argument: model=MODEL
         response = client.messages.create(**request_params(content, tools))
 
-        #   Good practice: check stop_reason before you read a reply: only "tool_use" means a finished tool call is there, and retry only when the same request could go better.
-
-        #   Bad practice: reading the first tool_use block without checking why the reply stopped: a text answer or a refusal has none, and a reply cut off at max_tokens may hold half of one.
-
         # Step 3:
 
         # read_call(response) gives the tool call and "", or None and what went wrong (the stop_reason, or "no tool call" for plain text).
@@ -114,10 +106,6 @@ def extract(client, content: str, tools: list[dict] | None = None, log=quiet) ->
 
             # continue goes straight to the next try.
             continue
-
-        #   Good practice: take structured output from the tool call's input, which arrives already parsed, instead of asking for JSON in the text and parsing it yourself.
-
-        #   Bad practice: asking the model to write JSON inside its answer and cutting it out of the text: a word before it or a missing bracket breaks the parse.
 
         # Step 4:
 

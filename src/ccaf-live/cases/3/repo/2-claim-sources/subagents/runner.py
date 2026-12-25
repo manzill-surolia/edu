@@ -131,10 +131,6 @@ def run_subagent(client, who: Definition, prompt: str, *, schema: dict | None = 
         if not problems or hand_overs == MAX_HAND_OVERS:
             return result
 
-        #   Good practice: send a bad hand-over back into the same subagent's conversation, where its tool results still are, with a cap on tries, instead of patching it later.
-
-        #   Bad practice: patching a wrong excerpt in a later step: that step can only invent a fix, and the subagent is never told, so it makes the same mistake next time.
-
         # Step 4:
 
         # We log that the hand-over goes back to this subagent (who.name).

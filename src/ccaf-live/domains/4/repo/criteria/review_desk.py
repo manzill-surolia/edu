@@ -62,10 +62,6 @@ def review_all(client, reviewer=review) -> tuple[Reviews, Handovers]:
     return dict(store.COMMENTS), list(store.HANDOVERS)
 
 
-#   Good practice: switch off a category whose comments are mostly dismissed while you write better rules for it, so people keep reading the comments that matter.
-
-#   Bad practice: switching a noisy category off and forgetting it: its real problems stay hidden too, so turn it back on once its rules are written.
-
 # switch_off(): names the categories to switch off for now.
 #   def switch_off(...)  makes a function with this name
 #   reviews: Reviews     input: each pull request -> its findings
@@ -94,10 +90,6 @@ def switch_off(reviews: Reviews) -> list[str]:
     # We return the names of the categories to switch off: ["style", "comments"].
     return noisy
 
-
-#   Good practice: test a prompt change on the same inputs, scored the same way, before and after, and leave out anything one of the runs didn't finish.
-
-#   Bad practice: comparing runs on different pull requests, or with some categories still off: the numbers change for reasons other than the prompt.
 
 # compare(): scores each pull request before and after, side by side.
 #   def compare(...)     makes a function with this name

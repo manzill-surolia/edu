@@ -21,10 +21,6 @@ def with_format(who: Subagent) -> Subagent:
     return replace(who, prompt=who.prompt + FORMAT)
 
 
-#   Good practice: give each subagent a description saying when to use it, a prompt saying how to work, and only the tools its job needs; the coordinator picks by the description.
-
-#   Bad practice: leaving tools out of an AgentDefinition: in the Agent SDK it then inherits every tool, so a writer meant only to file a note can search too.
-
 # Step 1:
 
 # The team of the approval note, as a dict: each name -> its definition.

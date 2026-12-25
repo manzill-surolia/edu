@@ -31,10 +31,6 @@ def missing(text: str, facts: CaseFacts) -> list[str]:
     return [v for v in facts.must_say() if v not in found and (VALUE.fullmatch(v) or v.lower() not in low)]
 
 
-#   Good practice: Before a reply goes out, check its values against the facts both ways: every needed amount and reference is there, and none that the facts don't hold.
-
-#   Bad practice: Sending the model's last reply unchecked: a vague "We've looked into both issues", or a made-up refund number, reaches the user in writing.
-
 # closing_reply(): checks the last reply against the facts before it goes out.
 #   def closing_reply(...)  makes a function with this name; close() in
 #                           agent/conversation.py and main() call it
@@ -76,10 +72,6 @@ def closing_reply(draft: str, facts: CaseFacts, log=quiet) -> str:
     # If nothing is missing and nothing is made up, we return the draft: the reply goes out as the model wrote it.
     if not gone and not unknown:
         return draft
-
-    #   Good practice: When a reply fails the check, send a summary that code builds from the facts in its place, so the user still gets an answer with exact values.
-
-    #   Bad practice: Asking the model to summarize the conversation again, or sending the failed draft anyway: the same vague or invented values can come back.
 
     # Step 8:
 

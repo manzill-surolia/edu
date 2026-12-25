@@ -47,10 +47,6 @@ class HookedTools:
             # We ask the hook what it says about the call with ask(hook, event).
             said = self.ask(hook, event)
 
-            #   Good practice: when a hook blocks a call, return a reason that says nothing happened and names the allowed next step, because that reason is all the model learns about the rule.
-
-            #   Bad practice: blocking a call with no reason or a bare error: the model may retry with a smaller amount, or tell the customer the payment went through.
-
             # Step 6:
 
             # If the hook denies the call, we log its reason and send it back as an error.
@@ -73,10 +69,6 @@ class HookedTools:
 
         # We start sent with the tool's own answer, result["content"]: it goes to the model when no hook changes it.
         sent = result["content"]
-
-        #   Good practice: fix ambiguous output of your own tools before the model reads it, in the tool or a PostToolUse hook, because the model reasons from a result exactly as it is given.
-
-        #   Bad practice: passing a month-first date like 12/04/2026 on raw: the model may read 12 April, not 4 December, and judge a claim safe to pay that isn't.
 
         # Step 2:
 

@@ -36,10 +36,6 @@ class Session:
         self.not_there: list[str] = []  # imports that lead to no file on this laptop
         self.start()
 
-    #   Good practice: keep only your personal habits in ~/.claude/CLAUDE.md: it is on your machine alone, and Claude Code loads it in every project you open.
-
-    #   Bad practice: putting team standards in your ~/.claude/CLAUDE.md: your Claude Code follows them, a new teammate's Claude Code never sees them, and nobody notices the gap.
-
     # start(): loads what is in context at launch, broadest level first.
     #   def start(self)  a function whose only input is the object
     #   -> None          returns nothing: each file is added to self.loaded,
@@ -52,10 +48,6 @@ class Session:
 
         # load_rules("~/.claude/rules/", "User") adds the person's own rules that have no paths: they load at launch too.
         self.load_rules("~/.claude/rules/", "User")
-
-        #   Good practice: put the standards the whole team shares in the project's CLAUDE.md and commit it, so every clone's Claude Code loads the same instructions from day one.
-
-        #   Bad practice: asking each new developer to write their own copy of the team's instructions: the copies drift apart, and some sessions start without them.
 
         # Step 2:
 
@@ -84,10 +76,6 @@ class Session:
         # If the file is outside the project (outside()), we return an empty list: neither the folder files nor the rules of this project are about it.
         if outside(path):
             return []
-
-        #   Good practice: put instructions for one folder in that folder's CLAUDE.md, so Claude Code reads them only when it works on files there.
-
-        #   Bad practice: expecting a folder's CLAUDE.md to guide work one folder over: it loads only for files in its own folder and below, so the other folder gets nothing.
 
         # Step 3:
 

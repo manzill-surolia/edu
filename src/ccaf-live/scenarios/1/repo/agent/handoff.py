@@ -13,10 +13,6 @@ from hooks.refund_guard import RefundGuard
 from mcp_server.server import escalate_to_human
 
 
-#   Good practice: when handing a case to a person, send a structured note (customer, cause, amount, next step) with exact values copied by code, because they can't see the chat.
-
-#   Bad practice: handing over with no note, or a note in the model's words alone: the customer explains everything again, and a retyped amount can be wrong.
-
 # hand_over(): opens a hand-over ticket with escalate_to_human() and adds exact values from the case facts and the guard.
 #   def hand_over(...)           makes a function with this name;
 #                                Conversation.call() runs it for

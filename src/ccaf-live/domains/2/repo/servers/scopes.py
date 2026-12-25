@@ -64,10 +64,6 @@ def expand(value, env: dict[str, str], missing: list[str]):
     if not isinstance(value, str):
         return value
 
-    #   Good practice: Write secrets in shared config as ${VAR}, keep ${VAR:-default} for harmless values, and tell each person which variables to set in their own environment.
-
-    #   Bad practice: Assuming an unset ${VAR} stops the server: Claude Code still loads it, with a warning, and the literal ${VAR} text goes out, so the sign-in fails.
-
     # fill(): gives the text that takes the place of one ${VAR}.
     #   def fill(...)    makes a function inside expand(), so it can use
     #                    env and missing
@@ -106,10 +102,6 @@ def expand(value, env: dict[str, str], missing: list[str]):
     #   value       the text, such as "Bearer ${GITHUB_PAT}"
     return REFERENCE.sub(fill, value)
 
-
-#   Good practice: Keep personal or experimental MCP servers in your own ~/.claude.json (user or local scope), so trying one out doesn't hand it to the whole team.
-
-#   Bad practice: Adding a server you are only trying out to the team's .mcp.json: everyone who pulls the project is offered it, and its tools join their sessions.
 
 # servers_for(): puts one person's servers together as Claude Code does.
 #   def servers_for(...)    makes a function with this name
@@ -197,10 +189,6 @@ def named_values(settings: dict):
     if "@" in address.netloc:
         yield "url", "password", address.netloc.rpartition("@")[0].rpartition(":")[2]
 
-
-#   Good practice: Let a check fail any .mcp.json value that looks like a key unless its secret part is only a ${VAR}, so a pasted token is caught before git keeps it for good.
-
-#   Bad practice: Writing a token into .mcp.json: it reaches everyone who clones the project, and it stays in git's history even after you delete it.
 
 # secret_findings(): lists secrets in plain text, and empty defaults.
 #   def secret_findings(...)  makes a function with this name

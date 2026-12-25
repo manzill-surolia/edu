@@ -67,10 +67,6 @@ class EmailDesk:
             store.review(case.claim_id, "paid, but the customer got no answer")
         return case
 
-    #   Good practice: collect every look-up of one request into one shared record, so you and the model can see where separate concerns overlap before anything is paid.
-
-    #   Bad practice: looking into each concern in a context of its own: each finding looks right alone, and the same work found under two concerns goes unnoticed.
-
     # run_calls(): runs the calls of one reply, in their order.
     #   def run_calls(...)  makes a function with this name
     #   self                the EmailDesk object it works on

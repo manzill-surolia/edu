@@ -15,10 +15,6 @@ from sessions.saved_sessions import Session
 from tools.folder_tools import SUBJECTS
 
 
-#   Good practice: when most earlier results are out of date, start a new session from a short summary of what still holds plus the new documents, not from the old conversation.
-
-#   Bad practice: resuming with stale tool results: old and new numbers both sit in the history, and conclusions drawn from the old ones still stand there.
-
 # fresh_from(): a new session without messages, and a summary to start it.
 #   def fresh_from(...)     makes a function with this name
 #   old: Session            input: the saved session, mostly out of date

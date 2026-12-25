@@ -66,10 +66,6 @@ def run_tools(response, call_tool, log=quiet, run_calls=one_by_one) -> list[dict
         if block.type == "tool_use":
             calls.append(block)
 
-    #   Good practice: run every tool_use the model asks for and answer each with a tool_result carrying its id, failures marked is_error, so the model can match and react to each one.
-
-    #   Bad practice: skipping a call, or dropping one that failed: every tool_use needs its tool_result in the very next message, or the API refuses the request.
-
     # Step 3:
 
     # We run all the calls, then go through each call with its result.
@@ -108,10 +104,6 @@ def run_tools(response, call_tool, log=quiet, run_calls=one_by_one) -> list[dict
     # We return one tool_result for each call.
     return results
 
-
-#   Good practice: keep the whole message list in your own code and send all of it with every request: each call knows only what that request carries.
-
-#   Bad practice: sending only the newest message each round: the model has lost the request and everything found so far, and starts over or guesses.
 
 # run_agent(): asks the model, and goes round while it asks for tools.
 #   def run_agent(...)          makes a function with this name
@@ -156,10 +148,6 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
         #   messages=messages            the whole history, in every round
         response = client.messages.create(model=MODEL, max_tokens=16000, system=system, tools=tools, messages=messages)
 
-        #   Good practice: branch your loop on stop_reason only, and treat the reply's text as something to show, never as a sign of whether the model is done.
-
-        #   Bad practice: checking the text for words like "done" or "I'll check": a reply can sound finished while it asks for a tool, or the other way round.
-
         # Step 2:
 
         # We note this round's number in run.rounds.
@@ -195,10 +183,6 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
             # We add those names at the end of run.calls (+= extends the list), so the run keeps every call in order.
             run.calls += tool_names
 
-            #   Good practice: after each tool round, append the model's reply unchanged, then one user message with all its tool_results, before you call the API again.
-
-            #   Bad practice: leaving the results out of the history, as forgets_results does: each round looks like the first, and the model asks for the same tool again and again.
-
             # Step 4:
 
             # We append the model's reply unchanged, as an assistant message.
@@ -212,10 +196,6 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
 
             # continue starts the next round, which sends the longer history.
             continue
-
-        #   Good practice: treat only stop_reason "end_turn" as finished, and handle max_tokens, refusal and any other value as unfinished work, whatever the text says.
-
-        #   Bad practice: ending on any reply that isn't tool_use and taking it as a decision: a reply cut off by max_tokens lets a half-worked case through.
 
         # Step 5:
 
@@ -240,10 +220,6 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
 
         # We return the run, which ends the loop; process_claim(client, claim_id) then gives an unfinished claim to a person.
         return run
-
-    #   Good practice: let end_turn end the loop, and set the round limit far above any real run, only as a safety net; mark a run that hits it as unfinished.
-
-    #   Bad practice: a low cap as the main way out, like stops_at_five: a run that needs 6 rounds is cut off mid-task, after some of its actions have already happened.
 
     # Step 7:
 

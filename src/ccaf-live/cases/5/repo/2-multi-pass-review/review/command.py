@@ -31,10 +31,6 @@ def build_command(prompt: str, schema: str) -> list[str]:
             "--output-format", "json", "--json-schema", json.dumps(shape)]
 
 
-#   Good practice: Mark a file whose review run did not finish as "Not reviewed", never as clean: a failed run and a clean file both come back with no findings.
-
-#   Bad practice: Reading a pass that ran out of turns (error_max_turns) as zero issues shows a file that nobody read as clean in the comment.
-
 # why_unfinished(): gives a reason not to use a run's answer, or None when the answer can be used.
 #   def why_unfinished(...)  makes a function with this name;
 #                            Reviewer.ask() in review/multi_pass.py runs it

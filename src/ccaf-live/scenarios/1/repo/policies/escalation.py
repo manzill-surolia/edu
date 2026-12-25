@@ -16,25 +16,13 @@ import json
 
 HAND_OVER = [
 
-    #   Good practice: tell the model in the prompt to hand over at once when a customer asks for a person, and test that the hand-over is its first action.
-
-    #   Bad practice: no such rule in the prompt: trying to help, the model may look into the case first, and the customer who asked for a person is kept waiting.
-
     # Step 4:
 
     "The customer asks for a person. Do it at once; don't look into the case first.",
 
-    #   Good practice: tell the model to escalate when the policy is silent or would need an exception, so it doesn't fill the gap with a rule of its own.
-
-    #   Bad practice: no instruction for gaps in the policy: the model may fill one with a plausible answer, and the customer takes it as a promise from the business.
-
     # Step 5:
 
     "The policy says a person must decide, or doesn't cover the request, or would need an exception.",
-
-    #   Good practice: count repeated failures in code and tell the model in the tool result when to stop and escalate, rather than leaving it to judge when it is stuck.
-
-    #   Bad practice: leaving "stuck" to the model's judgement: it may retry a timed-out look-up again and again while the customer waits.
 
     # Step 6:
 
@@ -44,18 +32,10 @@ HAND_OVER = [
 # EXAMPLES holds few-shot pairs (cases shown in the prompt) of (message, action): anger gets the fix, impatience the fix now (a person if still asked), a shared name a question, a policy gap a person.
 EXAMPLES = [
 
-    #   Good practice: give few-shot examples showing that an angry customer with a simple problem gets the fix, so the model doesn't take tone alone as a reason to hand over.
-
-    #   Bad practice: treating anger as a reason to hand over: a customer with an easy fix waits for a person, and the team's queue fills with cases the agent could close.
-
     # Step 2:
 
     ('"This is the worst shop ever, my lamp is broken!"', "say sorry, verify, check the order, refund. The problem is simple."),
     ('"This takes forever, can nobody fix this?"', "acknowledge it and offer the fix now. If they still want a person, escalate at once."),
-
-    #   Good practice: when a tool returns several matches, tell the model to ask the user for another identifier, such as an email, instead of choosing one.
-
-    #   Bad practice: letting the code or the model pick the first or likeliest match: a confident guess can open the wrong person's account.
 
     # Step 3:
 
@@ -64,10 +44,6 @@ EXAMPLES = [
     ('"Another shop sells it cheaper, pay me the difference."', "escalate. The policy says nothing about price matching."),
 ]
 
-
-#   Good practice: write escalation rules as checks the model can apply, add a few examples on both sides of the line, and say plainly what is not a reason, such as anger.
-
-#   Bad practice: a vague rule such as "escalate when it's complex": the model has to guess, so it hands over upset customers and keeps cases a person should decide.
 
 # criteria(): writes the hand-over rules and the examples as one text for the system prompt.
 #   def criteria()  makes a function with this name; agent/prompts.py

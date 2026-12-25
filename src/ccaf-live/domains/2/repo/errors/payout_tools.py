@@ -76,10 +76,6 @@ def find_claims(customer_id: str, since: str) -> dict:
     except ValueError:
         raise Failure(Category.VALIDATION, "From which day on should we look?", f"There is no day {since}.") from None
 
-    #   Good practice: Return "found nothing" as a normal result and "could not reach it" as an error, because the model passes an empty list on as a true "there are none".
-
-    #   Bad practice: Returning an empty list when the archive didn't answer: the model tells the customer she has no claims, a wrong answer that looks just like the true one.
-
     # Step 4:
 
     # We try to read the archive; if it doesn't answer, the except below turns that into an error.
@@ -213,10 +209,6 @@ def check_rules(customer_id: str, claim_id: str, amount: float) -> None:
                       f"Asked for ${amount:,.2f}, payable ${payable:,.2f}.", partial_results={"payable": payable},
                       suggested_alternatives=[f"send_payout with {payable:.2f} or less"])
 
-    #   Good practice: Give a rule's "no" a plain sentence for the customer and the options still open, so the model can offer what is possible instead of guessing or giving up.
-
-    #   Bad practice: Sending a bare "not allowed" for a rule: the model has nothing true to tell the customer, so it may make up a reason or retry a call that can't work.
-
     # Step 6:
 
     # We add up with payouts.this_week() what the customer got this week, payouts the bank hasn't confirmed included.
@@ -265,10 +257,6 @@ def check_rules(customer_id: str, claim_id: str, amount: float) -> None:
 
 HANDLERS = {"find_claims": find_claims, "send_payout": send_payout}
 
-
-#   Good practice: Choose each error's category in the code where it fails, because only there is the cause known, and the model can act only on the kind it is told.
-
-#   Bad practice: Guessing the kind later from the message text, or leaving it to the model: a locked account can then look like a slow system and be retried, not sent to a person.
 
 # run_tool(): runs one tool, or raises a Failure that names its kind.
 #   def run_tool(...)  makes a function with this name

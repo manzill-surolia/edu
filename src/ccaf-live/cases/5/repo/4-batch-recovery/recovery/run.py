@@ -32,10 +32,6 @@ def count_words(words: list[str]) -> list[str]:
     return [f"{n} {word}" for word, n in Counter(words).most_common()]
 
 
-#   Good practice: Retry only the requests that failed, each with the fix for its cause, and keep the answers that already succeeded.
-
-#   Bad practice: Resending the whole batch pays again for 180 good answers, and the long files fail again because nothing about them changed.
-
 # retry(): sends only the requests that failed, each with its fix, as a new batch, and reads its results in.
 #   def retry(...)        makes a function with this name; main() below
 #                         calls it after the first batch

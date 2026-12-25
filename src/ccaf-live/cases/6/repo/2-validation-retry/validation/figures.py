@@ -77,10 +77,6 @@ def check(record: dict, report: str) -> Findings:
     if found.fixable:
         return found
 
-    #   Good practice: check in code that each figure the model extracted is printed in the source and that the figures add up, and name the exact mismatch, so a retry knows what to fix.
-
-    #   Bad practice: checking only types and fields: a subtotal or last year's figure passes as the total, and an error that says only "invalid" gives a retry nothing to go on.
-
     # Step 3:
 
     # unit_of() says what the report's numbers are worth: 1, 1,000 or 1,000,000 dollars.

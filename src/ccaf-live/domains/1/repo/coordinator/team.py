@@ -133,10 +133,6 @@ def run_subagent(client, who: Subagent, brief: str, call_tool, toolbox: dict = S
         # We return the result unchanged, so the subagent's loop sees it as it is.
         return result
 
-    #   Good practice: treat every subagent as a fresh conversation: it knows only its brief and its system prompt, and only its last message comes back to you.
-
-    #   Bad practice: assuming a subagent saw the coordinator's conversation and writing "check the claim we discussed": it can't know which one, so it guesses.
-
     # Step 4:
 
     # We run the subagent's own loop with run_agent(): it starts from the brief and nothing else.
@@ -147,10 +143,6 @@ def run_subagent(client, who: Subagent, brief: str, call_tool, toolbox: dict = S
     #   call_tool=watched    watched() will run its tools (no () behind
     #                        it: we pass it on, not call it)
     run = run_agent(client, brief, system=who.prompt, tools=[toolbox[t] for t in who.tools], call_tool=watched)
-
-    #   Good practice: build each subagent failure in code from the tool's own error, in one fixed shape (kind, query, tries, partial results), so the coordinator can decide.
-
-    #   Bad practice: letting each subagent report failures in its own words: a search that never ran can come back as "no incidents found", which reads like a clean result.
 
     # Step 6:
 

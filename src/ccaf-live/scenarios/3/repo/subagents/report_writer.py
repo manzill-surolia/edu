@@ -40,10 +40,6 @@ ReportLines = list[str]
 CitedReport = tuple[ReportLines, str]
 
 
-#   Good practice: have the model cite short ids for its sources and never retype urls, so code can check each id and add the real source itself.
-
-#   Bad practice: asking the writer to paste urls into its text and publishing them unchecked: a model can garble or invent a url, and nothing shows it until a reader clicks.
-
 # write_report(): asks the report-writer subagent for the report as data, each sentence with its finding ids and no urls.
 #   def write_report(...)  makes a function with this name; publish() in
 #                          coordinator/pipeline.py runs it
@@ -96,10 +92,6 @@ def with_sources(report: dict, findings: FindingsById) -> CitedReport:
 
         # We go through the sentences of the section.
         for item in section["sentences"]:
-            #   Good practice: check every cited id in code and mark a sentence with no source or an unknown id in the text itself, so an unbacked sentence can't pass as fact.
-
-            #   Bad practice: printing citations without checking each id against the findings: a sentence whose id leads nowhere looks just as sourced as one that is backed.
-
             # Step 6:
 
             # We start an empty list, cited_urls, for the url of each of the sentence's ids that is a finding.

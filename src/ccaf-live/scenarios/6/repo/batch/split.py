@@ -25,10 +25,6 @@ def merge(parts: list[dict]) -> dict:
     return merged | {"lines": [line for p in parts for line in p["lines"]], "confidence": sure}
 
 
-#   Good practice: join the parts' results into one before you check them, after splitting an input too long for the model's context window: only the whole adds up.
-
-#   Bad practice: checking or posting each page's record on its own: lines without their total, or a total without its lines, fail the checks or look like separate bills.
-
 # join(): takes the pages' records out of records and makes the whole document's record from them.
 #   def join(...)             makes a function with this name; run_night()
 #                             in batch/nightly.py runs it

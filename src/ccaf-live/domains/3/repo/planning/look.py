@@ -96,10 +96,6 @@ def short(paths) -> str:
     return ", ".join(sorted(map(posixpath.basename, paths)))
 
 
-#   Good practice: check a change by reading the files it touched and the files that still read each shared value, not by the model's summary of what it did.
-
-#   Bad practice: starting a change that spans files with one file "for now": that file looks right, while files reading its old values break, and the type check can miss it.
-
 # loose_ends(): lists what a change left behind in the other files.
 #   def loose_ends(...)     makes a function with this name
 #   before: dict[str, str]  input: each file's path -> its text, before

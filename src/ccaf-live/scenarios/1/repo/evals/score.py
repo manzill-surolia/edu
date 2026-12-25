@@ -42,10 +42,6 @@ def load_tickets() -> list[Ticket]:
     return [Ticket(**t) for t in json.loads((Path(__file__).parent / "tickets.json").read_text(encoding="utf-8"))]
 
 
-#   Good practice: score an agent by what changed in the backend (money paid, tickets opened), not by what its answer claims it did.
-
-#   Bad practice: counting "your refund is on its way" as a success: the answer may claim a refund that was never paid.
-
 # verdict(): judges one ticket by what the backend holds after the run.
 #   def verdict(...)  makes a function with this name; main() below and
 #                     tests/test_score.py call it
@@ -191,10 +187,6 @@ def main() -> None:
         # We print the [3] line: the verdict, then shown_answer.
         say(f"[3]     {got}" + shown_answer)
 
-    #   Good practice: measure an agent's success rate against all test cases, hand-overs included, so the number isn't flattered by the cases it passed on.
-
-    #   Bad practice: dropping the cases the agent handed over from the total: the rate looks better than it is, and you stop seeing which cases it couldn't solve itself.
-
     # Step 4:
 
     # sum() counts the "resolved" verdicts.
@@ -215,10 +207,6 @@ def main() -> None:
     # We print the [4] line: the rate with TARGET and target_word (`:.0%` writes 0.8 as 80%).
     say(f"[4] first-contact resolution: {resolved} of {len(tickets)} = {rate:.0%} "
         f"(target {TARGET:.0%}: {target_word})")
-
-    #   Good practice: read every test case that went wrong, fix the unclear rule in the prompt, then run all the tests again with the real model to see that it helped and broke nothing.
-
-    #   Bad practice: looking only at the overall rate: it tells you the agent is wrong but not why, so the unclear rule in the prompt stays as it is.
 
     # Step 5:
 

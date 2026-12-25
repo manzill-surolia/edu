@@ -78,10 +78,6 @@ def run_skill(argument: str, conversation: list, script: list, files: dict[str, 
     # decisions starts empty and collects what each tool call was told.
     decisions = []
 
-    #   Good practice: write a forked skill as a complete brief (what to find, where, what to reply), because its subagent never sees your conversation.
-
-    #   Bad practice: a forked skill that says 'check the file we just discussed': the subagent has no idea which file, so it guesses or searches blindly.
-
     # Step 2:
 
     # The skill's text becomes the task message, with $ARGUMENTS replaced by what was typed after /impact (argument).
@@ -145,10 +141,6 @@ def run_skill(argument: str, conversation: list, script: list, files: dict[str, 
 
     # With a fork, only the command and the answer go back to your conversation.
     if fork:
-        #   Good practice: run search-heavy work in a fork or a subagent and ask for a short reply, so only the answer enters your conversation and the model's context stays clear.
-
-        #   Bad practice: running a big search in the main conversation: every result and file it reads stays in context, crowds out what matters and brings compaction sooner.
-
         # Step 3:
 
         # We add two messages to your conversation with +=: the command you typed (/impact and the argument) and the subagent's answer; nothing it read comes along.
@@ -249,10 +241,6 @@ def main() -> None:
 
     # We print how many lines and characters the answer has.
     say(f"[3] comes back in this scripted run:\n      {answer_line_count} lines, {len(ANSWER)} characters")
-
-    #   Good practice: fork a skill only when its work is bulky (searches, many files read) and needs nothing from your chat; /context shows what a run adds to your conversation.
-
-    #   Bad practice: adding context: fork to every skill: a forked skill can't see your conversation, so a quick skill that needs what you just said loses it.
 
     # Step 4:
 

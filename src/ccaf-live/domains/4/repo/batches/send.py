@@ -33,10 +33,6 @@ class Sent(NamedTuple):
     said: str  # for the log
 
 
-#   Good practice: run a check that blocks people as a normal call with a time limit, and treat no answer as "not reviewed", never as "nothing found".
-
-#   Bad practice: putting a check people wait on in a batch to save half the price, or posting an empty review when the call fails: they wait a day, or merge unchecked.
-
 # review_now(): runs the review as an ordinary call, with a time limit.
 #   def review_now(...)  makes a function with this name
 #   client               the connection to the model
@@ -81,10 +77,6 @@ def check_names(documents: list[str]) -> None:
     if bad:
         raise ValueError(f"these names can't be a custom_id: {', '.join(map(repr, bad))}. Nothing was sent.")
 
-
-#   Good practice: name each batch request after its document in custom_id, so every result says whose it is when it comes back.
-
-#   Bad practice: numbers like request-3 as custom_id: the result is tied to a request, but nothing says which document it was, so a mix-up is hard to find.
 
 # run_batch(): sends one batch, waits for its end, and reads its results.
 #   def run_batch(...)              makes a function with this name

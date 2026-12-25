@@ -24,10 +24,6 @@ def answer(values: tuple, sure: tuple, *flags: str) -> dict:
     return {**dict(zip(names, values)), "confidence": dict(zip(names, sure)), "flags": list(flags)}
 
 
-#   Good practice: add a worked example, with its reasoning, for each kind of mistake you measured, and keep the examples out of the test set, so the score stays honest.
-
-#   Bad practice: using a labelled test item as an example: the model sees its answer, so the new accuracy looks better and means nothing.
-
 # Step 6:
 
 # EXAMPLES: four worked claims, none a test claim, each with its text, why, and answer(): all four values; a range and an unclear day (nulls); only the call's day (null); a long model, two amounts.

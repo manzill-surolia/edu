@@ -32,10 +32,6 @@ def why_unfinished(envelope: object) -> str | None:
     return None
 
 
-#   Good practice: Check a Claude Code run's subtype and is_error before reading structured_output, so a run that failed is never read as "found nothing".
-
-#   Bad practice: Reading a run that stopped at error_max_turns as an empty list posts "No issues found", and the broken run scores as the best review.
-
 # findings(): the issues of a finished review, or None when it did not finish.
 #   def findings(...)     makes a function with this name; review() in
 #                         evals/compare.py and main() below call it

@@ -18,10 +18,6 @@ from subagents.runner import Subagent, quiet, run_subagent
 from tools.schema import TEXT, json_format, obj
 from tools.scoped import TOOLBOX
 
-#   Good practice: have research agents return each claim as its own record, with its source, url, date and word-for-word quote, in a JSON format you define.
-
-#   Bad practice: accepting a written summary with a source list at the end: no one can trace a claim to its source, and code can't check any of them.
-
 # Step 1:
 
 # FINDINGS, made by json_format(), asks for one record per claim: the claim, a word-for-word excerpt, source_name, url, the source's published date, measure and value to compare, data_year and method.
@@ -35,10 +31,6 @@ FINDINGS = json_format(findings={"type": "array", "items": obj(
     data_year={"type": ["integer", "null"], "description": "Year the data describes; null if the source doesn't say"},
     method={"type": ["string", "null"], "description": "How, where and when it was measured"})})
 
-
-#   Good practice: check in code that each quote is really in the named source and the date is the source's own, and drop records that fail: a model can quote text a source never had.
-
-#   Bad practice: trusting a claim because it comes with a quote and a link: the quote can be made up, and a false claim reaches the report looking well sourced.
 
 # problem_with(): says what is wrong with one finding, or None when its url, date and excerpt all match the source.
 #   def problem_with(...)  makes a function with this name; collect() below
@@ -91,10 +83,6 @@ def with_ids(records: list[dict]) -> dict[str, dict]:
     """F1, F2 ... From here on Claude refers to a finding by its id."""
     return {f"F{n}": record for n, record in enumerate(records, 1)}
 
-
-#   Good practice: let code write each citation (source name, date, url) from the record behind its id, so the citation is exactly what was checked.
-
-#   Bad practice: having the model retype the date and url under each line: a wrong digit or letter points readers at the wrong year or a page that doesn't exist.
 
 # cite(): writes the citation of one finding id from the record behind it: source name, date and url.
 #   def cite(...)              makes a function with this name; as_text()

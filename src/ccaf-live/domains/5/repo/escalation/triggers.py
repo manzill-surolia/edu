@@ -68,10 +68,6 @@ def criteria() -> str:
             f"<examples>\n{examples}\n</examples>")
 
 
-#   Good practice: hand over at once when the user asks for a person; accept other hand-overs only with a proof code can check: the rules read, or a count of failures.
-
-#   Bad practice: accepting any reason the model gives, such as "the customer seems upset": a mood can't be checked, and the wrong cases go to people.
-
 # proof(): finds what code can show for a hand-over reason.
 #   def proof(...)  makes a function with this name
 #   case: Case      input: what code knows of this conversation
@@ -125,10 +121,6 @@ FIRST = {  # what is missing when there is no proof
     "no progress": "Nothing has failed twice, and you have not asked the customer who is writing. Do that first.",
 }
 
-
-#   Good practice: when no rule covers a request, have the agent hand over instead of deciding, and check each action against its rule in code before it runs.
-
-#   Bad practice: letting the model decide where the policy is silent: it may say yes or no to matching a competitor's rate, and neither is its call to make.
 
 # rule_against(): says why no rule allows an action.
 #   def rule_against(...)  makes a function with this name

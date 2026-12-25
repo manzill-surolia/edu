@@ -50,10 +50,6 @@ def run_agent(client, messages: list[dict], call_tool, log=quiet) -> Run:
     # We make an empty Run for this run's record; `messages` grows as the loop runs, so the caller can add a message and continue.
     run = Run()
 
-    #   Good practice: Send the full message history, the system prompt and the tools on every Messages API call, because the API keeps no memory between requests.
-
-    #   Bad practice: Sending only the newest message or tool result: the model loses the first question and the earlier results, and answers something else or asks again.
-
     # Step 1:
 
     # We log the employee's message, the last one in messages.
@@ -69,10 +65,6 @@ def run_agent(client, messages: list[dict], call_tool, log=quiet) -> Run:
         #   messages=messages   the whole history, in every round
         response = client.messages.create(model=MODEL, max_tokens=16000, system=SYSTEM,
                                           tools=CLAUDE_TOOLS, messages=messages)
-
-        #   Good practice: Decide the loop's next move from stop_reason, never from the text, because one reply can hold both text and a tool_use block.
-
-        #   Bad practice: Stopping when the reply has text, or looking for words like "done": the loop ends on "Let me look that up." and the tool call never runs.
 
         # Step 2:
 
@@ -103,10 +95,6 @@ def run_agent(client, messages: list[dict], call_tool, log=quiet) -> Run:
 
         # If the model asks for tools (stop_reason "tool_use"), we run them and send the results back.
         if reason == "tool_use":
-            #   Good practice: Run every tool_use block in the reply and answer each with a tool_result carrying its tool_use_id, because the model may ask for several tools at once.
-
-            #   Bad practice: Running only the first tool call of a reply: the others get no tool_result, and the API refuses the next request.
-
             # Step 3:
 
             # We start an empty list for the tool_result blocks.
@@ -154,10 +142,6 @@ def run_agent(client, messages: list[dict], call_tool, log=quiet) -> Run:
                 # We log the tool's name and its input values: "[3]   get_expense EX-204".
                 log(f"[3]   {block.name} {given}")
 
-            #   Good practice: Append the model's reply unchanged, then one user message with all its tool_results, so every tool_use is answered in the very next message.
-
-            #   Bad practice: Sending each tool_result in a user message of its own: that history teaches the model to stop asking for several tools at once, so each round does less.
-
             # Step 4:
 
             # We append the model's reply unchanged, as the assistant's message.
@@ -174,10 +158,6 @@ def run_agent(client, messages: list[dict], call_tool, log=quiet) -> Run:
 
         # If the model has finished (stop_reason "end_turn"), we keep its reply and return the answer.
         if reason == "end_turn":
-            #   Good practice: Treat a reply as the final answer only when stop_reason is end_turn, and keep that reply in the history so the conversation can go on.
-
-            #   Bad practice: Showing the user the first text the model writes: a note like "Let me check that claim" becomes the answer, and the work stops half done.
-
             # Step 5:
 
             # We append the final reply to messages too, so the conversation can go on.
@@ -194,10 +174,6 @@ def run_agent(client, messages: list[dict], call_tool, log=quiet) -> Run:
 
             # We return the Run to the caller.
             return run
-
-        #   Good practice: Handle every other stop_reason, such as max_tokens or refusal, by running no tool and showing no answer; then code decides to retry, raise max_tokens or report.
-
-        #   Bad practice: Treating max_tokens like end_turn or tool_use: the half text of a cut-off reply reaches the user, or a half-written tool call runs.
 
         # Step 6:
 

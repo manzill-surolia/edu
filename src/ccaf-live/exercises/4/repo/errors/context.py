@@ -21,10 +21,6 @@ NEXT = {
 RETRY = (True, "Use partial_results. Retry once with a narrower brief, or go on and report the gap.")
 
 
-#   Good practice: report a failure to the model as structured data: failure type, whether a retry helps, the query tried and partial results, so it can choose its next move.
-
-#   Bad practice: a bare message such as "Search failed": the model can't tell what is missing or whether a retry is worth it, so it retries blindly or guesses.
-
 # error_context(): builds the dict the coordinator gets for a failed subagent, in place of its report.
 #   def error_context(...)  makes a function with this name; run_call() in
 #                           coordinator/calls.py and collect() in

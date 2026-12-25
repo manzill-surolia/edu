@@ -198,10 +198,6 @@ class Toolbox:
         # We take the file's whole text from the working copy (self.copy.files).
         text = self.copy.files[name]
 
-        #   Good practice: When an Edit fails because its text is there more than once, add the lines around it until it is unique; use replace_all only when every copy should change.
-
-        #   Bad practice: Setting replace_all just to get past the error: every copy changes, so the refusal letter's line, which was right, is changed along with the wrong one.
-
         # Step 5:
 
         # We count with places() how often old_string is in the text; places that overlap count too.
@@ -224,10 +220,6 @@ class Toolbox:
         # If old_string and new_string are the same, we refuse, because nothing would change.
         if old_string == new_string:
             raise Refused("old_string and new_string are the same, so nothing would change")
-
-        #   Good practice: Prefer Edit with a short unique piece over rewriting a whole file, so the rest of the file can't change by mistake, and run the tests after it.
-
-        #   Bad practice: Having the model send back a whole file for a one-line fix: any line it copies wrong changes too, and the change is hard to review.
 
         # Step 6:
 
@@ -270,10 +262,6 @@ class Toolbox:
         #                               back as an error
         if not re.fullmatch(r"(?a:\w[\w. /-]{,150})", name) or name in folders or posixpath.dirname(name) in self.copy.files:
             raise Refused(f"{file_path} can't be a file of this project")
-
-        #   Good practice: When no short text is unique, have the model Read the whole file, then Write it back with the change; Claude Code's Write refuses a file that exists and wasn't read.
-
-        #   Bad practice: Writing over a file without reading it first: Write replaces everything, so every line that isn't in the new content is lost.
 
         # Step 7:
 

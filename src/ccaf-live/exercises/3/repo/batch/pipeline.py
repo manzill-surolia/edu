@@ -121,10 +121,6 @@ def process(client, papers: list[dict], log=lambda line: None) -> SimpleNamespac
             # We add the paper to this round's failures; paper_of(custom_id) turns a part's id, like paper-007_part2, back into its paper's.
             failed[-1].add(paper_of(cid))
 
-            #   Good practice: resubmit only the requests that failed, each changed so it can succeed (split, more max_tokens), under an id that leads back to its document.
-
-            #   Bad practice: sending the whole batch again because a few failed: you pay twice for the ones that worked, and an unchanged failure can fail again.
-
             # Step 4:
 
             # If the paper is too long, we split it into parts.

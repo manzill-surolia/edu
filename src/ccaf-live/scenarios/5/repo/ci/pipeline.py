@@ -29,10 +29,6 @@ JOBS = [("review before merge", True, True),
         ("fix flaky tests, every night", False, True)]
 
 
-#   Good practice: Use the Message Batches API, at half the price, only for work nobody waits on that needs no tool loop; use claude -p for anything a person waits for.
-
-#   Bad practice: Sending the pre-merge review as a batch to save money: it can take up to 24 hours, and the developer's merge waits all that time.
-
 # choose(): picks how to run one job: claude -p now, claude -p on a schedule, or the Message Batches API.
 #   def choose(...)       makes a function with this name; main() below
 #                         runs it for each of the four JOBS

@@ -170,10 +170,6 @@ class CodeIndex:
             raise LookupError(f"{len(followed)} things are called {symbol!r}. Call again with one full name: "
                               f"{', '.join(followed)}")
 
-        #   Good practice: Make each tool return exactly what its description promises, because the model trusts the description and builds its answer on the result.
-
-        #   Bad practice: Backing a "find every use" tool with a plain text search: it misses a class imported under another name ("as People"), and the model reports a wrong list.
-
         # Step 5:
 
         # We take the one full name as target: "teamcal.user_service.UserService".

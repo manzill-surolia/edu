@@ -52,10 +52,6 @@ PLANNER = Subagent(
            f"{' and '.join(library.document_names())}.")
 
 
-#   Good practice: save the plan and each task's status to a file before any work starts, and read that file first on every run, so a crash resumes instead of starting over.
-
-#   Bad practice: keeping the plan only in the model's conversation: a crash loses it, and the next run plans from nothing and pays again for work already done.
-
 # start(): goes on from the plan saved in the manifest, or makes a new plan and saves it before any work starts.
 #   def start(...)      makes a function with this name; run() below
 #                       calls it
@@ -113,10 +109,6 @@ def do_open_tasks(client, manifest: Manifest, log=quiet) -> None:
         manifest.finish(task, kept)
         log(f"[2] {task['id']} {task['agent']}: {len(kept)} finding(s) saved, {dropped} dropped by the source check")
 
-
-#   Good practice: ask the synthesis agent to list, in a field of their own, the parts of the question no finding answers, so gaps are named instead of filled with guesses.
-
-#   Bad practice: asking only for conclusions: the model may cover a part with no evidence, such as the cost, with a plausible guess, and the report reads as complete.
 
 # conclude(): has synthesis draw points from the saved findings and name the gaps; a draft that hides one side of a conflict goes back.
 #   def conclude(...)     makes a function with this name;
@@ -207,10 +199,6 @@ def research_until_covered(client, manifest: Manifest, log=quiet) -> tuple[list,
         # If no gap is left, or (`or`) MAX_FOLLOW_UPS rounds are already done, we return the points and the gaps.
         if not result["gaps"] or manifest.data["follow_ups"] == MAX_FOLLOW_UPS:
             return result["points"], result["gaps"]
-
-        #   Good practice: turn each gap into a new, narrow task, run only the tasks still open, and cap the follow-up rounds so the research loop always ends.
-
-        #   Bad practice: re-running the whole research for one gap repeats finished tasks and pays twice; with no cap on rounds, the loop may never stop.
 
         # Step 4:
 

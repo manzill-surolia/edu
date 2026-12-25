@@ -29,10 +29,6 @@ CONCLUSIONS = json_format(
 CheckedDraft = tuple[dict, list[str]]
 
 
-#   Good practice: compare findings on the same measure in code: two sources with different values are a conflict, one source in two different years is a change over time.
-
-#   Bad practice: treating every pair of different numbers as a contradiction: a fall from 412 to 298 in one plan over two years reads as a dispute, not a trend.
-
 # compare(): finds the pairs of findings that contradict each other, and the pairs that show a change over time.
 #   def compare(...)           makes a function with this name; main() in
 #                              provenance/claims.py, and conclude() and
@@ -123,10 +119,6 @@ def write_conclusions(client, findings: dict, conflicts: list, changes: list, lo
 
     # We ask for up to MAX_DRAFTS drafts; attempt counts 1, 2, 3 (range(1, MAX_DRAFTS + 1)).
     for attempt in range(1, MAX_DRAFTS + 1):
-        #   Good practice: give the synthesis agent every finding in full, the conflicts code found, and separate sections for settled and contested points, so it doesn't pick one value.
-
-        #   Bad practice: giving synthesis short summaries without the conflicts marked: it may settle on one study's number and state it as fact.
-
         # Step 4:
 
         # The prompt asks for conclusions that use every finding, and holds all the findings in full, the conflicts and the changes over time.
@@ -154,10 +146,6 @@ def write_conclusions(client, findings: dict, conflicts: list, changes: list, lo
         #   len(draft['established'])  how many established points
         #   len(draft['contested'])    how many contested topics
         log(f"[4] draft {attempt}: {len(draft['established'])} established, {len(draft['contested'])} contested")
-
-        #   Good practice: check each draft in code for conflicts that lost a side or findings left out, and send it back with the problems named, up to a set number of tries.
-
-        #   Bad practice: accepting the first draft because it reads well: a contested number can end up stated as settled, and the source that disagreed simply disappears.
 
         # Step 5:
 

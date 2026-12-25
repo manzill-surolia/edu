@@ -44,10 +44,6 @@ class Command:
     text: str
 
 
-#   Good practice: add a team command by committing a Markdown file to .claude/commands/: the file's name is the command's name, and nothing needs registering.
-
-#   Bad practice: renaming a team command's file without telling the team: the command's name changes with it, and the old /name quietly stops working for everyone.
-
 # names_of(): the two names of a command or skill file: the name you type after the /, and its second name.
 #   def names_of(...)   makes a function with this name; add() in
 #                       commands_on() runs it for each file
@@ -130,10 +126,6 @@ def commands_on(laptop: Laptop) -> list[Command]:
                 # We append one Command; its path is shown + place, e.g. "~/" + ".claude/commands/review.md" for a personal file.
                 found.append(Command(name, also, level, kind, shown + place, fields, text))
 
-    #   Good practice: keep only your personal commands in ~/.claude/commands/; that folder is outside the repository, so git never shares it with the team.
-
-    #   Bad practice: saving a team command in your home folder and pushing: teammates pull nothing, and their /review runs something other than yours.
-
     # Step 1:
 
     # add() reads the person's own ~/.claude/ (laptop.home) first, as "personal"; every file there counts.
@@ -141,10 +133,6 @@ def commands_on(laptop: Laptop) -> list[Command]:
     #   "~/"                     goes before the path: "~/.claude/..."
     #   lambda place: True       a small function that always says True
     add("personal", laptop.home / ".claude", "~/", lambda place: True)
-
-    #   Good practice: commit shared commands to the project's .claude/commands/ and keep that folder out of .gitignore, so every git pull gives everyone the same command.
-
-    #   Bad practice: letting .gitignore cover .claude/: the command stays on its author's laptop, and nobody else can type it.
 
     # Step 3:
 
@@ -170,10 +158,6 @@ def commands_on(laptop: Laptop) -> list[Command]:
 def menu(laptop: Laptop) -> dict[str, Command]:
     # commands_on(laptop) gives every command and skill file this person has.
     found = commands_on(laptop)
-
-    #   Good practice: give your personal version of a team command a name of its own, such as /my-review, so both can run and neither hides the other.
-
-    #   Bad practice: keeping a personal file with the same name as the team's: only one of them runs, and you may never notice the team's version change.
 
     # Step 4:
 

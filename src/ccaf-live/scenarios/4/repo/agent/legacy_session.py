@@ -25,10 +25,6 @@ SYSTEM = """You plan tests for legacy code. Do not write the tests yet.
 - Two or three modules are enough for one session. Finish with one or two sentences."""
 
 
-#   Good practice: give the model a short map of who depends on what before it plans, because it starts knowing nothing about your code, and the full code costs far more context.
-
-#   Bad practice: asking for a test plan with no map: the model guesses where to start, or reads file after file to find out, and the plan may start in the wrong place.
-
 # code_map(): writes a short map of the copy: each shop module, how many modules depend on it, and whether it has tests.
 #   def code_map(...)  makes a function with this name; main() runs it
 #                      before session 1, and so do the tests
@@ -117,10 +113,6 @@ def pick_up(history: list, pad: Scratchpad, log=quiet) -> tuple[list, dict]:
         # We return only the first message of history (history[:1]) and no options ({}).
         return history[:1], {}
 
-    #   Good practice: name the changed files when you resume a session after code changed, so the model reads them again; if much changed, start fresh from saved notes.
-
-    #   Bad practice: resuming without a word about the changes: the old tool results still show the old code, and the model treats them as current.
-
     # Step 5:
 
     # pad.changed() lists the files read in session 1 that are different now, or gone.
@@ -158,10 +150,6 @@ def pick_up(history: list, pad: Scratchpad, log=quiet) -> tuple[list, dict]:
     #   {}                  no SDK options: a new session
     return [{"role": "user", "content": pad.ws.text(NOTES) + "\n\n" + ask["content"]}], {}
 
-
-#   Good practice: fork the session (fork_session in the Agent SDK) once per idea, so each starts from the same findings and neither answer can colour the other.
-
-#   Bad practice: asking about both ideas one after the other in one conversation: the first answer stays in the context and shapes the second.
 
 # fork(): asks about one idea in a copy of the conversation.
 #   def fork(...)    makes a function with this name; main() runs it once

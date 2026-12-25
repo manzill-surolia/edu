@@ -28,10 +28,6 @@ FIELDS = {
                              "description": "How sure you are of the three figures."},
 }
 
-#   Good practice: use a strict tool to guarantee the record's shape, then check its meaning in code, because a schema can't tell a misread number from the right one.
-
-#   Bad practice: treating "fits the schema" as "correct": a net income misread as 1,500,000 is still a number, so it passes and is saved.
-
 # Step 1:
 
 # TOOL: "strict": True makes the API hold every call to the schema of FIELDS (all required, each figure NUMBER_OR_NULL), but a misread net income is still a number, so it fits.

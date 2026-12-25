@@ -57,10 +57,6 @@ CommandFile = tuple[str, Path]
 Commands = dict[str, CommandFile]
 
 
-#   Good practice: keep your ~/.claude/CLAUDE.md to personal preferences that never contradict the project's file, because the model gets both and may follow either.
-
-#   Bad practice: a personal 'use 4 spaces' against the project's '2-space indentation': both reach the model, and which one it follows can change from session to session.
-
 # memory_at_launch(): the CLAUDE.md files Claude Code reads when a person
 # starts it in the project folder: level, path and text.
 #   def memory_at_launch(...)  makes a function with this name; main(),
@@ -115,10 +111,6 @@ def is_ignored(name: str, gitignore: str) -> bool:
             ignored = not line.startswith("!")
     return ignored
 
-
-#   Good practice: turn each 'never' that must hold into a deny rule, and each 'always' into a hook, in .claude/settings.json: Claude Code enforces those, whatever the model decides.
-
-#   Bad practice: relying on 'typecheck before you commit' in CLAUDE.md: on a long task the model can skip it and commit broken code, as nothing runs the check for it.
 
 # enforced(): what the project's settings file enforces: the deny rules,
 # and the hooks that run before a call.
@@ -175,10 +167,6 @@ def enforced() -> Enforcement:
     # We return the deny rules and the hooks.
     return denied, before
 
-
-#   Good practice: commit team prompts as .claude/commands/ files, so every teammate types the same command and the model gets the same tested instructions.
-
-#   Bad practice: keeping a workflow the team uses in your ~/.claude/commands/: only you can type it, and teammates retype the prompt from memory, each a bit differently.
 
 # commands_for(): the slash commands a person can type in the project,
 # by name, each with its level and file.
@@ -283,10 +271,6 @@ def main() -> None:
         #                                 project CLAUDE.md"
         say(f"[2] {person} loads: " + ", then ".join(f"{level} CLAUDE.md" for level, _, _ in files))
 
-    #   Good practice: test team instructions from a session with no personal settings, like a new teammate's, because the model follows only what loads in that session.
-
-    #   Bad practice: checking instructions only on your own machine: your personal files fill the gaps, so you never see what a new teammate's session is missing.
-
     # Step 3:
 
     # everything starts empty; all the phrases of STANDARDS go in it, so each one is checked on its own.
@@ -305,10 +289,6 @@ def main() -> None:
     # We print how many of the three get each phrase (its first 41 characters): anything short of 3/3 is a standard someone misses.
     for phrase, people in reached.items():
         say(f"[3] {len(people)}/{len(TEAM)} get: {phrase[:41]}")
-
-    #   Good practice: move any line the whole team needs out of your ~/.claude/CLAUDE.md and into the committed project CLAUDE.md, so every teammate's session gets it.
-
-    #   Bad practice: assuming a rule works for everyone because the model follows it for you: your sessions also load your personal file, which nobody else has.
 
     # Step 4:
 

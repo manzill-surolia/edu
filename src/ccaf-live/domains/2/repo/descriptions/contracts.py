@@ -36,10 +36,6 @@ DOCUMENT_ID = {"type": "string", "pattern": r"^(DOC|LT)-\d+$", "description": "A
 #   DOCUMENT_ID           the field made above, used by two tools
 TOOLS = [
 
-    #   Good practice: Give each tool's description its purpose, its inputs with examples, what it returns, when to use it, and when not, naming the tool to use instead.
-
-    #   Bad practice: A description that promises results on anything, like the old "returns findings": it seems to fit every question, so the model picks it for the wrong ones.
-
     # Step 2:
 
     # The first tool's contract: six lines, each with a label in front.
@@ -78,10 +74,6 @@ USE WHEN: the question names a claim, and asks if it is covered or how much can 
 NOT FOR: a policy in general, as in "What does LT-204 pay for baggage?": use extract_coverage_terms.
 EXAMPLE: "Can we accept TC-125?" -> {"claim_id": "TC-125"}""",
      "input_schema": schema(claim_id={"type": "string", "pattern": r"^TC-\d+$", "description": "A claim number such as TC-118"})},
-
-    #   Good practice: Name look-alike tools after the input each one takes, and check each input's form in code, so the model can tell them apart and a wrong input is refused.
-
-    #   Bad practice: Three tools named for "get" that take any text: to the model their jobs look the same, and in the run a web address went to load_document.
 
     # Step 3:
 

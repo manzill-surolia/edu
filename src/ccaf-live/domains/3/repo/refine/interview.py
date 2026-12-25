@@ -68,10 +68,6 @@ class Talk(Conversation):
         return "\n".join(f"Question: {question}\nAnswer: {answer}" for question, answer in new), False
 
 
-#   Good practice: ask the model to put its questions to you before it writes any file, where the code doesn't explain the area, because it can't know what you never wrote down.
-
-#   Bad practice: asking the model to build at once: it fills the gaps with guesses, such as how old a cached number may be, and you find out from a second version.
-
 # ask_first(): has the model ask its questions before it writes any code.
 #   def ask_first(...)  makes a function with this name
 #   talk: Talk          input: the conversation, with the tool for questions

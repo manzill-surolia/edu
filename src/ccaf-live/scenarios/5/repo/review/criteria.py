@@ -23,10 +23,6 @@ from runner.claude_cli import ROOT, SOURCE, load_prompt, load_schema
 TOO_NOISY = 0.75
 
 
-#   Good practice: Keep past review comments that people marked real or noise, so you can measure how often the model's comments are wrong instead of guessing.
-
-#   Bad practice: Judging a review prompt by how convincing its comments sound: without people's labels, a false alarm reads just like a real bug.
-
 # past_findings(): reads the past review findings that people labelled real or noise.
 #   def past_findings()  makes a function with this name; main() runs it
 #   -> list[dict]        returns the findings, one dict each: {"id": "F01",
@@ -40,10 +36,6 @@ def past_findings() -> list[dict]:
     #   json.loads(...)       that text as Python: a list of 12 dicts
     return json.loads((ROOT / "evals" / "past_findings.json").read_text(encoding="utf-8"))
 
-
-#   Good practice: Count false positives per category of comment, so you know which part of the review prompt to fix.
-
-#   Bad practice: Tracking one overall number: "7 of 12 were noise" hides that most of it comes from remarks about comments and style, not from bugs.
 
 # noise_by_category(): works out, for each category, the share of its findings that people labelled noise.
 #   def noise_by_category(...)  makes a function with this name; main()
@@ -69,10 +61,6 @@ def noise_by_category(findings: list[dict]) -> dict[str, float]:
     #   {category: ...}             a dict: "comments" -> 0.75
     return {category: group.count("noise") / len(group) for category, group in labels.items()}
 
-
-#   Good practice: Switch off a review category that is mostly noise while you fix its prompt, and note which real findings that hides, so developers keep trusting the rest.
-
-#   Bad practice: Leaving a category on when three of every four of its comments are wrong: developers learn to skip the bot, real bug comments included.
 
 # switch_off(): lists the categories to switch off for now: those whose noise rate is TOO_NOISY (0.75) or more.
 #   def switch_off(...)      makes a function with this name; main() runs it
@@ -171,10 +159,6 @@ def main() -> None:
 
     # We print how many kinds of problem the new prompt asks for.
     say(f"[4] new prompt: {things} things to report, and what to skip")
-
-    #   Good practice: Score a changed prompt on noise and on real bugs missed, using labelled cases it was not written from; fewer comments may just mean fewer bugs found.
-
-    #   Bad practice: Calling the new prompt better because it reports less, or testing it only on the cases it was written from: that shows it fits them, not that it works.
 
     # Step 5:
 

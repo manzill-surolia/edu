@@ -37,10 +37,6 @@ class PretendClock:
         self.now = 0.0
         self.rows: list[Row] = []
 
-    #   Good practice: run the tool calls of one reply concurrently in your loop, so the total time is the slowest subagent, not the sum of all of them.
-
-    #   Bad practice: running a reply's calls one after another in your own loop: the model asked for them together, yet the time adds up as if it had sent one per turn.
-
     # together(): runs the subagents of ONE reply, as if they started together.
     #   def together(...)  makes a method with this name; Research.start()
     #                      in research.py calls it for each reply

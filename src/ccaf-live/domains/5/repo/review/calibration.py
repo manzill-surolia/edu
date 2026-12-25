@@ -66,10 +66,6 @@ class Labels:
     def everything(self) -> LabelList:
         return [label for segment in self.checked for label in self.newest(segment)]
 
-    #   Good practice: treat the model's stated confidence as a raw score: set each field's threshold from labelled answers that show how often the model is right at that score.
-
-    #   Bad practice: reading a stated 0.95 as "95% right" and letting such values skip review: the model can be very sure of values it often gets wrong.
-
     # threshold(): finds the lowest confidence that is safe for a segment.
     #   def threshold(...)  makes a function with this name
     #   self                the Labels object it works on
@@ -137,10 +133,6 @@ class Labels:
             return f"{value.confidence:.2f}, but {rights.count(False)} of {len(rights)} were wrong" if rights else "never measured"
         return f"{value.confidence:.2f}, needs {threshold:.2f}" if value.confidence < threshold else f"{value.confidence:.2f}, sample"
 
-
-#   Good practice: let a value skip human review only where its own field and kind of document has a measured threshold; anything unmeasured goes to a person.
-
-#   Bad practice: reusing a threshold learned on one kind of form for another, or for a new kind with no labels: unmeasured values go on unchecked.
 
 # doubtful(): picks the values that a person has to check.
 #   def doubtful(...)    makes a function with this name

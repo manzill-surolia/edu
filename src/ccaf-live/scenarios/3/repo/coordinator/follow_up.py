@@ -27,10 +27,6 @@ def follow_up(client, question: str, draft: dict, log=quiet) -> tuple[dict, int]
 
     # We go through every open question of the draft, one by one.
     for open_question in draft["open_questions"]:
-        #   Good practice: send new research to the search subagent, and keep the synthesis agent without a search tool, so each agent sticks to the one job it was made for.
-
-        #   Bad practice: letting the agent that combines findings search for itself when a gap turns up: it drifts off its one job, and the coordinator no longer knows what was researched.
-
         # Step 5:
 
         # We log the open question that goes to web-search: "[5] to web-search: Do residents over 70 know ...".
@@ -47,10 +43,6 @@ def follow_up(client, question: str, draft: dict, log=quiet) -> tuple[dict, int]
     # If answers is empty (the draft had no open question), there is nothing to research, so we return the draft as it is, with 0 checks.
     if not answers:
         return draft, 0
-
-    #   Good practice: when you run a subagent again, put its earlier draft back into the new prompt; each run starts blank, so whatever you leave out is gone.
-
-    #   Bad practice: restarting synthesis with only the new answer: the corrected numbers and sources of its first draft are lost, and it may repeat the old mistakes.
 
     # Step 6:
 

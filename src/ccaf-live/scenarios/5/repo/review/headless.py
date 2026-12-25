@@ -22,10 +22,6 @@ from review.sources import FIRST_PUSH
 from runner.claude_cli import REVIEW_RULES, ROOT, SOURCE, load_prompt, load_rules, load_schema, note, run
 
 
-#   Good practice: Run Claude Code in CI with -p, a fixed tool list, a permission mode that never asks (dontAsk), and --max-turns and --max-budget-usd caps.
-
-#   Bad practice: Starting Claude Code in CI without -p, or without the caps: it waits for input nobody will type, and a run that goes in circles keeps spending.
-
 # build_command(): builds one claude -p command, as a list of words; dontAsk turns down what needs a person's yes, and --max-turns and --max-budget-usd stop runs in circles.
 #   def build_command(...)      makes a function with this name;
 #                               review_command() and ask() run it
@@ -74,10 +70,6 @@ def build_command(prompt: str, schema: dict, tools: str = "", max_turns: int = 5
             *rules_option]
 
 
-#   Good practice: Pass a JSON schema (--output-format json with --json-schema) whenever a script, not a person, reads the model's answer, so every run has the same fields.
-
-#   Bad practice: Asking for the review in plain words and parsing the text: each run words it differently, so the script breaks the first time the wording changes.
-
 # review_command(): builds the command for a whole pull request, which may look things up in the checkout but change nothing.
 #   def review_command()  makes a function with this name; review_diff()
 #                         and main() run it
@@ -96,10 +88,6 @@ def review_command() -> list[str]:
     return build_command(prompt, schema, tools="Read,Grep,Glob", max_turns=15, max_usd=2,
                          review_rules=True)
 
-
-#   Good practice: Give a CI review the project's rules (CLAUDE.md) with the diff: start it in the project folder or pass them in, as the model knows only what is in its context.
-
-#   Bad practice: Piping in the diff alone, from a folder with no CLAUDE.md: the reviewer doesn't know the house rules, so a float money amount slips past the whole-cents rule.
 
 # review_diff(): reviews the pull request's diff and returns the run's JSON envelope.
 #   def review_diff(...)             makes a function with this name;
@@ -120,10 +108,6 @@ def review_diff(replay: str = "headless/review") -> dict:
     # run() pipes the diff in on stdin, in FIRST_PUSH (so shop/CLAUDE.md loads), and returns the one JSON envelope `claude -p` prints, or a saved one from replays/.
     return run(command, replay, stdin=diff, cwd=FIRST_PUSH)
 
-
-#   Good practice: Check that a headless run finished with data (subtype success, no is_error, a structured_output) before you read its findings.
-
-#   Bad practice: Treating a missing findings list as an empty one: a run that hit its turn limit or failed to sign in then passes the pull request as clean.
 
 # why_unfinished(): gives a reason not to use this run, or None when it finished with data.
 #   def why_unfinished(...)  makes a function with this name; ask(),
@@ -243,10 +227,6 @@ def main() -> None:
     # If this review did not finish, we stop with SystemExit, so the build fails instead of passing.
     if why_unfinished(envelope):
         raise SystemExit("The review did not finish, so the build should fail, not pass.")
-
-    #   Good practice: Read the answer from structured_output, not from the result text, when you run claude -p with --json-schema; the result is a sentence for people.
-
-    #   Bad practice: Parsing findings out of the result sentence ("Done. The review is in the structured output."): it holds none of them, and its wording changes run to run.
 
     # Step 5:
 

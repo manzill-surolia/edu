@@ -28,10 +28,6 @@ class Session:
         self.blocked: list[str] = []  # writes that the mode stopped
         self.plan: dict | None = None  # the approved plan
 
-    #   Good practice: explore a large change in plan mode first: Claude Code blocks file edits there, so the model can read and search freely without touching the code.
-
-    #   Bad practice: writing 'don't change anything yet' in the prompt instead: that is a request the model can lose track of, while plan mode actually stops the edit.
-
     # use(): runs one tool call of the model, and says what goes back to the model and whether that is an error.
     #   def use(...)         makes a method with this name; send() runs it
     #                        for every tool call of a reply
@@ -76,10 +72,6 @@ class Session:
         # A plan that is not approved goes back with the reviewer's answer as an error, and the mode stays plan.
         if not approved:
             return answer, True
-
-        #   Good practice: carry out an approved plan in the same session, switching to auto-accept edits, so the model keeps everything it read while planning.
-
-        #   Bad practice: starting a fresh session to implement the plan: the model no longer has the files it read or the reasons behind the plan, and must read it all again.
 
         # Step 7:
 

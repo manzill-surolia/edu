@@ -41,10 +41,6 @@ def places(issue: dict) -> list[Place]:
     return [place(issue["from"]), place(issue["to"])] if "from" in issue else [place(issue)]
 
 
-#   Good practice: Compare the model's findings with each other: identical code flagged in one file and passed in another means one verdict is wrong; let a person pick which.
-
-#   Bad practice: Trusting each finding on its own misses that the same line was flagged in receiving.py and passed in returns.py, so a wrong verdict reaches the comment.
-
 # disagreements(): finds code reported in one file and passed in another, as pairs of the issue and the other place.
 #   def disagreements(...)  makes a function with this name; main() in
 #                           review/multi_pass.py runs it on a review
@@ -97,10 +93,6 @@ def disagreements(review: dict, files: ChangedFiles) -> list[OpenEnd]:
     # We return every disagreement found, for a person to settle.
     return found
 
-
-#   Good practice: Merge the lists of separate review passes in code: tag each finding with its pass and drop exact repeats, because the passes never see each other.
-
-#   Bad practice: Posting both lists as they come names the same issue twice; dropping repeats by line alone loses a second, different bug on that line.
 
 # merge(): makes one review of the two passes' lists, each issue tagged with its pass, and exact repeats dropped.
 #   def merge(...)       makes a function with this name; main() in

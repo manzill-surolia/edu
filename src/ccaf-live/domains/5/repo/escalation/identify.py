@@ -55,10 +55,6 @@ def not_certain(count: int, message: str) -> dict:
     return {**result, "isError": True}
 
 
-#   Good practice: when a lookup returns several matches, have the model ask the user for another detail; never let it pick one by a rule such as "the first in the list".
-
-#   Bad practice: letting the model choose between two customers with the same name: at the old desk, "sure: 9 of 10" changed a stranger's phone number.
-
 # identify(): finds the customer who is writing, from a name and a detail.
 #   def identify(...)  makes a function with this name
 #   case: Case         input: what code knows of this conversation

@@ -80,10 +80,6 @@ class MarketReport:
         if self.starts[where] == MOST_STARTS:
             return fail(f"{where} has had {MOST_STARTS} subagents. Go on with what there is.")
 
-        #   Good practice: let the coordinator, which sees the whole question, choose how to recover from an error, and cap its tries in code so it can't loop forever.
-
-        #   Bad practice: having each subagent decide alone to switch source or drop its area: it can't see the whole question, so it may give up on what matters.
-
         # Step 6:
 
         # We take the area's record, the Area object for "loans", from self.areas.
@@ -108,10 +104,6 @@ class MarketReport:
 
         # tell_a_person(area) hands each error that needs a person to one, in code (Step 5).
         self.tell_a_person(area)
-
-        #   Good practice: send the coordinator each subagent's findings, status and errors together, so it can tell "nothing found" from "partial" and "failed".
-
-        #   Bad practice: hiding a failure as an empty result, or stopping the whole run when one call fails: either way the coordinator decides on a wrong picture.
 
         # Step 4:
 
@@ -173,10 +165,6 @@ class MarketReport:
             #   CATEGORIES[...]    finds what this category means
             #   .needs_person      True when nobody in the team can solve it
             if CATEGORIES[error["category"]].needs_person:
-                #   Good practice: send errors no retry can fix (no right to read, a reply nobody understands) to a person in code at once, instead of letting the model retry or guess.
-
-                #   Bad practice: letting the agent keep retrying or working around an access error: it can't succeed, and the model may fill the gap with a guess.
-
                 # Step 5:
 
                 # If no person has a note for this call yet, we write one.

@@ -78,10 +78,6 @@ def no_use(section: Section, source: str, years: list[int]) -> str:
         if search.source == source:
             before.append(search)
 
-    #   Good practice: enforce retry limits in code and tell the model why a retry was refused, so it picks another way; a rule in the prompt alone doesn't stop it repeating a call.
-
-    #   Bad practice: retrying a search with an expired key unchanged: it fails the same way every time, and with no cap the loop spends turns until a limit stops it.
-
     # Step 6:
 
     # We start refused at None: it will hold the first error of that source with is_retryable false.

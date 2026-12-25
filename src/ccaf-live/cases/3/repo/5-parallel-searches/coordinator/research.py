@@ -145,10 +145,6 @@ class Research:
             # The coordinator gets an error that says why; when why_not is "", `or` gives "there is no report" instead.
             return {"error": f"Not published: {why_not or 'there is no report'}"}, True
 
-        #   Good practice: publish a report with when it was made and how many sources back each area, so a reader can check its coverage instead of trusting it.
-
-        #   Bad practice: publishing the model's text alone: a report with no source for one region looks just as complete as one with sources everywhere.
-
         # Step 8:
 
         # We read the time on the clock, in seconds since the run began, with self.clock.elapsed().
@@ -209,10 +205,6 @@ class Research:
 
         # Searches that start after a draft exists (self.coverage.report) are searches for a gap.
         if searches and self.coverage.report:
-            #   Good practice: send each gap a narrow search of its own with targeted queries, and keep the earlier findings, so nothing already found is searched or paid for again.
-
-            #   Bad practice: rerunning the whole research for one gap: every area is searched again, and the broad queries that missed the gap the first time miss it again.
-
             # Step 7:
 
             # We start an empty list for what those searches cover.

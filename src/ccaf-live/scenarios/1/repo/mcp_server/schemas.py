@@ -11,10 +11,6 @@ from __future__ import annotations
 TEXT, NUMBER, OPTIONAL_TEXT = {"type": "string"}, {"type": "number"}, {"type": ["string", "null"]}
 
 
-#   Good practice: let a tool field accept null (no value) when its value may be unknown, so the model can say "unknown" instead of inventing a value.
-
-#   Bad practice: a required field with no way to say "unknown": the model has to put something there, and may make up an id that looks real.
-
 # tool(): builds one strict tool definition from a name, a description and the tool's fields.
 #   def tool(...)     makes a function with this name; TOOLS below calls it
 #                     once for each of the four tools
@@ -35,10 +31,6 @@ def tool(name: str, description: str, /, **props: dict) -> dict:
     return {"name": name, "description": description, "strict": True,
             "input_schema": {"type": "object", "properties": props, "required": list(props), "additionalProperties": False}}
 
-
-#   Good practice: write each tool's description to say what it does, what it needs, what it returns and which tool to use instead, because the model picks tools by these words.
-
-#   Bad practice: two look-up tools described in a few words each: the model can send an order question to the customer search, and it fails or finds nothing.
 
 # Step 1:
 

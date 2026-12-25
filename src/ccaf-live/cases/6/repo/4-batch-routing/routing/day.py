@@ -104,10 +104,6 @@ def run_day(client, claims: list[Claim], clock, choose=path_for, log=quiet) -> N
         process(client, batch, BATCH, clock, read_at, log)
 
 
-#   Good practice: count outcomes from the list of inputs you sent, not from the results that came back, so a lost or mismatched result shows up.
-
-#   Bad practice: counting only the results that came back: a request with no result leaves no trace, and the report says everything worked.
-
 # show_result(): counts what happened to every claim that was sent, from the list of claims, and prints it.
 #   def show_result(...)  makes a function with this name; main()
 #                         calls it at the end of the day

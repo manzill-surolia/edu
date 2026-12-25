@@ -79,10 +79,6 @@ def check_and_draft(client, question: str, findings: list[dict], log=quiet) -> t
         #   block.input.get('value')  the value in the call's input: "289"
         log(f"[3]   {block.name} {block.input.get('value')}: {outcome}")
 
-    #   Good practice: give the synthesis agent a narrow tool to check each number against its source before it concludes, because a model can miscopy a figure on the way.
-
-    #   Bad practice: passing figures from one agent to the next unchecked: one miscopied digit travels into the final report, and every later step trusts it.
-
     # Step 3:
 
     # We build the prompt: the question, the order to check the numbers and then conclude, and all the findings as JSON.
@@ -94,10 +90,6 @@ def check_and_draft(client, question: str, findings: list[dict], log=quiet) -> t
 
     # We run synthesis with run_subagent(client, SYNTHESIS, prompt, DRAFT, on_call=on_call): DRAFT asks for that JSON format, and on_call(block, result) logs and counts each check.
     result = run_subagent(client, SYNTHESIS, prompt, DRAFT, on_call=on_call)
-
-    #   Good practice: give the agent's output a separate field for open questions, so it can hand back what it can't answer instead of writing a guess into the text.
-
-    #   Bad practice: asking only for a draft paragraph: a question no finding answers gets a plausible guess, and the coordinator must hunt through the text for gaps.
 
     # Step 4:
 

@@ -38,10 +38,6 @@ class Server:
 
 
 class Session:
-    #   Good practice: Run /mcp in Claude Code at the start of a session to see which servers connected and which failed, because a failed server's tools are simply missing.
-
-    #   Bad practice: Assuming every configured server is working: when one fails, say for a missing token, the model carries on without its tools and may answer without that data.
-
     # __init__(): starts every listed server and names its tools after it.
     #   def __init__(...)                the function that Session(...) runs
     #   self                             the new Session object

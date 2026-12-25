@@ -77,10 +77,6 @@ def judge(result, tokens: CountTokens, window: int) -> Try:
     if error.type != "invalid_request_error":
         return Try(cause=error.type, detail=error.message)
 
-    #   Good practice: Count the input tokens (count_tokens) to tell a request too long for the context window from a broken one: both come back as invalid_request_error.
-
-    #   Bad practice: Searching the error message for words like "too long" breaks when the wording changes, and a broken request gets chunked for nothing.
-
     # Step 3:
 
     # We call tokens(): it counts the request's input tokens with count_tokens, or gives None when the API won't even count it.

@@ -40,10 +40,6 @@ class SavedSessions:
     def __init__(self) -> None:
         self.texts: dict[str, str] = {}
 
-    #   Good practice: save a long task's full message history together with the version of each document it read, so you can tell later which of its results have gone stale.
-
-    #   Bad practice: saving only the messages: when a document is replaced, nothing shows that the conversation still works from its old numbers.
-
     # save(): stores a whole session as one JSON text, under its name.
     #   def save(...)     makes a function with this name
     #   self              the SavedSessions object it works on
@@ -71,10 +67,6 @@ class SavedSessions:
     def free_name(self, name: str) -> str:
         """This name, or one with a number behind it when there is such a session already: a new one never replaces it."""
         return next(n for n in (name, *(f"{name}-{i}" for i in range(2, len(self.texts) + 3))) if n not in self.texts)
-
-    #   Good practice: fork a session (--fork-session, or fork_session in the Agent SDK) to compare options, so each branch starts from the same work and neither sees the other.
-
-    #   Bad practice: working out two options one after the other in one conversation: the second borrows from the first, as the third old version gave replacing the repair's 30 days.
 
     # fork(): copies a saved session under a new name, like --fork-session.
     #   def fork(...)  makes a function with this name

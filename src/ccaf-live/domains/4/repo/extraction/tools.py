@@ -30,10 +30,6 @@ def strict_tool(name: str, description: str, **fields: dict) -> dict:
     return {"name": name, "description": description, "strict": True, "input_schema": shape(**fields)}
 
 
-#   Good practice: end every category enum with "other" plus a free-text detail field, so the model can say a document fits none of your kinds instead of forcing it into one.
-
-#   Bad practice: an enum of only the kinds you thought of: a document that fits none, like a statement of account, gets a wrong kind and can be paid as an invoice.
-
 # Step 6:
 
 # KIND: the two fields that say what kind of document was recorded.
@@ -51,10 +47,6 @@ KIND = {
              "description": "invoice: asks for money for goods or work. credit_note: gives money back. other: neither of the two"},
     "kind_detail": TEXT_OR_NULL | {"description": "What the document calls itself, when kind is other. Else null"},
 }
-
-#   Good practice: keep every key required but let a value the document may lack be null, and say in each field's description when null is the right answer.
-
-#   Bad practice: a non-null field for a value many documents lack, like an order number: the only way to satisfy the schema is to make one up.
 
 # Step 4:
 

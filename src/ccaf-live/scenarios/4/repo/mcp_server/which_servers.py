@@ -37,10 +37,6 @@ def load(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-#   Good practice: put the MCP servers your whole team needs in the project's .mcp.json and commit it, so everyone's Claude Code gets the same tools.
-
-#   Bad practice: having each developer add the team's servers by hand: setups drift, so the model has different tools, and works differently, on each machine.
-
 # servers_by_scope(): collects one developer's MCP servers, from the project and their home folder, by scope.
 #   def servers_by_scope(...)  makes a function with this name; main()
 #                              below and tests/test_which_servers.py call it
@@ -54,10 +50,6 @@ def servers_by_scope(home: dict, project_path: str) -> dict[str, dict]:
 
     # load() reads the project's committed .mcp.json; its "mcpServers" are the team's servers, the "project" scope.
     project = load(ROOT / ".mcp.json")["mcpServers"]
-
-    #   Good practice: keep personal or experimental MCP servers in your own ~/.claude.json, so you can try them without giving them to everyone who clones the project.
-
-    #   Bad practice: adding a trial server to the committed .mcp.json: every teammate is offered it in their next session, untested.
 
     # Step 2:
 
@@ -76,10 +68,6 @@ def servers_by_scope(home: dict, project_path: str) -> dict[str, dict]:
     # We return the three scopes, each a dict of server names and their entries.
     return {"local": local, "project": project, "user": user}
 
-
-#   Good practice: test your own version of a team MCP server by adding one with the same name at local scope; local wins, and the team's .mcp.json stays as it is.
-
-#   Bad practice: editing the shared .mcp.json to try your version: every teammate gets your untested server too, and it is easy to forget to change it back.
 
 # merge(): puts the three scopes together, one server per name.
 #   def merge(...)           makes a function with this name; report()
@@ -104,10 +92,6 @@ def merge(scopes: dict[str, dict]) -> MergedServers:
     # We return each server name with the scope it came from and its entry.
     return merged
 
-
-#   Good practice: write secrets in .mcp.json as ${VAR}, so the file can be committed and shared, and each developer's environment supplies their own key.
-
-#   Bad practice: pasting the GitHub token into the committed .mcp.json: anyone who can read the repository can use it, and it stays in the git history.
 
 # expand(): returns a copy of a server's entry with each ${VAR} filled from the developer's environment, and notes the variables with no value.
 #   def expand(...)      makes a function with this name; report() below
@@ -165,10 +149,6 @@ def expand(value, env: dict[str, str], missing: set[str]):
     # Anything else, such as a number, comes back unchanged.
     return value
 
-
-#   Good practice: connect an agent only to the MCP servers its job needs: every connected server adds tools the model may choose, and each extra one is a chance of a wrong pick.
-
-#   Bad practice: letting the agent load every configured server: tools it doesn't need, like github's, are offered too and can be picked by mistake.
 
 # agent_options(): gives the Agent SDK options for an agent connected only to the code-index server.
 #   def agent_options(...)  makes a function with this name; main() below

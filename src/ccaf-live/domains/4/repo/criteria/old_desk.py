@@ -35,10 +35,6 @@ def review(client, pr: str) -> list[dict]:
     return read_findings(response)
 
 
-#   Good practice: tell the model which kinds of problem to report and which to skip, with an example of each, instead of general words like "be conservative".
-
-#   Bad practice: dropping findings below a confidence cut-off, as cut_off does: the model can be very sure of a comment the team doesn't want, so the noise stays.
-
 # cut_off(): keeps only the findings that the model was sure enough of.
 #   def cut_off(...)  makes a function with this name
 #   reviews: Reviews  input: each pull request -> its findings

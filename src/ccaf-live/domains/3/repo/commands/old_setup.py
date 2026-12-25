@@ -54,10 +54,6 @@ def set_up(repo: dict[str, str]) -> tuple[dict, dict]:
     #   old[SCAN] = ...  stores it in the old set-up, under the same path
     old[SCAN] = without(repo[SCAN], "context", "agent")
 
-    #   Good practice: name a tool a skill must never use under disallowed-tools; allowed-tools only lets the listed tools run without asking, and every other tool stays.
-
-    #   Bad practice: relying on allowed-tools: Edit and a "don't delete" line, as this old set-up does: every other tool stays, and in accept-edits mode rm still runs.
-
     # Step 4:
 
     # WRONG: /refactor-imports loses its disallowed-tools line, so only allowed-tools: Edit and a sentence in its text are left.

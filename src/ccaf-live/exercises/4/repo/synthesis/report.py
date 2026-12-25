@@ -16,10 +16,6 @@ SECTIONS = {
 }
 
 
-#   Good practice: lay reports out in sections by how firm each claim is, so readers see at once what is settled and what sources dispute, with every figure cited.
-
-#   Bad practice: one flat list of statements: a disputed figure reads as sure as a settled one, and readers act on it.
-
 # render(): lays the report out in one section per status, each statement with its findings' figures and sources.
 #   def render(...)         makes a function with this name;
 #                           research_report() in conflicts.py and

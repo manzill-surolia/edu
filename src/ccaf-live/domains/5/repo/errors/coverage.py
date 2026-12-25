@@ -80,10 +80,6 @@ class Area:
                 "errors": [*self.errors.values()], "repaired": self.repaired}
 
 
-#   Good practice: add coverage notes (what was answered, what has gaps) to a report in code, so a missing area never depends on the model remembering to say so.
-
-#   Bad practice: letting the model write the whole report from its findings: an area with no findings can simply be left out, and the report looks complete.
-
 # write_report(): builds the report, one section for each area.
 #   def write_report(...)  makes a function with this name
 #   client                 the connection to the model

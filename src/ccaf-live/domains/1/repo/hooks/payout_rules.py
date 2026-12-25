@@ -54,10 +54,6 @@ class PayoutCap:
         # We take the dollars this call wants to pay from the same input: 4200.0.
         amount = event["tool_input"]["amount"]
 
-        #   Good practice: enforce hard limits, such as a payment cap, in a PreToolUse hook that runs before the tool, because a rule in a prompt is followed most of the time, not always.
-
-        #   Bad practice: writing "NEVER pay more than $2,500" in the prompt, as the old version did: $4,200 still went out, and a check after the tool came too late.
-
         # Step 5:
 
         # We start an empty list, amounts_paid, for the dollars already paid on this claim.
@@ -124,10 +120,6 @@ class ReasonCheck:
 
         # We take the reason the model wrote from the same input: "Approved."
         reason = event["tool_input"]["reason"]
-
-        #   Good practice: leave fuzzy quality rules, like "give a clear reason", to the prompt, and send the misses to a person for review instead of blocking the work.
-
-        #   Bad practice: using a blocking hook for a judgement call: money that is owed is held up, and a rough test like a word count decides what a person should.
 
         # Step 7:
 

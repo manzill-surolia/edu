@@ -36,10 +36,6 @@ def style_of(text: str) -> str:
     return " and ".join(sorted(area for area, sign in BUILT_ON.items() if sign in text)) or "no area"
 
 
-#   Good practice: Add a check that every file gets exactly one rule, because Claude Code gives no error when a paths pattern matches nothing or two rules overlap.
-
-#   Bad practice: Trusting the patterns without a check: a test added in a new folder such as src/jobs/ silently gets no rule, so the model writes it with no conventions.
-
 # file_problem(): says what is wrong with the rules of one test file, or "" when it gets the one rule of its area.
 #   def file_problem(...)    makes a function with this name; main() in
 #                            checks/which_rules.py and problems() call it

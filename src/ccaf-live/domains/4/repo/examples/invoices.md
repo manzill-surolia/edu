@@ -16,8 +16,6 @@ Each example shows a choice that is easy to get wrong, and the reason for the an
 the reasons there.
 
 <examples>
-<!-- Good practice: add one worked example, with the right answer and its reason, for each hard layout where the model would otherwise guess; skip layouts it already reads well. -->
-<!-- Bad practice: giving only instructions, like "dates as YYYY-MM-DD", for messy documents: the model leaves a readable date null or picks the wrong one of several dates. -->
 <!-- Step 3: -->
 <example layout="scan" shows="letters where digits belong">
 <!-- read_examples(text) reads layout and shows from this tag: the run lists them, and marks which of today's layouts had an example. -->

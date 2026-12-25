@@ -20,10 +20,6 @@ def obj(**fields: dict) -> dict:
     return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
 
 
-#   Good practice: write "may be missing" as a type that allows null, ["string", "null"], and add "other" and "unclear" to lists, so the model can say what is really there.
-
-#   Bad practice: a list with no "other" or "unclear", such as only GBP, EUR and USD: the model must force a bare "$" into one of them, and the guess looks certain.
-
 # Step 2:
 
 # FIELDS describes each field once: TEXT_OR_NULL lets a field be null when the document doesn't print it; doc_type has "other" (doc_type_detail says what it is), currency has "other" and "unclear".

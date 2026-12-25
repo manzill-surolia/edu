@@ -26,10 +26,6 @@ NOTE = ("These examples show how to read each format. They leave out confidence:
         "judge it for each document yourself.")
 
 
-#   Good practice: wrap few-shot examples in their own XML tags, apart from the real input, so the model can tell an example's values from the input's own.
-
-#   Bad practice: pasting examples straight above the real input with no tags: the model can't see where they end, and values from an example leak into the answer.
-
 # with_examples(): builds the prompt of one document: the examples in tags first, then the document.
 #   def with_examples(...)  makes a function with this name; main() hands it
 #                           to compare() in evals/field_scores.py, and

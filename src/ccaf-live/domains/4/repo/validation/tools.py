@@ -15,10 +15,6 @@ from __future__ import annotations
 
 from extraction.tools import DATE_OR_NULL, KIND, NUMBER, SUPPLIER_PAPER, TEXT, TEXT_OR_NULL, VALUES, shape, strict_tool
 
-#   Good practice: give the model a conflict flag and room for both values when a document contradicts itself, so it reports the clash instead of picking one.
-
-#   Bad practice: retrying until the record agrees with itself: when the document itself is wrong, every retry fails, or the model changes a value just to end the error.
-
 # Step 5:
 
 # CONFLICT: two more fields, for a document that gives two values for one thing.

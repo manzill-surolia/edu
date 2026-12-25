@@ -42,10 +42,6 @@ def rate(with_rules: bool, replay: str, cases: list[dict]) -> dict[str, str]:
     return {r["id"]: r["severity"] for r in reply["structured_output"]["ratings"]}
 
 
-#   Good practice: Run the same prompt at least twice on the same new cases before you trust the model's ratings, and never test on the examples that are in the prompt.
-
-#   Bad practice: Trusting one run, or testing on REVIEW.md's own examples: one answer has nothing to compare with, and the examples only show that the model can copy.
-
 # rate_twice(): rates the same cases in two runs, with or without REVIEW.md, and returns each run's level per snippet.
 #   def rate_twice(...)  makes a function with this name; main() runs it
 #   with_rules: bool     input: True sends REVIEW.md along, False doesn't
@@ -68,10 +64,6 @@ def rate_twice(with_rules: bool, name: str, cases: list[dict]) -> RatingRuns:
     # We return the two runs' ratings.
     return runs
 
-
-#   Good practice: Check that repeated runs agree with each other and with the answer your team chose, because a prompt can be stable and still wrong every time.
-
-#   Bad practice: Counting agreement between runs alone: a snippet rated "low" in both runs looks fine, though the team decided it needs no comment at all.
 
 # compare(): counts the snippets that both runs rated the same, and those where every run gave the team's level.
 #   def compare(...)    makes a function with this name; main() runs it
