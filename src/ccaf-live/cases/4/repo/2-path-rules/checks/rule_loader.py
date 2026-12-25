@@ -106,7 +106,14 @@ def rules_for(path: str, rules: tuple[Rule, ...]) -> list[Rule]:
 class Session:
     """One conversation. `context` is what Claude has read of the instruction files so far: {file: text}."""
 
-    # We define __init__(): it starts a new session with what Claude Code loads before any file is used.
+    # __init__(): starts a new session with what Claude Code loads before any file is used.
+    #   def __init__(...)  makes the function that Session(setup) runs;
+    #                      main(), write_a_new_test() and after_opening()
+    #                      in checks/which_rules.py call it that way
+    #   self               the new Session object it fills: self.rules
+    #                      and self.context
+    #   setup: Setup       input: the instruction files of one folder,
+    #                      read_setup(PROJECT)
     def __init__(self, setup: Setup):
         # We keep the project's rules in self.rules, so use() can look for the path rules later.
         self.rules = setup.rules
@@ -120,10 +127,26 @@ class Session:
         # self.context starts as a dict that holds the whole CLAUDE.md, which loads at the start of every session.
         self.context = {"CLAUDE.md": setup.claude_md}
 
-        # A rule without paths loads the same way, at the start (`|=` adds the new dict's items to self.context); a rule with paths waits for use(tool, path).
-        self.context |= {rule.name: rule.text for rule in setup.rules if not rule.paths}
+        # We start an empty dict for the rules that load at the start too.
+        rules_without_paths = {}
 
-    # We define use(): the model uses a tool on one file, and it returns the names of the rules that arrive with the tool's result (-> list[str]).
+        # We go through the project's rules (setup.rules) one at a time, in their order.
+        for rule in setup.rules:
+            # A rule without paths loads at the start, so we add its name and text to rules_without_paths; a rule with paths waits for use(tool, path).
+            if not rule.paths:
+                rules_without_paths[rule.name] = rule.text
+
+        # We add those rules to self.context (`|=` adds the new dict's items to the dict).
+        self.context |= rules_without_paths
+
+    # use(): the model uses a tool on one file; it returns the names of the rules that arrive with the tool's result.
+    #   def use(...)  makes a function with this name; after_opening() and
+    #                 write_a_new_test() in checks/which_rules.py call it
+    #   self          the Session it works on
+    #   tool: str     input: the tool the model uses, "Read"
+    #   path: str     input: the file, "src/models/User.test.js"
+    #   -> list[str]  returns the names of the new rules,
+    #                 ["testing-database.md"]
     def use(self, tool: str, path: str) -> list[str]:
         # We find the path rules whose patterns match this file with rules_for().
         found = rules_for(path, self.rules)
@@ -134,13 +157,23 @@ class Session:
 
         # Step 4:
 
-        # A matching rule is new when the tool is Read, Write or Edit and the rule is not in self.context yet (the brackets are a short for loop).
-        new = [rule for rule in found if tool in ("Read", "Write", "Edit") and rule.name not in self.context]
+        # We start an empty list for the rules that are new in this session.
+        new = []
+
+        # We go through the matching rules one at a time, in their order.
+        for rule in found:
+            # Only a Read, Write or Edit of the file brings its rule in, and a rule already in self.context comes only once: if both hold, we add the rule to new.
+            #   tool in ("Read", ...)          True for a file tool
+            #   rule.name not in self.context  True when not loaded yet
+            if tool in ("Read", "Write", "Edit") and rule.name not in self.context:
+                new.append(rule)
 
         # The new rules join self.context (`|=` adds them to the dict) and stay there for the rest of the session.
+        #   {rule.name: rule.text for ...}  a new dict: name -> text
+        #   self.context |= ...             adds its items to self.context
         self.context |= {rule.name: rule.text for rule in new}
 
-        # We return the names of the new rules to the caller.
+        # We return the names of the new rules to the caller (the brackets are a short for loop).
         return [rule.name for rule in new]
 
 

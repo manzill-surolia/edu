@@ -65,7 +65,14 @@ def ask(client, messages: list[dict]):
     return client.messages.create(model=MODEL, max_tokens=16000, system=SYSTEM, tools=TOOLS, messages=messages)
 
 
-# We define run_calls(): it runs every tool call of one reply and returns one tool_result for each, all in one list (-> list[dict]).
+# run_calls(): runs every tool call of one reply and returns one tool_result for each, all in one list.
+#   def run_calls(...)  makes a function with this name; explore_codebase()
+#                       and the loops in before/explorer.py call it
+#   response            input: the model's reply, with its tool_use blocks
+#   run: Exploration    input: the run so far; each call is added to
+#                       run.calls, "Read web/login.py"
+#   log=quiet           where the log goes; quiet writes it nowhere
+#   -> list[dict]       returns a list: one tool_result for each call
 def run_calls(response, run: Exploration, log=quiet) -> list[dict]:
     # We start the list results empty; it will hold one tool_result per call.
     results = []
@@ -81,17 +88,31 @@ def run_calls(response, run: Exploration, log=quiet) -> list[dict]:
         # call_tool(name, args) runs Grep, Glob or Read inside codebase/boxoffice/; a failure comes back as a result too, {"error": ...}.
         result = call_tool(call.name, call.input)
 
-        # normalize_output(name, result) makes the text the model gets, cut short with a note when it is long; cut is a short note for the log, "" when nothing was cut.
+        # normalize_output() makes the text the model gets, cut short with a note when it is long.
+        #   content, cut = ...  fills two names from the two results
+        #   content             the text the model gets
+        #   cut                 a short note for the log, "" when nothing
+        #                       was cut
         content, cut = normalize_output(call.name, result)
 
-        # We add a tool_result that carries the tool_use_id of its call; is_error is True when the tool failed ("error" is in the result).
+        # We add a tool_result that carries the tool_use_id of its call, so the model can match them.
+        #   "tool_use_id": call.id      the id of the call it answers
+        #   "content": content          the text the model gets
+        #   "is_error": "error" in ...  True when the tool failed
         results.append({"type": "tool_result", "tool_use_id": call.id, "content": content, "is_error": "error" in result})
 
         # run.calls keeps each call that ran, written short by in_short(), such as "Read web/login.py", for the log and the checks.
         run.calls.append(in_short(call))
 
-        # We log the call under step 4 (`[-1]` is the last item of the list), with " -> error" when it failed.
-        log(f"[4]   {run.calls[-1]}{' -> error' if 'error' in result else ''}")
+        # If the tool failed ("error" is in the result), error_note is " -> error" for the log.
+        if "error" in result:
+            error_note = " -> error"
+        else:
+            # If not, error_note is "", so the log adds nothing after the call.
+            error_note = ""
+
+        # We log the call under step 4 (`[-1]` is the last item of the list), with the note after it.
+        log(f"[4]   {run.calls[-1]}{error_note}")
 
         # If the result was cut, we log the note under step 5: the result itself tells the model so.
         if cut:
@@ -101,7 +122,17 @@ def run_calls(response, run: Exploration, log=quiet) -> list[dict]:
     return results
 
 
-# We define explore_codebase(): it answers one question about the code in codebase/boxoffice/, round by round, and returns what happened (-> Exploration).
+# explore_codebase(): answers one question about the code in codebase/boxoffice/, round by round, until stop_reason or the round limit ends it.
+#   def explore_codebase(...)  makes a function with this name; main()
+#                              runs it, and so do the tests
+#   client                     the connection to the model
+#   question: str              input: "Trace the authentication flow
+#                              from login endpoint to database."
+#   *                          the inputs after it are given by name
+#   max_rounds: int            input: the most rounds it may go
+#   = MAX_ROUNDS               when it is left out: 40
+#   log=quiet                  where the log goes; quiet writes it nowhere
+#   -> Exploration             returns an Exploration: what happened
 def explore_codebase(client, question: str, *, max_rounds: int = MAX_ROUNDS, log=quiet) -> Exploration:
     # The conversation starts with one user message: the question.
     messages = [{"role": "user", "content": question}]
@@ -120,11 +151,21 @@ def explore_codebase(client, question: str, *, max_rounds: int = MAX_ROUNDS, log
 
         # Step 3:
 
-        # We note the round, the reply's stop_reason, and its text, which words(response) joins from the reply's text blocks.
-        run.rounds, run.stopped_by, run.answer = round_no, response.stop_reason, words(response)
+        # We note the round's number in run.rounds.
+        run.rounds = round_no
 
-        # beside marks a reply with text and calls together (`if … else`): the text is no reason to stop.
-        beside = ", with text beside the calls" if run.answer and calls_in(response) else ""
+        # We note why the reply ended, its stop_reason, in run.stopped_by.
+        run.stopped_by = response.stop_reason
+
+        # We note the reply's text in run.answer, which words(response) joins from the reply's text blocks.
+        run.answer = words(response)
+
+        # If the reply has text and calls together (calls_in(response) is not empty), beside says so for the log: the text is no reason to stop.
+        if run.answer and calls_in(response):
+            beside = ", with text beside the calls"
+        else:
+            # If not, beside is "", so the log adds nothing after the stop_reason.
+            beside = ""
 
         # We log the round and its stop_reason under step 3.
         log(f"[3] round {round_no}: {response.stop_reason}{beside}")

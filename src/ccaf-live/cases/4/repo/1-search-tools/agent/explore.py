@@ -39,37 +39,117 @@ class Outcome:
 
 #   Bad practice: Changing the prompt and the descriptions at once, or reading only the answer text, hides which change worked and lets a wrong tool call pass.
 
-# We define explore(): it asks one question with one set of tool descriptions and judges the run by what was called and what came back (-> Outcome).
+# explore(): asks one question with one set of tool descriptions, and judges the run by what was called and what came back.
+#   def explore(...)   makes a function with this name; main() and the
+#                      tests in tests/test_descriptions.py run it
+#   client             the connection to the model, or scripted replies
+#   item: dict         input: one question of evals/questions.json, with
+#                      its right tool "find_references" and its places
+#   tools: list[dict]  input: the tool definitions, BEFORE or AFTER
+#   -> Outcome         returns an Outcome: the run, whether the first
+#                      tool was right, the matches found, the places missed
 def explore(client, item: dict, tools: list[dict]) -> Outcome:
     # Step 4:
 
     # We run the agent loop with run_agent(): the question from item, the descriptions in tools, and call_tool, which runs each call the model asks for.
     run = run_agent(client, item["question"], tools=tools, call_tool=call_tool)
 
-    # We keep every match from all calls together in the dict found, keyed by "file:line"; matches_in(result) reads them out of each result (the braces are a short for loop).
-    found = {f"{match['file']}:{match['line']}": match for result in run.results for match in matches_in(result)}
+    # We start the dict found empty; it will keep every match from all calls together, keyed by "file:line".
+    found = {}
 
-    # We return an Outcome: right_tool is True when the model finished and its first call is the tool in evals/questions.json; missed lists the right places no call sent back.
-    return Outcome(run, right_tool=run.finished and bool(run.calls) and run.calls[0][0] == item["tool"],
-                   found=found, missed=[place for place in item["places"] if place not in found])
+    # We go through the results of the run's calls (run.results), one by one.
+    for result in run.results:
+        # We go through the matches in this result: matches_in() reads them out of it.
+        for match in matches_in(result):
+            # We build the key of this match with an f-string: its file and line, "teamcal/sign_in.py:8".
+            place = f"{match['file']}:{match['line']}"
+
+            # We store the match under its key; a place sent back twice is kept once, with its last match.
+            found[place] = match
+
+    # right_tool is True when the model finished, made a call, and its first call (run.calls[0][0]) is the tool on the label in evals/questions.json; `and` stops at the first False.
+    #   run.finished     True when the model ended its turn normally
+    #   bool(run.calls)  True when it made at least one call
+    #   run.calls[0][0]  the name of the first tool it called
+    #   == item["tool"]  the same as the right tool: "find_references"
+    right_tool = run.finished and bool(run.calls) and run.calls[0][0] == item["tool"]
+
+    # We start the list missed empty; it will hold the right places that no call sent back.
+    missed = []
+
+    # We go through the right places of this question (item["places"]), in their order.
+    for place in item["places"]:
+        # If no call sent this place back (it is not a key of found), we add it to missed.
+        if place not in found:
+            missed.append(place)
+
+    # We return an Outcome made of the run, right_tool, the matches found and the places missed.
+    return Outcome(run, right_tool=right_tool, found=found, missed=missed)
 
 
 #   Good practice: After rewriting tool descriptions, test every kind of question, not only the one you fixed, so a wider description doesn't move the mistake elsewhere.
 
 #   Bad practice: Testing only the question that failed: a description that now grabs too much can quietly take other questions away from the right tool.
 
-# We define score(): it sums up the outcomes of one set of descriptions in one line of text (-> str): right tools, places found, and noise.
+# score(): sums up the outcomes of one set of descriptions in one line of text: right tools, places found, and noise.
+#   def score(...)           makes a function with this name; main() and
+#                            tests/test_descriptions.py run it
+#   outcomes: list[Outcome]  input: one Outcome per question, all with
+#                            the same descriptions, BEFORE or AFTER
+#   -> str                   returns a line: "right tool 5 of 5,
+#                            places 16 of 16, noise 0"
 def score(outcomes: list[Outcome]) -> str:
     # Step 6:
 
-    # We count the right places on the hand-made lists of all QUESTIONS (places) and those no call sent back (missed); sum adds them up over every question.
-    places, missed = sum(len(item["places"]) for item in QUESTIONS), sum(len(o.missed) for o in outcomes)
+    # We start the list place_counts empty; it will hold how many right places each question has.
+    place_counts = []
 
-    # We count every match that came back, in all outcomes together, so the noise is every match beyond the right places found.
-    matches = sum(len(o.found) for o in outcomes)
+    # We go through every question of QUESTIONS, in their order.
+    for item in QUESTIONS:
+        # We add the number of its right places, len(item["places"]), to place_counts.
+        place_counts.append(len(item["places"]))
 
-    # We return one line: the right first tools (sum counts the True values), the places found (places - missed), and the noise (matches - places + missed).
-    return (f"right tool {sum(o.right_tool for o in outcomes)} of {len(outcomes)}, places {places - missed} of {places}, "
+    # We add up the right places of all questions with sum(): places is 16 here.
+    places = sum(place_counts)
+
+    # We start the list missed_counts empty; it will hold how many places each outcome missed.
+    missed_counts = []
+
+    # We go through the outcomes, one per question.
+    for outcome in outcomes:
+        # We add the number of places this outcome missed, len(outcome.missed), to missed_counts.
+        missed_counts.append(len(outcome.missed))
+
+    # We add up the missed places of all outcomes with sum().
+    missed = sum(missed_counts)
+
+    # We start the list found_counts empty; it will hold how many matches came back in each outcome.
+    found_counts = []
+
+    # We go through the outcomes again.
+    for outcome in outcomes:
+        # We add the number of matches that came back in this outcome, len(outcome.found), to found_counts.
+        found_counts.append(len(outcome.found))
+
+    # We add up every match that came back, in all outcomes together, so the noise is every match beyond the right places found.
+    matches = sum(found_counts)
+
+    # We start the list right_picks empty; it will hold True or False for each outcome: was its first tool the right one?
+    right_picks = []
+
+    # We go through the outcomes once more.
+    for outcome in outcomes:
+        # We add this outcome's right_tool, True or False, to right_picks.
+        right_picks.append(outcome.right_tool)
+
+    # We count the right first tools: sum() counts each True as 1 and each False as 0.
+    right_tools = sum(right_picks)
+
+    # We return one line: the right first tools, the places found (places - missed), and the noise (matches - places + missed).
+    #   {right_tools} of {len(outcomes)}  "5 of 5": right picks of all
+    #   {places - missed} of {places}     the right places that came back
+    #   {matches - places + missed}       the extra matches: the noise
+    return (f"right tool {right_tools} of {len(outcomes)}, places {places - missed} of {places}, "
             f"noise {matches - places + missed}")
 
 

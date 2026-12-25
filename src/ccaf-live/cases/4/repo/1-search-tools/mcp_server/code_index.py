@@ -132,18 +132,34 @@ class CodeIndex:
             raise LookupError(f"found no class, function, method, constant or module called {name!r}. {hint}")
         return found
 
-    # We define references(): it lists every place that uses the one class, function, constant or module with this name (-> list[dict]).
+    # references(): lists every place that uses the one class, function, constant or module with this name.
+    #   def references(...)  makes a method with this name; call_tool() in
+    #                        mcp_server/search_tools.py runs it for
+    #                        find_references
+    #   self                 the CodeIndex: every definition and import
+    #   symbol: str          input: the name to follow, "UserService"
+    #   -> list[dict]        returns the places, sorted by file and line:
+    #                        file, line, how it is used, the line's text
     def references(self, symbol: str) -> list[dict]:
         # We look up every definition with this name with self.find(); it raises a LookupError when nobody defines it.
         found = self.find(symbol)
 
-        # We keep only the full names that are not methods (the brackets are a short for loop), because the calls of a method can't be followed.
-        followed = [full for full, place in found.items() if place["kind"] != "method"]
+        # We start the list followed empty; it will hold the full names with this name that are not methods.
+        followed = []
+
+        # We go through every full name that was found, with its place.
+        for full, place in found.items():
+            # The calls of a method can't be followed (the code doesn't say which class an object has), so we keep only names that are not methods.
+            if place["kind"] != "method":
+                followed.append(full)
 
         # If only methods have this name, we stop with an error that tells how to search for them with grep_files.
         if not followed:
-            # We split the first full name at its last dot (rpartition) into the class (owner) and the method's name; next(iter(found)) takes the dict's first key.
-            owner, _, method = next(iter(found)).rpartition(".")
+            # We take the first full name that was found: iter() goes through the dict's keys, and next() takes the first.
+            first_full = next(iter(found))
+
+            # We split that full name at its last dot (rpartition) into the class (owner) and the method's name; _ is the dot, which nobody reads.
+            owner, _, method = first_full.rpartition(".")
 
             # We raise a LookupError that says a method's calls can't be listed and gives the grep_files pattern to use instead (`!r` prints a value the way Python writes it).
             raise LookupError(f"{method!r} is a method of {owner}. The code does not say which class an object has, so its "
@@ -160,24 +176,54 @@ class CodeIndex:
 
         # Step 5:
 
-        # We take the one full name as target, and start the dict places empty; it will map each (file, line) to the place found there.
-        target, places = followed[0], {}
+        # We take the one full name as target: "teamcal.user_service.UserService".
+        target = followed[0]
+
+        # We start the dict places empty; it will map each (file, line) to the place found there.
+        places = {}
 
         # home is the file and line where target is defined: the definition itself is not a use.
         home = (found[target]["file"], found[target]["line"])
 
         # We go through every file and its tree, the code as ast.parse() read it in __init__ (self.trees).
         for file, tree in self.trees.items():
-            # self._imports(file) gives every import, also "import X as Y"; one counts if self._origin() leads its name back to target (kept at the name's line) or it imports from target (at the statement's line).
-            uses = [(line if self._origin(full) == target else start, "import") for start, line, _, full, source in
-                    self._imports(file) if target in (self._origin(full), source)]
+            # We start the list uses empty; it will hold (line, how) for every use of target in this file.
+            uses = []
 
-            # self._uses() walks every name in the file's code and gives its line, how it is used and what it stands for; we add (+=) those that stand for target.
-            uses += [(line, how) for line, how, full in self._uses(tree, self.module[file]) if full == target]
+            # self._imports(file) gives every import, also "import X as Y": the statement's line, the name's own line, the name, its full name and its module.
+            for start, line, _, full, source in self._imports(file):
+                # An import counts only if self._origin() leads its name back to target, or it imports from target itself; any other import we skip.
+                if target not in (self._origin(full), source):
+                    continue
+
+                # If the name itself leads back to target, the use is at the line of the name itself (an import can run over several lines).
+                if self._origin(full) == target:
+                    at_line = line
+                else:
+                    # If not, the import takes a name out of target, a module, and the use is at the statement's line.
+                    at_line = start
+
+                # We add this import to uses, at the line we chose.
+                uses.append((at_line, "import"))
+
+            # self._uses() walks every name in the file's code and gives its line, how it is used and what it stands for.
+            for line, how, full in self._uses(tree, self.module[file]):
+                # If the name stands for target, we add its line and how it is used to uses.
+                if full == target:
+                    uses.append((line, how))
 
             # We keep one place per file and line: setdefault adds it only the first time, and self._place() builds it with how it is used and the text of the line.
             for line, how in uses:
                 places.setdefault((file, line), self._place(file, line, how=how))
 
-        # We return the places sorted by file and line, without the definition at home.
-        return [places[at] for at in sorted(places) if at != home]
+        # We start the list in_order empty; it will hold the places, sorted by file and line.
+        in_order = []
+
+        # We go through the keys of places, (file, line), sorted by file and then by line.
+        for at in sorted(places):
+            # The definition at home is not a use, so we leave it out; every other place we add to in_order.
+            if at != home:
+                in_order.append(places[at])
+
+        # We return the places in order, without the definition.
+        return in_order
