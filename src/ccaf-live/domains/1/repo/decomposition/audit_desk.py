@@ -4,7 +4,7 @@ The audit desk: a chain when the steps are known, a plan when not.
 Each job gets the shape that fits it, before any call to Claude.
   - A chain: one call per document, then one across them.
   - A plan: map, plan, look, and plan again after a finding.
-JOBS shows task decomposition patterns appropriate to the workflow:
+handle() picks task decomposition patterns appropriate to the workflow:
 prompt chaining for predictable multi-aspect reviews (a claim file),
 dynamic decomposition for open-ended investigation tasks (Q-1).
 
@@ -57,11 +57,25 @@ def shape_of(job: Job) -> tuple[str, str]:
     return "single pass", "known steps, one kind of check"
 
 
+# handle(): takes one job from start to end, in the shape that fits it.
+#   def handle(...)  makes a function with this name
+#   client           the connection to the model
+#   job: Job         input: one job, an object of the class Job
+#   log=quiet        where the log goes; quiet writes it nowhere
+#   -> dict          returns what was filed in store.AUDITS
 def handle(client, job: Job, log=quiet) -> dict:
-    """One job from start to end. Returns what was filed in store.AUDITS."""
+    # shape_of() gives back two texts. "_" takes the one we don't use here.
     shape, _ = shape_of(job)
+
+    # An open question: the model plans, and plans again after a finding.
+    #   Investigation(client, log)  makes the object for the question
+    #   .run()                      starts it; gives back what was filed
     if shape == "adaptive plan":
         return Investigation(client, log).run()
+
+    # A claim file: code holds the steps, the same ones every time.
+    #   FileReview(...)          makes the object for this claim file
+    #   across=shape == "chain"  True for a chain: compare the documents
     return FileReview(client, job.subject, log).run(across=shape == "chain")
 
 

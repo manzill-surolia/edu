@@ -902,72 +902,71 @@ def imported_folders(top: str, files: dict) -> list[str]:
     return sorted(seen)
 
 
-def row_lines(text: str, line: int, python: bool) -> tuple[int, int]:
-    """The lines (1-based, inclusive) that a row of an explanation lights for the code at `line` (0-based), the comment
-    right above included: a statement whole; a def, its signature; an if, the part that runs when it is true."""
-    lines, first, last = text.splitlines(), line, line
-    if python:
-        around = [n for n in ast.walk(ast.parse(text)) if isinstance(n, ast.stmt) and n.lineno - 1 <= line < n.end_lineno]
-        if around:
-            node = min(around, key=lambda n: (n.end_lineno - n.lineno, -n.col_offset))
-            first, last = node.lineno - 1, node.end_lineno - 1
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                last = next(i for i in range(first, last + 1) if lines[i].split("#")[0].rstrip().endswith(":"))
-            elif isinstance(node, ast.If):
-                last = node.body[-1].end_lineno - 1
-        while first > 0 and lines[first - 1].strip().startswith("#") and not PRACTICE.search(lines[first - 1]) and not STEP.match(lines[first - 1]):
-            first -= 1
-    return first + 1, last + 1
+def row_at(text: str, line: int, python: bool) -> tuple[int, int, str] | None:
+    """A row of an explanation, for the code that starts at `line` (0-based): the lines it lights (1-based, inclusive, the
+    comment right above included) and the code as the page shows it, copied from the file. A statement is shown whole; a
+    def, an if or a loop by its own line, and an if lights the part that runs when it is true. None when no statement
+    starts on that line."""
+    lines = text.splitlines()
+    if not python:
+        return line + 1, line + 1, lines[line].strip()
+    starts = [n for n in ast.walk(ast.parse(text)) if isinstance(n, ast.stmt) and n.lineno - 1 == line]
+    if not starts:
+        return None
+    node, first, last = starts[0], line, starts[0].end_lineno - 1
+    shown = last
+    if hasattr(node, "body"):  # a def, an if, a loop: its own line, up to the colon
+        shown = next(i for i in range(first, last + 1) if lines[i].split("#")[0].rstrip().endswith(":"))
+        last = node.body[-1].end_lineno - 1 if isinstance(node, ast.If) else shown
+    while first > 0 and lines[first - 1].strip().startswith("#") and not PRACTICE.search(lines[first - 1]) and not STEP.match(lines[first - 1]):
+        first -= 1
+    # A statement over several lines keeps its lines; the ones after the first start four spaces in, whatever their
+    # indent in the file, so a narrow pane doesn't wrap them into empty-looking rows.
+    return first + 1, last + 1, "\n".join([lines[line].strip()] + ["    " + more.strip() for more in lines[line + 1:shown + 1]])
 
 
-def find_code(text: str, code: str, lo: int, hi: int, after: tuple[int, int]) -> tuple[int, int] | None:
-    """Where a row's code stands, as (line, column), 0-based, in lines lo..hi-1 and behind `after`: word for word on one
-    line, "\u2026" for what is left out."""
-    want = re.compile(".*?".join(re.escape(x.strip()) for x in code.split("\u2026")))
-    for i, line in enumerate(text.splitlines()[lo:hi], lo):
-        if line.strip().startswith("#") and not code.startswith("#"):
+def needs_row(source: str, lo: int, hi: int) -> list[int]:
+    """The lines (1-based) of lo..hi that an explanation must have a row for: every def, if, loop and return. One that
+    only writes to the log needs none, and a return right under an if is told with that if."""
+    logs = lambda n: isinstance(n, ast.Expr) and isinstance(n.value, ast.Call) and ast.unparse(n.value.func).split(".")[-1] in ("log", "print", "say")  # noqa: E731
+    tree = ast.parse(source)
+    under_if = {id(c) for n in ast.walk(tree) if isinstance(n, ast.If) for c in [*n.body, *n.orelse]}
+    need = []
+    for n in ast.walk(tree):
+        if not isinstance(n, ast.stmt) or not lo <= n.lineno <= hi:
             continue
-        for m in want.finditer(line):
-            if (i, m.start()) > after:
-                return i, m.start()
-    return None
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) or (isinstance(n, ast.Return) and id(n) not in under_if) or \
+                (isinstance(n, (ast.If, ast.For, ast.AsyncFor, ast.While)) and not all(map(logs, [*n.body, *n.orelse]))):
+            need.append(n.lineno)
+    return sorted(need)
 
 
-def only_logs(node: ast.stmt) -> bool:
-    """An if or a loop that does nothing but write to the log: a reader doesn't need a row for it."""
-    says = lambda n: isinstance(n, ast.Expr) and isinstance(n.value, ast.Call) and ast.unparse(n.value.func).split(".")[-1] in ("log", "print", "say")  # noqa: E731
-    return all(says(n) for n in [*node.body, *getattr(node, "orelse", [])])
-
-
-def check_explain(g: dict, at: str, files: dict, problems: list[str], lit: tuple[str, int, int] | None = None) -> dict:
-    """A bullet's explanation, shown under it when it is clicked. "explain": {"rule": what the exam's bullet means, "how":
-    what is being worked on, and what the code calls the exam's terms, "stages": where the bullet is established in the
-    code, in the order it happens, "asked": how to recognise it in a question, "use": how to use it in your own work}.
-    A stage is {"title", "rows": [{"code": a line of the code word for word, "does", "feeds"}]}. Its rows are in the lines
-    that the bullet lights (`lit`: file, from, to), in their order; with "file" (and "at", as in a guide) they are
-    somewhere else. Every def, if and loop that is lit has a row, and the explanation says the bullet's own "words", so it
-    can't drift from the code or the exam's line. A backticked path is a file or folder of the project (the page makes it a
-    link). Pages not rewritten yet have rule and how alone, 4 sentences in all."""
+def check_explain(g: dict, at: str, files: dict, problems: list[str], lit: tuple[str, int, int] | None = None, output: str = "") -> dict:
+    """A bullet's explanation, shown under it when it is clicked: only the code that the bullet lights, and proof that it
+    does what the exam's line says. "explain": {"rule": what the exam's bullet means, "lines": [{"code", "does"}],
+    "proof": {"say", "run"}}. A row's "code" is the start of a lit line; the page shows that line copied from the file, so
+    it can't differ from the code. The rows are in the lit lines (`lit`: file, from, to), in their order, and every def, if,
+    loop and return there has one (needs_row). "does" says what the line does and which part of the rule it shows. "run"
+    are lines that the program prints (`output`), in their order; "say" says what they show. The explanation says the
+    bullet's own "words". A backticked path is a file or folder of the project (the page makes it a link), a backticked
+    name() a function of it. Pages not rewritten yet have rule and how alone, 4 sentences in all."""
     e = g.get("explain")
     if "why" in g:
-        problems.append(f"{at}: \"why\" is gone: say it in \"explain\" (rule, how)")
-    full = isinstance(e, dict) and "stages" in e
+        problems.append(f"{at}: \"why\" is gone: say it in \"explain\" (rule, lines, proof)")
+    full = isinstance(e, dict) and "lines" in e
     said = lambda v: isinstance(v, str) and bool(v.strip())  # noqa: E731
-    ok = isinstance(e, dict) and set(e) == ({"rule", "how", "stages", "asked", "use"} if full else {"rule", "how"}) and said(e["rule"]) and said(e["how"])
+    ok = isinstance(e, dict) and set(e) == ({"rule", "lines", "proof"} if full else {"rule", "how"}) and said(e["rule"]) and (full or said(e["how"]))
     if ok and full:
-        ok = all(isinstance(e[k], list) and 1 <= len(e[k]) <= 3 and all(map(said, e[k])) for k in ("asked", "use")) \
-            and isinstance(e["stages"], list) and 1 <= len(e["stages"]) <= 5 \
-            and all(isinstance(s, dict) and {"title", "rows"} <= set(s) <= {"title", "rows", "file", "at"} and said(s["title"]) and s["rows"]
-                    and all(isinstance(r, dict) and set(r) == {"code", "does", "feeds"} and all(map(said, r.values())) for r in s["rows"])
-                    for s in e["stages"])
+        p = e["proof"]
+        ok = isinstance(e["lines"], list) and 1 <= len(e["lines"]) <= 10 \
+            and all(isinstance(r, dict) and set(r) == {"code", "does"} and all(map(said, r.values())) for r in e["lines"]) \
+            and isinstance(p, dict) and set(p) == {"say", "run"} and said(p["say"]) \
+            and isinstance(p["run"], list) and 1 <= len(p["run"]) <= 5 and all(map(said, p["run"]))
     if not ok:
-        problems.append(f"{at}: \"explain\": {{\"rule\", \"how\", \"stages\": [{{\"title\", \"rows\": [{{\"code\", \"does\", \"feeds\"}}]}}], "
-                        "\"asked\": [1-3], \"use\": [1-3]}} (AUTHORING.md)")
+        problems.append(f"{at}: \"explain\": {{\"rule\", \"lines\": [{{\"code\", \"does\"}}], \"proof\": {{\"say\", \"run\": [1-5 lines of the output]}}}} (AUTHORING.md)")
         return {}
-    texts = [("rule", e["rule"], 260), ("how", e["how"], 340 if full else 260)]
-    for s in e.get("stages", []):
-        texts += [(f"stage {s['title']!r}", s["title"], 60)] + [(f"{r['code'][:40]!r} {k}", r[k], 280) for r in s["rows"] for k in ("does", "feeds")]
-    texts += [(k, t, 300) for k in ("asked", "use") for t in e.get(k, [])]
+    texts = [("rule", e["rule"], 260)] + ([(f"{r['code'][:40]!r}", r["does"], 320) for r in e["lines"]] + [("proof", e["proof"]["say"], 340)]
+                                          if full else [("how", e["how"], 260)])
     defined = {m[1] for f, t in files.items() if f.endswith(".py") and not f.startswith("course/")
                for m in re.finditer(r"^\s*(?:async\s+)?def\s+(\w+)", t, re.M)}
     for k, t, most in texts:
@@ -988,31 +987,31 @@ def check_explain(g: dict, at: str, files: dict, problems: list[str], lit: tuple
         return e
     whole = norm(" ".join(t for _, t, _ in texts))
     problems += [f"{at}: explain doesn't say the bullet's words {w!r}, so it doesn't answer the exam's line" for w in g.get("words", []) if norm(w) not in whole]
-    stages, shown, last = [], set(), (-1, -1)
-    for s in e["stages"]:
-        path = s.get("file") or (lit[0] if lit else "")
-        text, rows = files.get(path, ""), []
-        span = (lit[1], lit[2]) if "file" not in s and lit else find_anchor(files, path, s["at"]) if "at" in s else (1, len(text.splitlines()))
-        if not text or not span:
-            problems.append(f"{at}: explain stage {s['title']!r}: no such file or place: {path} {s.get('at', '')}")
+    if not lit or lit[0] not in files:
+        problems.append(f"{at}: explain: the bullet lights no lines, so its rows have no code to show")
+        return {}
+    path, lo, hi = lit
+    source, python, rows, last = files[path], path.endswith(".py"), [], lo - 2
+    code = source.splitlines()
+    for r in e["lines"]:
+        line = next((i for i in range(last + 1, hi) if code[i].strip().startswith(r["code"].strip()) and not code[i].strip().startswith("#")), None)
+        row = row_at(source, line, python) if line is not None else None
+        if not row:
+            problems.append(f"{at}: explain: no lit line starts with {r['code']!r} ({path}:{lo}-{hi}, behind the row before it): "
+                            "a row is a line that the bullet lights, word for word and in the code's order")
             continue
-        for r in s["rows"]:
-            spot = find_code(text, r["code"], span[0] - 1, span[1], last if "file" not in s else (-1, -1))
-            if not spot:
-                problems.append(f"{at}: explain: {r['code']!r} is not in {path}:{span[0]}-{span[1]}, word for word and in the order of the code")
-                continue
-            if "file" not in s:
-                last = spot
-                shown.add(spot[0] + 1)
-            rows.append(r | {"lines": list(row_lines(text, spot[0], path.endswith(".py")))})
-        stages.append({"title": s["title"], "to": path, "rows": rows})
-    if lit and lit[0].endswith(".py"):
-        source = files[lit[0]]
-        for n in ast.walk(ast.parse(source)):
-            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.If, ast.For, ast.AsyncFor, ast.While)) and lit[1] <= n.lineno <= lit[2] \
-                    and n.lineno not in shown and not only_logs(n):
-                problems.append(f"{at}: explain: the bullet lights {source.splitlines()[n.lineno - 1].strip()!r} ({lit[0]}:{n.lineno}), so it needs a row")
-    return e | {"stages": stages}
+        last = line
+        rows.append({"code": row[2], "does": r["does"], "lines": [row[0], row[1]], "at": line + 1})
+    if python:
+        have = {r.pop("at") for r in rows}
+        problems += [f"{at}: explain: the bullet lights {code[n - 1].strip()!r} ({path}:{n}), so it needs a row" for n in needs_row(source, lo, hi) if n not in have]
+    printed, seen = [line.strip() for line in output.splitlines()], -1
+    for want in e["proof"]["run"]:
+        seen = next((i for i in range(seen + 1, len(printed)) if printed[i] == want.strip()), None)
+        if seen is None:
+            problems.append(f"{at}: explain proof: the program doesn't print {want!r} (or not behind the line before it): a proof quotes the run, word for word")
+            break
+    return {"rule": e["rule"], "lines": rows, "proof": e["proof"]}
 
 
 def statement_links(page: dict, task: dict, files: dict, problems: list[str]) -> dict:
@@ -1032,7 +1031,7 @@ def statement_links(page: dict, task: dict, files: dict, problems: list[str]) ->
             else:
                 spot = find_anchor(files, g["file"], g["at"]) if "at" in g and g.get("file") in files else None
                 lit = (g["file"], *spot) if spot else None
-            explain = check_explain(g, at, files, problems, lit)
+            explain = check_explain(g, at, files, problems, lit, page.get("output", ""))
             if not words:
                 problems.append(f"{at}: \"words\": the bullet's own words that the code's comment says too, word for word "
                                 f"(one or more of {text[:60]!r}…)")
@@ -1106,7 +1105,7 @@ def task_pages(template: str, shared: dict, sections: list[dict], spec: dict, da
         title = f"{s['kicker']}: {s['title']}"
         back = (f'<a class="home-link" href="/CCAF/#nav-{slug}" title="Back to this task in the CCAF library\'s menu">'
                 '&larr; CCAF<span class="hide-s"> library</span></a>')
-        page = shared | {"focus": i, "label": s["kicker"], "domainHref": domain_href, "libraryLabel": f"Domain {n} project"}
+        page = shared | {"focus": i, "label": s["kicker"], "libraryLabel": f"Domain {n} project"}
         html = template
         for key, value in {"__TITLE__": s["title"], "__LABEL__": s["kicker"], "__KIND__": "Task", "__TAB__": "Task",
                            "__INTRO__": f"{title}: the exam guide's text and the code that shows it.".replace('"', "&quot;"),

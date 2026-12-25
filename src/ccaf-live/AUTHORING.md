@@ -10,8 +10,7 @@ Check your work with `python build_live.py --only scenarios/N`; it must print no
 On the web page the left pane is the project's tree (the top-level folders start open, one level deep), the middle pane
 shows the project's README until a file is opened, and the right pane is the exam's own text, word for word, one numbered
 point per sentence, then "How this project works" (`about` in `pages.json`, below); or the terminal: one is open, the
-other is a slim bar. Nothing else goes in the right pane: no notes, traps or task
-statements (a domain page's bullets are the exception, below).
+other is a slim bar. Nothing else goes in the right pane: no notes, traps or task statements.
 
 ## One complete project, in folders
 
@@ -254,24 +253,23 @@ domain, in the exam guide's order (`tasks.json`). Check with `python build_live.
   own words, word for word, that the step's text in `steps.json` (or the file's header or folder README) says too.
   The bullet becomes a link that opens it (a step lights up), with "Step 2 · agent_loop.py" after it.
   The build fails on a bullet with none, a step the program doesn't have, or a file that isn't there.
-- **Every bullet explains itself**, to someone who wants to answer an exam question on it and use it at work (the owner's
-  choice, 2026-12-25). `explain` is `{"rule", "how", "stages", "asked", "use"}` (task 1.6 in `domains/1/pages.json` is the
-  example; pages with only `rule` and `how` move to it):
+- **Every bullet explains itself with the code it lights, and nothing else** (the owner's choice, 2026-12-25: "explain
+  in the right pane, in narrative English, what each of the functions is doing", "the point should get proven").
+  `explain` is `{"rule", "lines", "proof"}` (task 1.6 in `domains/1/pages.json` is the example; pages with only `rule`
+  and `how` move to it):
   - `rule`: what the exam's bullet means, in the exam's own terms (at most 260 characters).
-  - `how`: what is being worked on, and what the code calls the exam's terms ("chain" is the fixed pipeline; at most 340).
-  - `stages`: where the bullet is established in the code, in the order it happens, so that every part of the exam's line
-    is shown, in another file where needed. A stage is `{"title", "rows"}`; its rows are in the lines the bullet lights, in
-    their order. With `"file"` (and `"at"`, as above) they are somewhere else.
-  - A row is `{"code", "does", "feeds"}`: a line of the code word for word (`…` for what is left out), what it does in plain
-    English with a real value, and who uses its result next and for what. Every `def`, `if` and loop that is lit has a row, and
-    each line that makes a value the next ones use; lines that only log or count need none. A function or class is
-    explained in the sentence that names it, or in a row above.
-  - `asked` ("In a question", 1-3): the words that point to the answer, and what looks right but isn't. No questions or
-    options: those are in the practice assessments. `use` ("In your work", 1-3): how to apply it to the reader's own job.
-    This is the one place in the right pane with such notes.
-  - "The model" for the model, and "in the scripted run (replies written in advance)" for a result that only the scripted
-    replies show, the first time in each bullet. "Feeds" names what really reads that value: trace it. The build fails
-    when a row's code isn't in the file, a lit `def`, `if` or loop has no row, or the bullet's `words` aren't said.
+  - `lines`: `[{"code", "does"}]`, the lit lines in the code's order. `code` is the start of a lit line; the build copies
+    the line itself to the page, so the right pane can't show code that differs from the middle pane. No code from
+    another place: **if the lit code can't prove the exam's line, move the bullet** (`step`, or `file` and `at`) to the
+    code that can, as `handle()` and `FileReview.run()` were for task 1.6.
+  - A row for every `def`, `if`, loop and `return` (an `if` is told with the `return` under it), and for each line that makes
+    a value the next ones use. Lines that only log or count need none.
+  - `does`, 1-3 short sentences: what the line does with a real job (Q-1, CL-306), and which part of the rule it shows.
+    A function, class or name that is not lit is explained in the sentence that names it.
+  - `proof`: `{"say", "run"}`. `run` holds 1-5 lines that the program prints, word for word and in their order; `say`
+    says what they show. Where a line is the model's choice, say that the replies are written in advance in this run.
+  - "The model" for the model. The build fails when a row is not a lit line or out of order, when a lit `def`, `if`, loop
+    or `return` has no row, when the program doesn't print a `run` line, or when the bullet's `words` aren't said.
 
   A click on the bullet opens it under the bullet (the one open before closes), with a generated "Where:"
   line (folder › file · lines · step); "Expand all" / "Collapse all" open or close them all. A backticked path must be
@@ -280,7 +278,8 @@ domain, in the exam guide's order (`tasks.json`). Check with `python build_live.
   `site/data/index.json` (`…/agentic-loop-implementation/task1a`; `--only domains/N` before a full build skips them).
   It is the same project with `focus` on that task: the tree shows only its folder, the shared folders, the folders
   its bullets link to and its own lectures; the page opens on its folder's README; the right pane is its statement
-  and "How this task works" (only its steps of the logic, no tags) with a link to the whole domain project.
+  and "How this task works" (only its steps of the logic, no tags). It has no link to the whole domain project (the
+  owner's choice); the domain page keeps its address.
 - **`course/` is added by the build**, in the page and in the download: the samples of those lectures, from
   `../ccaf/course/samples/`, with a README. Don't create it in `repo/`; just keep its line in the README's tree.
 

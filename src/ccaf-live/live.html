@@ -239,19 +239,20 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .stmt .xp p:last-child { margin: 0; }
 .stmt .xp ul { margin: 0 0 7px; padding-left: 16px; font-size: 13px; line-height: 1.55; }
 .stmt .xp ul > li { margin: 0 0 4px; }
-.stmt .xp .xs { margin: 11px 0 5px; }
-.stmt .xp .xs span { color: var(--label); font: 12px/1.4 var(--mono); }
-.stmt .xp .xr { margin: 0 0 9px; padding-left: 9px; border-left: 2px solid var(--line-strong); }
-.stmt .xp .xr.on { border-left-color: var(--clay); }
-.stmt .xp .xr a.ph { display: block; margin: 0 0 3px; padding: 3px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); text-decoration: none; }
-.stmt .xp .xr a.ph:hover, .stmt .xp .xr.on a.ph { border-color: var(--clay); background: var(--clay-soft); }
-.stmt .xp .xr p { margin: 0 0 2px; }
-.stmt .xp .xr .fd { color: var(--clay-text); }
+.stmt .xp .xs { margin: 10px 0 5px; }
+.stmt .xp .xr { margin: 0 0 10px; }
+/* A row's code looks as it does in the code pane (same colours, same font, no ligatures: "->" stays "->"), in both themes. */
+.stmt .xp .xr a.xc, .stmt .xp .xo { display: block; margin: 0 0 4px; padding: 5px 9px; border-radius: 5px; background: var(--code-bg); color: var(--code-fg);
+  font: 12.6px/1.5 var(--mono); font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; text-decoration: none; }
+.stmt .xp .xr a.xc { border-left: 3px solid transparent; }
+.stmt .xp .xr a.xc:hover, .stmt .xp .xr a.xc:focus-visible, .stmt .xp .xr.on a.xc { background: #17304f; box-shadow: inset 3px 0 0 #79b8ff; } /* the lit lines' blue, on black */
+.stmt .xp .xr p { margin: 0; }
+.stmt .xp .xo { margin: 0 0 8px; font-size: 12px; color: var(--code-fg); }
 .stmt .xp b { color: var(--ink); font-weight: 650; }
 .stmt .xp code { font: 12px/1.4 var(--mono); padding: 0 4px; border-radius: 4px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); overflow-wrap: anywhere; }
 .stmt .xp a.ph { font: 12px/1.4 var(--mono); color: var(--clay-text); overflow-wrap: anywhere; }
 .stmt .xp .where a { font: 12px/1.5 var(--mono); }
-.stmt .xp-bar { display: flex; justify-content: flex-end; align-items: center; gap: 4px; margin: 2px 0 -4px; font-size: 12px; color: var(--label); }
+.stmt .xp-bar { display: flex; justify-content: flex-start; align-items: center; gap: 4px; margin: 6px 0 0; font-size: 12px; color: var(--label); }
 .stmt .xp-bar button { padding: 2px 8px; border: 1px solid var(--line-strong); border-radius: 999px; color: var(--clay-text); font-weight: 500; }
 .stmt .xp-bar button:hover { border-color: var(--clay); background: var(--clay-soft); }
 .sec { margin: 0 -16px; padding: 0 16px; border-top: 1px solid var(--line); }
@@ -709,8 +710,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   }
   var lead = FOCUS
     ? '<p class="lead">Domain ' + DATA.brief.domain + ": " + esc(DATA.title) + " \u00b7 <b>" + DATA.brief.weight + "% of the exam.</b> " +
-      "Each line below is the exam guide's text: click it to see the code that does it, then press Run. " +
-      '<a class="out" ' + 'href="' + DATA.domainHref + '">The whole Domain ' + DATA.brief.domain + " project \u2197</a></p>"
+      "Each line below is the exam guide's text: click it to see the code that does it, then press Run.</p>"
     : DATA.kind === "domains"
     ? '<p class="lead"><b>' + DATA.brief.weight + "% of the exam.</b> " + DATA.brief.tasks + " task statements, one program each, in one project. Open a task, read what the exam guide asks of it, then press Run.</p>"
     : "";
@@ -780,20 +780,17 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       '<div class="xp-bar">Explanations: <button type="button" data-xp="1">Expand all</button><button type="button" data-xp="0">Collapse all</button></div>' +
       "<h3>Knowledge of:</h3>" + bullets(s.statement.knowledge, s.page) + "<h3>Skills in:</h3>" + bullets(s.statement.skills, s.page);
   }
-  // A bullet's explanation: the rule, how this project does it (where it is established in the code, in the order it
-  // happens: each line of code, a link that lights it, with what it does and what it feeds), how to recognise it in a
-  // question and use it at work, and where (folder › file · lines · step).
+  // A bullet's explanation: the rule; the code that the bullet lights, line by line (each a link that lights it, shown as
+  // the code pane shows it, with what it does in plain English); the proof (lines the program prints when it runs); and
+  // where (folder › file · lines · step). Pages not rewritten yet have the rule and one "How we do it" paragraph.
   function explain(x, at) {
     var e = x.explain || {}; if (!e.rule) return "";
     var where = x.to.split("/").map(esc).join(" \u203a ") + (x.lines ? " \u00b7 lines " + x.lines[0] + "\u2013" + x.lines[1] : "") + (x.step ? " \u00b7 Step " + x.step : "");
-    return '<div class="xp"><p><b>Rule:</b> ' + inline(e.rule) + "</p><p><b>How we do it:</b> " + inline(e.how) + "</p>" +
-      (e.stages ? e.stages.map(function (s, n) {
-        return '<p class="xs"><b>' + (e.stages.length > 1 ? n + 1 + ". " : "") + inline(s.title) + "</b>" + (s.to === x.to ? "" : " <span>" + esc(s.to.split("/").pop()) + "</span>") + "</p>" +
-          s.rows.map(function (r) {
-            return '<div class="xr"><a class="ph" ' + 'href="#/' + s.to + '" data-lines="' + r.lines.join("-") + '" title="Show these lines in the code (' + esc(s.to) + ')">' + esc(r.code) + "</a>" +
-              "<p>" + inline(r.does) + '</p><p><b class="fd">\u2192 Feeds:</b> ' + inline(r.feeds) + "</p></div>"; }).join(""); }).join("") +
-        [["In a question", e.asked], ["In your work", e.use]].map(function (k) {
-          return '<p class="xs"><b>' + k[0] + "</b></p><ul>" + k[1].map(function (t) { return "<li>" + inline(t) + "</li>"; }).join("") + "</ul>"; }).join("") : "") +
+    return '<div class="xp"><p><b>Rule:</b> ' + inline(e.rule) + "</p><p><b>How we do it:</b>" + (e.lines ? "" : " " + inline(e.how)) + "</p>" +
+      (e.lines ? e.lines.map(function (r) {
+        return '<div class="xr"><a class="xc" ' + 'href="#/' + x.to + '" data-lines="' + r.lines.join("-") + '" title="Show this line in the code">' + esc(r.code) + "</a>" +
+          "<p>" + inline(r.does) + "</p></div>"; }).join("") +
+        '<p class="xs"><b>Proof, when you press Run:</b> ' + inline(e.proof.say) + '</p><pre class="xo">' + e.proof.run.map(esc).join("\n") + "</pre>" : "") +
       '<p class="where"><b>Where:</b> <a class="ph" ' + 'href="#/' + x.to + '"' + at + ">" + where + "</a></p></div>";
   }
   var XP_ALL = false; // Expand all: every explanation stays open, on this task and the next, until Collapse all

@@ -287,11 +287,24 @@ class FileReview:
         #   not_read(left, ...)    one point for each document that is left
         self.points += found + not_read(left, "not compared with the others yet")
 
+    # run(): the whole review of a claim file, in an order that code fixes.
+    #   def run(...)  makes a function with this name
+    #   self          the FileReview object it works on
+    #   across: bool  input: True for a chain, False for a single pass
+    #   -> dict       returns what was filed for the claim file
     def run(self, across: bool) -> dict:
-        """The whole chain, or one pass over each document alone. What was found is filed, and nothing is paid."""
+        # First each document alone, one call for each (Step 2).
         for name in self.documents:
             self.one_document(name)
+
+        # Then, in a chain, one call between the documents (Steps 3, 4).
+        #   self.links()      facts on subjects in two or more documents
+        #   self.across(...)  gets them as its input and compares them
         if across:
             self.across(self.links())
+
+        # What was found is filed, and nothing is paid.
+        #   store.file_audit(...)  stores the dict under the claim's number
+        #   waiting(...)           the dollars that wait for an answer
         return store.file_audit(self.claim_id, {"points": self.points, "calls": self.calls,
                                                 "waits": waiting(self.documents, self.points)})
