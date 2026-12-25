@@ -104,7 +104,7 @@ PRACTICE = re.compile(r"(Good|Bad) practice:(.*)")
 @lru_cache(maxsize=1)
 def step_texts() -> dict[str, dict]:
     """What the right pane says about each step, by page id: {"D3.1": {"1": {action, means, fix, how}}}. It is kept in
-    steps.json beside each pages.json, so the code itself carries only the step's number and its two practice lines."""
+    steps.json beside each pages.json, so the code itself carries only the step's number."""
     found: dict[str, dict] = {}
     for f in sorted(HERE.glob("*/*/steps.json")):
         found |= json.loads(f.read_text(encoding="utf-8"))
@@ -135,13 +135,8 @@ def opening(text: str, at: int) -> int:
 
 def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list[str]]:
     """Where each step happens: {n: {file, from, to, action, means, fix, how, good, bad, notes, comment, text}}. In the
-    code a step is its number and two practice lines, an empty line after each, right above where the step starts
-    (above the def and its comment line when the step opens a function). In Markdown, which programs read as data, the
-    three comment lines sit one under the other, with no empty lines:
-
-        #   Good practice: send related bugs in one detailed message, ...
-
-        #   Bad practice: sending related bugs one per message, ...
+    code a step is its number alone, with an empty line after it (in Markdown, which programs read as data, the comment
+    line <!-- Step N: -->):
 
         # We define one_message(): it builds one repair request, ...
         def one_message(path, bugs, shared, reports):
@@ -150,10 +145,12 @@ def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list
             # For each bug in bugs, an f-string writes one line: ...
             text = "\\n".join(...)
 
-    A comment line above each line of the step's code says what it does ("notes"). The step lights from Good practice
-    to its last line: up to the next step, or to the end of its block (for a step at the top of a Python file, up to
-    the next def or class). In Markdown and YAML the code under the step goes up to the first empty line. What the right
-    pane says about the step (its action, what it means, the fix, how) is in steps.json (step_texts)."""
+    A comment line above each line of the step's code says what it does ("notes"). The step lights from its first line
+    (the comment above the def when the step opens a function) to its last line: up to the next step, or to the end of
+    its block (for a step at the top of a Python file, up to the next def or class). In Markdown and YAML the code under
+    the step goes up to the first empty line. What the right pane says about the step (its action, what it means, the
+    fix, how) is in steps.json (step_texts). Good and Bad practice lines are gone from the code (the owner, 2026-12-25);
+    any still there are read so a page mid-change keeps building."""
     steps: dict[int, dict] = {}
     problems = []
     told = step_texts().get(page["id"], {})
@@ -184,16 +181,9 @@ def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list
                     break
                 k -= 1
             good, bad = practice.get("good", ("", -1)), practice.get("bad", ("", -1))
-            if not good[0] or not bad[0]:
-                problems.append(f"{where}: put '{mark}   Good practice:' and '{mark}   Bad practice:' lines right above where the step "
-                                "starts (above the def when the step opens a function), an empty line after each")
-            elif mark == "<!--" and not bad[1] == good[1] + 1 == anchor - 1:  # a Markdown file is read as data: no empty lines
-                problems.append(f"{where}: in Markdown, the Good practice line, the Bad practice line and the step line, one under the other")
-            elif mark != "<!--" and not (bad[1] == good[1] + 2 and not lines[good[1] + 1].strip() and bad[1] + 1 < len(lines) and not lines[bad[1] + 1].strip()):
-                problems.append(f"{where}: Good practice, an empty line, Bad practice, an empty line")
             if rel.endswith(".py") and i + 1 < len(lines) and lines[i + 1].strip():
                 problems.append(f"{where}: an empty line after '# Step {n}:'")
-            found.append((i, n, mark, min(good[1], bad[1]) if good[0] and bad[0] else i, good[0], bad[0]))
+            found.append((i, n, mark, min(good[1], bad[1]) if good[0] and bad[0] else anchor, good[0], bad[0]))
         for x, (i, n, mark, first, good, bad) in enumerate(found):
             stop = found[x + 1][3] if x + 1 < len(found) else len(lines)
             indent = len(lines[i]) - len(lines[i].lstrip())
@@ -377,7 +367,7 @@ def statement_text(page: dict, tasks: dict) -> list[str]:
 
 def check_step(pid: str, n: int, step: dict, files: dict[str, str] | None = None) -> list[str]:
     """What the right pane says about a step (steps.json): the guide's words, what they mean in plain English, the fix,
-    and how the code does it, naming real code. In the code: the two practice lines, and a comment of at most 200
+    and how the code does it, naming real code. In the code: a comment of at most 200
     characters above each line of the step's code (see find_steps). Neither practice line says "Claude": the model."""
     where, problems = f"{pid}: {step['file']}:{step['from']} Step {n}", []
     if not step["action"] or len(step["action"]) > 120:
