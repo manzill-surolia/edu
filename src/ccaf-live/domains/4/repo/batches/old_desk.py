@@ -40,9 +40,19 @@ def send_everything(client, pr: str, documents: list[str]) -> Everything:
 
 #   Bad practice: pairing results with requests in the order they came, as by_position does: records end up on the wrong documents, and no error warns you.
 
+# by_position(): gives each name the result that came at its place. WRONG: results come back in any order.
+#   def by_position(...)  makes a function with this name
+#   names: list[str]      input: what was sent, in the order it was sent
+#   came: list            input: the results, in the order they came
+#   -> dict[str, object]  returns each name -> the result at its place
 def by_position(names: list[str], came: list) -> dict[str, object]:
     # Step 1:
 
+    # We pair the first name with the first result, the second with the second, and so on, and return the pairs as a dict.
+    #   zip(names, came)        pairs them by place: ("PR-61", first result)
+    #   for name, entry in ...  takes each pair apart into two names
+    #   {name: entry for ...}   a short for loop that makes a dict:
+    #                           name -> the result that got its place
     return {name: entry for name, entry in zip(names, came)}
 
 

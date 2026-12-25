@@ -27,14 +27,33 @@ TOMORROW = f"{SYSTEM}\n{DAY_FIRST}"  # today's prompt with one rule more
 
 #   Bad practice: trusting a changed prompt because it reads well and batching every document with it: a new mistake repeats in every answer you paid for.
 
-# We define try_on_sample(): it sends a new prompt to a few documents as ordinary calls and returns each first answer (-> dict of Answer).
+# try_on_sample(): tries a new prompt on a few documents, as ordinary calls.
+#   def try_on_sample(...)      makes a function with this name
+#   client                      the connection to the model
+#   system: str                 input: the new prompt, as text
+#   sample: list[str] = SAMPLE  input: the documents to try; the three
+#                               of SAMPLE when it is left out
+#   -> dict[str, Answer]        returns each document -> its first answer
 def try_on_sample(client, system: str, sample: list[str] = SAMPLE) -> dict[str, Answer]:
     # Step 8:
 
-    # send_now() sends each document's request, with the new prompt put in as "system" (`a | b` merges two dicts), one call after the other.
+    # send_now() sends one request for each document of the sample, with the new prompt, one call after the other.
+    #   {d: ... for d in sample}  a short for loop that makes a dict: each
+    #                             document's name -> its request
+    #   document_request(d)       the usual request for document d
+    #   | {"system": system}      a new dict: the same request, but with
+    #                             the new prompt under "system"
+    #   send_now(client, {...})   sends them as ordinary calls, right now
     sent = send_now(client, {d: document_request(d) | {"system": system} for d in sample})
 
-    # We return, per document, read_result(): its first answer and what check() of validation/ found in it (partial() fills in the document's text).
+    # We return each document's first answer, with what the check of validation/ found in it.
+    #   {d: ... for d in sample}  a short for loop that makes a dict: each
+    #                             document's name -> its Answer
+    #   sent.results.get(d)       the result for d, or None without one
+    #   partial(check, ...)       check() with one input filled in already:
+    #   text=text_of(d)           the text of document d, as it came in
+    #   read_result(..., ...)     reads the record out of the result, and
+    #                             runs that check on it
     return {d: read_result(sent.results.get(d), partial(check, text=text_of(d))) for d in sample}
 
 

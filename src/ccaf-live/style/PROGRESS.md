@@ -10,7 +10,7 @@ Two passes over the Python code of every project, each merged as its own pull re
 | Domain 1 | done | to do (93) |
 | Domain 2 | done | to do (26) |
 | Domain 3 | done | to do (52) |
-| Domain 4 | in progress | to do |
+| Domain 4 | done | to do (45) |
 | Domain 5 | in progress | to do |
 | Scenarios 1–6 | to do | to do (25, 20, 32, 34, 15, 27) |
 | Exercises 1–4 | to do | to do (17, 33, 28, 44) |

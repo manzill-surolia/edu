@@ -23,6 +23,19 @@ NAMED_BY = {  # a value that a document may not have -> the words with which a d
 }
 MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
 
+# Names for the types below, from the inside out.
+# A field and a value of it, as text: ("lines", "750.00")
+FieldValue = tuple[str, str]
+
+# Several of these pairs, in a list.
+FieldValues = list[FieldValue]
+
+# A day of the year as (month, day): (3, 18) is March 18.
+Day = tuple[int, int]
+
+# Several days in a set: each one is in it once.
+Days = set[Day]
+
 
 class Found(NamedTuple):
     pattern: str  # overlooked, not_printed, date_order, sum_differs or no_such_id
@@ -30,7 +43,11 @@ class Found(NamedTuple):
     says: str
 
 
-# We define check(): it returns what is wrong with the record of an invoice (-> list of Found); [] says that it passed.
+# check(): finds what is wrong with the record of an invoice.
+#   def check(...)  makes a function with this name
+#   record: dict    input: the record that the model filled in
+#   text: str       input: the text of the document it was read from
+#   -> list[Found]  returns the findings; [] says that it passed
 def check(record: dict, text: str) -> list[Found]:
     # A paper that is not an invoice (casefold() ignores capitals) gets no checks: other papers go to a person anyway.
     if record["kind"].casefold() != "invoice":
@@ -42,11 +59,28 @@ def check(record: dict, text: str) -> list[Found]:
 
     # Step 3:
 
-    # For each empty field, evidence() says why a value should be there: a needed field always, another only with a sign in the document (`:=` keeps it in `why`); then it is "overlooked".
+    # An empty field is "overlooked" when a value should be there: always for a needed field, else only with a sign in the document.
+    #   [Found(...) for ...]        a short for loop: it makes a new list
+    #   for field in empty(record)  goes through the fields without a value
+    #   evidence(...)               why a value should be there: "every
+    #                               invoice has one", or what the document
+    #                               says; "" when it shows nothing
+    #   if (why := ...)             keeps that text in why; with "" the
+    #                               field is left out: empty is right
+    #   Found("overlooked", ...)    one finding: pattern, field, sentence
+    #   'empty' if ... else 'null'  "empty" for lines, "null" for the rest
+    #   f"... but {why}"            "lines is empty, but the document also
+    #                               has 85.00, 36.00, 12.00"
     found = [Found("overlooked", field, f"{field} is {'empty' if field == 'lines' else 'null'}, but {why}")
              for field in empty(record) if (why := evidence(field, record, text))]
 
-    # The other way round: unprinted() finds a value the document doesn't have, so it was misread, made up, or changed to end an error ("not_printed").
+    # The other way round: a value that the document doesn't have was misread or made up.
+    #   unprinted(record, text)     pairs: a field, and a value of it that
+    #                               the document doesn't have
+    #   for field, value in ...     takes each pair apart into two names
+    #   Found("not_printed", ...)   one finding for each pair
+    #   f"{field}: {value} is ..."  "lines: 750.00 is not in the document"
+    #   found += [...]              adds these findings to the list
     found += [Found("not_printed", field, f"{field}: {value} is not in the document") for field, value in unprinted(record, text)]
 
     #   Good practice: check the model's record in code by comparing its values with each other (dates, sums), and name both values in every finding.
@@ -55,16 +89,32 @@ def check(record: dict, text: str) -> list[Found]:
 
     # Step 2:
 
-    # dates_disagree(record) gives both dates when the invoice is due before it was written; then we append a "date_order" finding that names them.
+    # An invoice can't be due before the day it was written.
+    #   dates_disagree(record)    both dates as a text, or "" when nothing
+    #                             is wrong with them
+    #   if why := ...             keeps the text in why, and runs the next
+    #                             line only when there is one
+    #   found.append(Found(...))  adds a "date_order" finding to the list
+    #   f"...: {why}"             the sentence ends with "written
+    #                             2026-04-03, due 2026-03-18"
     if why := dates_disagree(record):
         found.append(Found("date_order", "invoice_date", f"invoice_date and due_date can't both be right: {why}"))
 
-    # sums_disagree(record) holds stated_total against the lines added up, and says why they can't all be right.
+    # The total must be the sum of the lines.
+    #   sums_disagree(record)  why the amounts can't all be right, or "":
+    #                          "total $421.00, lines $412.00"
+    #   if why := ...          keeps the text in why, and runs the lines
+    #                          under it only when there is one
     if why := sums_disagree(record):
         # unread(record, text) finds the amounts the document prints and the record left out.
         rest = unread(record, text)
 
-        # We append a "sum_differs" finding with the reason, and the amounts left out when there are any (`if ... else`).
+        # We add a "sum_differs" finding that names both sums.
+        #   found.append(Found(...))  adds the finding to the list
+        #   f"...: {why}"             the sentence, ending with both sums
+        #   + (... if rest else "")   one more sentence, only when rest
+        #                             has amounts in it
+        #   listed(rest)              the amounts as text: "85.00, 36.00"
         found.append(Found("sum_differs", "stated_total", f"the amounts can't all be right: {why}"
                            + (f". Not in the record: {listed(rest)}" if rest else "")))
 
@@ -103,7 +153,7 @@ def priced(record: dict) -> list[dict]:
     return [line for line in record["lines"] if line["amount"] is not None]
 
 
-def unprinted(record: dict, text: str) -> list[tuple[str, str]]:
+def unprinted(record: dict, text: str) -> FieldValues:
     """(field, value) for every value that is not in the document. A date must be there as a day and a month."""
     squash = lambda value: "".join(value.split()).casefold()
     texts = ("supplier", "invoice_number", "po_number", "tax_id", "invoice_date", "due_date")
@@ -138,7 +188,7 @@ def amounts_in(text: str) -> list[float]:
     return list(dict.fromkeys(found))
 
 
-def days_in(text: str) -> set[tuple[int, int]]:
+def days_in(text: str) -> Days:
     """(month, day) of every date in the document. 04.03. can be read in two ways, so both are here."""
     days = {(int(m), int(d)) for m, d in re.findall(r"\b\d{4}-(\d\d)-(\d\d)\b", text)}
     for a, b in re.findall(r"\b(\d\d?)[./](\d\d?)[./]\d\d", text):

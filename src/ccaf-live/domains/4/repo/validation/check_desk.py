@@ -34,6 +34,13 @@ from validation.tools import PAPER
 TODAY = ["HP-4417-pdf", "HP-4417-mail", "BF-61", "NL-0912", "LC-310"]  # a person has read every one of these
 BY_PAGE = "BL-2204"
 
+# Names for the types below, from the inside out.
+# For one field: the documents without the value, and those with it.
+Gap = tuple[list[str], list[str]]
+
+# Each empty field -> its two lists: {"lines": (["HP-4417-mail"], ["BF-61"])}
+GapsByField = dict[str, Gap]
+
 
 def read_post(client) -> dict[str, Checked]:
     """Today's documents, checked and filed on an empty desk. Returns {document: its record and what the check said}."""
@@ -83,14 +90,28 @@ def both_values(record: dict) -> str:
 
 #   Bad practice: only retrying and never counting: you pay a retry for the same mistake every day, and never learn that it belongs in the prompt.
 
-# We define log_findings(): it logs each finding of the first answer by its pattern, and whether the retry repaired it.
+# log_findings(): logs each finding of the first answer by its pattern.
+#   def log_findings(...)  makes a function with this name
+#   document: str          input: the document's name, "NL-0912"
+#   got: Checked           input: its record, and what the check found in it
+#   -> None                returns nothing: it adds to store.CHECKS
 def log_findings(document: str, got: Checked) -> None:
     # Step 7:
 
-    # We collect the fields still wrong after the retry (the braces are a short for loop that makes a set).
+    # The fields that are still wrong after the retry, each named once.
+    #   {... for ...}      a short for loop in braces: it makes a set
+    #   for f in got.left  goes through the findings the retry left
+    #   f.field            the field of one finding: "stated_total"
     left = {f.field for f in got.left}
 
-    # store.log_check(document, pattern, field, repaired) records each first finding; it is repaired when its field isn't left, and a conflict never counts as repaired.
+    # We go through the findings of the first answer and log each one.
+    #   for f in got.found    f is one finding, from before the retry
+    #   store.log_check(...)  adds one entry to store.CHECKS
+    #   f.pattern             the kind of mistake: "date_order"
+    #   f.field               the field it is about: "invoice_date"
+    #   repaired=A and B      True only when both tests are true
+    #   f.field not in left   A: the retry ended the error in this field
+    #   not in_conflict(...)  B: the record doesn't hold two values
     for f in got.found:
         store.log_check(document, f.pattern, f.field, repaired=f.field not in left and not in_conflict(got.record))
 
@@ -115,9 +136,9 @@ def changes(got: Checked) -> str:
     return ", ".join(changed) or "nothing changed"
 
 
-def gaps_by_field(read: dict[str, Checked]) -> dict[str, tuple[list[str], list[str]]]:
+def gaps_by_field(read: dict[str, Checked]) -> GapsByField:
     """{field: (documents that don't have it, documents that do)}, for the fields that were empty in a first answer."""
-    table: dict[str, tuple[list[str], list[str]]] = {}
+    table: GapsByField = {}
     for document, got in read.items():
         for field in empty(got.first):
             is_there = bool(evidence(field, got.first, text_of(document)))

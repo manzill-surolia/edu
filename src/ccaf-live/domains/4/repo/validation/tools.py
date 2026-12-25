@@ -21,7 +21,16 @@ from extraction.tools import DATE_OR_NULL, KIND, NUMBER, SUPPLIER_PAPER, TEXT, T
 
 # Step 5:
 
-# CONFLICT lets the model set conflict_detected and list each value with the words beside it; when in_conflict(record) is true, file_checked() hands both_values(record) to a person.
+# CONFLICT: two more fields, for a document that gives two values for one thing.
+#   "conflict_detected"   true or false: does the document disagree
+#                         with itself? With true, file_checked()
+#                         hands both values to a person
+#   "conflicting_values"  a list with each of the values, [] without
+#                         a conflict
+#   "items": shape(...)   what each entry of the list has: two fields
+#   where=TEXT | {...}    a text, the words beside the value: "TOTAL
+#                         DUE"; | adds the description to TEXT
+#   value=TEXT            the value itself, as a text: "$421.00"
 CONFLICT = {
     "conflict_detected": {"type": "boolean", "description": "true when the document gives two values for one thing, for "
                           "example a total that is not the sum of its lines, or two due dates"},
@@ -29,18 +38,42 @@ CONFLICT = {
                            "items": shape(where=TEXT | {"description": "The words beside it in the document"}, value=TEXT)},
 }
 
-# PAPER is the strict tool of extraction/tools.py, same name and description, with due_date and the CONFLICT fields added (`**` passes a dict as named arguments).
+# PAPER: the tool of extraction/tools.py, with three more fields.
+#   strict_tool(...)               builds a tool whose input must fit
+#                                  its schema exactly
+#   SUPPLIER_PAPER["name"]         the same name: record_supplier_paper
+#   SUPPLIER_PAPER["description"]  and the same description
+#   **KIND, **VALUES               passes their fields as named
+#                                  arguments: kind, supplier, lines ...
+#   due_date=DATE_OR_NULL | {...}  new: the day to pay by, or null;
+#                                  | adds the description
+#   **CONFLICT                     new: the two fields made above
 PAPER = strict_tool(
     SUPPLIER_PAPER["name"], SUPPLIER_PAPER["description"], **KIND, **VALUES,
     due_date=DATE_OR_NULL | {"description": "The day by which it has to be paid. null if the document names no day"}, **CONFLICT)
 
-# DELIVERIES, for page 1: the head of the invoice and every delivery (what, shop, delivered_on, amount), as a strict tool.
+# DELIVERIES: the tool for page 1 of an invoice that is read page by page.
+#   "record_deliveries"                the tool's name
+#   "Records the first ..."            its description, for the model
+#   supplier=VALUES["supplier"]        the head of the invoice: these three
+#                                      fields are the same as in PAPER
+#   deliveries={"type": "array", ...}  a list of deliveries
+#   shape(what=TEXT, ...)              what each delivery has: what, shop,
+#                                      delivered_on, amount
 DELIVERIES = strict_tool(
     "record_deliveries", "Records the first page of an invoice: who wrote it, and every delivery.",
     supplier=VALUES["supplier"], invoice_number=VALUES["invoice_number"], invoice_date=VALUES["invoice_date"],
     deliveries={"type": "array", "items": shape(what=TEXT, shop=TEXT, delivered_on=DATE_OR_NULL, amount=NUMBER)})
 
-# CREDITS, for page 2: every credit with the id of its delivery (for_delivery, null if the page doesn't show it), and the stated total.
+# CREDITS: the tool for page 2, where each credit names its delivery.
+#   "record_credits"                   the tool's name
+#   "Records the last ..."             its description, for the model
+#   credits={"type": "array", ...}     a list of credits
+#   shape(what=TEXT, ...)              what each credit has: three fields
+#   for_delivery=TEXT_OR_NULL | {...}  the id of its delivery, "D2", or
+#                                      null when the page doesn't show it
+#   amount=NUMBER | {...}              the money back, without a minus
+#   stated_total=VALUES[...]           the total to pay, as in PAPER
 CREDITS = strict_tool(
     "record_credits", "Records the last page of an invoice: every credit, and the total to pay.",
     credits={"type": "array", "items": shape(
