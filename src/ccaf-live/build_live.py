@@ -902,6 +902,31 @@ def imported_folders(top: str, files: dict) -> list[str]:
     return sorted(seen)
 
 
+def check_explain(g: dict, at: str, files: dict, problems: list[str]) -> dict:
+    """A bullet's explanation, shown under it when it is clicked: "explain": {"rule": what the exam's bullet means,
+    "how": how this project does it, naming its files in backticks}. Each at most 260 characters, 4 sentences in all;
+    a backticked path is a file or folder of the project (the page makes it a link)."""
+    e = g.get("explain")
+    if "why" in g:
+        problems.append(f"{at}: \"why\" is gone: say it in \"explain\" (rule, how)")
+    if not isinstance(e, dict) or set(e) != {"rule", "how"} or not all(isinstance(v, str) and v.strip() for v in e.values()):
+        problems.append(f"{at}: \"explain\": {{\"rule\": what the bullet means, \"how\": how this project does it}}")
+        return {}
+    for k, t in e.items():
+        if len(t) > 260:
+            problems.append(f"{at}: explain {k} is {len(t)} characters (at most 260)")
+        if re.search(r"\bClaude\b(?! Code| Agent SDK| API)", t):
+            problems.append(f"{at}: explain {k}: say 'the model', not 'Claude'")
+        for tok in re.findall(r"`([^`]+)`", t):
+            path = tok.rstrip("/")
+            if "/" in tok and " " not in tok and not tok.startswith(("~", "/", "$", "http")) and path not in files \
+                    and not any(f.startswith(path + "/") for f in files):
+                problems.append(f"{at}: explain {k}: `{tok}` is not a file or folder of the project")
+    if len(re.findall(r"[.!?](?:\s|$)", e["rule"].strip() + " " + e["how"].strip())) > 4:
+        problems.append(f"{at}: explain: at most 4 sentences in rule and how together")
+    return e
+
+
 def statement_links(page: dict, task: dict, files: dict, problems: list[str]) -> dict:
     """A task's Knowledge and Skills bullets, word for word, each with where its program shows it: pages.json "guide"
     on the task's page, {"k1": {"step": 2}, "s3": {"file": "loop/old_loops.py"}} (k: knowledge, s: skills, from 1).
@@ -913,6 +938,7 @@ def statement_links(page: dict, task: dict, files: dict, problems: list[str]) ->
         for i, text in enumerate(task.get(key, []), 1):
             g, at = guide.get(f"{letter}{i}") or {}, f"{page.get('id')}: guide {letter}{i}"
             words = g.get("words") if isinstance(g.get("words"), list) else []
+            explain = check_explain(g, at, files, problems)
             if not words:
                 problems.append(f"{at}: \"words\": the bullet's own words that the code's comment says too, word for word "
                                 f"(one or more of {text[:60]!r}…)")
@@ -926,11 +952,12 @@ def statement_links(page: dict, task: dict, files: dict, problems: list[str]) ->
                         problems.append(f"{at}: words: {w!r} is not in the comment of Step {g['step']} ({st['file']}:{st['from']})")
                     else:
                         tied.setdefault(int(g["step"]), []).append(w)
-                out[key].append({"text": text, "step": str(g["step"]), "to": st["file"], "why": g.get("why", ""), "words": words})
+                out[key].append({"text": text, "step": str(g["step"]), "to": st["file"], "explain": explain, "words": words,
+                                 "lines": [st["from"], st["to"]]})
             elif "file" in g and (g["file"] in files or any(f.startswith(g["file"].rstrip("/") + "/") for f in files)):
                 said = plain_text(g["file"], files, [page])
                 problems += [f"{at}: words: {w!r} is not in {g['file']} (its header or its folder's README)" for w in words if norm(w) not in said]
-                link = {"text": text, "to": g["file"], "why": g.get("why", ""), "words": words}
+                link = {"text": text, "to": g["file"], "explain": explain, "words": words}
                 span = find_anchor(files, g["file"], g["at"]) if "at" in g else None
                 if g["file"] in files and not span:
                     problems.append(f"{at}: \"at\": name the function, class, heading or key of {g['file']} that shows the bullet, "

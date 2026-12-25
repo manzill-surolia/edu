@@ -226,15 +226,20 @@ domain, in the exam guide's order (`tasks.json`). Check with `python build_live.
   folder at least once (the build checks it). The task's problem, fix and lectures are in the library, not here.
 - **Every bullet links to its code.** Each page has `guide`: for every Knowledge (`k1`, `k2`, …) and Skills (`s1`, …)
   bullet of its task, in `tasks.json` order, where it shows: a step of this program, `{"step": 2, "words": ["access
-  failures", "valid empty results"], "why": "…"}`, or a place in a file of the project, `{"file": "loop/old_loops.py",
-  "at": "loop_by_text", "words": […], "why": "…"}` (an anti-pattern's "before" file, a README). `at` names the function,
+  failures", "valid empty results"], "explain": {…}}`, or a place in a file of the project, `{"file": "loop/old_loops.py",
+  "at": "loop_by_text", "words": […], "explain": {…}}` (an anti-pattern's "before" file, a README). `at` names the function,
   class or `NAME =` (Python), heading (Markdown) or key (YAML, JSON) that shows the bullet: the link lights those lines,
   the comment above them included, and the build fails a file link without one (a folder needs none). That comment
   says in plain English what the code is for and who calls it (`# Called as self.saved.fork(name, new_name) in
   sessions/long_claim.py.`), with the Claude Code or Agent SDK equivalent where there is one. `words` are the bullet's
   own words, word for word, that the step's text in `steps.json` (or the file's header or folder README) says too.
-  The bullet becomes a link that opens it (a step lights up), with "Step 2 · agent_loop.py" after it; `why` is its
-  tooltip. The build fails on a bullet with none, a step the program doesn't have, or a file that isn't there.
+  The bullet becomes a link that opens it (a step lights up), with "Step 2 · agent_loop.py" after it.
+  The build fails on a bullet with none, a step the program doesn't have, or a file that isn't there.
+- **Every bullet explains itself.** `explain` is `{"rule": what the exam's bullet means and why it matters, "how": how
+  this project does it, its files in backticks}`: each at most 260 characters, 4 sentences in all, "the model" for the
+  model. A click on the bullet opens it under the bullet (the one open before closes), with a generated "Where:"
+  line (folder › file · lines · step); "Expand all" / "Collapse all" open or close them all. A backticked path must be
+  a file or folder of the project (it becomes a link); the build fails on a bullet without `explain` or with a `why`.
 - **One page per task** is written beside the domain's, at the task's own address from the CCAF library's
   `site/data/index.json` (`…/agentic-loop-implementation/task1a`; `--only domains/N` before a full build skips them).
   It is the same project with `focus` on that task: the tree shows only its folder, the shared folders, the folders
