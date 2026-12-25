@@ -33,11 +33,11 @@ class Gate:
     def call_tool(self, name: str, args: dict) -> dict:
         # Step 2:
 
-        # If something is missing before this call, we block it.
-        #   self.why_closed(name, args)  what is missing; "" when nothing is
-        #   reason := ...                names that text, inside the if
-        #   if (a text)                  true when the text is not empty
-        if reason := self.why_closed(name, args):
+        # We ask self.why_closed(name, args) what is missing before this call; it gives "" when nothing is.
+        reason = self.why_closed(name, args)
+
+        # If something is missing (the text is not empty), we block the call.
+        if reason:
             # We note the blocked call in case.calls, so the record shows that it was asked for and stopped.
             self.case.calls.append(f"{name} (blocked)")
 
@@ -124,21 +124,30 @@ class Gate:
             if data.get("verified_status") is True:
                 case.customer = data
 
-            # Else we keep the reason; why_closed() then allows only hand_to_person.
-            #   A if case.customer else B  A when verified, B when not
-            #   ""                         A: no reason
-            #   data.get("reason", "...")  B: the check's reason; without
-            #                              one, the text behind the comma
-            case.not_verified = "" if case.customer else data.get("reason", "the check gave no reason")
+            # If the check named the customer, we set case.not_verified to an empty text: there is no reason to keep.
+            if case.customer:
+                case.not_verified = ""
+            else:
+                # Else we keep the check's reason, because why_closed() then allows only hand_to_person and says why.
+                #   data.get("reason", "...")  the check's reason; else the
+                #                              text behind the comma
+                case.not_verified = data.get("reason", "the check gave no reason")
+
+            # We read the check's answer: True, False, or None when the result has none.
+            status = data.get('verified_status')
+
+            # We write it as a text in small letters: str() makes "True", and .lower() makes "true".
+            status_text = str(status).lower()
+
+            # If the check named the customer, the log shows who it is: "C-16 Nora Weiss".
+            if case.customer:
+                who_or_why = f"{case.customer['customer_id']} {case.customer['name']}"
+            else:
+                # Else the log shows why the check failed, with case.not_verified.
+                who_or_why = case.not_verified
 
             # We log the check's answer, then the customer or the reason.
-            #   data.get('verified_status')    True, False or None
-            #   str(...).lower()               as small letters: "true"
-            #   + (A if case.customer else B)  adds A when verified, else B
-            #   f"{...} {...}"                 A: "C-16 Nora Weiss"
-            #   case.not_verified              B: why the check failed
-            self.log(f"[3] verified_status {str(data.get('verified_status')).lower()}: "
-                     + (f"{case.customer['customer_id']} {case.customer['name']}" if case.customer else case.not_verified))
+            self.log(f"[3] verified_status {status_text}: " + who_or_why)
 
         # If the tool was a look-up, its result goes into case.looked_up, the record that combine(case, findings) takes the amounts from.
         #   LOOK_UPS.values()            "read_damage" and the other two
@@ -148,8 +157,9 @@ class Gate:
 
         # If it was a payment or a hand-over, we note how the email settled, so the gate lets no second one through.
         elif name in ("pay_claim", "hand_to_person"):
-            # We write how it ended: paid, or with a person.
-            #   f"paid, {data['payment_id']}"    A: "paid, " and its number
-            #   A if name == "pay_claim" else B  A for a payment, else B
-            #   f"with a person, {...}"          B: with the note's "H-01"
-            case.settled = f"paid, {data['payment_id']}" if name == "pay_claim" else f"with a person, {data['handover_id']}"
+            # If it was a payment, the email ended paid, with the payment's number: "paid, " and its id.
+            if name == "pay_claim":
+                case.settled = f"paid, {data['payment_id']}"
+            else:
+                # Else a person has it, with the hand-over note's number: "with a person, H-01".
+                case.settled = f"with a person, {data['handover_id']}"

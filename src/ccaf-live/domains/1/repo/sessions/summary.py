@@ -50,11 +50,14 @@ def fresh_from(old: Session, name: str, replaced: list[str]) -> tuple[Session, s
     #   ', '.join(f['documents'])    the documents that it rests on
     holds = [f"- {about}: {f['says']} [{', '.join(f['documents'])}]" for about, f in new.findings.items()]
 
-    # One line for each subject without a finding now: "- repair: price and days of the repair".
-    #   f"- {about}: {what}"            the line that is written for each
-    #   for about, what in ....items()  each subject, and what to find out
-    #   if about not in new.findings    keeps only those with no finding
-    still_open = [f"- {about}: {what}" for about, what in SUBJECTS.items() if about not in new.findings]
+    # We start an empty list, for one line for each subject without a finding now.
+    still_open = []
+
+    # We go through SUBJECTS: each subject, and what to find out about it (.items() gives both).
+    for about, what in SUBJECTS.items():
+        # If the new session has no finding on it, we add a line for it: "- repair: price and days of the repair".
+        if about not in new.findings:
+            still_open.append(f"- {about}: {what}")
 
     # The replaced documents as they are in the folder now, each as plain text.
     #   claim_folder.as_text(document)  its title and lines, newest version

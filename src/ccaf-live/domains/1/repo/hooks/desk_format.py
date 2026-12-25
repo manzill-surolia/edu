@@ -52,12 +52,11 @@ class DeskFormat:
     #                      under "tool_response"
     #   -> dict            returns the new result, in the Agent SDK's shape
     def __call__(self, event: dict) -> dict:
-        # We read the tool's answer as a dict, and start an empty list.
-        #   record, unread = A, B   fills two names at once, in this order
-        #   event["tool_response"]  the tool's answer, as it came back
-        #   read_result(...)        reads the JSON object inside it: a dict
-        #   []                      an empty list, for what can't be read
-        record, unread = read_result(event["tool_response"]), []
+        # We read the tool's answer as a dict: read_result() takes the JSON object out of event["tool_response"].
+        record = read_result(event["tool_response"])
+
+        # We start an empty list, unread, for each value that can't be read.
+        unread = []
 
         #   Good practice: convert every source's dates to one format (YYYY-MM-DD) in code, with the reader for that source's known format, instead of leaving the order to the model.
 
@@ -90,12 +89,15 @@ class DeskFormat:
         #   unread                  the list for a code it can't read
         record["status"] = self.convert("[4]", "status", record, self.words.__getitem__, unread)
 
-        # We return the record, and name the values that nobody could read.
-        #   A if unread else record  A when the list has anything in it
-        #   record | {...}           a new dict: the record plus one key
-        #   "cannot_read": unread    that key, with the list under it
-        #   new_result(...)          wraps it: "give the model this instead"
-        return new_result(record | {"cannot_read": unread} if unread else record)
+        # If some values could not be read, we return the record with a key that names them, so the model sees them as unknown and guesses nothing.
+        #   record | {...}         a new dict: the record plus one key
+        #   "cannot_read": unread  that key, with the list under it
+        #   new_result(...)        wraps it: "give the model this instead"
+        if unread:
+            return new_result(record | {"cannot_read": unread})
+
+        # Otherwise we return the record as it is, wrapped by new_result() as "give the model this instead".
+        return new_result(record)
 
     def convert(self, step: str, field: str, record: dict, read, unread: list[str]) -> str | None:
         """The value in the desk's format. One that can't be read becomes null and is named, so that nobody guesses."""

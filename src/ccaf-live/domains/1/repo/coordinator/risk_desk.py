@@ -40,11 +40,11 @@ class RiskDesk:
     #   client             the connection to the model
     #   log=quiet          where the log goes; quiet writes it nowhere
     def __init__(self, client, log=quiet):
-        # We keep the connection and the log function on the desk itself, to use in every method.
-        #   A, B = client, log  fills two names at once, in this order
-        #   self.client         this desk's connection to the model
-        #   self.log            this desk's function for log lines
-        self.client, self.log = client, log
+        # We keep the connection to the model on the desk itself, as self.client, to use in every method.
+        self.client = client
+
+        # We keep the log function on the desk too, as self.log: judge() and start() write their log lines with it.
+        self.log = log
 
         # We start the coordinator's conversation as an empty list: it will hold all the claims of the day.
         self.history: list[dict] = []
@@ -116,11 +116,11 @@ class RiskDesk:
         if kind not in risk_tools.KINDS:
             raise ValueError(f"a claim is {' or '.join(risk_tools.KINDS)}, not {kind}")
 
-        # We keep the kind and the reason in the Case; start(case, subagent, question) checks case.kind before any subagent runs.
-        #   A, B = kind, reason  fills two names at once, in this order
-        #   case.kind            "routine" or "unusual": judged now
-        #   case.why             the reason, kept for the desk only
-        case.kind, case.why = kind, reason
+        # We keep the kind in the Case, "routine" or "unusual": start(case, subagent, question) checks case.kind before any subagent runs.
+        case.kind = kind
+
+        # We keep the reason in case.why, for the desk only: it could mention another claim, so no brief quotes it.
+        case.why = reason
 
         # We log the claim and how it was judged, with the reason.
         self.log(f"[2] {case.claim_id} is {kind}: {reason}")
@@ -140,28 +140,38 @@ class RiskDesk:
         if not case.kind:
             return fail("No subagent starts before the claim is judged. Use judge_claim first.")
 
-        # We look up the subagent in TEAM, and build its brief with write_brief(case, subagent, question).
-        #   who, brief = A, B  fills two names at once, in this order
-        #   TEAM[subagent]     finds the subagent by its name
-        #   write_brief(...)   the one message it will start with
-        who, brief = TEAM[subagent], write_brief(case, subagent, question)
+        # We look up the subagent in TEAM by its name; a name that isn't there raises a KeyError.
+        who = TEAM[subagent]
+
+        # We build its brief with write_brief(case, subagent, question): the one message it will start with.
+        brief = write_brief(case, subagent, question)
 
         # We append the subagent's name to case.started, the list of subagents in the order they started.
         case.started.append(subagent)
 
-        # The earlier claims of the day that the brief doesn't name: the ones kept out.
-        #   [c for ...]              what goes into the new list: a claim
-        #   for c in self.remembers  goes through the claims in the history
-        #   claims_in(brief)         the claims the brief names: ["CL-301"]
-        #   if c not in ...          keeps a claim the brief doesn't name
-        kept_out = [c for c in self.remembers if c not in claims_in(brief)]
+        # We start an empty list for the earlier claims of the day that the brief doesn't name: the ones kept out.
+        kept_out = []
 
-        # We log which claims the subagent gets, and which ones it doesn't: "(not CL-303)".
-        #   ', '.join(...)             the claims in the brief, as one text
-        #   + (...)                    adds a second text behind the first
-        #   f" (not ...)" if kept_out  the claims kept out, if any
-        #   else ""                    nothing, when no claim was kept out
-        self.log(f"[3] {subagent} gets {', '.join(claims_in(brief))}" + (f" (not {', '.join(kept_out)})" if kept_out else ""))
+        # We go through the claims that the coordinator's history holds, in order.
+        for claim in self.remembers:
+            # If claims_in(brief), the claims the brief names, doesn't have this one, we append it to kept_out.
+            if claim not in claims_in(brief):
+                kept_out.append(claim)
+
+        # We put ", " between the claims that the brief names: "CL-301".
+        given = ", ".join(claims_in(brief))
+
+        # If kept_out has any claim, we name them in not_given for the log line: " (not CL-303)".
+        #   ', '.join(kept_out)  the claims kept out, as one text
+        if kept_out:
+            not_given = f" (not {', '.join(kept_out)})"
+        else:
+            # If not, we set not_given to "", so the log line adds nothing.
+            not_given = ""
+
+        # We log which claims the subagent gets, then not_given, the ones it doesn't.
+        #   f"..." + not_given  adds the second text behind the first
+        self.log(f"[3] {subagent} gets {given}" + not_given)
 
         # We clear case.report, so a report found after this run can only be one filed in this run.
         case.report = None
@@ -184,11 +194,15 @@ class RiskDesk:
         # We read the JSON object inside the result's content with claim_tools.read_result().
         data = claim_tools.read_result(result["content"])
 
-        # We name what comes back, for the log: an error, the report, or one message.
-        #   "an error" if ...         when the subagent failed
-        #   else "the report" if ...  when the data has a report
-        #   else "one message"        in every other case
-        back = "an error" if result["isError"] else "the report" if "report" in data else "one message"
+        # We name what comes back, for the log: "an error" when the subagent failed.
+        if result["isError"]:
+            back = "an error"
+        elif "report" in data:
+            # If the data has a report, we name it "the report".
+            back = "the report"
+        else:
+            # In every other case, we name it "one message".
+            back = "one message"
 
         # We count how often each tool was used: {"search_incidents": 2}.
         #   {name: ... for ...}  makes a dict: a tool's name -> a number
@@ -196,13 +210,21 @@ class RiskDesk:
         #   used.count(name)     how many times the name is in the list
         times = {name: used.count(name) for name in used}
 
-        # The tools as one text for the log: "search_incidents (2 times)".
-        #   times.items()             pairs: a tool's name and its number
-        #   for name, n in ...        takes each pair apart into two names
-        #   name + (...)              the name, then what the brackets give
-        #   f" ({n} times)" if n > 1  " (2 times)", for more than one use
-        #   ", ".join(...)            puts ", " between the tools
-        tools = ", ".join(name + (f" ({n} times)" if n > 1 else "") for name, n in times.items())
+        # We start an empty list for the tools, each written as a text for the log.
+        tool_texts = []
+
+        # We go through times.items(): each pair is a tool's name and how many times it was used.
+        #   for name, uses in ...  takes each pair apart into two names
+        for name, uses in times.items():
+            # If the tool was used more than once, we append its name with how often: "search_incidents (2 times)".
+            if uses > 1:
+                tool_texts.append(name + f" ({uses} times)")
+            else:
+                # If not, we append the tool's name alone.
+                tool_texts.append(name)
+
+        # We make the tools one text for the log, with ", ".join() putting ", " between them.
+        tools = ", ".join(tool_texts)
 
         # We log the tools used and what comes back.
         #   tools or 'no tool'  'no tool' when tools is empty
@@ -246,11 +268,13 @@ class RiskDesk:
 
         # Step 5:
 
+        # We take the report from the data with data.get(); an empty dict when no report came back.
+        report = data.get("report", {})
+
         # We log each gap that the report names: "how old is the roof? Clause 4.2 needs it".
-        #   data.get("report", {})  the report; an empty dict without one
-        #   .get("gaps", [])        its gaps; an empty list without any
+        #   report.get("gaps", [])  its gaps; an empty list without any
         #   for gap in ...          goes through the gaps, one at a time
-        for gap in data.get("report", {}).get("gaps", []):
+        for gap in report.get("gaps", []):
             self.log(f"[5] gap in the report: {gap}")
 
         # We return the result to the coordinator whole, gaps included, so it decides whom to ask and what.

@@ -104,21 +104,25 @@ def run_subagent(client, who: Subagent, brief: str, call_tool, toolbox: dict = S
         # We run the tool with call_tool(name, args).
         result = call_tool(name, args)
 
-        # We read the JSON inside the result, and make one text that names this exact call.
-        #   data, call = A, B       fills two names at once, in this order
-        #   read_result(...)        the JSON object inside the result
-        #   name + json.dumps(...)  the tool's name, then its input as text
-        #   sort_keys=True          the same input gives the same text
-        data, call = read_result(result["content"]), name + json.dumps(args, sort_keys=True)
+        # We read the JSON object inside the result's content with read_result().
+        data = read_result(result["content"])
+
+        # We make one text that names this exact call: the tool's name, then its input as JSON text.
+        #   sort_keys=True  the same input gives the same text, so a
+        #                   retry of the call finds its earlier error
+        call = name + json.dumps(args, sort_keys=True)
 
         # If the tool failed, we keep its error under the call, with attempts counted up by one.
-        #   failed[call] = ...        stores the error under the call's text
-        #   failed.get(call, {})      its error from an earlier try; an
-        #                             empty dict the first time
-        #   .get("attempts", 0) + 1   its number of tries so far, plus one
-        #   data | {"attempts": ...}  a new dict: the error, with the number
         if result["isError"]:
-            failed[call] = data | {"attempts": failed.get(call, {}).get("attempts", 0) + 1}
+            # We take the error of an earlier try of the same call with failed.get(); an empty dict the first time.
+            earlier = failed.get(call, {})
+
+            # We count the tries: the earlier number (0 when there is none), plus one.
+            attempts = earlier.get("attempts", 0) + 1
+
+            # We store the error under the call's text, with the number of tries in it.
+            #   data | {...}  a new dict: the error, with the tries in it
+            failed[call] = data | {"attempts": attempts}
         else:
             # It worked, so we remove any earlier error of the same call (pop with None doesn't fail when it isn't there).
             failed.pop(call, None)
@@ -154,12 +158,15 @@ def run_subagent(client, who: Subagent, brief: str, call_tool, toolbox: dict = S
     for error in failed.values():
         # If an error is transient, such as an archive that never answered, we return it in one fixed shape.
         if error.get("errorCategory") == "transient":
-            # We keep the error's own details, such as attempted_query and attempts.
-            #   {k: v for ...}             makes a new dict
-            #   for k, v in error.items()  takes each key and its value
-            #   if k not in (...)          leaves out the three keys that
-            #                              failure() writes itself
-            details = {k: v for k, v in error.items() if k not in ("errorCategory", "description", "isRetryable")}
+            # We start an empty dict for the error's own details, such as attempted_query and attempts.
+            details = {}
+
+            # We go through the error's keys, each with its value.
+            #   for key, value in ...  takes each pair apart into two names
+            for key, value in error.items():
+                # If the key is not one of the three that failure() writes itself, we keep it in details.
+                if key not in ("errorCategory", "description", "isRetryable"):
+                    details[key] = value
 
             # We return the error in one fixed shape, built by failure(), together with the tools used.
             #   failure(...)             builds the error as a tool result
@@ -175,11 +182,12 @@ def run_subagent(client, who: Subagent, brief: str, call_tool, toolbox: dict = S
 
     # If the run was cut off or ended without a word, it has no answer (passed on as a finding, an empty message would read "nothing found"), so we report it as unfinished.
     if not run.finished or not run.answer.strip():
-        # We say in words how it ended, for the error's description.
-        #   A if run.finished else B  A when the loop ended by itself
-        #   f"stopped early: {...}"   B: cut off, with the reason from
-        #                             run.stopped_by, such as "round limit"
-        how = "ended without an answer" if run.finished else f"stopped early: {run.stopped_by}"
+        # We say in words how it ended, for the error's description: if the loop ended by itself, it ended without an answer.
+        if run.finished:
+            how = "ended without an answer"
+        else:
+            # The loop was cut off, so we say so, with the reason from run.stopped_by, such as "round limit".
+            how = f"stopped early: {run.stopped_by}"
 
         # We return an "unfinished" error in the same fixed shape, together with the tools used.
         #   f"{who.name} {how}"      "synthesis ended without an answer"

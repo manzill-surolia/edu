@@ -89,13 +89,16 @@ def split(client, email_text: str) -> list[dict]:
 
     # We try to read the list; a reply that isn't the JSON asked for raises an error.
     try:
-        # The list of concerns, only from a reply that ended normally.
-        #   words(response)   the text of the reply
-        #   json.loads(...)   turns the JSON text into a dict
-        #   ["concerns"]      reads the list under "concerns"
-        #   A if ... else []  A when the reply ended with "end_turn";
-        #                     any other end leaves the list empty
-        concerns = json.loads(words(response))["concerns"] if response.stop_reason == "end_turn" else []
+        # We read the list only from a reply that ended normally: its stop_reason is "end_turn".
+        if response.stop_reason == "end_turn":
+            # json.loads() turns the reply's JSON text into a dict, and we read the list under "concerns".
+            #   words(response)  the text of the reply
+            #   json.loads(...)  turns the JSON text into a dict
+            #   ["concerns"]     reads the list under "concerns"
+            concerns = json.loads(words(response))["concerns"]
+        else:
+            # Else, on any other end such as "max_tokens", we leave the list empty, because a reply that was cut off may have lost a concern.
+            concerns = []
     except (KeyError, TypeError, ValueError):
         # A reply that isn't the JSON asked for leaves the list empty too.
         concerns = []
@@ -120,23 +123,35 @@ def combine(case: EmailCase, findings: list[dict]) -> dict:
     #   range(1, ... + 1)   the numbers from 1 up to that count
     numbers = range(1, len(case.concerns) + 1)
 
-    # There must be exactly one finding for each concern.
+    # There must be exactly one finding for each concern: if the findings' numbers, in order, are not 1, 2, 3, we refuse them.
     #   f["concern"] for f in findings  the concern number of each finding
     #   sorted(...)                     puts the numbers in order: [1, 2, 3]
     #   != list(numbers)                true when that is not [1, 2, 3]
-    #   raise ValueError(...)           stops here with an error
-    #   map(str, numbers)               each number as a text: "1"
-    #   ', '.join(...)                  puts ", " between them: "1, 2, 3"
     if sorted(f["concern"] for f in findings) != list(numbers):
-        raise ValueError(f"Give exactly one finding for each concern: {', '.join(map(str, numbers))}.")
+        # We write the numbers we expect as one text, with ", " between them: "1, 2, 3".
+        #   map(str, numbers)  each number as a text: "1"
+        #   ', '.join(...)     puts ", " between them: "1, 2, 3"
+        expected = ', '.join(map(str, numbers))
 
-    # Every finding must say something: a person may decide from it.
-    #   silent := [...]           makes a list and names it, inside the if
-    #   str(f["concern"])         the finding's concern number, as a text
-    #   not isinstance(..., str)  true when the finding is not a text
-    #   not f["finding"].strip()  true when it is empty or only spaces
-    #   raise ValueError(...)     stops here and names those concerns
-    if silent := [str(f["concern"]) for f in findings if not isinstance(f["finding"], str) or not f["finding"].strip()]:
+        # We stop here with a ValueError that names the numbers we expect.
+        raise ValueError(f"Give exactly one finding for each concern: {expected}.")
+
+    # Every finding must say something, because a person may decide from it: we start an empty list of the silent ones.
+    silent = []
+
+    # We go through every finding.
+    for f in findings:
+        # If the finding is not a text, or is empty or only spaces, we note its concern's number, as a text.
+        #   not isinstance(..., str)  true when the finding is not a text
+        #   not f["finding"].strip()  true when it is empty or only spaces
+        #   silent.append(...)        adds to the list of silent ones
+        #   str(f["concern"])         the finding's concern number: "2"
+        if not isinstance(f["finding"], str) or not f["finding"].strip():
+            silent.append(str(f["concern"]))
+
+    # If any finding says nothing, we stop here with a ValueError that names those concerns.
+    #   ', '.join(silent)  puts ", " between the numbers: "2, 3"
+    if silent:
         raise ValueError(f"The finding for concern {', '.join(silent)} says nothing. A person may have to decide from it.")
 
     #   Good practice: combine all findings into one plan before acting, check it in code for work listed twice, and take the amounts from the records, not from the model's text.
@@ -162,13 +177,16 @@ def combine(case: EmailCase, findings: list[dict]) -> dict:
     #   under.items()           pairs: "drying" and [1, 2]
     #   for work, where in ...  takes each pair apart into two names
     for work, where in under.items():
-        # Under more than one concern it is the same work: we refuse the plan.
-        #   len(where) > 1         true when two concerns list this work
-        #   raise ValueError(...)  stops here: the model has to list it once
-        #   map(str, where)        each number as a text: "1", "2"
-        #   ' and '.join(...)      puts " and " between them: "1 and 2"
+        # Under more than one concern it is the same work: we refuse the plan, because paying it twice is the mistake this step prevents.
+        #   len(where) > 1  true when two concerns list this work
         if len(where) > 1:
-            raise ValueError(f"{work} stands under concerns {' and '.join(map(str, where))}. It is the same work: list it once.")
+            # We write the concerns' numbers as one text, with " and " between them: "1 and 2".
+            #   map(str, where)    each number as a text: "1", "2"
+            #   ' and '.join(...)  puts " and " between them: "1 and 2"
+            where_text = ' and '.join(map(str, where))
+
+            # We stop here with a ValueError: the model has to list the work once.
+            raise ValueError(f"{work} stands under concerns {where_text}. It is the same work: list it once.")
 
         # Work that no look-up found open is refused as well.
         #   where[0]               the one concern this work stands under
@@ -184,11 +202,13 @@ def combine(case: EmailCase, findings: list[dict]) -> dict:
     #   case.to_pay(where[0])[work]  the amount that the look-up found
     lines = {work: case.to_pay(where[0])[work] for work, where in under.items()}
 
-    # The plan's total, in dollars and cents.
+    # We add up the amounts of the plan with sum().
     #   lines.values()  the amounts, without the names of the work
     #   sum(...)        adds them up: 620.0
-    #   round(..., 2)   rounds to two places behind the point: cents
-    total = round(sum(lines.values()), 2)
+    amounts_added = sum(lines.values())
+
+    # The plan's total, in dollars and cents: round() keeps two places behind the point.
+    total = round(amounts_added, 2)
 
     # We return the plan, a dict with four keys.
     #   "total": total               the sum
@@ -223,12 +243,18 @@ def why_a_person(case: EmailCase, total: float) -> str:
     if total > DESK_LIMIT:
         return f"${total:,.2f} is ${total - DESK_LIMIT:,.2f} over the ${DESK_LIMIT:,.2f} that this desk pays alone"
 
-    # A concern that no tool of this desk fits goes to a person too.
-    #   other := [...]             makes a list and names it, inside the if
-    #   c["request"] for c in ...  the request of each such concern
-    #   c["kind"] not in LOOK_UPS  true for the kind "other": no tool
-    #   '; '.join(other)           puts "; " between the requests
-    if other := [c["request"] for c in case.concerns if c["kind"] not in LOOK_UPS]:
+    # A concern that no tool of this desk fits goes to a person too: we start an empty list of their requests.
+    other = []
+
+    # We go through every concern of the email.
+    for c in case.concerns:
+        # If its kind has no look-up in LOOK_UPS (the kind "other"), we note its request.
+        if c["kind"] not in LOOK_UPS:
+            other.append(c["request"])
+
+    # If any concern has no tool, we return a reason that lists their requests.
+    #   '; '.join(other)  puts "; " between the requests
+    if other:
         return f"no tool of this desk fits: {'; '.join(other)}"
 
     # We return an empty reason: the desk may pay the plan alone.

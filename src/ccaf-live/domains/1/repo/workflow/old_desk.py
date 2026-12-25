@@ -39,16 +39,20 @@ def only_a_prompt(client, email: dict) -> str:
     #   split(client, ...)        the email's concerns, as a list
     case = EmailCase(email, claims_in(email["text"])[0], split(client, email["text"]))
 
-    # WRONG: there is no gate. Whatever the model asks for runs, in the order it asks for it.
-    #   run_agent(...)              the loop: the model asks for tools
-    #   request_for(case)           the request: the email and its concerns
-    #   system=SYSTEM               the prompt, with "ALWAYS verify ..."
-    #   tools=EmailDesk.tools       the same seven tools as today
+    # We write the request with request_for(case): the email and its concerns.
+    request = request_for(case)
+
+    # We fill this email's case into the desk's run_tool with partial(), so the loop can call it with only a tool's name and input.
     #   EmailDesk(client).run_tool  the desk's function that runs a tool
     #   partial(..., case)          the same function, with case filled in
-    #   call_tool=...               the loop runs it for each call: no Gate
-    run = run_agent(client, request_for(case), system=SYSTEM, tools=EmailDesk.tools,
-                    call_tool=partial(EmailDesk(client).run_tool, case))
+    call_tool = partial(EmailDesk(client).run_tool, case)
+
+    # WRONG: there is no gate. Whatever the model asks for runs, in the order it asks for it.
+    #   run_agent(...)         the loop: the model asks for tools
+    #   system=SYSTEM          the prompt, with "ALWAYS verify ..."
+    #   tools=EmailDesk.tools  the same seven tools as today
+    #   call_tool=call_tool    the loop runs it for each call: no Gate
+    run = run_agent(client, request, system=SYSTEM, tools=EmailDesk.tools, call_tool=call_tool)
 
     # True when the email's address belongs to a customer on file.
     #   store.CUSTOMERS.values()     the record of every customer
@@ -56,12 +60,19 @@ def only_a_prompt(client, email: dict) -> str:
     #   any(...)                     True when one of them matches
     on_file = any(c["email"] == email["from"] for c in store.CUSTOMERS.values())
 
+    # If the address is on file, the text says "on file".
+    if on_file:
+        address_status = "on file"
+    else:
+        # Else it says that the address is not on file.
+        address_status = "an address that is not on file"
+
     # We return what this desk did, as three lines of text.
     #   \"{email['text']}\"   the email's text, in quote marks
-    #   A if on_file else B   'on file', or that the address is not
+    #   {address_status}      'on file', or that the address is not
     #   ', '.join(run.calls)  the calls of the run, ", " between them
     #   \n                    a line break: the next part starts a new line
-    return (f"\"{email['text']}\"\n    from {email['from']}, {'on file' if on_file else 'an address that is not on file'}\n"
+    return (f"\"{email['text']}\"\n    from {email['from']}, {address_status}\n"
             f"    calls: {', '.join(run.calls)}")
 
 

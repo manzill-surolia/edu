@@ -51,12 +51,14 @@ class HandOver:
 #                             three fields stay empty then
 #   -> HandOver               returns the note, a HandOver object
 def write_note(case: EmailCase, said: dict | None = None) -> HandOver:
-    # Three names at once: the claim, the plan, and what the model said.
-    #   claim, plan, said = A, B, C  fills three names, in this order
-    #   store.claim(case.claim_id)   the claim's record from the store
-    #   case.plan or {}              an empty dict when there is no plan yet
-    #   said or {}                   an empty dict when said is None
-    claim, plan, said = store.claim(case.claim_id), case.plan or {}, said or {}
+    # We read the claim's record from the store with store.claim(case.claim_id).
+    claim = store.claim(case.claim_id)
+
+    # We take the email's plan, or an empty dict when there is no plan yet (`or` gives the value behind it when case.plan is None).
+    plan = case.plan or {}
+
+    # We keep what the model said, or an empty dict when said is None, because a run that broke off has nothing from the model.
+    said = said or {}
 
     # The days of the customer's earlier emails about this claim.
     #   accounts.EARLIER_EMAILS  a dict: claim number -> list of days
@@ -64,17 +66,41 @@ def write_note(case: EmailCase, said: dict | None = None) -> HandOver:
     #                            list when there is none
     earlier = accounts.EARLIER_EMAILS.get(case.claim_id, [])
 
-    # Who the customer is, when verified: "Nora Weiss, C-16, verified".
-    #   f"{case.customer['name']}, ..."  name and number, from the check
-    #   A if case.customer else B        A when the sender was verified
-    #   "NOT VERIFIED"                   B: no name is given
-    who = f"{case.customer['name']}, {case.customer['customer_id']}, verified" if case.customer else "NOT VERIFIED"
+    # If the sender was verified, the note says who it is, from the check: "Nora Weiss, C-16, verified".
+    if case.customer:
+        who = f"{case.customer['name']}, {case.customer['customer_id']}, verified"
+    else:
+        # Else the note gives no name, only "NOT VERIFIED": a name nobody checked must not reach the person as a fact.
+        who = "NOT VERIFIED"
 
     #   Good practice: fill a handoff note's facts from the records in code, and let the model write only the judgement fields, because the person taking over can't see the conversation.
 
     #   Bad practice: a free-text note written by the model, as in the third old version: it left out who wrote, which claim, how much was paid and why a person has it.
 
     # Step 7:
+
+    # If the customer wrote before about this claim, the note says how many times and the first day.
+    #   len(earlier)  how many earlier emails there are: 2
+    #   earlier[0]    the first day on the list
+    if earlier:
+        earlier_text = f"{len(earlier)}, first on {earlier[0]}"
+    else:
+        # Else the note says "none".
+        earlier_text = "none"
+
+    # We take the model's root cause from hand_to_person's input, or "" when it gave none.
+    #   said.get("root_cause")  the model's text; None without one
+    #   or ""                   an empty text in place of None
+    root_cause_said = said.get("root_cause") or ""
+
+    # We make it a text with str() and cut the spaces at its ends with .strip(), because the model may send any value.
+    root_cause = str(root_cause_said).strip()
+
+    # We take the model's rationale the same way, or "" when it gave none.
+    rationale_said = said.get("rationale") or ""
+
+    # We make it a text with str() and cut the spaces at its ends with .strip().
+    rationale = str(rationale_said).strip()
 
     # We fill the HandOver's facts in code from the records; root_cause and rationale are the model's, from hand_to_person's input: they can be wrong, so they stand beside the facts.
     #   HandOver(customer=..., ...)    makes the note, field by field
@@ -85,19 +111,15 @@ def write_note(case: EmailCase, said: dict | None = None) -> HandOver:
     #   plan.get("findings") or [...]  the plan's findings; without a plan,
     #                                  one line that says there are none
     #   why(case)                      the reason why a person has it
-    #   A if earlier else "none"       A: how many emails, and the first day
-    #   earlier[0]                     the first day on the list
-    #   said.get("root_cause") or ""   the model's text; "" without one
-    #   str(...).strip()               as a text, no spaces at its ends
     note = HandOver(
         customer=f"{who}, wrote from {case.email['from']}",
         claim=f"{claim['claim_id']}, {claim['what']}, invoice ${claim['amount']:,.2f}, {claim['date']}",
         paid_so_far=f"${accounts.paid_before(case.claim_id):,.2f}",
         findings=plan.get("findings") or ["none: the desk got no further"],
         why_a_person=why(case),
-        earlier_emails=f"{len(earlier)}, first on {earlier[0]}" if earlier else "none",
-        root_cause=str(said.get("root_cause") or "").strip(),
-        rationale=str(said.get("rationale") or "").strip())
+        earlier_emails=earlier_text,
+        root_cause=root_cause,
+        rationale=rationale)
 
     # If the model gave both ends of a range, we write the recommended range, which is the model's too, as "$250.00 to $620.00".
     #   "recommended_min" in said       true when said has this key

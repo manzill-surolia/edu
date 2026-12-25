@@ -65,16 +65,23 @@ def read_findings(last_message: str) -> dict:
     #   f["date"] or "no date"          "no date" for a null or empty date
     texts = [(f["claim"], f["source"], f["date"] or "no date") for f in findings]
 
-    # If one of the three is not a text, or is empty, we raise an error.
-    #   bad := [...]              makes a list and names it, inside the if
-    #   for t in texts            goes through the tuples made above
-    #   isinstance(value, str)    true when a value is a text
-    #   and value                 and when that text is not empty
-    #   all(... for value in t)   true when all three values pass
-    #   if not all(...)           keeps the tuples where one doesn't pass
-    #   if (a list)               true when the list has anything in it
-    #   raise ValueError(f"...")  stops with an error: how many are bad
-    if bad := [t for t in texts if not all(isinstance(value, str) and value for value in t)]:
+    # We start an empty list, bad, for the findings that fail the check.
+    bad = []
+
+    # We go through the tuples made above, one at a time.
+    for t in texts:
+        # For each of the three values, we note whether it passes (the brackets are a short for loop).
+        #   for value in t          goes through the three values
+        #   isinstance(value, str)  False when a value is not a text
+        #   and value               else the text itself: false when empty
+        passes = [isinstance(value, str) and value for value in t]
+
+        # If not all three pass, we keep the tuple in bad.
+        if not all(passes):
+            bad.append(t)
+
+    # If any finding is bad, we raise a ValueError that says how many: the claim and its source must travel together.
+    if bad:
         raise ValueError(f"{len(bad)} of {len(findings)} findings have no claim or no source")
 
     # We return the findings, and what the researcher could not find out.
