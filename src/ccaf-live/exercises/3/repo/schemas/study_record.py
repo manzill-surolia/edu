@@ -53,7 +53,9 @@ OPTIONAL = {
     "funder": nullable("string", "Who paid for the study."),
     "doi": nullable("string", "The DOI, starting with 10. and without https://doi.org/.")}
 
-# We merge the three groups into FIELDS (`**` lays each dict out key by key).
+# We merge the three groups into FIELDS, one dict with every field.
+#   {**ALWAYS, ...}  a new dict: ALWAYS's keys, then TYPE's, then OPTIONAL's
+#   **               lays a dict out key by key
 FIELDS = {**ALWAYS, **TYPE, **OPTIONAL}
 
 # SCHEMA is the record's JSON schema: an object with these properties, every one of them required (a nullable one may still be null), and no other key (additionalProperties False).

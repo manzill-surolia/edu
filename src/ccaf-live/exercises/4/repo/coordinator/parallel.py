@@ -37,7 +37,11 @@ class Timing:
 
 #   Bad practice: looping over the calls one by one: the model asked for them together, but the waits still add up, and nothing is saved.
 
-# We define run_together(): with --live it runs every call of one response at the same time, and returns their results in the order of the calls (-> list).
+# run_together(): with --live, runs every call of one response at the same time.
+#   def run_together(...)  makes a function; run_calls() runs it
+#   calls: list            input: the response's Agent calls, one or two
+#   run_one                input: the function that runs one call
+#   -> list[dict]          returns the results, in the order of the calls
 def run_together(calls: list, run_one) -> list[dict]:
     # Step 3:
 
@@ -47,6 +51,9 @@ def run_together(calls: list, run_one) -> list[dict]:
         from concurrent.futures import ThreadPoolExecutor
 
         # The with block makes a pool of one thread per call and waits for all of them; pool.map(run_one, calls) starts them all at once and returns their results in the order of the calls.
+        #   ThreadPoolExecutor(...)  a pool, one thread per call
+        #   with ... as pool         waits for the threads at the end
+        #   list(pool.map(...))      every result, as a list
         with ThreadPoolExecutor(max_workers=len(calls)) as pool:
             return list(pool.map(run_one, calls))
 
@@ -54,15 +61,43 @@ def run_together(calls: list, run_one) -> list[dict]:
     return [run_one(call) for call in calls]
 
 
-# We define measure(): it runs the team once, times it and returns a Timing; `simulated` has made-up seconds per agent (None: the real clock), `extra` goes to the coordinator.
+# measure(): runs the team once and times it.
+#   def measure(...)        makes a function; main() runs it twice
+#   client                  the connection to the model
+#   question: str           input: "How does fully remote work
+#                           change output on service desks, ...?"
+#   simulated: dict | None  input: made-up seconds per agent,
+#                           {"web-search": 20, ...}; None: real clock
+#   = None                  when it is left out: the real clock
+#   log=quiet               where the log goes; quiet writes it nowhere
+#   **extra                 more inputs by name, for the coordinator:
+#                           tool_choice=ONE_AT_A_TIME
+#   -> Timing               returns a Timing: seconds, batches, ...
 def measure(client, question: str, simulated: dict | None = None, log=quiet, **extra) -> Timing:
-    # We start four values in one line: empty lists batches and complete, overlap 0, and clock at one coordinator turn on the made-up clock, or 0 for the real clock.
-    batches, complete, overlap, clock = [], [], 0, simulated["coordinator turn"] if simulated else 0
+    # batches starts as an empty list: it gets how many Agent calls each response had.
+    batches = []
+
+    # complete starts as an empty list: it gets True or False for each response, whether every call got its result.
+    complete = []
+
+    # overlap starts at 0 seconds.
+    overlap = 0
+
+    # On the made-up clock (simulated), clock starts at one coordinator turn: the coordinator's first reply.
+    if simulated:
+        clock = simulated["coordinator turn"]
+    else:
+        # With the real clock, clock starts at 0 and is not used.
+        clock = 0
 
     # time.perf_counter() reads the real clock, in seconds; we keep the start time in started.
     started = time.perf_counter()
 
-    # We define run_one(): it runs one Agent call and returns its result and the seconds it took, as a pair (-> tuple).
+    # run_one(): runs one Agent call and notes the seconds it took.
+    #   def run_one(...)     a function inside measure(); run_together()
+    #                        runs it
+    #   call                 input: one Agent call (a tool_use block)
+    #   -> tuple[dict, ...]  returns a pair: the result and its seconds
     def run_one(call) -> tuple[dict, float]:
         # We note the real time the call starts.
         begun = time.perf_counter()
@@ -70,13 +105,20 @@ def measure(client, question: str, simulated: dict | None = None, log=quiet, **e
         # run_call(client, call) runs the subagent and returns its tool_result.
         result = run_call(client, call)
 
-        # took is the made-up seconds of this subagent (its subagent_type in simulated), or with --live the real seconds that passed since begun.
-        took = simulated[call.input["subagent_type"]] if simulated else time.perf_counter() - begun
+        # On the made-up clock, took is this subagent's made-up seconds: simulated["web-search"] is 20.
+        if simulated:
+            took = simulated[call.input["subagent_type"]]
+        else:
+            # With --live, took is the real seconds that passed since begun.
+            took = time.perf_counter() - begun
 
         # We return the result and its time together.
         return result, took
 
-    # We define run_calls(): talk() calls it with the Agent calls of one response, and it returns one tool_result for each.
+    # run_calls(): runs the Agent calls of one response and notes their times.
+    #   def run_calls(...)  a function inside measure(); talk() runs it
+    #   calls: list         input: the response's Agent calls
+    #   -> list[dict]       returns one tool_result for each call, in order
     def run_calls(calls: list) -> list[dict]:
         # nonlocal lets this inner function change clock and overlap of measure(), not make new ones.
         nonlocal clock, overlap
@@ -90,20 +132,31 @@ def measure(client, question: str, simulated: dict | None = None, log=quiet, **e
         # We note the real time this response's calls start.
         begun = time.perf_counter()
 
-        # run_together(calls, run_one) gives one (result, seconds) pair per call, and zip() splits them into results and times (`*` lays the list of pairs out item by item).
+        # run_together(calls, run_one) gives one (result, seconds) pair per call, and zip() splits them into results and times.
+        #   run_together(calls, run_one)  [(result, 20), (result, 14)]
+        #   *...                          lays the list out, pair by pair
+        #   zip(...)                      the results, then the times
+        #   results, times = ...          fills two names from the two
         results, times = zip(*run_together(calls, run_one))
 
         # batches records how many Agent calls this response had: always 1 in the sequential run.
         batches.append(len(calls))
 
-        # complete records whether the results' tool_use_id values match the ids of the calls, one for one and in order (the brackets are short for loops).
+        # complete records whether the results' tool_use_id values match the ids of the calls, one for one and in order.
+        #   [r["tool_use_id"] for r in ...]  the results' ids: ["c1", "c2"]
+        #   [c.id for c in calls]            the calls' ids, in order
+        #   ... == ...                       True when both are equal
         complete.append([r["tool_use_id"] for r in results] == [c.id for c in calls])
 
         # We log how many calls the response had and how many results go back.
         log(f"[4]   {len(calls)} call(s) in the response, {len(results)} result(s) sent back")
 
-        # passed is the time this response's calls took: the slowest one, max(times), on the made-up clock, or the real clock with --live.
-        passed = max(times) if simulated else time.perf_counter() - begun
+        # On the made-up clock, calls side by side take as long as the slowest one: passed is max(times).
+        if simulated:
+            passed = max(times)
+        else:
+            # With --live, passed is the real seconds since begun.
+            passed = time.perf_counter() - begun
 
         # overlap adds the time the calls ran side by side: all their times added up, minus the time that passed.
         overlap += sum(times) - passed
@@ -118,11 +171,17 @@ def measure(client, question: str, simulated: dict | None = None, log=quiet, **e
     # coordinate() runs the coordinator with this file's PROMPT and run_calls; extra (e.g. tool_choice) goes to its requests.
     coordinate(client, question, run_calls, prompt=PROMPT, **extra)
 
-    # We return a Timing: the seconds (made-up clock, or real time since started), the batches, all(complete) (True only if every response was complete), and the overlap.
-    return Timing(clock if simulated else time.perf_counter() - started, batches, all(complete), overlap)
+    # On the made-up clock, we return a Timing with the clock's seconds, the batches, all(complete) (True only if every response was complete), and the overlap.
+    if simulated:
+        return Timing(clock, batches, all(complete), overlap)
+
+    # With --live, we return the same Timing, but with the real seconds since started.
+    return Timing(time.perf_counter() - started, batches, all(complete), overlap)
 
 
-# We define main(): it times the team twice, one call per response and then several, prints each step and the PASS and FAIL checks, and returns nothing (-> None).
+# main(): times the team twice, one call per response, then several.
+#   def main()  makes a function; the Run line runs it
+#   -> None     returns nothing: it prints each step and the checks
 def main() -> None:
     # We import get_client(): it gives the scripted client, or the real one with --live.
     from claude_env import get_client
@@ -145,8 +204,18 @@ def main() -> None:
         5: "Side by side, the research takes only as long as the slowest subagent, and the coordinator needs one turn less.",
     })
 
-    # With --live, seconds is None (the real clock counts) and the unit is "s"; else seconds is the made-up demo.SECONDS and the unit " simulated s".
-    seconds, unit = (None, "s") if LIVE else (demo.SECONDS, " simulated s")
+    # With --live (LIVE), the real clock counts, so there are no made-up seconds: seconds is None.
+    if LIVE:
+        seconds = None
+
+        # The unit printed after the times is "s".
+        unit = "s"
+    else:
+        # In the scripted run, seconds is the made-up demo.SECONDS.
+        seconds = demo.SECONDS
+
+        # The unit says that these seconds are made up: " simulated s".
+        unit = " simulated s"
 
     #   Good practice: measure a sequential baseline before tuning for speed, so you can show what a change saves; disable_parallel_tool_use limits the model to one tool call per response.
 
@@ -196,8 +265,14 @@ def main() -> None:
 
     # In the scripted run (seconds is not None), the sums show where the made-up seconds of demo.SECONDS come from: coordinator turns and subagents.
     if seconds:
-        # We read the made-up seconds of a coordinator turn, the web search and the document analyst, in one line.
-        turn, web, docs = seconds["coordinator turn"], seconds["web-search"], seconds["document-analyst"]
+        # We read the made-up seconds of a coordinator turn: 4.
+        turn = seconds["coordinator turn"]
+
+        # We read the made-up seconds of the web search: 20.
+        web = seconds["web-search"]
+
+        # We read the made-up seconds of the document analyst: 14.
+        docs = seconds["document-analyst"]
 
         # We print the sequential sum: three coordinator turns, with the two subagents one after the other.
         print(f"      sequential = {turn}+{web}+{turn}+{docs}+{turn}")
@@ -218,8 +293,12 @@ def main() -> None:
     check("every call got its own result, in one message",
           bool(slow.batches and fast.batches) and slow.complete and fast.complete)
 
-    # clock adds " (simulated clock)" to the names of the last two checks, unless the run is --live.
-    clock = "" if LIVE else " (simulated clock)"
+    # With --live, the last two checks measure real seconds, so their names get nothing more: clock is "".
+    if LIVE:
+        clock = ""
+    else:
+        # In the scripted run, clock adds " (simulated clock)" to the names of the last two checks.
+        clock = " (simulated clock)"
 
     # We check that the parallel run overlapped more than half a second and the sequential run less (a chained comparison: fast.overlap > 0.5 and 0.5 > slow.overlap).
     check("the subagents of the parallel run overlapped" + clock, fast.overlap > 0.5 > slow.overlap)

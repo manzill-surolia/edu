@@ -88,14 +88,25 @@ def ok(data: dict) -> dict:
 
 #   Bad practice: Returning "Operation failed" or a raw exception: the model can't tell an outage from a wrong id or a rule, so it guesses.
 
-# We define fail(): it builds a failed tool result in MCP's format (-> dict), with the category, whether a retry can help, and a plain sentence.
+# fail(): builds a failed tool result in MCP's format, with the category, whether a retry can help, and a plain sentence.
+#   def fail(...)     makes a function with this name; explain() below,
+#                     guarded() in hooks/payment_limit.py and call_tool()
+#                     in mcp_server/server.py call it
+#   category: str     input: the errorCategory, "business"
+#   retryable: bool   input: whether a retry can help, False
+#   description: str  input: the plain sentence, "EX-215 is
+#                     $1,240.00. Claims over $500 need a manager. ..."
+#   -> dict           returns a result with "isError": True
 def fail(category: str, retryable: bool, description: str) -> dict:
     # Step 2:
 
     # The error is a dict of three fields: errorCategory, isRetryable and description.
     error = {"errorCategory": category, "isRetryable": retryable, "description": description}
 
-    # json.dumps(error) is the result's text; "isError": True marks it as a failure, as MCP does, and agent/loop.py passes it on to the model as is_error.
+    # We return a result in MCP's format; agent/loop.py passes "isError" on to the model as is_error.
+    #   "content": [{...}]  one block of text in a list
+    #   json.dumps(error)   the error as JSON text, the block's text
+    #   "isError": True     marks the result as a failure
     return {"content": [{"type": "text", "text": json.dumps(error)}], "isError": True}
 
 
@@ -120,9 +131,19 @@ class RetryCap:
         self.failures: Counter = Counter()
         self.given_up: dict[str, dict] = {}
 
-    # We define __call__(): it lets a RetryCap be called like call_tool(name, args), and it returns the tool's result (-> dict).
+    # __call__(): lets a RetryCap be called like call_tool(name, args); it runs the tool unless it gave up on that call.
+    #   def __call__(...)  makes a function with this name; capped_tool(...)
+    #                      in main() and guarded() in hooks/payment_limit.py
+    #                      run it
+    #   self               the RetryCap, with its counts of failures
+    #   name: str          input: the tool's name, "get_expense"
+    #   args: dict         input: the call's input, {"expense_id": "EX-204"}
+    #   -> dict            returns the tool's result, or the capped one
     def __call__(self, name: str, args: dict) -> dict:
         # The key for this exact call is the tool's name plus its input as JSON (sort_keys=True, so the order of the inputs doesn't matter).
+        #   json.dumps(args, ...)  the input as JSON text
+        #   name + ...             the name in front of it:
+        #                          'get_expense{"expense_id": "EX-204"}'
         call = name + json.dumps(args, sort_keys=True)
 
         # If we already gave up on this call, we return the saved "not retryable" result, and the tool doesn't run.
@@ -159,8 +180,11 @@ class RetryCap:
                 # The words add to the description that it was tried MAX_TRIES times and should be tried later.
                 words = f"{error['description']} Tried {MAX_TRIES} times. Try again later."
 
-                # fail(category, False, words) makes it not retryable, and self.given_up keeps it for the same call again (`a = b = c` gives both the same value).
-                result = self.given_up[call] = fail(error["errorCategory"], False, words)
+                # fail(category, False, words) makes the result again, now not retryable.
+                result = fail(error["errorCategory"], False, words)
+
+                # self.given_up keeps that result, so the same call again gets it without running the tool.
+                self.given_up[call] = result
 
         # We return the result: the tool's own, or the capped one.
         return result

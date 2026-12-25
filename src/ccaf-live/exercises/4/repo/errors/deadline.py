@@ -21,20 +21,39 @@ class SubagentTimeout(Exception):
     """Carries the query that got no answer."""
 
 
-# We define with_deadline(): it returns the tools for one subagent with a time limit, as the function run; each result is also put in the caller's list `partial`.
+# with_deadline(): gives the tools for one subagent with a time limit; each result is also put in the caller's list partial.
+#   def with_deadline(...)  makes a function with this name; run_one() in
+#                           errors/coverage.py and coordinator/pipeline.py
+#                           calls it for each subagent
+#   partial: list[dict]     input: the caller's list, [] at the start; the
+#                           sources found go into it
+#   took                    input: how many seconds a tool call takes,
+#                           demo.SlowSearch(): 6, then 60
+#   log=quiet               where the log goes; quiet writes it nowhere
+#   returns                 the function run, which runs one tool call
 def with_deadline(partial: list[dict], took, log=quiet):
     # used counts the seconds the subagent's tool calls have taken so far.
     used = 0
 
-    # We define run(): the subagent's tool calls come here; it adds up the time, stops at the deadline, and otherwise returns the tool's results (-> list).
+    # run(): runs one tool call of the subagent, unless the deadline has passed.
+    #   def run(...)   makes a function with this name; the subagent's tool
+    #                  calls come here
+    #   name: str      input: the tool asked for, "search_web"
+    #   args: dict     input: its arguments, {"query": "fully remote
+    #                  tickets per hour"}
+    #   -> list[dict]  returns the tool's sources
     def run(name: str, args: dict) -> list[dict]:
         # nonlocal lets run() change used of with_deadline(), not make a new one.
         nonlocal used
 
         # took(name, args) says how many seconds this tool call needs, and we add them to used (+=).
+        #   took(name, args)  the seconds: 6 for the first search, then 60
+        #   used += ...       adds them to the seconds used so far
         used += took(name, args)
 
         # The query is the call's argument values, joined by spaces, so the log and the error can name it.
+        #   args.values()  the argument values, without their names
+        #   " ".join(...)  one text: "fully remote tickets per hour"
         query = " ".join(args.values())
 
         #   Good practice: tell the model plainly when a tool timed out, and for which query, instead of returning an empty result: empty tells it the search ran and found nothing.
