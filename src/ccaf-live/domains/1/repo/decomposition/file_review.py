@@ -39,6 +39,16 @@ LINE = {"type": "integer", "description": "The number in front of the line"}
 WHAT = {"type": "string", "description": "What is wrong or missing, in one short sentence"}
 WHOLE = 0  # instead of a line number: the point is about the whole document
 
+# Names for the types below, from the inside out.
+# One fact: what one document says about one subject.
+Fact = dict
+
+# Several facts, in a list.
+Facts = list[Fact]
+
+# Each subject -> the facts about it: {"ovens": [fact, fact, fact]}
+LinkedFacts = dict[str, Facts]
+
 
 def points_format(documents, against: dict | None = None) -> dict:
     """The shape of an answer about several documents.
@@ -112,70 +122,108 @@ class FileReview:
         cover = audit_files.claim_file(claim_id)
         self.documents, self.subjects = cover["documents"], cover["subjects"]
         self.points: list[dict] = []
-        self.facts: list[dict] = []
+        self.facts: Facts = []
         self.calls = 0
 
     #   Good practice: review many documents one per call, with the same instructions each time, so the last document gets as much of the model's attention as the first.
 
     #   Bad practice: sending all seven documents in one prompt, the old way: missing labour hours were questioned on the first invoice and let through on two later ones.
 
-    # We define one_document(): it checks one document of the claim file in a call of its own, and keeps its points and facts.
+    # one_document(): checks one document in a call of its own.
+    #   def one_document(...)  makes a function with this name
+    #   self                   the FileReview object it works on
+    #   name: str              input: the document's name, "INV-3"
+    #   -> None                returns nothing: it adds to self.points
+    #                          and self.facts
     def one_document(self, name: str) -> None:
         # Step 2:
 
-        # An f-string writes the message: the subjects to report on, joined with ", ", then the document as numbered lines from audit_files.as_text().
+        # The message: the subjects, an empty line, then the document.
+        #   f"..."                a text; each { } is filled with a value
+        #   ', '.join(...)        the subjects as one text: "dates, ovens"
+        #   \n\n                  two line breaks: an empty line between
+        #   self.documents[name]  finds this document by its name
+        #   as_text(...)          writes it as a title and numbered lines
         message = f"Subjects: {', '.join(self.subjects)}\n\n{audit_files.as_text(name, self.documents[name])}"
 
-        # We call ask(client, ONE_DOCUMENT, message, document_format(subjects)): the same instructions for every document, and an answer in a fixed shape (or None).
+        # ask() makes one call to the model: its answer, or None.
+        #   self.client           the connection to the model
+        #   ONE_DOCUMENT          the instructions, the same every time
+        #   message               the text made above
+        #   document_format(...)  the shape that the answer must have
         answer = ask(self.client, ONE_DOCUMENT, message, document_format(self.subjects))
 
-        # We count the call.
+        # We count the call: += 1 adds one to self.calls.
         self.calls += 1
 
-        # If no usable answer came back, the document gets a point from not_read(names, why) and no facts, so it waits instead of passing.
+        # With no usable answer, the document waits instead of passing.
+        #   points, facts = A, B   fills two names at once, in this order
+        #   not_read([name], ...)  a list with one point: "not read yet"
+        #   []                     an empty list: no facts
         if answer is None:
             points, facts = not_read([name], "not read yet"), []
         else:
-            # We tag each point with the document's name, so the next steps know where it came from (the brackets are a short for loop).
+            # A short for loop in brackets: it makes a new list of points.
+            #   for p in answer["points"]  goes through the model's points
+            #   {"document": name, ...}    the dict made for each one
+            #   p["what"]                  reads the value under "what"
+            #   "against": None            no other document is part of it
             points = [{"document": name, "against": None, "what": p["what"], "line": p["line"]} for p in answer["points"]]
 
-            # We tag each fact with the document's name too (`**` lays the fact's own keys into the new dict).
+            # The same for the facts: each one also gets the document's name.
+            #   {"document": name, ...}  a new dict, starting with the name
+            #   **fact                   copies the fact's own keys into it
             facts = [{"document": name, **fact} for fact in answer["facts"]]
 
-        # We add the document's points to the one list of points for the whole file.
+        # += adds this document's points to the list for the whole file.
         self.points += points
 
-        # We add its facts to the one list of facts for the whole file.
+        # += adds its facts to the list for the whole file.
         self.facts += facts
 
-        # We join the points with "; ", each with "line n: " in front unless it is about the whole document (WHOLE).
+        # All points as one text, for the log: "line 3: labour without ...".
+        #   for p in points             goes through the points
+        #   "" if ... else f"line ..."  no number for a whole document
+        #   + p["what"]                 adds what is wrong behind it
+        #   "; ".join(...)              puts "; " between the points
         asked = "; ".join(("" if p["line"] == WHOLE else f"line {p['line']}: ") + p["what"] for p in points)
 
-        # We log the document, its number of facts and its points (`'s' * (n != 1)` adds the s for any number but one).
+        # We log the document, its number of facts and its points.
+        #   len(facts)            how many facts there are
+        #   's' * (... != 1)      adds "s" for any number but one
+        #   asked or 'no points'  'no points' when asked is empty
         self.log(f"[2] {name}: {len(facts)} fact{'s' * (len(facts) != 1)}, {asked or 'no points'}")
 
     #   Good practice: do the joining between chained calls in code, and pass the next call only the facts where documents overlap, so it works from a small, exact input.
 
     #   Bad practice: asking the model to collect and match up all the facts as well: a mechanical join becomes a guess, and the next call gets everything, not just the overlaps.
 
-    # We define links(): it joins the facts in code, and returns (-> dict) each subject that more than one document speaks about, with those facts.
-    def links(self) -> dict[str, list[dict]]:
+    # links(): finds the subjects that two or more documents mention.
+    #   def links(self)  a function whose only input is the object
+    #   -> LinkedFacts   returns a dict: each subject -> its facts
+    def links(self) -> LinkedFacts:
         # Step 3:
 
-        # We start an empty dict: subject -> the facts about it.
+        # {} is an empty dict. It will hold: subject -> the facts about it.
         linked = {}
 
         # We go through each subject of the claim file.
         for subject in self.subjects:
-            # We keep the facts of all documents about this subject (the brackets are a short for loop).
+            # A short for loop with a test: only the facts about this subject.
+            #   [fact for ...]               what goes into the new list
+            #   for fact in self.facts       goes through all the facts
+            #   if fact["about"] == subject  keeps it only when this is true
             facts = [fact for fact in self.facts if fact["about"] == subject]
 
-            # We list the documents those facts come from, each named once (dict.fromkeys drops repeats and keeps the order).
+            # The documents that these facts come from, each named once.
+            #   fact["document"] for ...  the document's name of every fact
+            #   dict.fromkeys(...)        as dict keys, no name repeats
+            #   list(...)                 turns the keys back into a list
             names = list(dict.fromkeys(fact["document"] for fact in facts))
 
-            # If two or more documents speak about the subject, it goes on the map and we log it; each document alone was checked in Step 2.
+            # len(names) counts the documents. Only two or more go on the map; each document alone was checked in Step 2.
             if len(names) > 1:
-                # We keep the subject's facts in linked.
+                # We store the facts in linked, under the subject's name.
                 linked[subject] = facts
 
                 # We log the subject and the documents that speak about it.
@@ -188,34 +236,55 @@ class FileReview:
 
     #   Bad practice: showing the integration pass the earlier points: it tends to look where the others already looked, and misses mismatches between documents.
 
-    # We define across(): it makes one call that compares the documents, from the linked facts only, and keeps what it finds.
-    def across(self, linked: dict[str, list[dict]]) -> None:
+    # across(): one call that compares the documents with each other.
+    #   def across(...)      makes a function with this name
+    #   self                 the FileReview object it works on
+    #   linked: LinkedFacts  input: each subject -> the facts about it
+    #   -> None              returns nothing: it adds to self.points
+    def across(self, linked: LinkedFacts) -> None:
         # Step 4:
 
-        # If there are linked facts, we send them as JSON text (json.dumps) with ask(client, ACROSS, ..., points_format(documents)), and never the points so far; with none, answer is None.
+        # One call for all linked facts. The points so far are not sent.
+        #   A if linked else None  A when linked has facts, None when empty
+        #   ACROSS                 the instructions for comparing
+        #   json.dumps(linked)     writes the dict as JSON text
+        #   points_format(...)     the shape that the answer must have
         answer = ask(self.client, ACROSS, json.dumps(linked), points_format(self.documents)) if linked else None
 
-        # We count the call only when it was made (bool(linked) is 1 or 0).
+        # bool(linked) is True or False, and += counts those as 1 or 0: a call is counted only when it was made.
         self.calls += bool(linked)
 
-        # We log how many facts the call got (sum(map(len, ...)) adds up the lengths of the lists) and that none of the points so far were sent.
+        # We log how many facts the call got, and how many points it didn't.
+        #   linked.values()  the lists of facts, without the subjects
+        #   map(len, ...)    the length of each list
+        #   sum(...)         adds the lengths up
         self.log(f"[4] one call with {sum(map(len, linked.values()))} facts, and none of the {len(self.points)} points so far")
 
-        # We keep the answer's points, each naming the two documents that don't fit, such as INV-3 against REPORT; no answer gives an empty list.
+        # The points of the answer: each names two documents that don't fit.
+        #   A if answer else []  A when there is an answer, else no points
         found = answer["points"] if answer else []
 
         # We log each point found: the document, the one it doesn't fit, and what is wrong.
         for p in found:
             self.log(f"[4]   {p['document']} against {p['against']}: {p['what']}")
 
-        # We collect the documents the call has seen in a set (the braces are a short for loop); with no answer, it is an empty set().
+        # The documents that this call has seen, each named once.
+        #   {... for ... for ...}         makes a set: nothing in it repeats
+        #   for facts in linked.values()  goes through the lists of facts
+        #   for fact in facts             then through each list's facts
+        #   if answer else set()          an empty set without an answer
         compared = {fact["document"] for facts in linked.values() for fact in facts} if answer else set()
 
-        # If any document was not compared (`:=` names the list as it tests it), we log it: not compared is not the same as "it fits", so it waits.
+        # Not compared is not the same as "it fits", so these wait.
+        #   left := [...]         makes a list and names it, inside the if
+        #   name not in compared  true when the call didn't see it
+        #   if (a list)           true when the list has anything in it
         if left := [name for name in self.documents if name not in compared]:
             self.log(f"[4]   not compared yet, so they wait: {', '.join(left)}")
 
-        # We add the points found, and a not_read() point for each document left, to the file's points.
+        # We add two lists to the file's points.
+        #   found + not_read(...)  joins the two lists into one
+        #   not_read(left, ...)    one point for each document that is left
         self.points += found + not_read(left, "not compared with the others yet")
 
     def run(self, across: bool) -> dict:

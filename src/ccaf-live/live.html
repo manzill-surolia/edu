@@ -175,6 +175,8 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .ln .no { flex: none; width: 52px; padding-right: 14px; text-align: right; color: var(--gutter); user-select: none; -webkit-user-select: none; }
 .ln .tx { flex: 1; min-width: 0; padding-right: 10px; white-space: pre; }
 .wrap .ln .tx { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: calc(var(--in) * 1ch); text-indent: calc(var(--in) * -1ch); }
+.wrap .ln .tx.bd { padding-left: calc(var(--col) * 1ch); text-indent: calc(var(--col) * -1ch); }
+@media (max-width: 900px) { .wrap .ln .tx.bd { padding-left: calc(var(--in) * 1ch + 4ch); text-indent: calc(var(--in) * -1ch - 4ch); } }
 .editor:not(.wrap) { width: max-content; min-width: 100%; }
 .empty { padding: 40px 24px; color: var(--soft); }
 /* As in the CCAF library's code blocks: code white, comments and explanations blue. The tokenizer still marks keywords,
@@ -235,6 +237,8 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .stmt .points > li.open > .xp { display: block; }
 .stmt .xp p { margin: 0 0 5px; font-size: 13px; line-height: 1.55; }
 .stmt .xp p:last-child { margin: 0; }
+.stmt .xp ul { margin: 0 0 7px; padding-left: 16px; font-size: 13px; line-height: 1.55; }
+.stmt .xp ul > li { margin: 0 0 4px; }
 .stmt .xp b { color: var(--ink); font-weight: 650; }
 .stmt .xp code { font: 12px/1.4 var(--mono); padding: 0 4px; border-radius: 4px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); overflow-wrap: anywhere; }
 .stmt .xp a.ph { font: 12px/1.4 var(--mono); color: var(--clay-text); overflow-wrap: anywhere; }
@@ -768,11 +772,14 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       '<div class="xp-bar">Explanations: <button type="button" data-xp="1">Expand all</button><button type="button" data-xp="0">Collapse all</button></div>' +
       "<h3>Knowledge of:</h3>" + bullets(s.statement.knowledge, s.page) + "<h3>Skills in:</h3>" + bullets(s.statement.skills, s.page);
   }
-  // A bullet's explanation: the rule in plain words, how this project does it, and where (folder › file · lines · step).
+  // A bullet's explanation: the rule in plain words, how this project does it (the story, what each function does, the
+  // functions at work together), and where (folder › file · lines · step).
   function explain(x, at) {
     var e = x.explain || {}; if (!e.rule) return "";
     var where = x.to.split("/").map(esc).join(" \u203a ") + (x.lines ? " \u00b7 lines " + x.lines[0] + "\u2013" + x.lines[1] : "") + (x.step ? " \u00b7 Step " + x.step : "");
     return '<div class="xp"><p><b>Rule:</b> ' + inline(e.rule) + "</p><p><b>How we do it:</b> " + inline(e.how) + "</p>" +
+      (e.parts ? "<ul>" + e.parts.map(function (p) { return "<li><code>" + esc(p[0]) + "</code> " + inline(p[1]) + "</li>"; }).join("") + "</ul>" +
+        "<p><b>Put together:</b> " + inline(e.together) + "</p>" : "") +
       '<p class="where"><b>Where:</b> <a class="ph" ' + 'href="#/' + x.to + '"' + at + ">" + where + "</a></p></div>";
   }
   var XP_ALL = false; // Expand all: every explanation stays open, on this task and the next, until Collapse all
@@ -920,7 +927,9 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     if (lines.length > 1 && lines[lines.length - 1] === "") lines.pop();
     // A wrapped line continues under its own text: its indent, plus the "- " or "# " in front of the words.
     var raw = text.replace(/\r\n/g, "\n").split("\n"), hang = function (l) { return Math.min(16, /^ *(?:(?:[-*]|\d+\.|#+|\/\/) )?/.exec(l)[0].length); };
-    return { html: lines.map(function (l, i) { return '<div class="ln"><span class="no">' + (i + 1) + '</span><span class="tx" style="--in:' + hang(raw[i]) + '">' + (l || " ") + "</span></div>"; }).join(""), count: lines.length };
+    // A row of a breakdown ("#   piece  what it is") continues under its second column (on a phone, a little further in).
+    var col = function (l) { var m = /^ *#(?:   \S.*?\S {2,}| {12,})(?=\S)/.exec(l); return m ? ";--col:" + Math.min(48, m[0].length) : ""; };
+    return { html: lines.map(function (l, i) { var c = col(raw[i]); return '<div class="ln"><span class="no">' + (i + 1) + '</span><span class="tx' + (c ? " bd" : "") + '" style="--in:' + hang(raw[i]) + c + '">' + (l || " ") + "</span></div>"; }).join(""), count: lines.length };
   }
   var langOf = function (p) { var e = ext(p.split("/").pop()); return e === "jsonl" ? "json" : e === "yaml" ? "yml" : e; };
 

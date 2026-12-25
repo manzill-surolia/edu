@@ -4,6 +4,21 @@ The code of these projects is real Python, and each line has a comment above it 
 use Python's shortcuts. This page explains each one once, with a real line from these projects and what it says in
 plain words. Read it before the code, or come back when a comment names a shortcut in brackets.
 
+## How to read a comment with a breakdown
+
+```python
+# across(): one call that compares the documents with each other.
+#   def across(...)      makes a function with this name
+#   self                 the FileReview object it works on
+#   linked: LinkedFacts  input: each subject -> the facts about it
+#   -> None              returns nothing: it adds to self.points
+def across(self, linked: LinkedFacts) -> None:
+```
+
+Above a function, or a line that uses a shortcut, the comment takes the code apart. Its first line says what the code does.
+Each line under it has a piece of the code on the left and what that piece is on the right. `...` stands for something
+left out.
+
 ## Functions, parameters and return
 
 ```python
@@ -18,6 +33,18 @@ the program calls `claims_in("CL-301 and CL-302")`, the text in brackets is the 
 
 In the line above, `text: str` says the parameter should be a text (a string), and `-> list[str]` says the function
 gives back a list of texts. Python doesn't check them when it runs; they tell the reader, and tools, what to expect.
+
+## Names for types: `LinkedFacts = dict[str, Facts]`
+
+```python
+Fact = dict
+Facts = list[Fact]
+LinkedFacts = dict[str, Facts]
+```
+
+A type can hold another type: `dict[str, list[dict]]` is a dict that leads from a text to a list of dicts. To make that
+easy to read, we name it in small steps at the top of the file. A `Fact` is a dict, `Facts` is a list of them, and
+`LinkedFacts` leads from a subject to its facts. The program does exactly the same with or without the names.
 
 ## List, dict and set
 

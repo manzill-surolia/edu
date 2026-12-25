@@ -39,8 +39,9 @@ and deployed by `.github/workflows/pages.yml`. See README.md.
   project showing only that task (its folder and the shared ones), its statement, and only its steps of the logic.
   **Every Knowledge / Skills bullet is a link to the code that shows it**, as an exercise's steps are (`guide` in
   `domains/N/pages.json`; the build fails on a bullet with none).
-  **A click on a bullet also opens its 2-3 line explanation** under it (`explain` in `guide`: the rule, how this project
-  does it with its files, and a generated "Where: folder › file · lines · step"); the one open before closes, and
+  **A click on a bullet also opens its explanation** under it (`explain` in `guide`: the rule; "How we do it" as a story
+  for someone who hasn't opened the code; `parts`, what each function does; "Put together", the same functions on a real
+  example; never a function name that isn't described; and a generated "Where: folder › file · lines · step"); the one open before closes, and
   "Expand all" / "Collapse all" open or close them all. The lit code lines are a clear blue with a bar on the left.
 - **The CCAF menu is the exam guide's three parts, then the practice exams:** Scenarios, the task statements by domain,
   Exercises, Practice Assessments. Nothing else is listed (workflows, cheat sheets, Mindmap, guides and live examples
@@ -60,11 +61,14 @@ and deployed by `.github/workflows/pages.yml`. See README.md.
   three are `<!-- -->` lines one under the other. A click on the step lights from Good practice to its last line, and the
   right pane shows Good and Bad first. What the right pane says about a step (its action, meaning, fix, how) is in
   `steps.json` beside `pages.json`; `say` / `words` in `pages.json` are checked against it.
-- **One teacher line above every line of code** in a function that holds a step (and a file-level step's code): one `#`
+- **The comment above a `def`, or above a line with a Python shortcut, breaks the syntax down** (owner's choice, 2026-12-25;
+  `domains/1/repo/decomposition/file_review.py` is the example, the other files follow): one line saying what it does,
+  then `#   piece  what it is`, a line per piece. **Nested types get names** at the top of the file (`LinkedFacts`, not
+  `dict[str, list[dict]]`).
+- **One teacher line above every other line of code** in a function that holds a step (and a file-level step's code): one `#`
   line per statement, never two, an empty line before each; a university teacher's voice ("We go through…", "If …, we …"),
-  plain English plus the technical name of what does it, a Python shortcut explained in brackets ("(the brackets are a
-  short for loop)"); only what the line does, true of the code; at most 200 characters. Such a function has no docstring:
-  one `#` line above its `def` says what it is for. `common/READING_PYTHON.md` explains the Python shortcuts once.
+  plain English plus the technical name of what does it; only what the line does, true of the code; at most 200 characters.
+  Such a function has no docstring: the breakdown above its `def` says what it is for. `common/READING_PYTHON.md` explains the Python shortcuts once.
 - **No "Claude" in the code's comments or in Good/Bad practice lines** (the owner: it doesn't sound right): say "the model";
   the product name Claude Code may stay.
 - **Plenty of real examples:** a page about a feature (slash commands, hooks, skills) shows several working examples,
