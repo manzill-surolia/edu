@@ -42,7 +42,7 @@ Rules of thumb:
 
 - All lowercase after the exam code. No `.html`, and no trailing slash.
 - Use the full title as written on the page; don't shorten or reword it for the URL.
-- A page name may not be `assets`, `data`, `course`, `mindmap`, or a folder of an earlier address (`task`, `skill`, `domain`, `foundation`, `case-study`, `assessment`, `workflow`, `cheat-sheet`, `practice-exam`). The build stops if it is.
+- A page name may not be `assets`, `data`, `course`, `mindmap`, `final-cheat-sheet`, or a folder of an earlier address (`task`, `skill`, `domain`, `foundation`, `case-study`, `assessment`, `workflow`, `cheat-sheet`, `practice-exam`). The build stops if it is.
 
 ## Every page type
 
@@ -62,6 +62,7 @@ Rules of thumb:
 | Domain N in code (CCAF) | `<domain name>/live-domain<N>`, in the domain's folder beside `cheat-sheet<N>` | `/CCAF/agentic-architecture-and-orchestration/live-domain1` |
 | Hands-on exercise N (CCAF) | `<page-name>/exercise<N>` | `/CCAF/build-a-structured-data-extraction-pipeline/exercise3` |
 | Mindmap | `mindmap` | `/AZ-700/mindmap` |
+| CCAF Final Cheat Sheet (the exact names, exam traps, last-hour lines and anti-patterns on one page; last in the menu) | `final-cheat-sheet` | `/CCAF/final-cheat-sheet` |
 | CCAF course guide (published, but not in the menu) | `course/extras`, `course/topics`, `course/lectures` | `/CCAF/course/topics` |
 | Library home | `/<EXAM>/` | `/AZ-700/` |
 
