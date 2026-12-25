@@ -70,7 +70,7 @@ def servers_by_scope(home: dict, project_path: str) -> dict[str, dict]:
     # this_project is the part under this project's path, "/home/asha/depot"; get() gives {} when there is none.
     this_project = projects.get(project_path, {})
 
-    # Its "mcpServers" load only in that project: the "local" scope; get() gives {} when there are none.
+    # We take its "mcpServers", which load only in that project: the "local" scope; get() gives {} when there are none.
     local = this_project.get("mcpServers", {})
 
     # We return the three scopes, each a dict of server names and their entries.
@@ -95,6 +95,7 @@ def merge(scopes: dict[str, dict]) -> MergedServers:
 
     # We add the scopes from weakest to strongest, so for one name local beats project and project beats user (`a |= b` merges b in, and b wins).
     for scope in ("user", "project", "local"):
+        # We merge in this scope's servers, each name with its scope and entry; a name already in merged gets the stronger one (the braces are a short for loop).
         #   scopes[scope].items()         each server's name and entry
         #   name: (scope, entry)          name -> ("user", {...})
         #   {... for name, entry in ...}  a dict of them (a short for loop)
@@ -145,8 +146,9 @@ def expand(value, env: dict[str, str], missing: set[str]):
         # With no value but a default, we return the default.
         return default
 
-    # For text, re.sub() finds each ${VAR} or ${VAR:-default} with the regular expression and replaces it with what fill() returns.
+    # If value is text (str), we fill in its variables.
     if isinstance(value, str):
+        # re.sub() finds each ${VAR} or ${VAR:-default} with the regular expression, and we return the text with each one replaced by what fill() returns.
         #   \$\{(\w+)       "${" and the name, group 1: "GITHUB_PAT"
         #   (?::-([^}]*))?  an optional ":-" and default, group 2
         #   \}              the closing "}"
@@ -172,7 +174,8 @@ def expand(value, env: dict[str, str], missing: set[str]):
 #   def agent_options(...)  makes a function with this name; main() below
 #                           and tests/test_which_servers.py call it
 #   entry: dict             input: code-index's entry, {"command":
-#                           "python", "args": ["-m", "mcp_server.server"]}
+#                           "python", "args": ["-m", "mcp_server.server"],
+#                           ...}
 #   -> dict                 returns the options, for ask() with --live
 def agent_options(entry: dict) -> dict:
     # Step 6:

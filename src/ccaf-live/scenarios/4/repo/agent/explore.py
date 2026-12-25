@@ -96,7 +96,7 @@ def explore(client, ws: CodingTools, question: str, on_call=None) -> str:
 #   def compare(...)  makes a function with this name; main() and
 #                     tests/test_explore.py run it
 #   answer: str       input: the model's answer, the calling files one
-#                     per line: "shop/compat.py: calc = ..."
+#                     per line: "shop/invoice.py: as get_rate"
 #   ws: CodingTools   input: the copy the model explored
 #   function: str     input: the function asked about, "shipping_fee"
 #   -> CallerCheck    returns three lists: the callers, the missed ones,

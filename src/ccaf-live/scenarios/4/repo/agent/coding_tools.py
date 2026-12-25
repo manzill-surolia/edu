@@ -73,7 +73,7 @@ class CodingTools(Workspace):
 
             # We go through the file's lines, numbered from 1 by enumerate(file_lines, 1).
             for n, line in enumerate(file_lines, 1):
-                # If wanted.search(line) finds the pattern, we keep the line as "file:line: text" without its outer spaces (strip): "shop/pricing.py:9: fee += 9".
+                # If wanted.search(line) finds the pattern, we keep the line as "file:line: text" without its outer spaces (strip): "shop/pricing.py:13: def return_fee(weight, zone):".
                 if wanted.search(line):
                     hits.append(f"{name}:{n}: {line.strip()}")
 

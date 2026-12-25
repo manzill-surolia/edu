@@ -153,9 +153,7 @@ def conclude(client, findings: dict, no_answer: list[str], log=quiet) -> dict:
 
     # We ask for up to MAX_DRAFTS drafts (`_` because the draft number isn't used).
     for _ in range(MAX_DRAFTS):
-        # run_subagent() asks synthesis for points and gaps in the CONCLUSIONS_AND_GAPS JSON format.
-        #   prompt + sent_back    the prompt, then the problems sent back
-        #   CONCLUSIONS_AND_GAPS  the JSON format: points and gaps
+        # run_subagent() asks synthesis, with the prompt and then any problems sent back (prompt + sent_back), for points and gaps in the CONCLUSIONS_AND_GAPS JSON format.
         result = run_subagent(client, SYNTHESIS, prompt + sent_back, CONCLUSIONS_AND_GAPS)
 
         # We log how many points and gaps it gave: "[3] synthesis: 3 points, 1 gap(s)".

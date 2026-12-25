@@ -93,7 +93,7 @@ def get_customer(email: str | None, name: str | None) -> dict:
     if email:
         return {"matches": store.find_by_email(email), "matched_by": "email"}
 
-    # A name search, store.find_by_name(name), shows only ids and names: two customers can share one, so it may be the wrong person.
+    # With no email, we return the matches of store.find_by_name(name), only ids and names: two customers can share a name, so it may be the wrong person.
     #   store.find_by_name(name)         the customers with that name: two
     #                                    for "Rohan Mehta"
     #   [{...} for c in ...]             a short for loop: a new list, a
@@ -126,7 +126,7 @@ def call_tool(name: str, args: dict) -> dict:
     if name not in HANDLERS:
         return fail("validation", False, f"There is no tool {name}.")
 
-    # input_problem() checks the input, and problem keeps what it found: a message, or None when the input is well formed.
+    # We run input_problem() on the call and keep what it finds in problem: a message, or None when the input is well formed.
     problem = input_problem(name, args)
 
     # If there is a problem, we return it as a validation error that no retry fixes (fail() with False).
@@ -286,7 +286,7 @@ def main() -> None:
         if result["isError"]:
             print(f"      isError: {data['errorCategory']}, retryable: {data['isRetryable']}\n      {data['message']}")
         else:
-            # Any other result prints ok and its data, written as JSON by json.dumps().
+            # Otherwise we print ok and the result's data, written as JSON by json.dumps().
             print(f"      ok: {json.dumps(data)}")
 
     #   Good practice: send a tool failure back to the model as a tool result with isError true and the reason, so the model can decide what to do next.
@@ -305,15 +305,15 @@ def main() -> None:
         # call_tool() runs the call; an error comes back as a result with isError true, not as an exception.
         result = call_tool(name, args)
 
-        # If the call failed (isError true), the kind of result is the error's category.
+        # If the call failed (isError true), we name the kind of result after the error's category.
         if result["isError"]:
             # read_result(result) opens the error's JSON, so we can print its errorCategory; the result itself is not changed.
             error = read_result(result)
 
-            # The kind is the errorCategory with the word "error" after it (an f-string): "transient error".
+            # We set kind to the errorCategory with the word "error" after it (an f-string): "transient error".
             kind = f"{error['errorCategory']} error"
         else:
-            # Any other result is of the kind "ok".
+            # Otherwise we set kind to "ok".
             kind = "ok"
 
         # We print the [6] line: the tool's name, an arrow and the kind of result, "lookup_order -> transient error".

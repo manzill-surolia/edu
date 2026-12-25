@@ -66,8 +66,8 @@ def read_call(response) -> tuple:
 
 # extract(): asks the model for the record of one document; it raises NoRecord when no try gives one.
 #   def extract(...)          makes a function with this name; main(),
-#                             missing_values.py and validation/retry.py
-#                             run it
+#                             missing_values.py, validation/retry.py and
+#                             evals/field_scores.py run it
 #   client                    the connection to the model
 #   content: str              input: the document and the request for a
 #                             call, as as_document(text) writes it

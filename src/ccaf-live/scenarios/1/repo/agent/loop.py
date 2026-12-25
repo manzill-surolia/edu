@@ -97,10 +97,6 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
     # We go round at most MAX_ROUNDS times, a safety net only (range(1, MAX_ROUNDS + 1) counts round_no from 1).
     for round_no in range(1, MAX_ROUNDS + 1):
         # We send the system prompt, the tools and the whole list of messages to the model with client.messages.create().
-        #   client.messages.create(...)  sends it and waits for the reply
-        #   model=MODEL                  which model answers
-        #   max_tokens=16000             the reply's upper limit, in tokens
-        #   messages=messages            the whole history, in every round
         response = client.messages.create(model=MODEL, max_tokens=16000, system=system, tools=tools, messages=messages)
 
         # If the reply broke a strict schema (stop_reason "schema_enforcement_failed") and nothing was resent yet, we throw it away and run nothing.
@@ -144,9 +140,6 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
                 result = use_tool(block, call_tool, before_tool, after_tool)
 
                 # Each tool_result carries the tool_use_id of its request; a failure goes back too, marked is_error.
-                #   results.append({...})    adds a dict at the end
-                #   "tool_use_id": block.id  the id of the call it answers
-                #   "is_error": ...          True when the tool failed
                 results.append({"type": "tool_result", "tool_use_id": block.id,
                                 "content": result["content"], "is_error": result["isError"]})
 

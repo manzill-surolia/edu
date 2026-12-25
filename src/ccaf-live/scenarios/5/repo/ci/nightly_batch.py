@@ -42,7 +42,7 @@ def build_requests(only: list[str] | None = None) -> list[dict]:
     # A batch loads no CLAUDE.md, so every request carries it: labelled() gives shop/CLAUDE.md with its name on top.
     claude_md = labelled(SHOP, "CLAUDE.md")
 
-    # python_files() names the shop's test files in the pull request, such as tests/test_cart.py.
+    # python_files() names the shop's tests and fixtures in the pull request: tests/conftest.py and tests/test_cart.py.
     test_files = python_files(FIRST_PUSH, "tests")
 
     # as_text() puts those test files together as one text, each with its name on top.
@@ -74,7 +74,7 @@ def build_requests(only: list[str] | None = None) -> list[dict]:
     if only:
         custom_ids = only
     else:
-        # Without them, every custom_id in files gets a request (going through a dict goes through its keys).
+        # If not, we take files, so every custom_id in it gets a request (going through a dict goes through its keys).
         custom_ids = files
 
     # We go through the custom_ids one at a time.

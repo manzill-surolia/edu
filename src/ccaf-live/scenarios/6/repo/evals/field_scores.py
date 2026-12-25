@@ -73,7 +73,7 @@ def compare(client, prompts: dict, log=quiet) -> PromptScores:
             # build() turns that text into this prompt's request; only build differs between the prompts.
             request = build(document_text)
 
-            # score_one() sends the request to the model and gives back the names of the wrong fields.
+            # score_one() sends the request to the model, compares its record with the label in evals/labels.json and gives back the names of the wrong fields.
             prompt_scores[doc_id] = score_one(client, request, doc_id)
 
         # We keep this prompt's scores in scores, under the prompt's name.

@@ -72,11 +72,11 @@ def next_actions(record: dict) -> list[str]:
         # We append the po_number line with that next step: "po_number: null, leave it blank".
         actions.append(f"po_number: null, {todo}")
 
-    # doc_type "other" is a kind nobody listed, such as a pro forma: we append a line with doc_type_detail, which says what it is, and it isn't paid.
+    # If doc_type is "other", a kind nobody listed such as a pro forma, we append a line with doc_type_detail (what it is) and "don't pay it".
     if record["doc_type"] == "other":
         actions.append(f"doc_type: other ({record['doc_type_detail']}), don't pay it")
 
-    # A currency that is "unclear" or "other" can't be settled from the record, so we append a line that a person reads the document.
+    # If the currency is "unclear" or "other", the record can't settle it, so we append a line that asks a person to read the document.
     if record["currency"] in ("unclear", "other"):
         actions.append(f"currency: {record['currency']}, ask a person")
 
@@ -195,6 +195,7 @@ def main() -> None:
         # next_actions(record) gives the next step for each gap, and we print each one with say().
         for action in next_actions(record):
             say(f"[4]   {action}")
+
 
 if __name__ == "__main__":
     main()

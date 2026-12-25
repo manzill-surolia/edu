@@ -47,10 +47,6 @@ def hand_over(facts: CaseFacts, guard: RefundGuard, customer_id: str | None, rea
     orders = list(facts.orders.values())
 
     # We return escalate_to_human() with the model's five fields plus exact values: the verified customer and short orders from the facts, the refunds paid and those guard.denied stopped.
-    #   customer_id, ... recommended_action  the five fields the model wrote
-    #   customer=customer                    the verified customer, by code
-    #   already_refunded=facts.refunds       the refunds paid in this case
-    #   blocked=guard.denied                 the refunds the guard stopped
     return escalate_to_human(customer_id, reason, root_cause, refund_amount, recommended_action,
                              customer=customer, orders=orders,
                              already_refunded=facts.refunds, blocked=guard.denied)

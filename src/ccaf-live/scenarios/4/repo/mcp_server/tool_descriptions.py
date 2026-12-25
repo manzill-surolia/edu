@@ -156,11 +156,11 @@ def main() -> None:
     # We get the client for SCRIPT: the real one with --live, the scripted one otherwise.
     client = get_client(SCRIPT)
 
-    # If the run is live (LIVE), who is the label the output gives the real model.
+    # If the run is live (LIVE), we set who to the real model's name, which the output shows in front of each pick.
     if LIVE:
         who = "Claude"
     else:
-        # If not, the choices are "scripted".
+        # If not, we set who to "scripted": the picks come from the scripted replies.
         who = "scripted"
 
     # right will count the right picks of each description.

@@ -245,7 +245,7 @@ def hand_over(client, night: Night, documents: dict[str, str], router: Router, l
             # process() checks the record, retries with ordinary calls while that can help, and routes it to the ledger or a person.
             done = process(client, router, doc_id, source, record, max_retries=retries)
         else:
-            # No record at all: we make a Checked with no record and the reason from night.no_record, so a person types the document in.
+            # If not, there is no record at all: we make a Checked with no record and the reason from night.no_record, so a person types the document in.
             #   Checked(None, ...)      a result with no record in it
             #   "a person types it in"  its outcome
             #   [f"no record (...)"]    its problem: "no record (expired)"

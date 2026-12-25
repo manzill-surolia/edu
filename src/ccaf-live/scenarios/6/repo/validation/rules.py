@@ -81,7 +81,7 @@ def validate(record: dict, document: str) -> FixableAndMissing:
         # A date must be YYYY-MM-DD, which is_date(value) checks; null is allowed, because a document may give no date.
         #   record[name] is not None  the record has a value for this date
         #   not is_date(...)          and it is not a YYYY-MM-DD date
-        #   {record[name]!r}          the value with its quotes: '18/11/26'
+        #   {record[name]!r}          the value in quotes: '12 Dec 2026'
         if record[name] is not None and not is_date(record[name]):
             fixable.append(f"{name}: {record[name]!r} is not a YYYY-MM-DD date")
 

@@ -103,7 +103,7 @@ def review_command() -> list[str]:
 
 # review_diff(): reviews the pull request's diff and returns the run's JSON envelope.
 #   def review_diff(...)             makes a function with this name;
-#                                    main() runs it
+#                                    main() and ci/pipeline.py run it
 #   replay: str = "headless/review"  input: the saved reply used
 #                                    without --live; this one when left out
 #   -> dict                          returns the envelope: subtype,
@@ -126,8 +126,8 @@ def review_diff(replay: str = "headless/review") -> dict:
 #   Bad practice: Treating a missing findings list as an empty one: a run that hit its turn limit or failed to sign in then passes the pull request as clean.
 
 # why_unfinished(): gives a reason not to use this run, or None when it finished with data.
-#   def why_unfinished(...)  makes a function with this name; ask() and
-#                            main() run it
+#   def why_unfinished(...)  makes a function with this name; ask(),
+#                            main() and ci/gate.py run it
 #   envelope: dict           input: what one `claude -p` run printed:
 #                            {"subtype": "success", "is_error": false, ...}
 #   -> str | None            returns the reason, "error_max_turns", or None

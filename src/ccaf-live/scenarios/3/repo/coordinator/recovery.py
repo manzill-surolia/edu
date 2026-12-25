@@ -45,10 +45,7 @@ def report_up(client, call, log=quiet) -> dict:
         # A subagent that stopped early has no answer, so we set answer to an empty text.
         answer = ""
 
-        # We append the stop to searches.failures as one more failure, with the call's description as the query it tried.
-        #   "failure_type": f"..."  "subagent stopped: ..." and the reason
-        #   "attempts": 1           it was tried once
-        #   "attempted_query": ...  the call's description
+        # We append the stop to searches.failures as one more failure, tried once, with the call's description as the query it tried.
         searches.failures.append({"failure_type": f"subagent stopped: {exc}", "attempts": 1,
                                   "attempted_query": call.input["description"]})
 

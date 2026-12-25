@@ -229,9 +229,6 @@ def research(client, log=quiet, pretend_seconds: dict | None = None) -> AnswerAn
     team = ParallelResearch(client, log, pretend_seconds)
 
     # run_coordinator() runs the coordinator with SYSTEM and the AGENT tool; run_calls=team.run_calls checks each plan before a subagent starts.
-    #   system=SYSTEM             the coordinator's system prompt
-    #   tool=AGENT                its one tool: Agent, with an area field
-    #   run_calls=team.run_calls  gets all Agent calls of one reply
     answer = run_coordinator(client, request, system=SYSTEM, tool=AGENT, run_calls=team.run_calls)
 
     #   Good practice: list in code, next to the answer, every area no finished subagent covered, because the tone of the answer never shows a gap.

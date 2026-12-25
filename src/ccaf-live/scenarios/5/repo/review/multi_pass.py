@@ -114,7 +114,7 @@ class Review:
 
         # The prompt is prompts/verify.md followed by the claims: each finding's id, file, line and issue, as JSON from self.claims().
         #   load_prompt('verify')   the text of prompts/verify.md
-        #   self.claims('id', ...)  the findings with those 4 fields
+        #   self.claims('id', ...)  the findings, 4 fields each, as JSON
         #   f"{...} {...}"          the two texts, a space between
         prompt = f"{load_prompt('verify')} {self.claims('id', 'file', 'line', 'issue')}"
 

@@ -56,7 +56,8 @@ def retry_prompt(document: str, record: dict, errors: list[str]) -> str:
     #   json.dumps(record)       the failed record, written as JSON
     #   <failed_record>...       tags that mark the record's start and end
     #   "\n".join(errors)        the errors, one per line, in <errors> tags
-    #   "If the document ..."    keep a value the document really prints
+    #   "If the document ..."    tells the model to keep what the document
+    #                            really says
     return (f"{with_examples(document)}\n\nAn earlier record failed our checks.\n"
             f"<failed_record>{json.dumps(record)}</failed_record>\n"
             "<errors>\n" + "\n".join(errors) + "\n</errors>\n"

@@ -47,7 +47,7 @@ class Answer:
 def delegate(client, call, log=quiet) -> dict:
     # Step 2:
 
-    # We look up the subagent in TEAM by the call's subagent_type: the web-search Subagent for "web-search".
+    # We look up the subagent in TEAM by the call's subagent_type: WEB_SEARCH for "web-search".
     who = TEAM[call.input["subagent_type"]]
 
     # We take the prompt the coordinator wrote for it: the only thing the subagent will know.
@@ -110,10 +110,6 @@ def run_coordinator(client, request: str, *, system: str, tool: dict, run_calls=
     # We go round at most MAX_ROUNDS times (`_` because the round number isn't used).
     for _ in range(MAX_ROUNDS):
         # We send the system prompt, the one tool and all the messages so far to the model with client.messages.create().
-        #   model=MODEL        which model answers
-        #   max_tokens=16000   the reply's upper limit, in tokens
-        #   tools=[tool]       a list with the one tool: Agent
-        #   messages=messages  the whole history, in every round
         response = client.messages.create(model=MODEL, max_tokens=16000, system=system, tools=[tool],
                                           messages=messages)
 

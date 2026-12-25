@@ -72,8 +72,8 @@ class Scratchpad:
             self.log(f"[3] plan changed (version {self.version}):")
 
         # We log each step with its number from 1 (enumerate), wrapped by wrapped() to fit a narrow terminal.
-        #   f"       {n}. "  what goes before the first line: "      1. "
-        #   " " * 9  what goes before the next lines: 9 spaces
+        #   f"...{n}. "  before the first line: 6 spaces, the number, a dot
+        #   " " * 9      before the next lines: 9 spaces
         for n, step in enumerate(self.plan, 1):
             self.log(wrapped(step, f"      {n}. ", " " * 9))
 

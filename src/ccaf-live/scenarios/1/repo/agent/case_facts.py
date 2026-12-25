@@ -77,12 +77,16 @@ class CaseFacts:
             self.orders[short["order_id"]] = short
 
             # We count the characters of the full order written as JSON text (len of json.dumps), before the cut.
+            #   json.dumps(data)  the whole order as JSON text
+            #   len(...)          how many characters it has: 887
             full_size = len(json.dumps(data))
 
             # We count the characters of the short order written as JSON text, after the cut.
+            #   json.dumps(short)  the short order as JSON text
+            #   len(...)           how many characters it has: 108
             short_size = len(json.dumps(short))
 
-            # We log the [1] line: the order's id and its size before and after the cut: "A-1001: 412 -> 110 characters".
+            # We log the [1] line: the order's id and its size before and after the cut: "A-1001: 887 -> 108 characters".
             self.log(f"[1] lookup_order {short['order_id']}: {full_size} -> {short_size} characters")
 
             # new_output(short) is the Agent SDK's updatedToolOutput: the model reads the short order, not the tool's own result.
@@ -243,14 +247,14 @@ def not_in_facts(answer: str, facts: CaseFacts) -> list[str]:
     #   for a in found      goes through each amount that was found
     amounts = [a.replace(",", "") for a in found]
 
-    # facts.block() writes the case facts as one text, to look for ids in.
-    facts_text = facts.block()
-
     # The pattern of an id: A-, R- or H- and its number, a whole word (\b), such as "R-001".
     id_pattern = r"\b[ARH]-\d+"
 
     # re.findall() finds the ids in the answer: ["R-001"].
     ids = re.findall(id_pattern, answer)
+
+    # facts.block() writes the case facts as one text, to look for ids in.
+    facts_text = facts.block()
 
     # re.findall() finds the ids in the facts, the ones that are known.
     known_ids = re.findall(id_pattern, facts_text)
@@ -261,6 +265,8 @@ def not_in_facts(answer: str, facts: CaseFacts) -> list[str]:
     # We go through the amounts of the answer one at a time, in their order.
     for amount in amounts:
         # We write the amount as a number with two decimals, so "47.5" becomes "47.50", as in known.
+        #   float(amount)  the text "47.5" as the number 47.5
+        #   :.2f           written with two decimals: "47.50"
         as_money = f"{float(amount):.2f}"
 
         # If the facts don't hold that amount, we add it to unknown with its "$": "$74.50".

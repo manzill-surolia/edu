@@ -56,9 +56,6 @@ def guarded(ws: CodingTools, log=quiet) -> Hooks:
     guard = WriteGuard(ws.root, log)
 
     # Hooks(matcher, before, after) ties guard.before_tool to PreToolUse and guard.after_tool to PostToolUse, only for "Write|Edit"; use_tool(name, args, functions, hooks) calls them.
-    #   matcher="Write|Edit"      the tools the hooks watch, as in the SDK
-    #   before=guard.before_tool  runs before the tool, and may refuse it
-    #   after=guard.after_tool    runs after the tool, and checks the file
     hooks = Hooks(matcher="Write|Edit", before=guard.before_tool, after=guard.after_tool)
 
     # We log which tools the hooks watch (hooks.matcher), and that Bash is left out.

@@ -74,7 +74,7 @@ def calibrate(segments: dict, log=quiet) -> Thresholds:
             all_checked.append(row)
 
     # We log the accuracy of all checked values together, "92%"; a good average can hide a weak segment.
-    #   accuracy(all_checked)  how many of them were right: 0.92
+    #   accuracy(all_checked)  the share of them that was right: 0.92
     #   :.0%                   prints it as a whole percent: "92%"
     log(f"[1] accuracy, all fields together: {accuracy(all_checked):.0%}")
 

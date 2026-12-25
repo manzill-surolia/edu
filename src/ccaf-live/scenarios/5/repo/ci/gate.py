@@ -59,10 +59,10 @@ def gate(envelope: dict) -> Verdict:
         # We return exit code 2 and a list with that one line.
         return 2, [line]
 
-    # Only a finished run's findings are read: first the review itself, envelope["structured_output"].
+    # We read findings only from a finished run: first the review itself, envelope["structured_output"].
     review = envelope["structured_output"]
 
-    # Then its list of findings, review["findings"]: each one a dict with severity, file, line and issue.
+    # We then take its list of findings, review["findings"]: each one a dict with severity, file, line and issue.
     findings = review["findings"]
 
     # We start with an empty list of lines for the CI log.

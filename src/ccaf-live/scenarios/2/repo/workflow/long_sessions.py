@@ -96,7 +96,7 @@ def changed_since(saved: dict[str, str]) -> list[str]:
             # We add its name to changed.
             changed.append(name)
 
-            # continue goes on to the next file, without a fingerprint.
+            # We go on to the next file (continue), without a fingerprint.
             continue
 
         # If its fingerprint today, fingerprint(name), is not the one from Monday, the file changed, and we add its name.
@@ -122,9 +122,8 @@ def changed_since(saved: dict[str, str]) -> list[str]:
 def how_to_continue(name: str, changed: list[str], read_files: int) -> tuple[str, str]:
     # Step 5:
 
-    # If more than half the files read have changed (len(changed) * 2 > read_files), the old session holds mostly old facts, so we start a new one.
+    # If more than half the files read have changed (len(changed) * 2 > read_files), the old session holds mostly old facts: we return a new one, name-2, that starts by reading NOTES.
     if len(changed) * 2 > read_files:
-        # We return the new session's name, name-2 ("refund-bug-2"), and the command that starts it by reading the notes, NOTES.
         return f"{name}-2", f'claude -n {name}-2 "Read {NOTES}, then check it against the code."'
 
     # If a few changed, we resume the session by name, and the model reads only those files again.
