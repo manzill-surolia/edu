@@ -1,225 +1,112 @@
-# CLAUDE.md
+# CLAUDE.md: the CCAF library (`/CCAF/`)
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Two workbooks of Claude Certified Architect — Foundations study material (`CCAF Cases.xlsx`, `CCAF Tasks.xlsx`) are the
+only source of the study text; hand-written layers live in `content/`. `build_site.py` writes the library's own pages
+into `site/`: the home page, the six practice assessments and the Final Cheat Sheet. The scenarios and task statements
+have no page here: the menu opens their code pages, which `../ccaf-live/build_live.py` writes. The root `build.py`
+runs both and copies them into `_site/CCAF/`; CI is the root `.github/workflows/pages.yml`.
 
-## What this is
+## Commands (from the repo root)
 
-Tooling that converts two Excel workbooks of Claude Certified Architect — Foundations (CCAF) study material (`CCAF Cases.xlsx`, `CCAF Tasks.xlsx`) into (a) a static HTML site under `site/` and (b) PDFs. The workbooks are the only source of the study text. Hand-written teaching layers live beside them in `content/` (see below). Every other artifact is derived from those two. Source is in the private repo `manzill-surolia/CCAF`, and the site is published publicly at https://manzill-surolia.github.io/CCAF/ (see Deployment). No tests or linter. Dependencies are pinned in `requirements.txt`.
+- `python build.py --strict` builds everything; `python serve.py` previews (links have no `.html`, so not from disk).
+- `python src/ccaf/xlsx_to_pdf.py` (needs `src/ccaf/requirements.txt`) is the parser audit: it renders the workbooks
+  to PDF, inverts each fragment's markup (`unmarkup()`), compares it with the parsed text and exits 1 on a mismatch.
+  It doesn't catch segmentation changes (prose ↔ code ↔ heading): diff `site/data` before and after instead. Missing
+  content shows only as a gap between the "audited fragments" and "populated source cells" counts. The PDFs are local
+  output, not committed; on Linux it falls back to DejaVu fonts.
 
-## Commands
+## What the build prints, and the targets
 
-Windows / PowerShell, Python 3.14 venv at `.venv` (openpyxl, reportlab, fonttools, Pillow). Python 3.12 is the minimum, because `build_site.py` puts a backslash inside an f-string expression. Scripts resolve paths from their own location, so the working directory doesn't matter.
+- `pages: 36 + 6 practice assessments`; `final cheat sheet: 172 exact names · 15 exam traps · 150 anti-patterns`.
+- `explanations: N/428 code blocks annotated`: 0 missing, 0 stale, 0 uncovered lines after any workbook or parser
+  change. `explainers: 37 specs` (`content/workflows.json`, drawn only in the PDFs).
+- `mcq cards: 148 (standard 141, inside code 4, verdict 3; 6 multiple response)` and no `mcq warning:`. `mcq balance:`
+  on the 142 single-answer cards: each letter 20–30%, correct option longest ≤ 40%, median correct ÷ wrong length
+  ≤ 1.15, 0 giveaway words. Multiple response: correct options all longest in 0 cards, median ≤ 1.15.
+- `assessments: 6 forms, 360 items written (148 site, 12 guide, 200 new), 0 still to write; repeats 0; unused 0`, and a
+  line per form. A form: 60 items, all 30 tasks (1–3 each), all six scenarios (8–13 each), D1 16 · D2 11 · D3 12 ·
+  D4 12 · D5 9, 4 multiple response, 14 of each letter, longest ≤ 22/56, median ≤ 1.15, giveaways 0, no neighbours
+  on the same task or scenario, no `assessment warning:`. Adding or removing an MCQ in a workbook shifts the card
+  numbers in that page's assessment `ref`s; the `check` warning catches it.
+- `concepts: 30 tasks, 248/248 guide items covered`, no `concept warning:`. `course: 136 lectures` unless the .docx changes.
 
-```powershell
-py -3.14 -m venv .venv                                         # one-time setup; .venv is not in the repo
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe build_site.py   # regenerate site/index.html, site/<section>/*.html, site/data
-.\.venv\Scripts\python.exe xlsx_to_pdf.py  # regenerate (and overwrite) the committed "CCAF Cases.pdf", "CCAF Tasks.pdf" and "CCAF Practice Assessments.pdf"
-```
+## Parser (`ccaf_parse.py`, shared by the site and the PDFs)
 
-- In edu the links have no `.html` (`/CCAF/agentic-architecture-and-orchestration/agentic-loop-implementation/task1a`), so preview with `python serve.py` from the repo root (after `python build.py`), not by opening `site/index.html` from disk.
-- `xlsx_to_pdf.py` is the closest thing to a test. It inverts each fragment's rendered markup (`unmarkup()`), compares it with the parsed block text, prints the mismatches, and exits 1 if there are any. It catches rendering losses: escaping, nbsp, symbol-font fallback, and emoji images. It **does not** catch segmentation changes (prose ↔ code ↔ heading, section splits), because each block is compared against its own text. Content that goes missing shows up only as a gap between the printed "audited fragments" and "populated source cells" counts.
-- To see what a change to `ccaf_parse.py` actually does, diff the JSON. The build deletes `site/data`, so copy it aside first:
+Each sheet is a markdown-like document, one line per row; no cell holds a newline.
 
-  ```powershell
-  Copy-Item site\data "$env:TEMP\ccaf-data-before" -Recurse -Force
-  .\.venv\Scripts\python.exe build_site.py
-  git diff --no-index --stat "$env:TEMP\ccaf-data-before" site\data
-  ```
-- `xlsx_to_pdf.py` needs Windows fonts (Consolas, Segoe UI or Arial, Segoe UI Symbol) from `C:\Windows\Fonts`. On Linux it falls back to DejaVu (`/usr/share/fonts/truetype/dejavu/`) so the audit can run there, but commit only PDFs built with the Windows fonts (a Linux run reports `✅`/`❌` as unrenderable). It exits if a role has no font at all.
-- `build_site.py` prints explanation coverage (`N/428 code blocks annotated, … missing, … stale, … uncovered lines`) and `explainers: 37 specs`, plus any explainer shape warnings. The 148 workbook MCQ cards are no longer drawn on a page (the practice assessments reuse them), but the build still finds and checks them: it prints `mcq cards: 148 (standard 141, inside code 4, verdict 3; 6 multiple response)`, plus any `mcq warning:` lines. Then `mcq balance:` prints four tells for the 142 single-answer cards: the answer letters, how many correct options are the longest, the median correct ÷ wrong length ratio, and giveaway words in wrong options (`mcq_balance`, targets in `content/mcq-style.md`). `mcq balance, multiple response:` prints the same for the multiple-response cards: how many ask for each count, how often each letter is correct, how many have every correct option longer than every wrong one, and the median ratio. After a workbook or parser change, check the total is still 148, there are no warnings, and both balance lines are on target: each letter 20–30%, longest ≤ 40%, median ≤ 1.15, 0 giveaway words; for multiple response, correct options all longest in 0 cards and median ≤ 1.15. After any workbook or parser change, check that `stale` and `missing` are still 0 (see `content/annotations` below).
-- The build also reports the practice assessments (see "Practice assessments" below):
-  - `pages: 36 + 6 practice assessments`. The blocks and explainer lines count the 36 content pages only.
-  - `assessments: 6 forms, N items written (148 site, 12 guide, N new), N still to write; repeats 0`. Once every form is written it adds `unused N`, the site cards and official samples no form uses. All six are written: the line reads `360 items written (148 site, 12 guide, 200 new), 0 still to write; repeats 0; unused 0`.
-  - One line per form, e.g. `assessment-1: 60 items; 30 tasks; scenarios 1x9/2x9/3x12/4x9/5x9/6x12; D1 16 D2 11 D3 12 D4 12 D5 9; 4 multiple response; answers A 14 / B 14 / C 14 / D 14; longest 16/56; median ratio 1.04; giveaways 0`, or `pending, N questions to write`.
-  - `assessment warning:` lines: a broken ref, a card whose `check` no longer matches, a repeat, a task that doesn't match its card, an official sample under the wrong scenario, shape problems in a new question, a missed domain quota, a task statement with no question or more than 3, a scenario outside 8–13 questions, two neighbours on the same task or scenario, text that points at another question by number, and the `mcq_balance` warnings over each form's 60 in order.
-  - Targets for a written form: the quotas above, all 30 tasks, all six scenarios, 4 multiple response, 14 of each letter, longest ≤ 22/56, median ≤ 1.15, giveaways 0, no warnings. Adding or removing an MCQ in a workbook shifts the card numbers in `ref`s on that page; the `check` warning catches it.
-- Then the exam layer (see `content/concepts.json` below): `concepts: 30 tasks, 248/248 guide items covered (k N, s N); anti-patterns N; exact names N` and any `concept warning:` lines. Targets: 248/248, no warnings.
-- No script produces the `.docx` files. Don't assume they can be regenerated. They no longer match the workbooks after the 2026-11-29 corrections.
-- `.claude/launch.json` serves `site/` on port 8765 for the browser preview.
+1. Rows are `blank`, `single` or `table` (2+ cells). `fmt_value` reproduces what Excel displays.
+2. Two or more blank rows end a section; one blank row stays inside it.
+3. Consecutive `table` rows form a table. Other lines are `heading` / `prose` until the first `is_code()` line;
+   **from there everything is one code block** until `_code_end()` finds prose again: a `CODE_BREAK` line (`Step N:`,
+   `Correct Answer`), or after a blank row a column-0 `PROSE_RESUME` line, a plain sentence once the run has shown
+   `STRONG_CODE`, or a short capitalised label (`PROSE_LABEL`) — never while a string, comment or bracket is open.
+   `NOT_CODE` is the escape hatch for false positives; `LABEL` stops `key: value` firing on `Situation: …`.
+   `NUMBERED_HEADING` headings may run to 220 characters, others to 110.
+4. `mine_meta(lead_lines(ws))` reads serial, title, group and sort key ("Scenario N: …", "Task X.Y"). Sheets it can't
+   identify are left out of the site (the PDFs keep them).
+5. `comment_spans()` splits code lines into code and comment runs, language-aware (`//` is floor division in Python,
+   `#` a private field in JavaScript, strings are never comments); joining the runs gives back the exact line.
 
-## Architecture
+A change to these heuristics changes the site and the PDFs at once, and can move code-block boundaries (stale notes).
 
-**`ccaf_parse.py`: shared parser used by both outputs.** Each sheet is a markdown-like document pasted one line per row. No cell contains a newline.
+## Teaching layers (`ccaf_content.py`, `content/`)
 
-1. Each row is classified by how many cells are filled: `blank` (0), `single` (1), or `table` (2 or more). `fmt_value` reproduces what Excel displays (number formats, dates, booleans), not the Python value.
-2. Two or more consecutive blank rows end a section. A single blank row stays inside the section.
-3. Within a section, consecutive `table` rows form one table block. In the remaining text, lines before the first line where `is_code()` is true become `heading` or `prose` blocks (`is_heading()`).
-   - Rows with no blank row between them join one multi-line `prose` block. Answer options (`OPTION`, `A) …`) separated by a single blank row also join.
-   - **Everything from the first code line becomes one code block**, blank rows included, until `_code_end()` finds where prose resumes. Then the rest goes back through `_text_blocks`, which calls itself. A code run ends at:
-     - a `CODE_BREAK` line (`Step N:`, `Correct Answer`, `Inline Explanation`, optionally after `##`);
-     - after a blank row, a column-0 `PROSE_RESUME` line (MCQ option `A) `, `A: `, `Why B …`, `Correct`, `Explanation`, an exam-style question ending in `?`);
-     - after a blank row, a plain English sentence, but only once the run has shown `STRONG_CODE` (keywords, brackets, assignments). Markdown and YAML listings therefore stay whole.
-     - after a blank row, a short capitalised label such as `Why others fail:`, `Problems:` or `Production impact:` (`PROSE_LABEL`, `_is_label`), once the run has shown real code. Not for ALL-CAPS prompt sections, not right after a markdown heading or list item (`MARKDOWN_ITEM`), and a bracketed note such as `[Retries after 1-2 second delay]` (`BRACKET_NOTE`) doesn't count as real code.
+- `annotations/<slug>.json`: `{blocks: [{hash, first_line, summary, notes: [{from, to, text}]}]}`, keyed by
+  `block_hash(lines)`, so an edited code cell makes its entry stale, not misplaced. Every line where `needs_note()` is
+  true must be inside a note. Keep each file's own format (indent, trailing newline) when editing by script.
+- `mcq-style.md`: how every question is written. Follow it for any new or changed question.
+- `assessments/`: `scenarios.json`, `guide-samples.json` (the guide's 12 sample questions, word for word, badged
+  "Official sample · Exam Guide Q n") and `assessment-1..6.json`. An item is a site card `{"ref": "task-1-5#3",
+  "domain", "task", "check"}`, `{"guide": n}`, a written question `{id, domain, task, title, setup, stem, select?,
+  options: [{letter, text, why}], answers, why}`, or a `{"todo": true}` slot (the form is then not built). Every item
+  has `scenario` (1–6): tag what the question is about. Form 6 is about the code pages and names its file in `source`.
+  No question appears twice across the six.
+- `concepts.json`: the Final Cheat Sheet's data (`final_sheet.py`): `{about, guide: {"1.1": [k, s]}, domains: {"1":
+  {summary, lastHour}}, tasks: {slug: {concepts: [{ref, text, to}], antipatterns: [{mistake, why, fix, to}], exact:
+  [{name, note}]}}}`. One concept per guide Knowledge/Skills item, in our own words (no 8-word run may match the
+  guide); ≥ 2 anti-patterns per task; 6–8 last-hour lines per domain. `to` is a task or scenario slug (it leads to its
+  code page) or a live-project file (`live-example5#/REVIEW.md`). Keep each line true to the code it links to.
+- `course-map.json`: which task each course-guide lecture goes under (`course_merge.py`; the build fails on a lecture
+  missing from it). `course/` holds the guide's .docx (no script makes it, so it can't be regenerated) and the lecture
+  samples (`course/CLAUDE.md`).
+- `workflows.json`: the explainers the PDFs draw, `{workflows: {id: {title, pages, problem, solution, lanes: [{label,
+  steps, loop}]}}}`. Steps are numbered by `load_workflows()`: never write numbers into step text. 1–4 lanes of up to
+  6 steps, steps ≤ 42 characters, labels ≤ 24 with no colon, every lane labelled when there are several.
+- The exam guide's own text appears only where chosen: the 12 sample questions, the scenario and exercise texts
+  (`../ccaf-live/briefs.json`) and the task statements' bullets (`../ccaf-live/tasks.json`). Never publish the PDF.
+- Deliberate BEFORE / anti-pattern examples keep the mistake they teach; fix only incidental bugs in them.
 
-     Prose only resumes while no `"""`/`'''`/```` ``` ```` string, `/* */` comment or bracket is open, and no `"…"` string is left open across lines by an unpaired quote (a quoted agent message in an example transcript).
-   - A false positive in `CODE_PATTERNS` turns prose into code. `NOT_CODE` is the escape hatch (MCQ options, answer rationales such as `Why B is correct:`). Box-drawing characters always count as code.
-   - `CODE_PATTERNS[5]` (`key: value`) does not fire for a capitalised one-word label followed by text (`LABEL`: `Situation: …`, `File: …`, `BEFORE: …`), unless the value looks like code (`LABEL_CODE_VALUE`).
-   - `NUMBERED_HEADING` (Case Study / Question / Step N, optionally `**`-wrapped) are headings up to 220 characters. Other headings are capped at 110.
-4. `mine_meta(lead_lines(ws))` reads a serial, title, group, and sort key from the first lines of a sheet ("Scenario N: …" goes to Scenarios; "Task/Domain X.Y" goes to Task Statements, which the builder then splits into "Domain X · <name>" groups for the left menu). Title cleanup is regex-driven (`PREFIX`, `TRAIL`, `BAD_TITLE`, `DESC_SPLIT`).
-5. `comment_spans(lines)` splits each code line into `(text, is_comment)` runs. The site colours comments blue (`.c`) and the PDF wraps them in a blue `<font>`, with code in white. It is language-aware (`_language`):
-   - In Python, `//` is floor division, not a comment.
-   - In JavaScript, `#` is a private field, not a comment.
-   - A trailing `#` needs ` # `, so CSS colours stay code. `//` needs a space before it, so URLs stay code.
-   - Strings and docstrings are never comments.
-   - Joining a line's runs gives back the exact line.
+## The pages (`build_site.py`)
 
-Changes to these heuristics affect the site and the PDFs at the same time, and can change code-block boundaries (which makes annotations stale).
+- `collect()` parses both workbooks into page dicts (slug from serial: `task-1-1`, `scenario-3`). `main()` passes the
+  scenarios and tasks to `Site` as `moved`, so links to them lead to their code pages (`code_href`).
+- `site/data/index.json` and `site/data/pages/<slug>.json` (the assessments and the Final Cheat Sheet) are the
+  canonical output; each page also embeds its JSON as `#ccaf-page`. Everything under `site/` but `site/assets/` is
+  rebuilt every run. Addresses come from `../sitekit.py` (root `URLS.md`); a CCAF page has only its current address.
+- `SHELL` is a `str.format` template (literal braces doubled); `AI_PANEL` / `AI_TOGGLE` are plain strings.
+- **MCQ cards** (`find_mcqs()` in `ccaf_content.py`, `render_mcq`) anchor on the answer marker (`MCQ_ANSWER`), widen
+  back to the question and its case-study setup (`_extend`, `_setup`) and forward over the explanation, and put each
+  reason under its option (`_place`). A multiple-response marker names several letters and the question says how many
+  to select (`MCQ_SELECT`). `mcq_warnings()` and `mcq_balance()` (`MCQ_MAX_RATIO` 1.35, `MCQ_GIVEAWAY`) feed the report.
+  Card panels: Scenario, Question, Your answer, Why; ids `mcq-k-<key>`.
+- **Practice assessments** (`assessment_pages`, `assessment_html`): title `ASSESS_TITLE`, so `/CCAF/full-syllabus/
+  assessment<N>`. Nothing between the title and Question 1 but the score bar; each card has a scenario tag and a source
+  line; a results section per domain and scenario with `EXAM_PAGE`. Keep it that way.
+- **Menu:** Scenarios, Domain 1–5 (task statements), Exercises (`live_nav`), Practice Assessments, Final Cheat Sheet.
+  Code pages' "← CCAF library" returns to `/CCAF/#nav-<entry>`. `live_page()` / `href_of()` accept `live-example`,
+  `exercise` and `live-domain` links (`live-domain1#/hooks/normalize.py`).
 
-**`ccaf_content.py` and `content/`: hand-written teaching layers.**
+## Assets (`site/assets/app.css`, `app.js`, hand-written; `?v=` is their content hash)
 
-- `content/annotations/<slug>.json` holds the explanations for every code block. Its shape is `{blocks: [{hash, first_line, summary, notes: [{from, to, text}]}]}`, with 1-based line ranges. Entries are keyed by `block_hash(lines)` (sha1 of the block's lines), so editing a workbook cell inside a code block makes that block's entry **stale** rather than misplaced.
-  - `attach_notes()` adds `notes` to matching code-block dicts and counts coverage. Every line where `needs_note()` is true must fall inside some note's range; blank, comment-only, punctuation-only and box-drawing lines are exempt.
-  - After editing code in a workbook, re-key or rewrite the affected entries until the build shows 0 stale and 0 missing.
-  - Annotation files differ in format (indent 1 or 2, with or without a trailing newline). When editing them with a script, keep each file's own format so the diff shows only changed text.
-- `content/workflows.json` holds the explainers, one per page, which only the PDFs draw (`xlsx_to_pdf.py`; the site build checks their shape), in the style of the sister repo CCAF-2 (the course guide): `{workflows: {id: {title, pages: [slugs], problem, solution, lanes: [{label, steps: [text], loop}]}}}`.
-  - `problem` is the concrete situation and what goes wrong; `solution` is shown as "How it's solved".
-  - Steps are numbered 1..N across lanes in reading order by `load_workflows()`; never write numbers into step text. Keep to 1–4 lanes of up to 6 steps, steps ≤ 42 characters, labels ≤ 24 characters with no colon, and label every lane when there are several (`workflow_warnings()`). `loop: true` draws a return arrow from a lane's last step to its first.
-  - Every content page has one explainer (assessment pages have none). `pipeline` has `pages: []`.
-- `content/corrections.json` and `content/corrections.md` record every technical correction applied to the workbooks (on 2026-11-29, #393–#412 on 2026-12-09, then #413–#459 on 2026-12-12): what changed, why, and the doc source. That includes the sample-code bug fixes (`"group": "code-fix"`, with the exact before/after lines in `current`/`proposed`) and cells that repeated the exam guide's text, rewritten in own words (`"group": "guide-quote"`). They are a record only; no script reads them.
-- `content/mcq-style.md` is how every MCQ is written: plausible wrong options in 10 patterns taken from the official exam guide's sample questions, matched lengths, no giveaway words, answer letters spread over A–D, and a reason under every option. Its "Multiple-response items" section covers questions that ask for several answers ("Select 2"). Follow it whenever you add or change a question.
-  - The guide is `Claude_Certified_Architect_-_Foundations_Exam_Guide.pdf` in the repo root (committed on 2026-12-09; Pages publishes only `site/`, so it isn't on the public site). Its section 6 lists the task statements; section 9 has the 12 sample questions. Don't copy its text onto the public site, with two exceptions the owner chose: the 12 sample questions appear word for word on the practice assessments, labelled "Official sample · Exam Guide Q n" (`content/assessments/guide-samples.json`). And the live examples and exercises (`../ccaf-live`) show the text of the 6 scenarios and 4 exercises word for word, with the titles of the task statements they practise (`briefs.json`, `tasks.json`; guide v1.2). Since 2026-12-24 the domain and task pages also show each task statement's "Knowledge of" and "Skills in" bullets word for word (`tasks.json`, owner's choice, so a reader sees what the exam asks), each a link to the code that shows it.
-- `content/mcq-rewrite.json` records the 2026-12-08 rewrite of all 142 MCQs: for each question, the letter change, the options and reasons before and after, and the pattern of each wrong option. It's a record only; no script reads it. The rewrite moved answers, so a note, table or explainer that names an option letter must be checked against the new lettering.
-- `content/assessments/` holds six practice exams at the real exam's length and domain weights (guide sections 3–5). Since 2026-12-23 each one covers the whole syllabus: all 30 task statements and all six scenarios, mixed (the real exam draws four of the six; before that date each form did too, in blocks of 15). They are the last nav group and index section ("Practice Assessments"), and the ←/→ pager runs on from Task 5.6 into them.
-  - `scenarios.json`: the six exam scenarios (title, a short intro in our own words, the site page for each).
-  - `guide-samples.json`: the 12 official sample questions, word for word (see the guide exception above). Each has its scenario, domain and task, a title in our own words, and the guide's explanation split by sentence under the options it names.
-  - `assessment-1.json` … `assessment-6.json`: `{title, items: [...]}`, in exam order. Each form has 60 questions, meets the domain quotas D1 16 · D2 11 · D3 12 · D4 12 · D5 9 (`ASSESS_QUOTA`), has 1–3 questions per task statement (`ASSESS_PER_TASK`) and 8–13 per scenario (`ASSESS_PER_SCENARIO`), never two neighbours on the same task or scenario, and 4 multiple-response items. No question appears twice across the six: 148 site cards + 12 official samples + 200 written for the assessments = 360. Form 6 is all new: its 60 questions are about the code of the live pages in `src/ccaf-live` (`scenarios/`, `domains/`), and each names its file in `source`.
-  - Every item has `scenario` (1–6), the tag the reader sees. Tag the scenario the question is about, not the one a form needs.
-  - An item is one of:
-    - `{"ref": "task-1-5#3", "domain", "task", "check"}`: card 3 of that site page as `find_mcqs()` reads it. `check` is the card's title, or the first 60 characters of its question.
-    - `{"guide": n}`: official sample n.
-    - a question written for the form: `{id, domain, task, title, setup, stem, select?, options: [{letter, text, why}], answers, why}`. A `setup` or `why` item is a line, `{"code": [...]}` or `{"table": [[...]]}`.
-    - `{"todo": true, id, domain, task}`: a slot not written yet. A form with any slot left is "pending" and is not built.
-  - New questions follow `content/mcq-style.md`, including its "Practice assessments" section.
-  - `load_assessments()` in `ccaf_content.py` turns every item into the same MCQ dict `find_mcqs()` returns and checks the forms:
-    - `_site_card` copies a shared case-study setup into the card itself, and drops `Difficulty: … | Domain: …` lines, which would name the topic before the reader answers. `ASSESS_REWORD` rewords text that points at another card on the site page ("see Question 2"); anything left over is a warning.
-    - `_synthetic` builds the official and new questions, each with its own blocks.
-- `content/concepts.json` is the exam layer, the data of the Final Cheat Sheet: `{about, guide: {"1.1": [k, s]}, domains: {"1": {summary, lastHour: [6–8 lines]}}, tasks: {slug: {concepts: [{ref, text, to}], antipatterns: [{mistake, why, fix, to}], exact: [{name, note}]}}}`.
-  - One concept per Knowledge (`k`) and Skills (`s`) item in section 6 of the exam guide, keyed by its ref (`"1.1.k2"`, numbered in guide order), in our own words. Only the ref and the per-task counts (`guide`) are stored, never the guide's text. A concept's `to` is a page (it leads to that page's code page), or a file of a live project (`live-example5#/REVIEW.md`, `exercise2#/.claude/settings.json`), used for the 8 items that exam guide v1.2 added.
-  - At least 2 anti-patterns per task (the tempting mistake, why it fails, the fix), and the exact names to memorise (fields, enum values, CLI flags, paths, frontmatter keys).
-  - Written and adversarially checked against the pages on 2026-12-12. Keep every line true to the page it links to; when a page changes, check its concepts too. No run of 8 consecutive words may match the guide.
-  - `load_concepts()` reads it; `concept_warnings()` checks that every guide item has exactly one concept, every task ≥ 2 anti-patterns, every link a real page or live project, and each domain a summary and 6–8 last-hour lines. The root `build.py` checks that a live project holds the linked file.
-- Deliberate BEFORE / anti-pattern examples keep the mistake they teach. When fixing sample code, change only incidental bugs in them, and say in the annotation what the example is still meant to show.
-
-**`build_site.py`: the home page and the practice assessments.** The scenarios and task statements have no page here: `main()` passes them to `Site` as `moved`, so links and old addresses lead to their code pages (`../ccaf-live`).
-
-- `collect()` → a list of page dicts, sorted with Scenarios first and then Tasks by major.minor. Each page's slug comes from its serial (`task-1-1`, `scenario-3`; `slugify` lives in `ccaf_content.py`). **Sheets that `mine_meta` can't identify are left out of the site**, but they still appear in the PDFs. Each page carries its code-block `notes`; `PAGE_KEYS` lists what goes into the JSON.
-- `site/data/index.json` and `site/data/pages/<slug>.json` are the canonical output. `data/pages/` holds the assessment pages only. Each page also embeds its JSON as `<script type="application/json" id="ccaf-page">`, because browsers block `fetch()` of local JSON over `file://`.
-- Every generated file under `site/` (index.html, the page folders, and `site/data/`) is deleted and rebuilt on every run. In edu, pages are published by the pattern in the repo root's `URLS.md` (`task-1-1` → `site/agentic-architecture-and-orchestration/agentic-loop-implementation/task1a.html`, served as `/CCAF/agentic-architecture-and-orchestration/agentic-loop-implementation/task1a`); the rules and the link rewriting live in `../sitekit.py`, and links have no `.html`, so preview with `python serve.py` from the repo root rather than from disk. **`site/assets/app.css` and `site/assets/app.js` are hand-written and are not generated.** Edit them directly, then rebuild: asset URLs carry a `?v=` content hash of those two files for cache-busting.
-- `SHELL` is a `str.format` template, so literal `{`/`}` in it must be written as `{{`/`}}`. `AI_PANEL` and `AI_TOGGLE` are plain strings passed in as values, so their braces are not escaped. The page and index bodies (`main` in `assessment_html`/`index_html`) are f-strings.
-- Prose blocks render as one `<p>`, with lines joined by `<br>`. Headings have `**` stripped for display only, so the PDF audit still compares against the raw text.
-- Code blocks with no leading indentation and no box-drawing characters get `code--soft` (they wrap instead of scrolling).
-- `render_code()` builds each code block, styled like CCAF-2's samples:
-  - A strip (`figcaption.code-label`) on top shows the file name and language from `code_label()`, then the Walk through, Notes and Copy buttons. `code_label()` is deliberately conservative: a first line naming a file (`# tools/agent.py`, `// File: src/a.ts (AFTER)`) gives the name and, by extension, the language; otherwise only valid JSON and unmistakable Python get a language, and everything else gets no label. A wrong label is worse than none.
-  - Every source line is a block-level `<span class="ln" data-n="N">`.
-  - Each explanation is a `<span class="note" data-from data-to style="--ind:K">` placed above the lines it covers, using the block's comment marker (`comment_marker()`: `#` or `//`).
-  - The block summary is a `.note--sum` line at the top.
-- **MCQ cards.** Every multiple-choice question is drawn as an interactive card (`render_mcq`). This happens at render time only: `blocks`, `site/data`, the PDFs and the AI context still see the plain text. `find_mcqs()` in `ccaf_content.py` picks the blocks a card replaces. It anchors on the one-line answer marker (`MCQ_ANSWER`: `Correct Answer: B`, `ANSWER: B ✓`, `✓ Correct Answer: B`, `**Correct Answer: B**`), not on the question heading, because question headings come in about 15 forms.
-  - **Multiple response.** A marker can name several letters (`Correct Answers: B, D`, `ANSWERS: C, D ✓`, `B and D`; letters after the first must be capitals). Each MCQ has `answers`, a list of letters, and `select`: the number its question or title says to pick (`MCQ_SELECT`: `Select 2`, `(Select two.)`, `Choose 2`), or None. The 6 multiple-response cards (task-1-5, task-2-2, task-3-1, task-4-5, task-5-2 and scenario-3, added 2026-12-09) are each "select 2 of 5".
-  - `standard`: the block before the marker is prose and every line is `A) …` (`MCQ_OPTION`).
-  - `code`: the question was swallowed into the tail of a code block (`## MCQ …` heading, `**Question:**`, `**A)** …`). `mcq_code_head()` renders the code up to `cut` above the card, and the card shows the rest with `` `code` `` spans (`inline_md`). Notes on the cut lines aren't shown. The block's hash and annotation entry are unaffected.
-  - `verdict` (task-1-4): one-line option blocks, each followed by `✓ CORRECT. …` / `✗ Wrong. …`. The ✓ options are the answer, and each verdict becomes that option's reason.
-  - The question stem is the prose block just before the options that ends with `?` (a trailing `(Select 2.)` is ignored, `MCQ_SELECT_TAIL`), is a 4+ word lead-in ending with `:`, or starts with `Question:` (`_stem`). If there's no such block, it's a title marker ending with `?`, or the last line of a setup code block that ends with `?` (`context_cut`).
-  - Text after the marker (`(with B being a close second…)`) is shown as the hedge.
-  - **Each card is the whole question.** `_extend()` widens every match to `range_start..range_end`:
-    - **Back:** at most 10 blocks back, never into the previous card, and stopping at `MCQ_BACK_STOP` (implementation sections). It looks for the opening `MCQ_MARKER` line (`MCQ 1: Title`, `QUESTION 2:`, `Question 1.1.1: Title`, `MCQ Question 2.1`). An unnumbered `Question: …` line (`MCQ_QLABEL`) is question text, not a title, so the walk continues past it. The marker's text minus its numbering (`MCQ_TITLE_PREFIX`) becomes the title. A `Case Study N` marker (`MCQ_SECTION`) stays a page heading, because it is a TOC section. The blocks between the marker and the stem are the card's own setup.
-    - **Case-study setup** (`_setup`): the scenario text before the question goes into the card's Scenario panel too.
-      - It covers the blocks after the last `SETUP_SECTION` heading (`Case Study N`, `Scenario A:`) before the card.
-      - For the first card on a page, it starts from the first `SETUP_START` label (`Scenario…`, `Context`, `Problem Statement`) after the page title, even above the first section heading (task-1-2).
-      - Without a section, it covers the blocks after the previous card from the first `SETUP_START` label.
-      - Only blocks after the last `SETUP_STOP` / `MCQ_BACK_STOP` block count, so a worked `Answer:` or a `Quick Reference` table isn't setup.
-      - Label lines (`SETUP_LABEL`: `Scenario Context:`, `SCENARIO:`) are dropped and a `Scenario: ` prefix is stripped (`setup_lines`, also applied to the card's own setup).
-      - Headings in the run that aren't labels (`MCQ Case Studies`, a section heading) render as page headings just before the card (`setup_out`).
-      - Later cards in the same section, or on a page with a page-top scenario, get `setup_ref`: their Scenario panel links back ("Same scenario as Question k ↑", to `#mcq-k-scenario`) instead of repeating it.
-      - A titled marker right above the setup (`MCQ Question 3: Title`, then the scenario, then a bare `MCQ Question 3`) becomes the title.
-    - **Forward:** from the answer marker, stopping before `MCQ_EXPL_END` (`Implementation…`, `Developer…`, `Step N`, `BEFORE`, `File:`, `Code Example`, `Summary Table`, the next question or case study, `---`), a code/table block, or right after a `Key Principle:` line.
-    - A code block or table is kept in the Why panel when a label or a line ending with `:` introduces it.
-    - Explanation labels (`MCQ_LABEL`: `Inline Explanation:`, `Explanation (…):`, `Why others fail:`, `Why Wrong Options Fail:`, `Options:`) are replaced by the card's panels.
-    - **Reasons go under the options** (`_place`), so every card reads the same way:
-      - A line that names one option goes under it. These are the `MCQ_REASON` forms: `Why A fails: …`, `A (Incorrect): …`, `A) Incorrect — …`, `A - Wrong: …`, `B (scale instances): …` and `Option A …`. A line naming two options stays general.
-      - General lines go under the **correct** option when they come before the first option's reason, or when no line names an option. On a multiple-response card they open the Why panel instead, so each correct option needs a reason line of its own (`Why B is correct: …`, `Option D is correct because …`, `C - Correct: …`).
-      - General lines between two reasons continue the earlier one. So do lines after a reason that introduces a list (ends with `:`, or is only a label such as `**Why B succeeds:**`). A label-only reason is joined with the line after it, unless that line is a list item (`MCQ_LIST_ITEM`): then the label stays on its own line above the list.
-      - The Why panel keeps only code and tables (with the line introducing them), `MCQ_WHY_EXTRA` lines (`Key Principle`, `Production Impact`, …) and what follows them, and general lines after the last reason.
-      - With nothing left for Why, the panel says "The reason for each option is shown under it."
-      - If the correct option has no reason but Why has content, the option says "Explained under Why, below."
-      - Where the workbook gives no reason for a wrong option, it has none.
-  - `mcq_warnings()` reports markers with no options, answers that name no option (or one twice), MCQs with no explanation, MCQs with neither a title nor question text, and correct options with no explanation anywhere. For multiple response it also reports a question that doesn't say how many to select, a `Select N` that differs from the number of answers, fewer than N + 2 options, and a correct option without a reason of its own.
-  - `mcq_balance()` counts the tells that give an answer away: answer letters, the correct option being the longest, and the correct ÷ average-wrong length ratio. It also counts giveaway words in wrong options (`MCQ_GIVEAWAY`: discard, hide, ignore, just, always, never, …). It warns for a card over `MCQ_MAX_RATIO` (1.35, the official samples' maximum), a giveaway word, or a third card in a row on a page with the same answer. Multiple-response cards are counted apart (`stats["multi"]`): the ratio is the average correct over the average wrong option, "longest" means every correct option is longer than every wrong one, and the ratio warning uses the longest correct option.
-  - `MCQ_LABEL` accepts a label wrapped in `**` (`**Inline Explanation:**`), so it doesn't show up as a reason.
-  - **Card layout** (`render_mcq`), the same for every MCQ:
-    - a top bar (`Multiple choice k of N`, or `Multiple response k of N` with "Pick 2 answers"; Reveal / Try again);
-    - the title as an `<h2 class="doc-h mcq-title">` `Question k: Title`, which keeps the TOC and scroll-spy;
-    - the step tracker (`MCQ_STEPS`: Scenario → Question → Your answer → Why);
-    - then the panels:
-      - Scenario: case-study setup or its `setup_ref` link, then the question's own setup. Only when there is one; otherwise the card gets `.no-scenario`.
-      - Question.
-      - Your answer: the options, each with its reasons, then one result line `p.mcq-result`. That line reads "Correct answer: B" plus the hedge; after a pick, app.js puts "✓ Correct: you picked B." or "✗ You picked C." in `.mcq-verdict`.
-      - A multiple-response card (`.mcq--multi`, `data-answer="B,D"`, `data-select="2"`) says "Your answers" and has square letter chips. Every correct option carries `.is-correct`, and a `p.mcq-submit` row (a Check answers button and "0 of 2 picked") sits between the options and the result line, which reads "Correct answers: B and D" (`and_list`).
-      - Why.
-    - Each panel has the id `mcq-k-<key>`.
-    - Setup and Why blocks render through `render_block`, so code keeps its notes, walk-through and copy.
-    - Scenario, Question and Your answer share one look (`--surface`, the same border); Scenario text is in `--accent-text` (tables inside it stay `--text`). Only Why is green.
-- **Practice assessments** (`assessment_pages`, `assessment_html`): one page per written form, slug `assessment-N`, group `ASSESS_GROUP`. The page has:
-  - nothing between the title and Question 1 but the score bar: no intro, source line, "On this page" or help box. Keep it that way;
-  - the score bar (`#assessBar`): answered, correct, clock, Results and Reset, sticky while scrolling;
-  - the 60 questions straight away, with no scenario headings. Each card has a scenario tag (`details.mcq-scn`): its name, and the scenario's intro and case-study link when opened;
-  - a results section (`#assess-result`) with tables per domain and per scenario, then one line on the pass mark with the official exam page (`EXAM_PAGE`).
-  - Every question is drawn by `render_mcq(..., extra=…)`. `extra` adds the "Official sample · Exam Guide Q n" badge in the top bar, the scenario `tag` above the title, a `.mcq-src` line under the result ("Domain 1 · Task 1.5 · Task 1.5, Question 3 ↗", linking to the card on its page), and `data-q/domain/task/scenario/kind` on the card. `ASSESS_WARNINGS` keeps their warnings apart from the workbook's `mcq cards` line, and `mcq_balance` runs over each form's 60 in order (official samples exempt from the giveaway and length warnings, since they are verbatim).
-  - All five share the title `ASSESS_TITLE` ("Practice exam: full syllabus", so `/CCAF/full-syllabus/assessment<N>`). `ASSESS_EARLIER` lists the addresses they had when named after four scenarios; `Site(earlier=…)` writes redirects there.
-  - The page JSON adds `items` (number, domain, task, scenario, source, answers). Its `blocks` hold the questions as plain text, so the assistant can read them.
-- **Live examples, Exercises and domains** (`LIVE_EXAMPLES`, `EXERCISES`, `DOMAIN_CODE`): the runnable code pages built by `../ccaf-live/build_live.py`, read here from its `pages.json` files for their titles. **The menu's and home page's Scenario and Task entries open the code pages** (owner's choice, 2026-12-24): `code_href(slug)` gives a scenario's `live-example<N>` or a task's own page at its task address (`<domain>/<task page-name>/task<X><letter>`, from `sitekit.published` and `TASK_TITLES`), which `../ccaf-live/build_live.py` writes there: `Site` then writes no redirect at that address, only at its old forms. The build warns about a scenario or task with no code page. The code pages' "← CCAF library" returns to the menu entry you came from, highlighted: `/CCAF/#nav-scenario-N`, `/CCAF/#nav-task-X-Y` (the open task), or `/CCAF/#nav-<leaf>` for an exercise (`app.js` marks that entry). `live_page()` and `href_of()` accept `live-example`, `exercise` and `live-domain`, so a concept or an assessment `source` can link to a file of any of them (`live-domain1#/hooks/normalize.py`); `source_label()` names it ("Scenario 5 in code: ci/gate.py").
-- **The menu is the exam guide's three parts, then the practice exams** (owner's choice, 2026-12-24): Scenarios, Domain 1-5 (the task statements), Exercises (`live_nav`, placed after Domain 5 by `group_after`), Practice Assessments, then the Final Cheat Sheet; nothing else. The home page has the hero, the exam box (each domain's weight and a link to its code page) and these card groups.
-- Fonts: Inter and JetBrains Mono load from Google Fonts through a `<link>` in `SHELL` (the site's only network dependency); offline, the `--sans`/`--mono` stacks fall back to system fonts. `font-size-adjust: 0.5` on `body` keeps the px sizes tuned for Segoe UI; change it, not the px sizes, to scale all text. Middle-pane text uses the type-scale tokens in `:root` of `app.css` (`--fs-read` 14px prose, `--fs-small` 13px secondary reading text, `--fs-meta` 12px buttons/chips, `--fs-label` 11.5px uppercase labels, `--fs-tiny` 11px numbers); use them for new screen rules rather than one-off px, and keep reading text at 13px or more. The left menu is 14px titles in `--text` and 12px labels in `--nav-label` (at least 7:1 on the rail in both themes); keep it off the soft greys, which readers found too faint. The `@media print` rules keep their own pt sizes. The AZ libraries' `app.css` share the same tokens. The inline head script adds `html.js`.
-
-**`site/assets/app.js`: client-side code.** Nav filter (`/` to focus), theme (`localStorage['ccaf-theme']`), scroll-spy, copy buttons, explanations toggle (`localStorage['ccaf-notes']`), walk-through player, cheat-sheet blocks, ←/→ for previous/next page, and an "Ask about this page" panel.
-
-- **Copy** joins only the `.ln` lines, so the clipboard gets the original code without explanations.
-- **Walk-through:**
-  - It steps through a block's `.note[data-from]` ranges, lighting those lines and dimming the rest, with a sticky caption bar.
-  - Its keydown handler is registered in the **capture** phase and calls `stopImmediatePropagation()`, so ←/→/Esc drive the player rather than the pager or drawers.
-- **Cheat-sheet blocks** (`.cs-block`, the Final Cheat Sheet's): each fades in the first time it is 35% visible or fills half the screen (`.is-armed` → `.is-playing`, CSS, off under `prefers-reduced-motion`); `.cs-print` prints the page.
-- The scroll-spy measures headings with `getBoundingClientRect()`, so a `.doc-h` inside a positioned box is placed correctly.
-- **MCQ cards:**
-  - Without JS (and in print), a card is static: every panel and reason shows, and the correct option is marked.
-  - With JS, every card gets `.is-armed`, which dims the steps and hides the answer, the option reasons and the Why panel.
-  - It gets `.is-in` when it scrolls into view (same trigger as the cheat-sheet blocks). Steps 1–2 light up in turn, the panels and options stagger in (`--i`), and step 3 pulses.
-  - A pick or Reveal adds `.is-revealed`. Wrong option buttons dim and strike through one by one (`--w`, `--mcq-beat`), and the correct one lights up after `--wrong` beats (`--mcq-after`). Then step 4 lights, the reasons and result fade in, and the Why panel opens. The pick is marked ✓/✗.
-  - **Multiple response** (`data-select`): a click toggles an option (`.is-chosen`, `aria-pressed`), at most N at a time. At N the card gets `.is-full` and Check is enabled. Check reveals and grades the set, and only the exact set counts as right: "✓ Correct: you picked B and D." or "✗ You picked B and C (1 of 2 right)." followed by the correct letters. Correct options light up in turn (`--c`), and a correct option the reader missed gets a dashed edge. Reveal without Check clears the picks and grades nothing. Without JS the Check row is hidden and every correct option is marked.
-  - Clicking a tracker step scrolls to its panel (Why goes to the options until the question is answered). Try again resets the card and replays the stagger.
-  - All the timing is CSS ("mcq cards" in `app.css`, tokens `--correct-*` / `--wrong-*` in both themes). Under reduced motion the states change instantly.
-  - This code sits above the `#ccaf-page` return.
-- **Practice assessments** (above the `#ccaf-page` return too):
-  - `mcqReveal` dispatches a bubbling `ccaf:mcq` event (`{letters, right}`) on every card; the controller listens on assessment pages only.
-  - The first answer to each card is scored. Reveal without a pick counts as wrong, and Try again lets the reader retry without changing the score.
-  - The score bar shows answered, correct and %, and elapsed time against 120:00. The results tables fill in per domain and per scenario, with "To review" links to the missed questions.
-  - Progress is kept in `localStorage['ccaf-assess:<slug>:<form>']` (`form` is `data-form`, a hash of the question list, so answers never carry over to a changed list; older keys are removed) as `{start, end, a: {q: {p, ok}}}` and replayed on load with the animations off (`.is-instant`). Reset asks first, then clears it and resets every card.
-  - Without JS the score bar and results are hidden and every card is static.
-- **Assistant:** the panel calls OpenAI, Anthropic, Groq, Gemini, or xAI **directly from the browser**, with the page text (`CCAF.text()`: the blocks, cut to 12k characters) as the system context. Keys stay in memory, or in `localStorage['ccaf-ai']` if the user ticks "Remember". The key used is the in-memory one first, then the `localStorage` one, then the baked-in `#ccaf-config`.
-
-- The file is one IIFE with early `return`s. It returns when there's no `#ccaf-page` (the index page) and when the AI panel elements are missing. Code below the page-data section therefore runs only on content pages; the ←/→ pager handler is there. Anything the index page needs, such as the notes toggle, the walk-through or the cheat-sheet blocks, must stay above that line.
-- The Claude provider defaults to `claude-sonnet-5-5` with `max_tokens: 8000`, because thinking tokens count toward `max_tokens`.
-
-**`.env` key baking.** If `GEMINI_API_KEY` is set in `.env`, `build_site.py` writes it into every generated page as `<script id="ccaf-config">` and prints a warning. `GEMINI_MODEL` overrides the model (default `gemini-2.5-flash`). Any `site/` built with a key must stay private. Leave the variable empty for a site with no key.
-
-**`xlsx_to_pdf.py`: PDFs.** Uses the same `parse_sheet` and renders with reportlab (multi-line prose blocks become one paragraph per line): code on a black background, tables with weighted column widths, one PDF outline entry per sheet. reportlab cuts codepoints to 16 bits, so emoji outside the Basic Multilingual Plane are drawn with Pillow as PNGs in a temp dir and placed inline. Other glyphs missing from the main font fall back to Segoe UI Symbol. `unmarkup()` reverses the markup for the round-trip audit.
-
-- `code_with_notes()` returns two lists:
-  - the lines to draw: source lines plus explanation lines from `note_markup()`, in the comment blue;
-  - the source markup only, which is what the audit checks.
-- Sheets the site knows also open with their explainer: "How it works: title", Problem, How it's solved, and the flow with one lane per line. Neither explanations nor explainers are audited.
-- `build_assessments()` writes a third PDF, `CCAF Practice Assessments.pdf`, from the same data as the site's assessment pages (`build_site.collect()` + `load_assessments()`; forms still pending are left out). It prints `assessments: 6 forms, 360 questions`.
-  - Per form (level-0 bookmark): the format line, the six scenario intros and the questions (level-1 bookmarks "The scenarios" and "Questions", `S_SECTION`), numbered 1–60 as on the site. Each question has a grey source line (scenario, domain, task, site card / official sample / written for the form), its setup (code without explanation lines, which could give the answer away), the stem with "(Select 2.)" where needed, and the options with no answer marked.
-  - Then the form's answer key on a new page (level-1 bookmark): the answer letters, every option marked ✓/✗ with its reasons under it, and the Why items. `` `code` `` spans from in-code cards use the mono font (`md_markup`, like `inline_md`).
-  - It isn't workbook text, so it isn't audited; `collect()` parses the sheets again, so `build_assessments()` restores `PARSE_STATS` to keep the audit counts honest.
-
-**Duplicated logic.** Several things are defined in two places, so change both copies together:
-- `BOOKS` and the empty-column pruning for tables are copied in `build_site.py` and `xlsx_to_pdf.py`.
-- AI providers: `PROVIDERS` in `app.js` (endpoint, wire format, default model) and the `<option>` list in `AI_PANEL` in `build_site.py`.
-- Code colours (CCAF-2's): white code, and comments and explanation lines in the same blue `#79B8FF`, are `--code-fg` / `--code-comment` in `app.css` and `CODE_FG` / `COMMENT_FG` / `NOTE_FG` in `xlsx_to_pdf.py`.
-
-## Deployment
-
-- `.github/workflows/pages.yml` runs on every push to `main` (and on manual dispatch). It installs `requirements.txt` on Python 3.14, runs `build_site.py`, and deploys `site/` to GitHub Pages. The source repo is private, but the Pages site is public (the account is on GitHub Pro).
-- Generated output (`site/index.html`, the section folders, `site/data/`) is gitignored because CI rebuilds it. In edu, CI is the repo root's `.github/workflows/pages.yml` (`python build.py --strict`), which publishes this library at https://edu.manzill.com/CCAF/. Commit changes to the workbooks, the scripts, `content/`, or `site/assets/`. `.backup/` (local snapshots taken before bulk edits) is gitignored. The three PDFs are committed but not published: Pages deploys only `site/`.
-- **The public build is keyless.** CI has no `.env` and no secrets. A guard step fails the run if any page contains `id="ccaf-config"`. Don't add a `GEMINI_API_KEY` secret or env var to the workflow. Visitors paste their own key in the panel, which defaults to Gemini `gemini-2.5-flash`.
-- Pushing: credentials aren't stored, so pass `GITHUB_PAT` for each push as an `http.extraheader`. Never put it in the remote URL.
+- Inter and JetBrains Mono come from Google Fonts (the only network dependency). `font-size-adjust: 0.5` on `body`:
+  change it, not the px sizes, to scale all text.
+- Type scale tokens in `:root` (`--fs-read` 14px, `--fs-small` 13px, `--fs-meta` 12px, `--fs-label` 11.5px,
+  `--fs-tiny` 11px); reading text ≥ 13px; the left menu's labels `--nav-label` at ≥ 7:1. `@media print` keeps its pt.
+- `app.js` is one IIFE that returns early with no `#ccaf-page` (the home page): anything the home page needs stays
+  above that line. MCQ cards are static without JS; with JS they arm, reveal and grade (multi-response: exact set).
+  Assessments score the first answer per card into `localStorage['ccaf-assess:<slug>:<form>']`.
+- The assistant calls the provider from the browser with the visitor's key (`PROVIDERS` in `app.js` and the `<option>`
+  list in `AI_PANEL`: change both). A `GEMINI_API_KEY` in `src/ccaf/.env` is baked into pages as `#ccaf-config` for
+  local use only; the root build fails on such a page, so CI stays keyless.
+- Kept in step by hand: `BOOKS` in `build_site.py` and `xlsx_to_pdf.py`; code colours `--code-fg` / `--code-comment`
+  (`#79B8FF`) in `app.css` and `CODE_FG` / `COMMENT_FG` / `NOTE_FG` in `xlsx_to_pdf.py`.

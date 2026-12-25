@@ -3,7 +3,6 @@
     python check_unnest.py domains/1                         the whole project
     python check_unnest.py domains/1 loop/agent_loop.py      only your files (others may be mid-edit)
     python check_unnest.py domains/1 --base HEAD~1           compare with another commit (origin/main by default)
-    python check_unnest.py cases/1/repo/1-tool-ordering      a case study: each is a project of its own
 
 PROBLEM: must be fixed (a function's name, inputs or data changed, a program prints something else, a test fails).
 NESTED: a line in a function that holds a step, or that a bullet lights, that still does several things at once."""
@@ -26,7 +25,7 @@ if "--base" in args:
     ref = args[i + 1]
     del args[i:i + 2]
 where, only = args[0].strip("/"), args[1:]
-repo = LIVE / where if "/repo/" in where else LIVE / where / "repo"  # a case study is a project of its own
+repo = LIVE / where / "repo"
 # The project as it was in the other commit, unpacked in a folder that goes away at the end.
 held_by = tempfile.TemporaryDirectory()
 base = Path(held_by.name)

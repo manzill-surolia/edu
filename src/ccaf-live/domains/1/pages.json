@@ -29,7 +29,6 @@
    "workflow/": "Task 1.4: the email desk. A gate opens each step when the one before it is done, and a complete note goes to a person."
   }
  },
- "moved": {},
  "pages": [
   {
    "id": "D1.1",

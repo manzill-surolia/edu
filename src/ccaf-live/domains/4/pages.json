@@ -27,7 +27,6 @@
    "validation/": "Task 4.4: checks of a record against its document, one retry with the exact error, an invoice read by page, dismissals counted by detected_pattern, the old desk."
   }
  },
- "moved": {},
  "pages": [
   {
    "id": "D4.1",

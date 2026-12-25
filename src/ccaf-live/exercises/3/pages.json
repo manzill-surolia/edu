@@ -24,15 +24,6 @@
    "validation/": "The rules a record must pass, and the retry that sends the document, the last answer and the exact error."
   }
  },
- "moved": {
-  "step1_extract.py": "extraction/extract.py",
-  "step2_validate_retry.py": "validation/retry.py",
-  "step3_few_shot.py": "extraction/few_shot.py",
-  "step4_batch.py": "batch/pipeline.py",
-  "step5_review.py": "review/routing.py",
-  "papers.py": "papers/library.py",
-  "corpus.py": "papers/corpus.py"
- },
  "pages": [
   {
    "id": "E3.1",

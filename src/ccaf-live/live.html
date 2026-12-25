@@ -67,7 +67,6 @@ a { color: var(--clay-text); }
 .brand span { color: var(--faint); font-size: 12.5px; }
 .home-link { padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 12.5px; color: var(--faint); text-decoration: none; white-space: nowrap; }
 .home-link:hover { color: var(--ink); border-color: var(--clay); }
-.show-s { display: none; }
 .top .sp { flex: 1; }
 .top nav { display: flex; gap: 4px; align-items: center; }
 .top nav a { text-decoration: none; color: var(--soft); font-size: 13px; font-weight: 500; padding: 7px 12px; border-radius: 8px; white-space: nowrap; }
@@ -233,8 +232,6 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .about .wf .task:hover, .about .wf .task:focus-visible { border-color: var(--clay); background: var(--clay-soft); }
 .wf .why { margin: 2px 0 0; }
 .wf .why > i { font-style: normal; font-weight: 650; color: var(--label); margin-right: 4px; }
-.wf .practice { margin: 2px 0 6px; }
-.wf .practice > span { font-weight: 650; color: var(--label); margin-right: 4px; }
 .wf ul { margin: 3px 0 0; padding: 0 0 0 16px; }
 .wf ul > li { margin: 0 0 2px; }
 /* A program's own steps: the [n] marker takes the circle's place on the line. */
@@ -304,7 +301,6 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 @media (max-width: 900px) {
   :root { --top: 48px; }
   .brand span, .hide-s { display: none; }
-  .show-s { display: inline; }
   .tabs { display: flex; height: 42px; border-bottom: 1px solid var(--line); background: var(--surface); }
   .tabs button { flex: 1; text-align: center; font-size: .9rem; color: var(--soft); border-bottom: 2px solid transparent; }
   .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--clay); font-weight: 600; }
@@ -570,11 +566,10 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     if (t.step === undefined) return link("ph", t.to, esc(t.words));
     return '<a class="ph" ' + 'href="#/' + t.to + '" data-page="' + t.page + '" data-step="' + t.step + '" title="Step ' + t.step + " in " + esc(t.to) + '">' + esc(t.words) + "</a>";
   }).join(""); };
-  // One step of a program: [n] that lights it in the code, its Good and Bad practice, then the action, why and the details.
+  // One step of a program: [n] that lights it in the code, then the action, why and the details.
   function stepBody(pg, n) {
     var st = PAGES[pg].steps[n];
     return '<a class="st-go" ' + 'href="#/' + st.file + '" data-page="' + pg + '" data-step="' + n + '" title="Show step ' + n + ' in the code (' + esc(st.file) + ')">[' + n + "]</a>" +
-      ["good", "bad"].map(function (k) { return st[k] ? '<p class="why practice"><span class="pr-' + k + '">' + (k === "good" ? "Good" : "Bad") + " practice:</span> " + inline(st[k]) + "</p>" : ""; }).join("") +
       "<b>" + inline(st.action) + "</b>" +
       ["means", "fix"].map(function (k) { return st[k] ? '<p class="why">' + inline(st[k]) + "</p>" : ""; }).join("") +
       (st.how && st.how.length ? "<ul>" + st.how.map(function (m) { return "<li>" + inline(m) + "</li>"; }).join("") + "</ul>" : "");
@@ -777,13 +772,6 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     return "README.md";
   }
 
-  // An address from before the files were sorted into folders (#/01_agent_loop.py) still opens the right file.
-  function movedTo(path) {
-    var chain = [path].concat(ancestors(path));
-    for (var i = 0; i < chain.length; i++) if (DATA.moved[chain[i]]) return DATA.moved[chain[i]];
-    return "";
-  }
-
   // Mark a path in the tree and bring it into view.
   function mark(path, from) {
     if (from === "tree") ancestors(path).forEach(function (a) { setOpen(a, true); });
@@ -801,7 +789,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   // (from "start"), as a repository's front page, and the address stays as it is.
   function show(path, opt) {
     opt = opt || {};
-    if (!isDir(path) && !Object.prototype.hasOwnProperty.call(FILES, path)) path = movedTo(path);
+    if (!isDir(path) && !Object.prototype.hasOwnProperty.call(FILES, path)) path = ""; // no such file: no file open
     if (path && isDir(path)) {
       var readme = readmeOf(path);
       if (!readme) { mark(path, opt.from); return; }
@@ -816,7 +804,6 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 
     // Right: the words or the step that lead to this file, and the program Run starts. A shared file leaves the program as it is.
     var t = path ? pageOf(path) : null, at = path ? sectionOf(path) : -1;
-    if (!t && /^course\//.test(path) && at >= 0) t = PAGES[SECTIONS[at].page]; // a lecture's sample: Run starts its task's program
     if (at >= 0) t = PAGES[SECTIONS[at].page]; // any file of a section's folder belongs to that section's program
     if (FOCUS) t = PAGES[FOCUS.page]; // a task's own page: Run always starts that task's program
     if (t && t !== page) { page = t; termReset(); }
@@ -1106,12 +1093,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   /* ---------- Start: the file in the address, else no file ---------- */
   // "← CCAF library" is the way back; a domain's and a scenario's pages link nowhere else (a scenario is one project).
   if (DATA.kind === "domains" || DATA.kind === "scenarios") $("#lib-link").hidden = true;
-  $("#lib-link").textContent = DATA.libraryLabel || "CCAF library";
-  var fromHash = function () {
-    if (/^#\//.test(location.hash)) return decodeURIComponent(location.hash.slice(2));
-    var lec = FOCUS && (FOCUS.lectures || []).filter(function (l) { return "#" + l.id === location.hash; })[0];
-    return lec ? lec.files[0] : ""; // an old link to a lecture on the task's page opens its sample; any other #anchor is an old page's
-  };
+  var fromHash = function () { return /^#\//.test(location.hash) ? decodeURIComponent(location.hash.slice(2)) : ""; };
   var start = function (how) { var at = fromHash(); show(at || frontPage(), { from: at ? how : "start" }); };
   window.addEventListener("hashchange", function () { start("hash"); });
   $("#st-topic").textContent = DATA.label;

@@ -172,7 +172,7 @@ def render_block(b: dict) -> str:
 
 
 def render_code(b: dict) -> str:
-    """One code block, styled like CCAF-2's samples: a strip with the file name,
+    """One code block: a strip with the file name,
     language and buttons on top; code white, comments and explanations blue.
 
     Every source line is a `.ln` span numbered by `data-n`; an explanation is a
@@ -668,14 +668,6 @@ def is_content(p: dict) -> bool:
 
 
 ASSESS_TITLE = "Practice exam: full syllabus"  # also the address: /CCAF/full-syllabus/assessment<N>
-# Before 23 Dec 2026 each assessment covered four scenarios and was named after them.
-ASSESS_EARLIER = {
-    "assessment-1": ["customer-support-code-generation-multi-agent-research-data-extraction/assessment1"],
-    "assessment-2": ["customer-support-developer-productivity-ci-cd-data-extraction/assessment2"],
-    "assessment-3": ["code-generation-multi-agent-research-developer-productivity-ci-cd/assessment3"],
-    "assessment-4": ["customer-support-multi-agent-research-ci-cd-data-extraction/assessment4"],
-    "assessment-5": ["code-generation-multi-agent-research-developer-productivity-data-extraction/assessment5"],
-}
 EXAM_PAGE = "https://anthropic-partners.skilljar.com/claude-certified-architect-foundations-certification"
 
 
@@ -789,7 +781,7 @@ def assessment_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str
     )
     head = "<thead><tr><th>{}</th><th>Items</th><th>Answered</th><th>Correct</th><th>Score</th></tr></thead>"
     result = (
-        f'<section class="assess-result" id="assess-result">'
+        '<section class="assess-result" id="assess-result">'
         + heading("Your results")
         + '<p class="assess-summary" data-v="summary">Answer a question to start your score.</p>'
         f'<div class="table-wrap"><table class="assess-table">{head.format("Domain")}<tbody>{rows_d}</tbody></table></div>'
@@ -864,8 +856,8 @@ TASK_TITLES: dict[str, str] = {}  # task slug -> its page title, filled by main(
 
 
 def code_href(slug: str) -> str | None:
-    """The code page that the left menu and the home page open for a scenario or a task statement (owner's choices,
-    24 Dec 2026): the scenario's live example, one project that covers the scenario's whole text; and the task's own
+    """The code page that the left menu and the home page open for a scenario or a task statement:
+    the scenario's live example, one project that covers the scenario's whole text; and the task's own
     page at its task address (task1a), which ../ccaf-live/build_live.py writes from its domain's project. None for
     every other page."""
     if m := re.fullmatch(r"scenario-(\d+)", slug):
@@ -880,7 +872,7 @@ def code_href(slug: str) -> str | None:
 
 def live_items() -> list[tuple[str, dict]]:
     """The exam guide's hands-on exercises with their serials, Exercise 1-4. A scenario's live example has no entry:
-    it is the scenario's own entry (owner's choice, 24 Dec 2026: one project per scenario, `code_href`)."""
+    it is the scenario's own entry (one project per scenario, `code_href`)."""
     return [(f"Exercise {n}", g) for n, g in EXERCISES.items()]
 
 
@@ -912,7 +904,7 @@ def group_after(group: str, live) -> str:
 
 
 def href_of(to: str) -> str:
-    """A content link as a URL: "task-1-1" or "task-1-1#step-3" beside this page, or a file of a live project,
+    """A content link as a URL: "task-1-1" beside this page, or a file of a live project,
     "live-example5#/REVIEW.md" or "live-domain1#/hooks/normalize.py"."""
     page, _, frag = to.partition("#")
     if g := live_page(page):
@@ -1066,15 +1058,13 @@ def main() -> int:
     config = ai_config(load_env())
     ver = asset_version()
 
-    # A scenario or task statement has no page of its own (owner's choice, 24 Dec 2026: no duplicates): links to it
-    # and its old addresses lead to its code page, which build_live writes.
+    # A scenario or task statement has no page of its own: links to it lead to its code page, which build_live writes.
     moved = {p["slug"]: code_href(p["slug"]).removeprefix("/CCAF/") for p in content if code_href(p["slug"])}
     homeless = [f"warning: {p['slug']} has no code page (src/ccaf-live), so the menu can't open it"
                 for p in content if p["slug"] not in moved]
     # Generated folders are rebuilt from scratch so a renamed or removed sheet
     # never leaves a stale page behind. site/assets is never touched.
-    site = Site(SITE, {p["slug"]: p["title"] for p in pages}, item="task", case="scenario", legacy_task_dir="task",
-                domains=DOMAINS, earlier=ASSESS_EARLIER, moved=moved)
+    site = Site(SITE, {p["slug"]: p["title"] for p in pages}, item="task", case="scenario", domains=DOMAINS, moved=moved)
     site.reset()
     rewrite = site.rewrite
     own = [p for p in pages if p["slug"] not in moved]  # the practice assessments
@@ -1086,7 +1076,6 @@ def main() -> int:
             "group": p["group"], "slug": p["slug"], "source": p["source"],
             "blocks": len(p["blocks"]),
             "href": site.path(p["slug"]),
-            "aliases": site.aliases(p["slug"]),
             **({} if p["slug"] in moved else {"data": f'data/pages/{p["slug"]}.json'}),
         }
         for p in pages
@@ -1104,7 +1093,7 @@ def main() -> int:
         render = final_html if p["group"] == final_sheet.GROUP else assessment_html
         site.write(site.file(p["slug"]), rewrite(render(p, pages, render_nav(pages, p["slug"]), config, ver), p["slug"]))
     site.write(SITE / "index.html", rewrite(index_html(pages, render_nav(pages, None), ver)))
-    print(f"redirects: {site.write_redirects()} (old addresses and section folders)")
+    print(f"folder indexes: {site.write_redirects()}")
 
     # Build report: block counts, explanation coverage, MCQ cards, assessments, concepts, asset version.
     n_assess = sum(1 for p in pages if p["group"] == ASSESS_GROUP)

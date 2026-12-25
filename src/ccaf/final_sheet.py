@@ -99,17 +99,13 @@ def scenarios() -> list[dict]:
 
 
 def link_for(to: str, live_page: LivePage, code_href: CodeHref) -> str | None:
-    """Where a row's ↗ leads, or None. Only code pages that stay: a file of a
-    live example, exercise or domain project, or a task or scenario's code
-    page. The case-studies projects and the old study pages are being
-    removed, so a row that points there gets no link rather than a dead one."""
+    """Where a row's ↗ leads, or None: a file of a live example, exercise or
+    domain project, or a task or scenario's code page."""
     page, _, frag = to.partition("#")
-    if page.startswith("live-case-studies"):
-        return None
     if g := live_page(page):
         return g["href"] + (f"#{frag}" if frag else "")
     if re.fullmatch(r"task-\d+-\d+|scenario-\d+", page):
-        return code_href(page)  # a #step-n belongs to the old study page: dropped
+        return code_href(page)
     return None
 
 

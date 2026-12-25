@@ -80,7 +80,6 @@ hold a comment: its folder README and the page's program explain it. The build c
   Give a file to one page only. `run` is the file to run; leave it out when it is the first of `files`.
 - `links` (scenarios): words of the exam's text in `briefs.json` -> a page id or a path. Each must occur exactly once in the
   text, and every page needs at least one. Pick the words whose meaning that code carries out. Never change `briefs.json`.
-- `moved`: old address -> new file, for every file or folder an earlier version had at another path. Leave out paths that still exist.
 - `say` ties every step to the guide: `{"words of the right pane": step}` (or `[steps]`). Each phrase (two or more
   words, or a name from the code such as `process_refund`) is word for word in the text the right pane shows for the
   page (the scenario's text, the exercise's step, or the page's task statements in `tasks.json`) and in that step's text in `steps.json`; every step's `action` holds one of its
@@ -106,9 +105,9 @@ hold a comment: its folder README and the page's program explain it. The build c
 - **Tied by step number.** The page's `files` have the comments `# Step 1:`, `# Step 2:` and so on, each number
   once and nothing after the colon (`<!-- Step 2: -->` in Markdown), and the run prints at least one line starting `[n]`
   for each. Put a step on the application's code, not on demo data.
-- **A step in the code is one line** (the owner's layout; `domains/3/repo/refine/next_message.py` `one_message()` is
-  the example): `# Step N:` alone with an empty line after it. No `Good practice:` / `Bad practice:` lines (the owner,
-  2026-12-25: the comments explain the code themselves); the build fails on one:
+- **A step in the code is one line** (`domains/3/repo/refine/next_message.py` `one_message()` is the example):
+  `# Step N:` alone with an empty line after it. No `Good practice:` / `Bad practice:` lines (the comments explain the
+  code themselves); the build fails on one:
 
       # We define one_message(): it builds one repair request, as text (-> str), for a group of bugs in the same file.
       def one_message(path: str, bugs: list[str], shared: list[str], reports: dict[str, dict]) -> str:
@@ -127,8 +126,8 @@ hold a comment: its folder README and the page's program explain it. The build c
     in plain English a beginner follows, with a small example), `fix` (what the fix is, ending with the function that runs
     it and its parameters) and `how` (how the code does it, a line for each part, naming real code). `say` and a
     bullet's `words` in `pages.json` are checked against that text.
-- **A breakdown above every `def` and every hard line** in a function that holds a step (the owner's choice, 2026-12-25;
-  **the example to copy is `style/GOOD_COMMENTS.md`**, the owner's pick, and files still in the older style move to it):
+- **A breakdown above every `def` and every hard line** in a function that holds a step (**the example to copy is
+  `style/GOOD_COMMENTS.md`**):
 
       # across(): one call that compares the documents with each other.
       #   def across(...)      makes a function with this name
@@ -139,12 +138,12 @@ hold a comment: its folder README and the page's program explain it. The build c
 
   - The first line says what the line does; then one line per piece of its syntax, `#   piece  what it is`, the pieces as
     they stand in the code (`...` for what is left out), the second column aligned, at most 76 characters with the indent.
+    `python style/align.py <file>` aligns the columns and lists the rows still over 76 characters.
   - A hard line has a Python shortcut: a short for loop, `if … else` in one line, `:=`, `*` or `**`, `a | b`, `or` for a
     value, two names filled at once, or a call inside a call. Break down what is on the line, not Python in general.
   - Say what a piece does here, in plain words with a real value (`"dates, ovens"`), true of the code.
-- **One line does one thing** (the owner's choice, 2026-12-25: "unnested as far as possible"), in a function that holds a
-  step or that a bullet lights. A line that does several things at once becomes several simple lines, each with its one
-  teacher line. No file has this yet; every file moves to it. Split:
+- **One line does one thing** ("unnested as far as possible"), in a function that holds a step or that a bullet
+  lights. A line that does several things at once becomes several simple lines, each with its one teacher line. Split:
   - two results on one line, `a, b = X, Y`; and a call in a call in a call;
   - `A if test else B`: a plain `if` and `else`; `if x := …`: the assignment, then the `if`;
   - a loop in brackets with an `if` or two `for`s: a plain `for` loop that fills a list; look-ups in a chain,
@@ -152,7 +151,7 @@ hold a comment: its folder README and the page's program explain it. The build c
 
   A new name is a plain word for what it holds (`args_as_text`). The code does exactly what it did: the same order of work,
   nothing worked out that wasn't before, the same function names, inputs and results. Data (a `TOOLS` list, a prompt) stays.
-  A line that still has several pieces keeps its breakdown; a line that was split no longer needs it.
+  A line that still has several pieces keeps its breakdown; a split line has none.
   `python check_unnest.py domains/1` compares with `origin/main` and lists the lines still nested.
 - **Nested types get names.** A type with a type inside a type (`dict[str, list[dict]]`) is built up at the top of the
   file, under the imports or constants, from the inside out, each with one comment line: `Fact = dict`,
@@ -201,7 +200,7 @@ domain, in the exam guide's order (`tasks.json`). Check with `python build_live.
   each: `[{"name": "Loop Termination Logic", "step": 2}]`. The name must be on the sheet, word for word (part of a
   heading is enough) and may not be one of its questions (nothing that ends in "?"); print the headings with
   `python -c "import workbook; [print(h) for h in workbook.task_headings('1.1')]"`.
-- `pages.json` is as for a scenario (`title` is the domain's name, `intro`, `about`, `pages`, `moved`), without
+- `pages.json` is as for a scenario (`title` is the domain's name, `intro`, `about`, `pages`), without
   `links`. The README's title is `# Domain N: <name>`.
 - The right pane shows the domain and its weight, the open task's statement word for word (`tasks.json`: `title`,
   `knowledge`, `skills`, the exam guide v1.2's bullets; with no task open, the list of task titles), then
@@ -219,7 +218,7 @@ domain, in the exam guide's order (`tasks.json`). Check with `python build_live.
   own words, word for word, that the step's text in `steps.json` (or the file's header or folder README) says too.
   The bullet becomes a link that opens it (a step lights up), with "Step 2 · agent_loop.py" after it.
   The build fails on a bullet with none, a step the program doesn't have, or a file that isn't there.
-- **Nothing is written under a bullet** (the owner's choice, 2026-12-25: "the code themselves are self-explanatory").
+- **Nothing is written under a bullet** (the code explains itself).
   A click on a bullet lights its code and opens nothing: no rule, no line-by-line text, no proof, no "Expand all".
   What the reader needs is in the code: the breakdown above the `def`, and the comment
   above each line. So a bullet must light the code that shows the exam's line: **if the lit code can't show it, move
@@ -229,7 +228,7 @@ domain, in the exam guide's order (`tasks.json`). Check with `python build_live.
   It is the same project with `focus` on that task: the tree shows only its folder, the shared folders, the folders
   its bullets link to and its own lectures; the page opens on its folder's README; the right pane is its statement
   and "How this task works" (only its steps of the logic, no tags). It has no link to the whole domain project and no
-  "From the exam guide · program …" line above the statement (the owner's choices); the domain page keeps its address.
+  "From the exam guide · program …" line above the statement; the domain page keeps its address.
 - **`course/` is added by the build**, in the page and in the download: the samples of those lectures, from
   `../ccaf/course/samples/`, with a README. Don't create it in `repo/`; just keep its line in the README's tree.
 

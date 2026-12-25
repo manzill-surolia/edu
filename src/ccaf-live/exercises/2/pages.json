@@ -24,32 +24,6 @@
    "workflow/": "Plan mode or direct execution, tried on three tickets both ways."
   }
  },
- "moved": {
-  "step1_project_memory.py": "checks/team_memory.py",
-  "step2_path_rules.py": "checks/rule_loading.py",
-  "step3_forked_skill.py": "checks/skill_isolation.py",
-  "step4_mcp_servers.py": "checks/server_scopes.py",
-  "step5_plan_or_direct.py": "workflow/plan_or_direct.py",
-  "team.py": "checks/team.py",
-  "team-project": "README.md",
-  "team-project/CLAUDE.md": "CLAUDE.md",
-  "team-project/.mcp.json": ".mcp.json",
-  "team-project/.gitignore": ".gitignore",
-  "team-project/package.json": "package.json",
-  "team-project/.claude": ".claude/rules/api.md",
-  "team-project/.claude/rules/testing.md": ".claude/rules/testing.md",
-  "team-project/.claude/rules/privacy.md": ".claude/rules/privacy.md",
-  "team-project/.claude/skills": ".claude/skills/impact/SKILL.md",
-  "team-project/src": "src/README.md",
-  "team-project/src/api/bookings.ts": "src/api/bookings.ts",
-  "team-project/src/api/bookings.test.ts": "src/api/bookings.test.ts",
-  "team-project/src/lib/nights.ts": "src/lib/nights.ts",
-  "team-project/src/lib/nights.test.ts": "src/lib/nights.test.ts",
-  "team-project/src/lib/price.ts": "src/lib/price.ts",
-  "team-project/src/ui/BookingForm.tsx": "src/ui/BookingForm.tsx",
-  "team-project/tools": "mcp_servers/tracker_server.py",
-  "team-project/tools/log_instructions.py": "checks/log_instructions.py"
- },
  "pages": [
   {
    "id": "E2.1",

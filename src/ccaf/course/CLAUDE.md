@@ -5,11 +5,10 @@
 The course guide's source: `CCA-F_Course_Content_Guide.docx`, the lecture index for the Claude Certified Architect —
 Foundations course, and `samples/`, the sample code for each lecture (format: `samples/README.md`). The Word document
 is the only source of truth for course content. Nothing here is published on its own: `../course_merge.py` loads
-`build_site.py`'s `collect()`, and the CCAF build shows the lectures that `../content/course-map.json` sends to a task
-(their samples go in each domain project's `course/` folder; the course overview gives the home page its domain weights).
+`build_site.py`'s `collect()`, and the samples of the lectures that `../content/course-map.json` sends to a task go in
+that domain project's `course/` folder; the course overview gives the home page its domain weights.
 
-There are no dependencies: the parser uses only the Python standard library. `CCAF-Course-Structure.md` is a reference
-copy of the public Udemy outline; nothing reads it. Run `python build.py --strict` at the repo root and expect
+There are no dependencies: the parser uses only the Python standard library. Run `python build.py --strict` at the repo root and expect
 `course: 136 lectures` unless the document changes.
 
 The parse fails in three cases: the number of lectures parsed differs from the number of `L_*` bookmarks; a Heading 1
@@ -56,16 +55,13 @@ Other parsing rules:
 
 - **Word-only text:** `WORD_ONLY` drops sentences that only make sense inside Word (Table of Contents, bookmarks, page
   numbers). `WORD_ONLY_COLUMNS` drops the index table's "Page" column.
-- **Ids:** lecture ids come from the bookmarks (`L_1A_01` → `l-1a-01`); an old link to a lecture on a task page
-  (`#l-1a-01`) still opens its sample.
+- **Ids:** lecture ids come from the bookmarks (`L_1A_01` → `l-1a-01`).
 - **Slugs:** page slugs come from the serial (`1a`, `px`). `M_0` gets the serial `Intro` (`MODULE_SERIAL`), so its
   sample folder is `samples/Intro/`.
 
 ## Samples
 
-- `attach_samples()` adds each lecture's explainer and sample files after its description, or a placeholder if there
-  are none. Files match when their name starts with a lecture ref (`SAMPLE_NAME`), wherever they sit under `samples/`.
-- `explainer()` reads the Problem / Solution / Flow header from the first file of a lecture's samples
-  (format: `samples/README.md`) into an `explainer` block.
-- Block kinds are `heading`, `lecture`, `prose`, `note`, `list`, `table`, `assessment`, `explainer`, `code` and
-  `placeholder`. Every block has `lines`, or `rows` for tables.
+- `collect()` gives each lecture block `samples`: the paths of its files under `samples/`. Files match when their name
+  starts with a lecture ref (`SAMPLE_NAME`), wherever they sit; the plain `<ref>.<ext>` file comes first. A file that
+  matches no ref is skipped.
+- Each sample opens with its Problem / Solution / Flow header (format: `samples/README.md`); the build doesn't parse it.

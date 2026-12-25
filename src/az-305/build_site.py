@@ -14,7 +14,6 @@ import hashlib
 import html
 import json
 import re
-import shutil
 import statistics
 import sys
 from collections import Counter
@@ -115,10 +114,6 @@ def heading_id(n: int) -> str:
 def is_content(p: dict) -> bool:
     """A page written in content/pages (not an assessment, workflow, cheat sheet or the Mindmap)."""
     return p["group"] not in (ASSESS_GROUP, JOURNEY_GROUP, CHEAT_GROUP, MINDMAP_GROUP)
-
-
-def is_task(p: dict) -> bool:
-    return is_content(p) and p["slug"].startswith("task-")
 
 
 def page_ref(slug: str) -> str:

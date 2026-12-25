@@ -29,7 +29,6 @@
    "tools/": "The tools Claude can call: for a known customer, for somebody who isn't known yet, for research at three sources, and for a folder of code."
   }
  },
- "moved": {},
  "pages": [
   {
    "id": "D5.1",

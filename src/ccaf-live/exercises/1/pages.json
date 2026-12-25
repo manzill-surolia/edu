@@ -24,14 +24,6 @@
    "tests/": "One test file per page; `python -m unittest` runs them all offline."
   }
  },
- "moved": {
-  "step1_tools.py": "mcp_server/tools.py",
-  "step2_loop.py": "agent/loop.py",
-  "step3_errors.py": "mcp_server/errors.py",
-  "step4_hook.py": "hooks/payment_limit.py",
-  "step5_multi_concern.py": "agent/concerns.py",
-  "expenses.py": "backend/expenses.py"
- },
  "pages": [
   {
    "id": "E1.1",

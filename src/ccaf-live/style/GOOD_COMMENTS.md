@@ -1,8 +1,7 @@
 # Good code comments: the example to copy
 
-The owner picked this on 2026-12-25 ("Good example of code", "This is expanded and understood"). Write the comments of
-all code in this repo this way. It is `reads_the_words()` in `domains/1/repo/loop/old_loops.py`; `good-comments.png` is
-the owner's screenshot of it, the middle pane of its task page.
+The house style for code comments: write the comments of all code in this repo this way. The example is
+`reads_the_words()` in `domains/1/repo/loop/old_loops.py`.
 
 ## What makes it good
 

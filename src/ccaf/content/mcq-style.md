@@ -4,7 +4,7 @@ The rules for every multiple-choice question in the workbooks. They are modelled
 
 ## Why
 
-Before the December 2026 rewrite, the questions taught the right answers but not the exam. B was the answer to 102 of 142 questions. The correct option was the longest one in 79% of them, about 1.44× the length of the average wrong option. And the wrong options were easy to rule out: "discard", "hide", "wait 30 minutes", "add temperature for randomness". In the official samples, every option is something a competent engineer might propose, and each wrong option fails for one specific reason. Candidates fail on those options, so the questions here must contain them.
+A question can teach the right answer and still not train for the exam: the same letter keeps winning, the correct option is the longest, and the wrong options are easy to rule out ("discard", "hide", "wait 30 minutes", "add temperature for randomness"). In the official samples, every option is something a competent engineer might propose, and each wrong option fails for one specific reason. Candidates fail on those options, so the questions here must contain them.
 
 ## The question
 
@@ -49,14 +49,14 @@ A good wrong option is often a correct technique from another task statement: fe
 
 - **Exactly one answer is defensible.** If a wrong option could be argued correct, change the option or name the deciding criterion in the question.
 - **No new technical claims.** Stay within the page's own material, the matching task statement in section 6 of the guide, and the Anthropic docs.
-- **Keep the answer's substance.** The rewrite changes the wrong options, the letters and the wording of the correct option, never which approach is correct. A change of answer is a correction and belongs in `content/corrections.json`.
+- **Keep the answer's substance.** A rewrite changes the wrong options, the letters and the wording of the correct option, never which approach is correct. A change of answer is a correction to the workbook itself.
 - **The question states every fact the answer depends on.** If the correct option relies on something (a manifest that was exported, a labeled set, sessions that resumed each other), the scenario or question says so. Don't leave the reader to assume it.
 - **Never make a wrong option of what the exam guide teaches as right.** Where the current docs have moved on from the guide (the guide still has `allowed-tools` restricting a skill's tools; the docs say it only pre-approves them), keep the guide's mechanism out of the wrong options and note the difference in the correct option's reason.
 - **Test each batch for answerability.** A reader who sees only the scenario, question and options must land on the key. Fix every card they miss or call ambiguous.
 
 ## Multiple-response items
 
-The exam also has items that ask for more than one answer, and each one says how many to select (section 3 of the guide). The site has six, added on 2026-12-09: one per domain on task-1-5, task-2-2, task-3-1, task-4-5 and task-5-2, plus case study 5 on scenario-3. Every rule above still applies, with "exactly one answer is defensible" read as exactly N. These are the additions:
+The exam also has items that ask for more than one answer, and each one says how many to select (section 3 of the guide). The workbooks have six: one per domain on task-1-5, task-2-2, task-3-1, task-4-5 and task-5-2, plus case study 5 on scenario-3. Every rule above still applies, with "exactly one answer is defensible" read as exactly N. These are the additions:
 
 - **Say how many.** The question ends with `(Select 2.)`, and the answer marker names every letter: `Correct Answers: B, D` (or `ANSWERS: C, D ✓` where the page uses that form). The build warns when the two disagree.
 - **Select 2 of 5.** With five options, A–E, there are three wrong options, so every correct option still has to beat real competition. Never pick fewer than N + 2 options.
@@ -71,7 +71,7 @@ The exam also has items that ask for more than one answer, and each one says how
 
 The six practice exams in `content/assessments/` reuse every site card and official sample once, and add 200 questions of their own: 140 in forms 1 to 5, and all 60 of form 6. Those 200 follow every rule above, plus these:
 
-- **Every form covers the whole syllabus.** All 30 task statements (1–3 questions each) and all six scenarios (8–13 each), at the exam's domain weights. The 300 questions of forms 1 to 5 were dealt again this way on 2026-12-23; before that, each form used four scenarios in blocks of 15. An id such as `a1-s6-04` records where a question was first written, not where it is now.
+- **Every form covers the whole syllabus.** All 30 task statements (1–3 questions each) and all six scenarios (8–13 each), at the exam's domain weights. An id such as `a1-s6-04` is only a name: it doesn't say which form or scenario the question is in now.
 - **Replacing a question:** keep its id, scenario, domain and task, or the form loses that topic. A new slot (`todo`) names all three.
 - **Mix them.** No two neighbours share a task statement or a scenario. Keep questions with nearly the same situation or answer in different forms (seven questions, for example, are about splitting one large code review; no form has more than two).
 - **The scenario tag must be true.** Readers see it on every question as the hint to where it belongs, so tag what the question is about.
@@ -101,5 +101,3 @@ It also prints an `mcq warning:` line for:
 Targets: each letter 20–30%, correct option longest in 40% of questions or fewer (chance is 25%), median ratio 1.15 or less, no giveaway words. Whether a wrong option is plausible can't be measured, so review it by eye.
 
 Multiple-response cards are counted apart, on the `mcq balance, multiple response:` line. It gives how many cards ask for each count, how often each letter is correct, how many cards have every correct option longer than every wrong one (target 0; chance for 2 of 5 is 10%), and the median ratio of average correct to average wrong (target 1.15 or less). Their `mcq warning:` lines cover a question that doesn't say how many to select, a count that differs from the answer, fewer than N + 2 options, and a correct option with no reason of its own.
-
-`content/mcq-rewrite.json` records the December 2026 rewrite: for every question, the options and reasons before and after, the letter change, and the pattern of each wrong option.

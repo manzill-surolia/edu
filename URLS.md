@@ -31,8 +31,7 @@ Examples:
 - `/AZ-305/identity-governance-and-monitoring/logging-and-monitoring/domain1a`: AZ-305, Domain 1, item 1.1
 - `/AZ-305/foundations/microsoft-cloud-adoption-framework/foundation5`: AZ-305 Foundations, F.5
 - `/CCAF/agentic-architecture-and-orchestration/agentic-loop-implementation/task1a`: CCAF, Task 1.1
-- `/CCAF/customer-support-resolution-agent/scenario1`: CCAF, Scenario 1
-- `/CCAF/customer-support-resolution-agent/live-example1`: CCAF, the runnable code for Scenario 1
+- `/CCAF/customer-support-resolution-agent/live-example1`: CCAF, Scenario 1 (its runnable code)
 - `/CCAF/agentic-architecture-and-orchestration/live-domain1`: CCAF, Domain 1 as one project, a program per task
 - `/CCAF/build-a-multi-tool-agent-with-escalation-logic/exercise1`: CCAF, Exercise 1
 - `/CCAF/claude-code-configuration-and-workflows/configure-claude-md-files-with-appropriate-hierarchy-scoping-and-modular-organization/task3a`: the full title is used even when it's long
@@ -41,7 +40,7 @@ Rules of thumb:
 
 - All lowercase after the exam code. No `.html`, and no trailing slash.
 - Use the full title as written on the page; don't shorten or reword it for the URL.
-- A page name may not be `assets`, `data`, `mindmap`, `final-cheat-sheet`, or a folder of an earlier address (`task`, `skill`, `domain`, `foundation`, `case-study`, `assessment`, `workflow`, `cheat-sheet`, `practice-exam`). The build stops if it is.
+- A page name may not be `assets`, `data`, `mindmap`, `final-cheat-sheet`, or a folder the AZ libraries' redirect pages use (`task`, `skill`, `domain`, `foundation`, `case-study`, `assessment`, `workflow`, `cheat-sheet`, `practice-exam`). The build stops if it is.
 
 ## Every page type
 
@@ -53,10 +52,9 @@ Rules of thumb:
 | Workflow N | `<page-name>/workflow<N>` | `/AZ-700/build-a-hub-spoke-network/workflow1` |
 | Cheat sheet for domain N | `<domain name>/cheat-sheet<N>`, where the name is the title without "Domain N: " | `/AZ-700/core-networking-infrastructure/cheat-sheet1` |
 | Cheat sheet for foundations | `foundations/cheat-sheetf0` | `/AZ-305/foundations/cheat-sheetf0` |
-| Practice assessment N | `<page-name>/assessment<N>`; the name is the assessment's title (the topics or case studies it covers), without "Practice exam · case studies" (AZ-305 → `s1-and-s2/assessment1`; CCAF's five all cover everything → `full-syllabus/assessment1`) | `/AZ-700/hub-spoke-hybrid-private-paas-virtual-wan-troubleshooting/assessment4` |
-| Live example for scenario N (CCAF) | `<scenario's page-name>/live-example<N>`, beside `scenario<N>` | `/CCAF/structured-data-extraction/live-example6` |
-| CCAF scenario N (no study page since 24 Dec 2026) | `<page-name>/scenario<N>` redirects to `live-example<N>` | `/CCAF/multi-agent-research-system/scenario3` |
-| CCAF task X.Y (since 24 Dec 2026: the task's code page) | `<domain>/<page-name>/task<X><letter>`, written by `src/ccaf-live/build_live.py` (the domain's project showing only that task); its old forms redirect there | `/CCAF/agentic-architecture-and-orchestration/agentic-loop-implementation/task1a` |
+| Practice assessment N | `<page-name>/assessment<N>`; the name is the assessment's title (the topics or case studies it covers), without "Practice exam · case studies" (AZ-305 → `s1-and-s2/assessment1`; CCAF's six all cover everything → `full-syllabus/assessment1`) | `/AZ-700/hub-spoke-hybrid-private-paas-virtual-wan-troubleshooting/assessment4` |
+| CCAF scenario N: its live example | `<scenario's page-name>/live-example<N>` | `/CCAF/structured-data-extraction/live-example6` |
+| CCAF task X.Y: its code page | `<domain>/<page-name>/task<X><letter>`, written by `src/ccaf-live/build_live.py` (the domain's project showing only that task) | `/CCAF/agentic-architecture-and-orchestration/agentic-loop-implementation/task1a` |
 | Domain N in code (CCAF) | `<domain name>/live-domain<N>`, in the domain's folder | `/CCAF/agentic-architecture-and-orchestration/live-domain1` |
 | Hands-on exercise N (CCAF) | `<page-name>/exercise<N>` | `/CCAF/build-a-structured-data-extraction-pipeline/exercise3` |
 | Mindmap (AZ libraries) | `mindmap` | `/AZ-700/mindmap` |
@@ -65,7 +63,7 @@ Rules of thumb:
 
 Live examples, domains in code and exercises come from `src/ccaf-live/build_live.py`, which builds their addresses with
 `sitekit.name_slug`. Each is one page: the open file is in the address after `#/` (`/CCAF/customer-support-resolution-agent/live-example1#/agent/loop.py`), and its code to
-download is the same address plus `.zip`. When a file in a `repo/` moves, add its old path to `moved` in that folder's `pages.json`, so old links still open it.
+download is the same address plus `.zip`.
 
 ### The words per exam
 
@@ -96,38 +94,33 @@ A builder writes ordinary links between its pages (`task-3-2.html#step-1`); `Sit
 
 ## A page replaced by a code page
 
-`Site(..., moved={slug: address})` retires a page without breaking anything: it isn't published, links to it lead to `address`, and all
-its addresses, the last one included, become redirect pages. CCAF uses it for its scenarios and task statements.
+`Site(..., moved={slug: address})` publishes no page for a slug: links to it lead to `address`, a page another builder
+writes. CCAF uses it for its scenarios (`scenario-3` → `live-example3`) and task statements (each task's own address,
+written by `build_live.py`), because the concepts and assessments link to them by slug.
 
-## Old addresses never break
+## Earlier addresses
 
-When an address changes, keep the old one working:
+A CCAF page has only its current address: when one changes, update every link to it. The build fails on a link to a
+missing page, and on any link in an old form (`.html`, `pages/`, a flat `task-3b` or `scenario-1`).
 
-- Each page lists every earlier address in `aliases` (`sitekit.aliases`). The build writes a redirect page at each one, keeping the `#anchor`.
-  On 12 Dec 2026 that covers four earlier layouts:
-  - flat: `task-3c`, `scenario-1`, `found-5`;
-  - section folders: `skill/3c`, `foundation/5`, `case-study/1`, `assessment/1`, `workflow/1`, `cheat-sheet/1`;
-  - `<page-name>/d3/3c`, `<page-name>/foundations/f5` and `practice-exam/assessment4`;
-  - pages without their family folder: `<page-name>/skill3c`, `<page-name>/foundation5`; and `foundations/cheat-sheetf`.
-- When a page gets a new title, its old address can't be worked out from the title any more. List it in the builder's
-  `Site(..., earlier={slug: [addresses]})`. The CCAF assessments do this: until 23 Dec 2026 each was named after the four
-  scenarios it covered (`customer-support-code-generation-multi-agent-research-data-extraction/assessment1`).
-- A folder on its own leads somewhere useful. `/AZ-700/azure-front-door/` opens its page; a folder shared by two pages, or an old folder like `/AZ-700/case-study/`, opens the library home.
-- `/404.html` (written by `build.py`) catches everything else:
-  - the old github.io form `/CCAF/pages/task-3-2.html`;
-  - a trailing slash, or other letter case (`/AZ-700/Adventure-Works-…/case-study5`);
-  - a page name that is out of date after a title change (`/AZ-700/<old-name>/skill3c` still finds `skill3c`).
-- If you change the pattern again, add the current form to `aliases` before you switch.
+The AZ libraries keep theirs. `Site(..., legacy_task_dir=...)` turns this on: each page's earlier addresses are worked
+out by `sitekit.aliases` (flat `task-3c`; section folders `skill/3c`, `case-study/1`; `<page-name>/d3/3c`;
+`practice-exam/assessment4`; pages without their family folder), and `write_redirects()` writes a redirect page at
+each, keeping the `#anchor`. `/404.html` (written by `build.py`) also sends their old forms and out-of-date page names
+(`/AZ-700/<old-name>/skill3c`) to the page.
+
+In every library a folder on its own leads somewhere useful (`write_redirects()`): a folder holding one page opens it, a
+folder shared by several pages opens the library home. `/404.html` also fixes a trailing slash, `.html` or other letter
+case.
 
 ## Adding a new exam
 
 1. Put its builder in `src/<exam>/` (a `build_site.py` writing into `src/<exam>/site/`, with hand-written `site/assets/`).
 2. Name pages with the internal slugs above, and title each page as it should read in the URL.
-3. In the builder, create `Site(SITE, {slug: title}, item=..., case=..., legacy_task_dir=...)` from `sitekit`.
+3. In the builder, create `Site(SITE, {slug: title}, item=..., case=...)` from `sitekit`.
    - `item` and `case` come from the table above.
    - Domain names come from the cheat sheet titles ("Domain 3: Application delivery services"); with no cheat sheets, pass `domains={3: "Application delivery services", ...}`.
-   - For a new exam, `legacy_task_dir` can be any unused folder name.
    - Write every page through `site.write(site.file(slug), site.rewrite(html, slug))`, the index through `site.rewrite(html)`, and call `site.write_redirects()`.
-   - Put `"href": site.path(slug)` and `"aliases": site.aliases(slug)` in `data/index.json`.
+   - Put `"href": site.path(slug)` in `data/index.json`.
 4. Add the exam to `LIBRARIES` in `build.py` and to the homepage nav in `index.html`.
 5. Run `python build.py --strict`, then `python serve.py` and open `http://localhost:8000/<EXAM>/`. The build checks every link and `#anchor`, and fails if a link still uses `.html`, `pages/`, or an old address.
