@@ -23,8 +23,8 @@ from pathlib import Path
 from openpyxl import load_workbook
 
 from ccaf_content import (
-    ASSESS_QUOTA, DOMAINS, STEP_MARK, attach_notes, code_label, concept_warnings, find_mcqs, load_assessments,
-    load_concepts, load_workflows, mcq_balance, mcq_warnings, note_steps, slugify, workflow_warnings, workflows_for,
+    ASSESS_QUOTA, DOMAINS, attach_notes, code_label, concept_warnings, find_mcqs, load_assessments,
+    load_concepts, load_workflows, mcq_balance, mcq_warnings, slugify, workflow_warnings,
 )
 from ccaf_parse import BOX_DRAWING, comment_spans, lead_lines, mine_meta, parse_sheet
 
@@ -38,15 +38,13 @@ SITE = HERE / "site"
 # The two source workbooks, in the order their pages are read (xlsx_to_pdf.py keeps a copy).
 BOOKS = ["CCAF Cases.xlsx", "CCAF Tasks.xlsx"]
 NOTE_STATS: dict = {}  # annotation coverage, filled by collect() and printed by main()
-WORKFLOWS = load_workflows()  # every explainer spec in content/workflows.json (the code pages show them)
-# MCQ cards rendered, by style (and how many are multiple response), plus
-# detector warnings and answer-tell counts (mcq_balance) (filled while rendering).
-MCQ_STATS: dict = {"standard": 0, "code": 0, "verdict": 0, "multi": 0, "notes_dropped": 0, "reasons": 0,
-                   "why_lines": 0, "dropped": 0, "setup": 0, "setup_ref": 0, "all_reasons": 0,
-                   "correct_see_why": 0, "warnings": [], "balance": {}}
-# The same counters for the practice assessments, kept apart so the site's own
-# "mcq cards" line still counts each card once.
-ASSESS_STATS: dict = {k: ([] if k == "warnings" else {} if k == "balance" else 0) for k in MCQ_STATS}
+WORKFLOWS = load_workflows()  # content/workflows.json: checked here, drawn by xlsx_to_pdf.py in the PDFs
+# The workbook's MCQ cards, by style (and how many are multiple response), plus
+# detector warnings and answer-tell counts (mcq_balance) (filled by mcq_report).
+MCQ_STATS: dict = {"standard": 0, "code": 0, "verdict": 0, "multi": 0, "warnings": [], "balance": {}}
+# The practice assessments' answer-tell warnings, kept apart so the "mcq cards"
+# line counts only the workbook's own cards.
+ASSESS_WARNINGS: list[str] = []
 
 
 def asset_version() -> str:
@@ -96,7 +94,7 @@ def collect() -> list[dict]:
 
     Sheets whose first lines don't name a Scenario or Task are skipped here
     (they still appear in the PDFs). Each page carries its parsed blocks, with
-    explanations attached to code blocks, and its concept workflows.
+    explanations attached to code blocks.
     """
     pages: list[dict] = []
     for book in BOOKS:
@@ -122,7 +120,6 @@ def collect() -> list[dict]:
                 "slug": slug,
                 "source": {"book": book, "sheet": name},
                 "blocks": block_dicts,
-                "workflows": workflows_for(slug, WORKFLOWS),
             })
     # Scenarios first (sort key starts with 0), then Tasks by major.minor.
     pages.sort(key=lambda p: p["sort"])
@@ -146,14 +143,14 @@ def heading_text(line: str) -> str:
     return line.replace("**", "").strip()
 
 
-def render_block(b: dict, steps: dict) -> str:
+def render_block(b: dict) -> str:
     """One prose, code or table block of an MCQ card's setup or Why panel."""
     kind = b["kind"]
     if kind == "prose":
         # Rows that sat together in the sheet stay one paragraph, one line each.
         return "<p>" + "<br>".join(E(ln) for ln in b["lines"]) + "</p>"
     if kind == "code":
-        return render_code(b, steps)
+        return render_code(b)
     if kind == "table":
         rows = b["rows"]
         # Pad ragged rows, then drop columns that are empty in every row
@@ -173,23 +170,13 @@ def render_block(b: dict, steps: dict) -> str:
     return f'<h3 class="mcq-sub">{E(heading_text(b["lines"][0]))}</h3>'  # a heading inside a card
 
 
-def note_html(marker: str, text: str) -> str:
-    """An explanation's text after its comment marker, with a "Step n:" prefix in bold."""
-    m = STEP_MARK.match(text)
-    if not m:
-        return f"{E(marker)} {E(text)}"
-    return f'{E(marker)} <b class="note-step">{E(m.group(0).rstrip())}</b> {E(text[m.end():])}'
-
-
-def render_code(b: dict, steps: dict) -> str:
+def render_code(b: dict) -> str:
     """One code block, styled like CCAF-2's samples: a strip with the file name,
     language and buttons on top; code white, comments and explanations blue.
 
     Every source line is a `.ln` span numbered by `data-n`; an explanation is a
     `.note` span placed above the line(s) it covers (`data-from`/`data-to`),
-    indented like its first line. The block summary opens the block. The first
-    note on the page that marks flow step n ("Step n: …") gets an empty
-    `.step-at#step-n` anchor before it, which the flow's step n links to.
+    indented like its first line. The block summary opens the block.
     """
     lines = b["lines"]
     notes = b.get("notes")  # {"summary", "marker", "items"} or None if not annotated
@@ -206,16 +193,9 @@ def render_code(b: dict, steps: dict) -> str:
             # Indent the note like the line it explains (CSS turns --ind into ch).
             indent = len(first.expandtabs(4)) - len(first.expandtabs(4).lstrip())
             span = f'{it["from"]}' if it["from"] == it["to"] else f'{it["from"]}–{it["to"]}'
-            anchors = ""
-            for k in note_steps(it["text"]):
-                if not 1 <= k <= steps["count"]:
-                    steps["bad"].append(f'step {k} of {steps["count"]}: {it["text"][:40]!r}')
-                elif k not in steps["linked"]:
-                    steps["linked"].add(k)
-                    anchors += f'<span class="step-at" id="step-{k}"></span>'
             before.setdefault(it["from"], []).append(
-                f'{anchors}<span class="note" data-from="{it["from"]}" data-to="{it["to"]}" '
-                f'style="--ind:{indent}" title="Explains line {span}">{note_html(marker, it["text"])}</span>'
+                f'<span class="note" data-from="{it["from"]}" data-to="{it["to"]}" '
+                f'style="--ind:{indent}" title="Explains line {span}">{E(marker)} {E(it["text"])}</span>'
             )
 
     parts: list[str] = []
@@ -250,19 +230,17 @@ def render_code(b: dict, steps: dict) -> str:
     )
 
 
-def mcq_code_head(b: dict, cut: int, stats: dict | None = None) -> dict | None:
+def mcq_code_head(b: dict, cut: int) -> dict | None:
     """Code block `b` without its MCQ tail (lines from `cut` on), or None if
     nothing is left. Trailing blank lines and "---" go too. Explanations of the
-    removed lines are dropped (the card shows those options) and counted. The
+    removed lines are dropped (the card shows those options). The
     block's hash and annotation entry are unaffected: blocks stay as parsed."""
     lines = b["lines"][:cut]
     while lines and (not lines[-1].strip() or lines[-1].strip() == "---"):
         lines.pop()
     notes = b.get("notes")
     if notes:
-        keep = [it for it in notes["items"] if it["to"] <= len(lines)]
-        (MCQ_STATS if stats is None else stats)["notes_dropped"] += len(notes["items"]) - len(keep)
-        notes = {**notes, "items": keep}
+        notes = {**notes, "items": [it for it in notes["items"] if it["to"] <= len(lines)]}
     if not lines:
         return None
     return {**b, "lines": lines, "notes": notes} if notes else {**b, "lines": lines}
@@ -289,8 +267,7 @@ def and_list(items: list[str]) -> str:
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
-def render_mcq(m: dict, blocks: list[dict], steps: dict, heading, *,
-               stats: dict | None = None, extra: dict | None = None) -> str:
+def render_mcq(m: dict, blocks: list[dict], heading, *, extra: dict | None = None) -> str:
     """One multiple-choice question as a self-contained card, the same layout
     for every MCQ: title, a 4-step tracker (Scenario → Question → Your answer →
     Why), then one panel per step.
@@ -307,12 +284,10 @@ def render_mcq(m: dict, blocks: list[dict], steps: dict, heading, *,
     everything is shown with the answer marked. `heading` is render_blocks'
     helper, so the card title gets the page's next anchor and TOC entry.
 
-    `stats` is the counter dict to add to (MCQ_STATS by default). `extra`, used
-    by the practice assessments, adds a `badge` (HTML) to the top bar, a `tag`
+    `extra`, used by the practice assessments, adds a `badge` (HTML) to the top bar, a `tag`
     (HTML, the scenario the question belongs to) above the title, a `src` line
     (HTML) to the result line and `attrs` ({name: value}) to the card.
     """
-    stats = MCQ_STATS if stats is None else stats
     extra = extra or {}
     fmt = inline_md if m["style"] == "code" else E
     k, total = m["k"], m["total"]
@@ -336,10 +311,10 @@ def render_mcq(m: dict, blocks: list[dict], steps: dict, heading, *,
         if ci in m["setup_lines"]:
             b = {**b, "lines": m["setup_lines"][ci]}  # scenario labels dropped (the panel is labelled)
         if ci in m["context_cut"]:
-            b = mcq_code_head(b, m["context_cut"][ci], stats)  # the question sentence moved to the Question panel
+            b = mcq_code_head(b, m["context_cut"][ci])  # the question sentence moved to the Question panel
             if b is None:
                 continue
-        scenario.append(render_block(b, steps))
+        scenario.append(render_block(b))
 
     items = []
     for n, o in enumerate(m["options"]):
@@ -347,7 +322,6 @@ def render_mcq(m: dict, blocks: list[dict], steps: dict, heading, *,
         why = "".join(f'<span class="mcq-why">{fmt(w)}</span>' for w in o["why"])
         if ok and not o["why"] and m["why"]:
             why = '<span class="mcq-why mcq-why--see">Explained under Why, below.</span>'
-            stats["correct_see_why"] += 1
         items.append(
             f'<li class="mcq-opt{" is-correct" if ok else ""}" data-letter="{o["letter"]}" style="--i:{n}">'
             f'<button class="mcq-pick" type="button">'
@@ -361,7 +335,7 @@ def render_mcq(m: dict, blocks: list[dict], steps: dict, heading, *,
     why = []
     for kind, v in m["why"]:
         if kind == "block":
-            why.append(render_block(blocks[v], steps))
+            why.append(render_block(blocks[v]))
         else:
             cls = ' class="mcq-key"' if re.match(r"^\W*Key\s+(?:Principle|Takeaway|Insight)", v, re.I) else ""
             why.append(f"<p{cls}>{fmt(v)}</p>")
@@ -385,13 +359,6 @@ def render_mcq(m: dict, blocks: list[dict], steps: dict, heading, *,
                 f'<p class="mcq-label">{label}</p>{body}</div>')
 
     stem = "<br>".join(fmt(ln) for ln in m["stem"])
-    stats["reasons"] += sum(len(o["why"]) for o in m["options"])
-    stats["why_lines"] += len(m["why"])
-    stats["dropped"] += len(m["dropped"])
-    stats["setup"] += bool(m["setup"])
-    stats["setup_ref"] += bool(m["setup_ref"])
-    stats["all_reasons"] += all(o["why"] for o in m["options"])
-    stats["multi"] += multi
     cls = "mcq" + (" mcq--multi" if multi else "") + ("" if scenario else " no-scenario")
     select = f' data-select="{len(answers)}"' if multi else ""
     select += "".join(f' data-{k}="{A(str(v))}"' for k, v in extra.get("attrs", {}).items())
@@ -577,7 +544,7 @@ AI_PANEL = """<div class="ai-card">
 
 # The fields of a page dict written to site/data/pages/<slug>.json and embedded
 # in its HTML (the meta-only "sort" key stays internal).
-PAGE_KEYS = ("index", "serial", "title", "group", "slug", "source", "blocks", "workflows")
+PAGE_KEYS = ("index", "serial", "title", "group", "slug", "source", "blocks")
 
 
 def render_pager(p: dict, pages: list[dict]) -> str:
@@ -620,7 +587,7 @@ def page_data(p: dict, config: dict) -> str:
 
 
 def index_html(pages: list[dict], nav: str, ver: str) -> str:
-    """The home page: one card per page, grouped, plus the pipeline explainer."""
+    """The home page: one card per page, grouped."""
     cards = []
     last_group = None
     for p in pages:
@@ -634,19 +601,11 @@ def index_html(pages: list[dict], nav: str, ver: str) -> str:
                 f'</h2><div class="card-grid">'
             )
             last_group = p["group"]
-        # The card's footer counts what the page holds, e.g. "4 code blocks · 2 tables".
-        blocks = p["blocks"]
-        n_code = sum(1 for b in blocks if b["kind"] == "code")
-        n_table = sum(1 for b in blocks if b["kind"] == "table")
+        # The card's footer says what the page holds: an assessment's questions, a code page's Run and download.
         bits = []
         if p["group"] == ASSESS_GROUP:
             n_tasks = len({it["task"] for it in p["items"]})
             bits.append(f'{len(p["items"])} questions \u00b7 {n_tasks} tasks \u00b7 {len(p["form"]["scenarios"])} scenarios')
-        else:
-            if n_code:
-                bits.append(f"{n_code} code block" + ("" if n_code == 1 else "s"))
-            if n_table:
-                bits.append(f"{n_table} table" + ("" if n_table == 1 else "s"))
         if code_href(p["slug"]):
             bits = ["runs in the browser", "download the code"]
         cards.append(
@@ -759,7 +718,7 @@ def assessment_pages(forms: list[dict], first_index: int) -> list[dict]:
             "index": first_index + len(out), "serial": f'Assessment {f["n"]}', "title": ASSESS_TITLE,
             "group": ASSESS_GROUP, "slug": f["slug"],
             "source": {"book": "content/assessments", "sheet": f'{f["slug"]}.json'},
-            "blocks": blocks, "workflows": [], "items": items, "form": f, "sort": (9, f["n"]),
+            "blocks": blocks, "items": items, "form": f, "sort": (9, f["n"]),
         })
     return out
 
@@ -781,7 +740,6 @@ def assessment_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str
     f = p["form"]
     items, scenarios = f["items"], f["scenarios"]
     total = len(items)
-    steps = {"count": 0, "linked": set(), "bad": []}
     hn = 0
 
     def heading(text: str, cls: str = "doc-h") -> str:
@@ -808,11 +766,9 @@ def assessment_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str
             where = f'<a href="{href_of(it["source"])}">{E(source_label(it))} ↗</a>'
         src = f'Domain {it["domain"]} · Task {E(it["task"])} · {where}'
         attrs = {"q": it["k"], "domain": it["domain"], "task": it["task"], "scenario": sc["id"], "kind": it["kind"]}
-        body.append(render_mcq(m, it["blocks"], steps, heading,
-                               stats=ASSESS_STATS, extra={"badge": badge, "tag": tag, "src": src, "attrs": attrs}))
-        ASSESS_STATS[m["style"]] += 1
+        body.append(render_mcq(m, it["blocks"], heading, extra={"badge": badge, "tag": tag, "src": src, "attrs": attrs}))
     bal: dict = {}
-    ASSESS_STATS["warnings"].extend(mcq_balance(p["slug"], ms, bal, exempt))
+    ASSESS_WARNINGS.extend(mcq_balance(p["slug"], ms, bal, exempt))
     p["balance"] = bal
 
     # Results: filled in by app.js as questions are answered (rows keyed by data-row).
@@ -1021,7 +977,7 @@ def assessment_report(forms: list[dict], pages: list[dict], stats: dict, warning
             + f"; longest {b.get('longest', 0)}/{len(r)}; median ratio {statistics.median(r or [0]):.2f}"
             + f"; giveaways {b.get('giveaways', 0)}"
         )
-    return lines + [f"  assessment warning: {w}" for w in warnings + ASSESS_STATS["warnings"]]
+    return lines + [f"  assessment warning: {w}" for w in warnings + ASSESS_WARNINGS]
 
 
 def concept_report(content_slugs: set[str]) -> list[str]:

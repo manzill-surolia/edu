@@ -243,7 +243,11 @@ class Site:
                 if not f.exists():
                     self.write(f, redirect_page("../" * old.count("/") + new))
                     n += 1
-        for d in sorted(p for p in self.root.rglob("*") if p.is_dir()):
+        # A page another builder writes later (a CCAF task page) leaves no folder here yet, so its folders are
+        # added from its address: without them, a domain folder holding only such pages would have no index.
+        folders = {p for p in self.root.rglob("*") if p.is_dir()}
+        folders |= {self.root / parent for s in self.paths for parent in Path(self.path(s).split("#")[0]).parents}
+        for d in sorted(folders - {self.root}):
             rel = d.relative_to(self.root)
             if rel.parts[0] in ("assets", "data") or (d / "index.html").exists():
                 continue

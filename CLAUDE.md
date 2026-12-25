@@ -39,9 +39,7 @@ and deployed by `.github/workflows/pages.yml`. See README.md.
   **Every Knowledge / Skills bullet is a link to the code that shows it**, as an exercise's steps are (`guide` in
   `domains/N/pages.json`; the build fails on a bullet with none).
 - **The CCAF menu is the exam guide's three parts, then the practice exams:** Scenarios, the task statements by domain,
-  Exercises, Practice Assessments, then the Final Cheat Sheet. CCAF has no other pages (owner's choice, 2026-12-25: the
-  workflows, cheat sheets, Mindmap, course pages, case-studies pages, Code Explorer and project guide were deleted,
-  with no redirects). A scenario opens its live example (`live-exampleN`): one project covering the scenario's
+  Exercises, Practice Assessments, then the Final Cheat Sheet; nothing else. A scenario opens its live example (`live-exampleN`): one project covering the scenario's
   text, every phrase a link to its code.
 - **Right pane:** the exam's text first, then "How this project works" (the project, the backend, the logic step by
   step, the code structure, with links into the tree). Running text strong enough to read, weight 450: `#f3f5f8` on

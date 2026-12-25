@@ -2,7 +2,7 @@
  *
  * Hand-written (build_site.py never regenerates it). Sections, in order:
  * theme, drawers, TOC, nav filter, copy buttons, scroll progress/spy, code
- * explanations, walk-through player, explainer flows, then (content pages
+ * explanations, walk-through player, cheat-sheet blocks, then (content pages
  * only) the embedded page data, the "Ask about this page" panel and ←/→ paging.
  *
  * One IIFE keeps everything out of the global scope. Note the early `return`s
@@ -217,7 +217,7 @@
       // (under the sticky topbar, with room for a heading that sits a little
       // inside a card the browser scrolled to).
       // Measured from the viewport, so a heading inside a positioned box
-      // (a decision tree) still counts from the page top.
+      // still counts from the page top.
       var line = 180;
       var active = headings[0];
       for (var i = 0; i < headings.length; i++) {
@@ -374,153 +374,37 @@
     e.stopImmediatePropagation();
   }, true);
 
-  /* ---------------------------------------------------------- explainer flows */
+  /* ---------------------------------------------------------- cheat-sheet blocks */
 
-  // Ported from the CCAF-2 course guide. Each flow plays the first time it
-  // scrolls into view; Replay runs it again. Before that it waits dimmed
-  // (.is-armed). The animation itself is CSS (app.css "explainers"), which also
-  // switches it off under prefers-reduced-motion; without JS it is static.
-  var flows = Array.prototype.slice.call(document.querySelectorAll(".flow"));
-  // Decision cards play the same way: question, branch, options in turn,
-  // then the trap. So do the decision trees, and the cheat-sheet blocks
-  // (which just fade in).
-  var players = flows.concat(Array.prototype.slice.call(
-    document.querySelectorAll(".choice, .tree, .cs-block")));
+  // The Final Cheat Sheet's blocks (final_sheet.py) wait dimmed (.is-armed) and
+  // fade in the first time they scroll into view; the motion is CSS, which
+  // also switches it off under prefers-reduced-motion. Without JS they are static.
+  var players = Array.prototype.slice.call(document.querySelectorAll(".cs-block"));
 
-  function playFlow(fig) {
+  function play(fig) {
     fig.classList.remove("is-playing");
     void fig.offsetWidth;  // reflow so the CSS animations start from the top
     fig.classList.add("is-playing");
   }
 
-  // Lanes run left to right only while every step box gets ~110px; otherwise
-  // (phones, or a 5-6 step lane in a narrow column) the flow is stacked.
-  var STEP_MIN = 110, STEP_GAP = 26, LABEL_GAP = 14;
-  function fitFlow(fig) {
-    var most = 0, label = 0;
-    each(fig.querySelectorAll(".flow-steps"), function (ol) { most = Math.max(most, ol.children.length); });
-    each(fig.querySelectorAll(".flow-label"), function (l) { label = Math.max(label, l.offsetWidth + LABEL_GAP); });
-    var room = fig.querySelector(".flow-lanes").clientWidth - label;
-    fig.classList.toggle("is-stacked", (room - (most - 1) * STEP_GAP) / most < STEP_MIN);
-  }
-
-  if (flows.length) {
-    flows.forEach(fitFlow);
-    if ("ResizeObserver" in window) {
-      var flowSize = new ResizeObserver(function (entries) {
-        entries.forEach(function (e) { fitFlow(e.target); });
+  if (players.length && "IntersectionObserver" in window && !reduceMotion) {
+    // Play once 35% of the block is visible, or once it fills half the screen
+    // (a tall block on a phone may never be 35% visible).
+    var seen = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting && (e.intersectionRatio >= 0.35 ||
+            e.intersectionRect.height >= window.innerHeight * 0.5)) {
+          play(e.target);
+          seen.unobserve(e.target);
+        }
       });
-      flows.forEach(function (f) { flowSize.observe(f); });
-    }
+    }, { threshold: [0, 0.1, 0.2, 0.35] });
+    players.forEach(function (f) { f.classList.add("is-armed"); seen.observe(f); });
   }
-  if (players.length) {
-    if ("IntersectionObserver" in window && !reduceMotion) {
-      // Play once 35% of the flow is visible, or once it fills half the screen
-      // (a tall flow on a phone may never be 35% visible).
-      var flowSeen = new IntersectionObserver(function (entries) {
-        entries.forEach(function (e) {
-          if (e.isIntersecting && (e.intersectionRatio >= 0.35 ||
-              e.intersectionRect.height >= window.innerHeight * 0.5)) {
-            playFlow(e.target);
-            flowSeen.unobserve(e.target);
-          }
-        });
-      }, { threshold: [0, 0.1, 0.2, 0.35] });
-      players.forEach(function (f) { f.classList.add("is-armed"); flowSeen.observe(f); });
-    }
-    document.addEventListener("click", function (e) {
-      var btn = e.target.closest(".flow-replay");
-      if (!btn) return;
-      var fig = btn.closest(".flow, .choice, .tree");
-      if (fig.classList.contains("is-walking")) walkReset(fig, false);
-      playFlow(fig);
-    });
-  }
-
-  /* ---------------------------------------------------------- decision trees: walk it */
-
-  // "Walk it" lets the reader answer each check: Yes lights that answer and
-  // dims the rest; No dims this answer and moves to the next check (the last
-  // answer, the fallback, is reached when every check says No). Pressing
-  // Walk it again ends the walk.
-  function walkTo(tree, k) {
-    var rungs = tree.querySelectorAll(".tree-rung");
-    each(rungs, function (r, i) {
-      r.classList.toggle("is-current", i === k);
-      r.classList.toggle("is-later", i > k);
-      var w = r.querySelector(".tree-walk");
-      if (w) w.hidden = i !== k;
-    });
-    var cur = rungs[k];
-    if (cur && cur.classList.contains("tree-rung--else")) {
-      cur.classList.remove("is-current");
-      cur.classList.add("is-chosen");
-    }
-  }
-  function walkReset(tree, on) {
-    tree.classList.toggle("is-walking", on);
-    tree.querySelector(".tree-walk-btn").setAttribute("aria-pressed", on ? "true" : "false");
-    each(tree.querySelectorAll(".tree-rung"), function (r) {
-      r.classList.remove("is-current", "is-later", "is-no", "is-chosen");
-      var w = r.querySelector(".tree-walk");
-      if (w) w.hidden = true;
-    });
-    if (on) walkTo(tree, 0);
-  }
-  each(document.querySelectorAll(".tree-walk-btn"), function (b) { b.hidden = false; });
-  document.addEventListener("click", function (e) {
-    var start = e.target.closest(".tree-walk-btn");
-    if (start) {
-      var t = start.closest(".tree");
-      // Stop any animation first (its fill would hold every box lit), so the
-      // walk starts from a fully lit tree.
-      t.classList.remove("is-armed", "is-playing");
-      walkReset(t, !t.classList.contains("is-walking"));
-      return;
-    }
-    var go = e.target.closest(".tree-walk button");
-    if (!go) return;
-    var rung = go.closest(".tree-rung"), tree = go.closest(".tree");
-    var rungs = Array.prototype.slice.call(tree.querySelectorAll(".tree-rung"));
-    var k = rungs.indexOf(rung);
-    go.parentNode.hidden = true;
-    rung.classList.remove("is-current");
-    if (go.dataset.go === "yes") {
-      rung.classList.add("is-chosen");
-      rungs.forEach(function (r, i) { if (i > k) r.classList.add("is-later"); });
-    } else {
-      rung.classList.add("is-no");
-      if (k + 1 < rungs.length) walkTo(tree, k + 1);
-    }
-  });
 
   // Cheat sheets: print (or save as PDF) straight from the page.
   document.addEventListener("click", function (e) {
     if (e.target.closest(".cs-print")) window.print();
-  });
-
-  // A linked step jumps to the note that says "Step n:" in the code (the
-  // browser follows the #step-n link). Explanations are switched back on if
-  // they were hidden, and the note and its lines glow for a moment.
-  document.addEventListener("click", function (e) {
-    var a = e.target.closest(".flow-go");
-    if (!a) return;
-    var target = document.getElementById(a.getAttribute("href").slice(1));
-    var fig = target && target.closest(".code");
-    if (!fig) return;
-    if (fig.classList.contains("notes-off")) setNotes(true);
-    var note = target.nextElementSibling;
-    while (note && !note.classList.contains("note")) note = note.nextElementSibling;
-    if (!note) return;
-    var lit = [note];
-    for (var n = +note.dataset.from; n <= +note.dataset.to; n++) {
-      var ln = fig.querySelector('.ln[data-n="' + n + '"]');
-      if (ln) lit.push(ln);
-    }
-    lit.forEach(function (el) { el.classList.add("is-flash"); });
-    setTimeout(function () {
-      lit.forEach(function (el) { el.classList.remove("is-flash"); });
-    }, 2200);
   });
 
   /* ---------------------------------------------------------- MCQ cards */
@@ -811,23 +695,15 @@
   // Exposed so an AI panel can use the page as context without refetching.
   window.CCAF = {
     page: page,
-    // The page as plain text: its explainer (problem, solution, flow) first,
-    // then the blocks; tables tab-separated, blocks separated by a blank line.
+    // The page as plain text: its blocks, tables tab-separated, blocks
+    // separated by a blank line.
     text: function () {
-      var intro = (page.workflows || []).map(function (w) {
-        var lanes = (w.lanes || []).map(function (l) {
-          return (l.label ? l.label + ": " : "") +
-            l.steps.map(function (s) { return s.n + ". " + s.text; }).join(" -> ");
-        });
-        return ["How it works: " + w.title, "Problem: " + w.problem,
-          "How it's solved: " + w.solution, "Flow:"].concat(lanes).join("\n");
-      });
-      return intro.concat(page.blocks.map(function (b) {
+      return page.blocks.map(function (b) {
         if (b.kind === "table") {
           return b.rows.map(function (r) { return r.join("\t"); }).join("\n");
         }
         return b.lines.join("\n");
-      })).join("\n\n");
+      }).join("\n\n");
     }
   };
 

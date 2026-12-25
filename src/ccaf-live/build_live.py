@@ -771,17 +771,17 @@ NUMBER_ONLY = re.compile(r"(?:MCQ\s+)?(?:Question|Case Study|Step|Scenario)\s*#?
 
 
 def check_covers(page: dict, task: str) -> list[str]:
-    """A domain page's program names what it covers of its task statement's library page: the titles of case studies,
+    """A domain page's program names what it covers of its task's workbook sheet: the titles of case studies,
     questions or steps there, each with the step of the program that shows it."""
     covers, pid, heads = page.get("covers"), page["id"], workbook.task_headings(task)
     if not isinstance(covers, list) or len(covers) < 2 or not all(isinstance(c, dict) and set(c) == {"name", "step"} for c in covers):
-        return [f'{pid}: "covers" lists 2 or more things of Task {task}\'s library page that the program shows: '
+        return [f'{pid}: "covers" lists 2 or more things of Task {task}\'s workbook sheet that the program shows: '
                 '[{"name": a case study or question title there, "step": the step that shows it}]']
     problems = []
     for c in covers:
         if NUMBER_ONLY.fullmatch(workbook.clean(str(c["name"]))) or len(str(c["name"])) < 10 or not workbook.quoted(str(c["name"]), heads):
-            problems.append(f"{pid}: covers: {c['name']!r} is not the title of a case study, question or step on Task {task}'s page")
-        if str(c["name"]).rstrip().endswith("?"):  # no question of the library is repeated on a code page
+            problems.append(f"{pid}: covers: {c['name']!r} is not the title of a case study, question or step on Task {task}'s workbook sheet")
+        if str(c["name"]).rstrip().endswith("?"):  # the questions belong to the practice assessments, not a code page
             problems.append(f"{pid}: covers: {c['name']!r} is a question; name the case study, title or step instead")
         if str(c["step"]) not in page.get("steps", {}):
             problems.append(f"{pid}: covers: {c['name']!r} points at step {c['step']}, which the program doesn't have")
@@ -789,21 +789,9 @@ def check_covers(page: dict, task: str) -> list[str]:
 
 
 @lru_cache(maxsize=1)
-def course() -> tuple[dict[str, list[dict]], dict[str, dict]]:
-    """The course guide's lectures per task statement (task-5-1), and each task's explainer (its problem and the fix)."""
-    guide = course_merge.load()
-    specs = json.loads((course_merge.HERE / "content" / "workflows.json").read_text(encoding="utf-8"))["workflows"]
-    specs = specs.values() if isinstance(specs, dict) else specs
-    return course_merge.attachments(guide, course_merge.load_map()), {p: s for s in specs for p in s["pages"]}
-
-
-def lecture_out(lec: dict) -> dict:
-    """What the right pane shows of a lecture: its description, the problem, the solution, the flow and its sample files."""
-    show = next((b for b in lec["shown"] if b["kind"] == "explainer"), {})
-    return {"ref": lec["ref"], "title": lec["title"], "about": [x for b in lec["shown"] if b["kind"] in ("prose", "note", "list") for x in b["lines"]],
-            "problem": show.get("problem", ""), "solution": show.get("solution", ""),
-            "flow": [{"label": lane["label"], "loop": bool(lane.get("loop")), "steps": [s["text"] for s in lane["steps"]]} for lane in show.get("lanes", [])],
-            "files": course_merge.sample_paths(lec)}
+def course() -> dict[str, list[dict]]:
+    """The course guide's lectures per task statement (task-5-1)."""
+    return course_merge.attachments(course_merge.load(), course_merge.load_map())
 
 
 def course_folder(lectures: dict[str, list[dict]]) -> dict[str, str]:
@@ -928,7 +916,7 @@ def task_pages(template: str, shared: dict, sections: list[dict], spec: dict, da
         title = f"{s['kicker']}: {s['title']}"
         back = (f'<a class="home-link" href="/CCAF/#nav-{slug}" title="Back to this task in the CCAF library\'s menu">'
                 '&larr; CCAF<span class="hide-s"> library</span></a>')
-        page = shared | {"focus": i, "label": s["kicker"], "domainHref": domain_href, "libraryLabel": f"Domain {n} project"}
+        page = shared | {"focus": i, "label": s["kicker"], "domainHref": domain_href}
         html = template
         for key, value in {"__TITLE__": s["title"], "__LABEL__": s["kicker"], "__KIND__": "Task", "__TAB__": "Task",
                            "__INTRO__": f"{title}: the exam guide's text and the code that shows it.".replace('"', "&quot;"),
@@ -956,8 +944,7 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, briefs: dict
         title, mine, pages = DOMAINS.get(n, ""), [t for t in tasks if t.split(".")[0] == str(n)], data.get("pages", [])
         ok, bad = check_programs(where, kind, repo, files, pages, data.get("about"), [one(i) for i in range(1, len(mine) + 1)], pool, tasks)
         problems += bad
-        lectures, _ = course()
-        lectures = {t: lectures.get("task-" + t.replace(".", "-"), []) for t in mine}
+        lectures = {t: course().get("task-" + t.replace(".", "-"), []) for t in mine}
         for page, t in zip(pages, mine):
             if (page.get("tasks") or [""])[0] != t:
                 problems.append(f"{page.get('id')}: its first task must be {t}: one program per task statement, in the exam guide's order")
@@ -974,7 +961,7 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, briefs: dict
                                  "page": pages.index(page), "program": page["run"],
                                  "statement": statement_links(page, tasks[t], files, problems),
                                  **said_of(page, tasks, problems),
-                                 "lectures": [{"id": x["id"], "files": lecture_out(x)["files"]} for x in lectures[t]],
+                                 "lectures": [{"id": x["id"], "files": course_merge.sample_paths(x)} for x in lectures[t]],
                                  "uses": imported_folders(page["files"][0].split("/")[0], files)})
         named = {m.split("/")[0] for step in (data.get("about") or {}).get("flow") or [] for m in re.findall(r"`([^`]+)`", step)}
         problems += [f"{where}: about.flow: no step names a file or folder of {tags[top]} ({top}/); each task's tag on the page comes from there"
@@ -987,7 +974,7 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, briefs: dict
         shown = {"weight": WEIGHTS.get(n, 0), "tasks": len(mine), "domain": n}
         problems += [f"{where}: tasks.json: Task {t} needs its \"knowledge\" and \"skills\" bullets, word for word from the exam guide"
                      for t in mine if not (tasks[t].get("knowledge") and tasks[t].get("skills"))]
-        label, library = f"Domain {n}", ("", "")  # no link out: the right pane quotes the task statement itself
+        label = f"Domain {n}"
     else:
         brief, title, pages = briefs[where], briefs[where]["title"], data.get("pages", [])
         ok, bad = check_programs(where, kind, repo, files, pages, data.get("about"), [one(i) for i in range(1, spec["pages"] + 1)], pool, tasks)
@@ -1002,7 +989,7 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, briefs: dict
         elif len(ok) == spec["pages"]:
             shown["text"], bad = text_links(brief["text"], data.get("links", {}), ok, files)
             problems += [f"{where}: {p}" for p in bad]
-        label, library = f"{spec['word']} {n}", None
+        label = f"{spec['word']} {n}"
     if data.get("title") != title:
         problems.append(f"{where}: title is not the exam's: {title}")
     problems += [f"{where}: moved: {old!r} leads to {new!r}, which is not in repo/" for old, new in data.setdefault("moved", {}).items() if new not in files]
@@ -1016,13 +1003,12 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, briefs: dict
     shown_pages = [page_out(p) for p in pages]
     live = [p["run"] for p in shown_pages if p.get("live", True) is not False]
     zip_path = f"/CCAF/{name}/{leaf}.zip"
-    to_library = (f"/CCAF/{name}/{library[0]}" if library[0] else "/CCAF/") if library else "/CCAF/"
     shared = {"kind": kind, "title": data["title"], "label": label, "root": f"ccaf-{leaf}", "files": files, "moved": data["moved"], "brief": shown,
               "about": data.get("about"),
               "livePrograms": f"Programs that do call Claude: {', '.join(live)}." if live else "",
               "pages": shown_pages}
-    if library:  # a page made from the library's own pages: its sections, and what the tree says beside a folder
-        shared |= {"sections": sections, "tags": tags, "libraryLabel": library[1]}
+    if kind == "domains":  # its task statements, and what the tree says beside each task's folder
+        shared |= {"sections": sections, "tags": tags}
     # The way back to this page's entry in the library's left menu, where every entry of a code page has an id
     # (render_nav and live_nav in ../ccaf/build_site.py). On a domain it follows the open task.
     # A live example has no menu entry of its own: it is reached from its scenario, so it goes back there.
@@ -1030,7 +1016,7 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, briefs: dict
     back = f'<a class="home-link" href="{entry}" title="Back to this page in the CCAF library\'s menu">&larr; CCAF<span class="hide-s"> library</span></a>'
     html = template
     for key, value in {"__TITLE__": data["title"], "__LABEL__": shared["label"], "__KIND__": spec["word"], "__TAB__": spec["word"], "__INTRO__": data["intro"].replace('"', "&quot;"),
-                       "__BACK__": back, "__ZIP__": zip_path, "__LIBRARY__": to_library, "__DATA__": embed(shared)}.items():
+                       "__BACK__": back, "__ZIP__": zip_path, "__LIBRARY__": "/CCAF/", "__DATA__": embed(shared)}.items():
         html = html.replace(key, value)
     (folder / f"{leaf}.html").write_text(html, encoding="utf-8")
     tasks_note = ""

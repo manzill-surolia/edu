@@ -62,9 +62,6 @@ Rules of thumb:
 | Mindmap (AZ libraries) | `mindmap` | `/AZ-700/mindmap` |
 | Library home | `/<EXAM>/` | `/AZ-700/` |
 
-CCAF has no workflows, cheat sheets per domain, Mindmap or course pages (deleted on 2026-12-25, with no redirects); its
-menu ends with the Final Cheat Sheet.
-
 Live examples, domains in code and exercises come from `src/ccaf-live/build_live.py`, which builds their addresses with
 `sitekit.name_slug`. Each is one page: the open file is in the address after `#/` (`/CCAF/customer-support-resolution-agent/live-example1#/agent/loop.py`), and its code to
 download is the same address plus `.zip`. When a file in a `repo/` moves, add its old path to `moved` in that folder's `pages.json`, so old links still open it.

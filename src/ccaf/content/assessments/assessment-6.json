@@ -565,7 +565,7 @@
       "why": [
         "Key principle: Plan every round of a batch with the full 24 hours. If less time is left before the deadline, the few requests that failed go through the Messages API."
       ],
-      "source": "live-example6#/batch/failures.py"
+      "source": "live-domain4#/batches/batch_desk.py"
     },
     {
       "id": "a6-d2-02",

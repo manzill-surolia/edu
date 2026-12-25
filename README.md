@@ -50,8 +50,7 @@ The libraries were moved here from the `CCAF`, `CCAF-2`, `AZ-305` and `AZ-700` r
 - Lectures that fit no task statement are not shown. The CCAF home shows the exam's format and domain weights from the
   course guide's overview.
 - The CCAF menu is Scenarios, the task statements by domain, Exercises, Practice Assessments, then the Final Cheat
-  Sheet. The workflows, cheat sheets, Mindmap, course pages, case-studies pages, Code Explorer (`/ccaf-code`) and
-  project guide (`/project-kickoff`) were deleted on 2026-12-25, with no redirects.
+  Sheet; nothing else.
 - `src/ccaf/content/course-merge-review.md` lists the decisions and the issues the review found.
 
 ## Build and preview

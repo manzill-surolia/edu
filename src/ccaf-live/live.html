@@ -204,7 +204,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .about .struct dt { margin: 0; white-space: nowrap; }
 .about .struct dd { margin: 0; }
 @media (max-width: 420px) { .about .struct { grid-template-columns: minmax(0, 1fr); gap: 0 0; } .about .struct dd { margin: 0 0 8px; } }
-/* Pages made from the library's own pages: one section per task statement, one open at a time. */
+/* A domain page's opening line. */
 .brief .lead { margin-bottom: 12px; }
 /* A domain page: the open task statement, word for word from the exam guide (tasks.json). */
 .stmt { margin: 4px 0 2px; padding-top: 14px; border-top: 1px solid var(--line); }
@@ -218,27 +218,6 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .stmt ul > li::marker { color: var(--clay-text); }
 .stmt .points a { color: var(--read); text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
 .stmt .points a:hover { color: var(--clay-text); }
-.sec { margin: 0 -16px; padding: 0 16px; border-top: 1px solid var(--line); }
-.sec:last-of-type { border-bottom: 1px solid var(--line); }
-.sec > summary { display: grid; grid-template-columns: 14px minmax(0, 1fr); column-gap: 8px; align-items: start; padding: 10px 0; cursor: pointer; list-style: none; border-radius: 6px; }
-.sec > summary::-webkit-details-marker { display: none; }
-.sec > summary::before { content: ""; grid-row: 1 / span 2; width: 7px; height: 7px; margin: 5px 0 0 2px; border: solid var(--soft); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
-.sec[open] > summary::before { transform: translateY(-2px) rotate(45deg); }
-.sec > summary:hover .sec-t { color: var(--clay-text); }
-.sec-k { font: 650 11px/1.4 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--clay-text); }
-.sec-t { grid-column: 2; font: 600 14px/1.4 var(--sans); color: var(--ink); }
-.sec.cur > summary .sec-k::after { content: " · open on the left"; letter-spacing: .02em; text-transform: none; font-weight: 500; color: var(--label); }
-.sec-b { padding: 0 0 12px 22px; }
-.sec-b h3 { margin: 12px 0 4px; font: 650 11px/1.4 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--label); }
-.sec-b > p, .sec-b li { font-size: 13.5px; line-height: 1.6; color: var(--read); }
-.sec-b > ul { margin: 0 0 8px; padding: 0 0 0 18px; }
-.sec-b > ul > li { margin: 0 0 4px; }
-.sec-b .go { margin: 0 0 4px; font-size: 13px; color: var(--read); }
-.sec-b .fix { margin: 0 0 8px; padding: 0 0 0 20px; }
-.sec-b .fix > li { margin: 0 0 9px; padding-left: 2px; }
-.sec-b .fix > li::marker { color: var(--clay-text); font-weight: 650; }
-.sec-b .fix a.ph { font: 12px/1.5 var(--mono); overflow-wrap: anywhere; }
-.sec-b .fix code { font: 12px/1.4 var(--mono); padding: 0 4px; border-radius: 4px; background: var(--sunken); border: 1px solid var(--line); color: var(--ink); }
 /* The developer's workflow: one numbered timeline. A stage is what the developer does; under it, the program's steps
    that do it ([n] as in the terminal), each an action and the reason for it. A click lights the step in the code. */
 .wf { list-style: none; margin: 4px 0 10px; padding: 0; counter-reset: wf; }
@@ -247,52 +226,31 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   border: 1.5px solid var(--clay); background: var(--surface); color: var(--clay-text); font: 650 11.5px/19px var(--sans); text-align: center; }
 .wf > li:not(:last-child)::after { content: ""; position: absolute; left: 10.25px; top: 24px; bottom: 2px; width: 1.5px; background: var(--guide); }
 .wf > li > b { display: block; color: var(--ink); font-weight: 650; }
-.wf .wf-where { margin: 1px 0 4px; font-size: 13px; color: var(--read); }
 .about .wf .task { display: inline-block; margin: 0 6px 2px 0; padding: 0 7px; border: 1px solid var(--line-strong); border-radius: 999px;
   font: 600 11px/18px var(--sans); color: var(--clay-text); text-decoration: none; white-space: nowrap; }
 .about .wf .task:hover, .about .wf .task:focus-visible { border-color: var(--clay); background: var(--clay-soft); }
-.wf .wf-tag { display: inline-block; margin: 0 0 2px; font: 600 11px/1.4 var(--sans); letter-spacing: .02em; color: var(--label); }
 .wf .why { margin: 2px 0 0; }
 .wf .why > i { font-style: normal; font-weight: 650; color: var(--label); margin-right: 4px; }
 .wf .practice { margin: 2px 0 6px; }
 .wf .practice > span { font-weight: 650; color: var(--label); margin-right: 4px; }
 .wf ul { margin: 3px 0 0; padding: 0 0 0 16px; }
 .wf ul > li { margin: 0 0 2px; }
-.wf .run { list-style: none; margin: 6px 0 0; padding: 0; }
-.wf .run > li { margin: 0 0 6px; padding: 6px 9px 7px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--sunken); }
-.wf .run > li > b { color: var(--ink); font-weight: 600; }
 /* A program's own steps: the [n] marker takes the circle's place on the line. */
 .wf > li.wf-st { padding-left: 42px; }
 .wf > li.wf-st::before { content: none; }
 .wf > li.wf-st:not(:last-child)::after { left: 15px; top: 22px; }
 .wf > li.wf-st > a.st-go { position: absolute; left: 0; top: 1px; min-width: 32px; box-sizing: border-box; text-align: center; background: var(--surface); }
 .wf > li.wf-st > b { display: inline; }
-.wf .wf-tag + br + a.st-go { top: 23px; }
 .wf a.st-go { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 5px; border: 1px solid var(--clay); color: var(--clay-text);
   font: 600 11.5px/18px var(--mono); text-decoration: none; vertical-align: 1px; }
 .wf a.st-go:hover, .wf a.st-go.on { background: var(--clay-soft); }
 .wf a.ph { font: 12px/1.5 var(--mono); overflow-wrap: anywhere; }
-.wf code, .wf-where code { font: 12px/1.4 var(--mono); padding: 0 4px; border-radius: 4px; background: var(--sunken); border: 1px solid var(--line); color: var(--ink); }
+.wf code { font: 12px/1.4 var(--mono); padding: 0 4px; border-radius: 4px; background: var(--sunken); border: 1px solid var(--line); color: var(--ink); }
 .prog { margin: 0 0 6px; border: 1px solid var(--line); border-radius: 8px; }
 .prog > summary { padding: 7px 10px; cursor: pointer; font-size: 13.5px; font-weight: 550; line-height: 1.45; color: var(--ink); }
 .prog > summary:hover { background: var(--hover); border-radius: 8px; }
 .prog > summary .ph { font: 12px/1.4 var(--mono); }
 .prog > .wf { padding: 6px 10px 0; }
-/* A course lecture under its task: closed until it is clicked or its sample is opened. */
-.lec { margin: 0 0 6px; border: 1px solid var(--line); border-radius: 8px; }
-.lec > summary { padding: 7px 10px; cursor: pointer; font-size: 13.5px; font-weight: 550; line-height: 1.45; color: var(--ink); }
-.lec > summary:hover { background: var(--hover); border-radius: 8px; }
-.lec > summary .sec-k { margin-right: 4px; }
-.lec-b { padding: 2px 12px 8px; }
-.lec-b h4 { margin: 10px 0 3px; font: 650 12px/1.4 var(--sans); color: var(--label); }
-.lec-b p, .lec-b li { margin: 0 0 6px; font-size: 13.5px; line-height: 1.6; color: var(--read); }
-.lec-b ul { margin: 0; padding: 0 0 0 18px; }
-.lec-b a.ph { font: 12px/1.6 var(--mono); overflow-wrap: anywhere; }
-.sec-b .go a.ph, .sec-b .covers a.ph { font: 12px/1.4 var(--mono); }
-.sec-b .covers a.ph { white-space: nowrap; }
-.sec-b .quote { margin: 0 0 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--sunken); color: var(--ink); font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-.sec-b .about { margin-top: 12px; padding-top: 10px; }
-.sec-b .about h2 { font-size: .93rem; }
 .out { white-space: nowrap; }
 /* Walk-through: the explained lines are lit, the rest dimmed, the words in a bar under the code. */
 .ln.is-step { background: rgb(121 184 255 / .16); }
@@ -486,12 +444,8 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   var LABEL = { py: "PY", md: "MD", json: "{}", jsonl: "{}", sh: "$_", yml: "YML", yaml: "YML", txt: "TXT", toml: "TML" };
   var icon = function (name) { var e = ext(name); if (e === "yaml") e = "yml"; return '<span class="ic ic-' + (LABEL[e] ? e : "txt") + '">' + (LABEL[e] || "TXT") + "</span>"; };
   // What each top-level folder does (pages.json "about"), shown when the pointer rests on it.
-  // On a page of several projects (DATA.sections with a base), a project's folders are under its own top folder.
   var FOLDER_NOTE = {}, SECTIONS = DATA.sections || [], TAGS = DATA.tags || {};
-  var under = function (base, p) { return base ? base + "/" + p : p; };
-  var noteFolders = function (a, base) { Object.keys((a || {}).structure || {}).forEach(function (k) { FOLDER_NOTE[under(base, k.replace(/\/$/, ""))] = a.structure[k]; }); };
-  noteFolders(DATA.about, "");
-  SECTIONS.forEach(function (s) { if (s.base) { FOLDER_NOTE[s.base] = s.kicker + ": " + s.title; noteFolders(s.about, s.base); } });
+  Object.keys((DATA.about || {}).structure || {}).forEach(function (k) { FOLDER_NOTE[k.replace(/\/$/, "")] = DATA.about.structure[k]; });
   function build(n, depth, host) {
     dirsOf(n).forEach(function (d) {
       var wrap = document.createElement("div"); wrap.className = "node"; wrap.dataset.path = d.path; wrap.style.setProperty("--d", depth);
@@ -568,44 +522,44 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 
   /* ---------- Right: the exam's text, word for word, then how the project works ---------- */
   // `a path` becomes a link that opens that file or folder; any other `text` is shown as code.
-  var inline = function (s, base) {
+  var inline = function (s) {
     return s.split(/(`[^`]+`)/).map(function (part) {
       if (!/^`.+`$/.test(part)) return esc(part);
-      var t = part.slice(1, -1), p = under(base, t.replace(/\/$/, ""));
+      var t = part.slice(1, -1), p = t.replace(/\/$/, "");
       return Object.prototype.hasOwnProperty.call(FILES, p) || (p && isDir(p)) ? link("ph", p, esc(t)) : "<code>" + esc(t) + "</code>";
     }).join("");
   };
   // On a domain page, a step of the logic names the task(s) whose folders its paths are in: a tag that opens the program.
-  function tasksIn(s, base) { // the sections whose folders the step's paths are in
+  function tasksIn(s) { // the sections whose folders the step's paths are in
     var seen = [];
     (s.match(/`[^`]+`/g) || []).forEach(function (t) {
-      var i = sectionOf(under(base, t.slice(1, -1).replace(/\/$/, "")));
+      var i = sectionOf(t.slice(1, -1).replace(/\/$/, ""));
       if (i >= 0 && seen.indexOf(i) < 0) seen.push(i);
     });
     return seen;
   }
-  function taskTags(s, base) {
+  function taskTags(s) {
     if (DATA.kind !== "domains" || FOCUS) return ""; // a task's own page shows only its steps: no tags needed
-    return tasksIn(s, base).map(function (i) { var x = SECTIONS[i];
+    return tasksIn(s).map(function (i) { var x = SECTIONS[i];
       return '<a class="task" ' + 'href="#/' + x.program + '" title="' + esc(x.kicker + ": " + x.title).replace(/"/g, "&quot;") + " \u00b7 open " + esc(x.program) + '">' + esc(x.kicker) + "</a>"; }).join("");
   }
-  function about(a, base) {
+  function about(a) {
     if (!a) return "";
     var folders = Object.keys(a.structure).sort(function (x, y) { return x.localeCompare(y, undefined, { numeric: true, sensitivity: "base" }); });
     var flow = a.flow;
     if (FOCUS) { // a task's own page: only its steps of the logic, only the folders its tree shows
-      flow = (flow || []).filter(function (s) { return tasksIn(s, base).indexOf(DATA.focus) >= 0; });
+      flow = (flow || []).filter(function (s) { return tasksIn(s).indexOf(DATA.focus) >= 0; });
       folders = folders.filter(function (f) { return SHOWN_TOP(f.replace(/\/$/, "")); });
     }
     var head = FOCUS ? "How this task works" : "How this project works";
     return '<section class="about" aria-label="' + head + '"><h2>' + head + "</h2>" +
-      "<h3>The project</h3><p>" + inline(a.project, base) + "</p>" +
-      "<h3>The backend</h3><p>" + inline(a.backend, base) + "</p>" +
-      (flow && flow.length ? '<h3>The logic, step by step</h3><ol class="wf">' + flow.map(function (s) { return "<li>" + taskTags(s, base) + inline(s, base) + "</li>"; }).join("") + "</ol>" : "") +
-      '<h3>Code structure</h3><dl class="struct">' + folders.map(function (f) { return "<dt>" + inline("`" + f + "`", base) + "</dt><dd>" + inline(a.structure[f], base) + "</dd>"; }).join("") + "</dl></section>";
+      "<h3>The project</h3><p>" + inline(a.project) + "</p>" +
+      "<h3>The backend</h3><p>" + inline(a.backend) + "</p>" +
+      (flow && flow.length ? '<h3>The logic, step by step</h3><ol class="wf">' + flow.map(function (s) { return "<li>" + taskTags(s) + inline(s) + "</li>"; }).join("") + "</ol>" : "") +
+      '<h3>Code structure</h3><dl class="struct">' + folders.map(function (f) { return "<dt>" + inline("`" + f + "`") + "</dt><dd>" + inline(a.structure[f]) + "</dd>"; }).join("") + "</dl></section>";
   }
   var briefEl = $("#brief"), side = $("#side"), exercise = DATA.kind === "exercises";
-  // href is split from the text before it, here and in section(): build.py reads " href=…" in a script as a real link.
+  // href is split from the text before it, here and below: build.py reads " href=…" in a script as a real link.
   var link = function (cls, to, html) { return '<a class="' + cls + '" ' + 'href="#/' + to + '" title="Open ' + to + '">' + html + "</a>"; };
   // A phrase that a step of a program says too lights that step, as a task statement's bullet does.
   var words = function (parts) { return parts.map(function (t) {
@@ -615,59 +569,25 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     return '<a class="ph" ' + 'href="#/' + t.to + '" data-page="' + t.page + '" data-step="' + t.step + '" title="Step ' + t.step + " in " + esc(t.to) + '">' + esc(t.words) + "</a>";
   }).join(""); };
   // One step of a program: [n] that lights it in the code, its Good and Bad practice, then the action, why and the details.
-  function stepBody(pg, n, base, tag) {
+  function stepBody(pg, n) {
     var st = PAGES[pg].steps[n];
-    return (tag ? '<span class="wf-tag">' + esc(tag) + "</span><br>" : "") +
-      '<a class="st-go" ' + 'href="#/' + st.file + '" data-page="' + pg + '" data-step="' + n + '" title="Show step ' + n + ' in the code (' + esc(st.file) + ')">[' + n + "]</a>" +
-      ["good", "bad"].map(function (k) { return st[k] ? '<p class="why practice"><span class="pr-' + k + '">' + (k === "good" ? "Good" : "Bad") + " practice:</span> " + inline(st[k], base) + "</p>" : ""; }).join("") +
-      "<b>" + inline(st.action, base) + "</b>" +
-      ["means", "fix"].map(function (k) { return st[k] ? '<p class="why">' + inline(st[k], base) + "</p>" : ""; }).join("") +
-      (st.how && st.how.length ? "<ul>" + st.how.map(function (m) { return "<li>" + inline(m, base) + "</li>"; }).join("") + "</ul>" : "");
+    return '<a class="st-go" ' + 'href="#/' + st.file + '" data-page="' + pg + '" data-step="' + n + '" title="Show step ' + n + ' in the code (' + esc(st.file) + ')">[' + n + "]</a>" +
+      ["good", "bad"].map(function (k) { return st[k] ? '<p class="why practice"><span class="pr-' + k + '">' + (k === "good" ? "Good" : "Bad") + " practice:</span> " + inline(st[k]) + "</p>" : ""; }).join("") +
+      "<b>" + inline(st.action) + "</b>" +
+      ["means", "fix"].map(function (k) { return st[k] ? '<p class="why">' + inline(st[k]) + "</p>" : ""; }).join("") +
+      (st.how && st.how.length ? "<ul>" + st.how.map(function (m) { return "<li>" + inline(m) + "</li>"; }).join("") + "</ul>" : "");
   }
   // A program's steps in run order, as one timeline (a task's program, or one program of a scenario or an exercise).
-  function programFlow(pg, base, tags) {
+  function programFlow(pg) {
     var steps = PAGES[pg].steps;
     return '<ol class="wf">' + Object.keys(steps).map(function (n) {
-      return '<li class="wf-st">' + stepBody(pg, n, base, tags && tags[n]) + "</li>"; }).join("") + "</ol>";
+      return '<li class="wf-st">' + stepBody(pg, n) + "</li>"; }).join("") + "</ol>";
   }
   // A scenario's or an exercise's programs: each one's steps as a timeline, closed until clicked.
   function programs() {
     return '<section class="about" aria-label="The programs, step by step"><h2>The programs, step by step</h2>' + PAGES.map(function (p, i) {
-      return '<details class="prog"><summary>' + esc(p.title) + " \u00b7 " + '<a class="ph" ' + 'href="#/' + p.run + '">' + esc(p.run) + "</a></summary>" + programFlow(i, "") + "</details>";
+      return '<details class="prog"><summary>' + esc(p.title) + " \u00b7 " + '<a class="ph" ' + 'href="#/' + p.run + '">' + esc(p.run) + "</a></summary>" + programFlow(i) + "</details>";
     }).join("") + "</section>";
-  }
-  // A section of a page made from the exam guide: a task statement (its program's steps, each a link to its lines, and the
-  // course's lectures on it).
-  function lecture(l) {
-    return '<details class="lec" data-files="' + esc(l.files.join("|")) + '"><summary><span class="sec-k">' + esc(l.ref) + "</span> " + esc(l.title) + '</summary><div class="lec-b">' +
-      l.about.map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") +
-      (l.problem ? "<h4>The problem</h4><p>" + esc(l.problem) + "</p><h4>How it's solved</h4><p>" + esc(l.solution) + "</p>" : "") +
-      (l.flow.length ? "<h4>Step by step</h4><ul>" + l.flow.map(function (f) {
-        return "<li><b>" + esc(f.label) + (f.loop ? " (repeats)" : "") + ":</b> " + f.steps.map(esc).join(" \u2192 ") + "</li>"; }).join("") + "</ul>" : "") +
-      "<h4>Sample code</h4><p>" + l.files.map(function (f) { return link("ph", f, esc(f)); }).join("<br>") + "</p></div></details>";
-  }
-  function section(s, i) {
-    var file = function (p) { return p.slice(s.base ? s.base.length + 1 : 0); };
-    var go = s.base
-      ? "Project " + link("ph", s.base, esc(s.base + "/")) + " \u00b7 program " + link("ph", s.program, esc(file(s.program)))
-      : "Program " + link("ph", s.program, esc(s.program)) + s.review.map(function (r) { return ' \u00b7 <a class="out" ' + 'href="' + r.href + '">' + esc(r.name) + " \u2197</a>"; }).join("");
-    var body = '<p class="go">' + go + "</p>";
-    if (s.problem) body += "<h3>The problem</h3>" + s.problem.map(function (b) {
-      return typeof b === "string" ? "<p>" + esc(b) + "</p>"
-        : b.list ? "<ul>" + b.list.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul>"
-        : '<pre class="quote">' + esc(b.code.join("\n")) + "</pre>"; }).join("");
-    if (s.fix) body += "<h3>How the developer fixes it</h3>" + '<ol class="wf">' + s.fix.map(function (f) {
-      return "<li><b>" + inline(f.do, s.base) + '</b><p class="wf-where">' + inline(f.where, s.base) + "</p>" +
-        (f.steps.length ? '<ol class="run">' + f.steps.map(function (n) { return "<li>" + stepBody(s.page, n, s.base) + "</li>"; }).join("") + "</ol>" : "") + "</li>"; }).join("") + "</ol>";
-    if (s.explain) body += "<h3>A typical case: the problem</h3><p>" + esc(s.explain.problem) + "</p><h3>A typical case: how it's solved</h3><p>" + esc(s.explain.solution) + "</p>";
-    if (s.covers) { // the program's own steps, in run order; the sheet's heading that a step shows is its small tag
-      var tags = {};
-      s.covers.forEach(function (c) { tags[c.step] = (tags[c.step] ? tags[c.step] + "; " : "From the sheet: ") + c.name; });
-      body += "<h3>How the developer fixes it</h3>" + programFlow(s.page, "", tags);
-    }
-    if (s.lectures && s.lectures.length) body += "<h3>From the course: " + s.lectures.length + (s.lectures.length > 1 ? " lectures" : " lecture") + "</h3>" + s.lectures.map(lecture).join("");
-    return '<details class="sec"' + (i ? "" : " open") + '><summary><span class="sec-k">' + esc(s.kicker) + '</span><span class="sec-t">' + esc(s.title) + "</span></summary>" +
-      '<div class="sec-b">' + body + about(s.about, s.base) + "</div></details>";
   }
   var lead = FOCUS
     ? '<p class="lead">Domain ' + DATA.brief.domain + ": " + esc(DATA.title) + " \u00b7 <b>" + DATA.brief.weight + "% of the exam.</b> " +
@@ -681,20 +601,13 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       var more = s.lines.slice(1).map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("");
       return "<li>" + link("step", s.to, esc(s.lines[0]) + (more ? "<ul>" + more + "</ul>" : "")) + "</li>"; }).join("") + "</ol>"
     : "<p>" + words(DATA.brief.text[0]) + '</p><ol class="points">' + DATA.brief.text.slice(1).map(function (s) { return "<li>" + words(s) + "</li>"; }).join("") + "</ol>") +
-    (DATA.kind === "domains" ? "" : "<p" + (SECTIONS.length ? ' class="lead"' : "") + "><b>" + (exercise ? "Domains reinforced:" : "Primary domains:") + "</b> " + esc(DATA.brief.domains.join(", ")) + "</p>") +
-    (DATA.kind === "domains" ? "" : SECTIONS.map(section).join("")) + about(DATA.about) + (SECTIONS.length ? "" : programs());
-  var secEls = briefEl.querySelectorAll("details.sec"), secAt = -1;
-  // A click on a task's title opens its files too; on the open one it folds the text.
-  briefEl.addEventListener("click", function (e) {
-    var sum = e.target.closest("details.sec > summary"); if (!sum) return;
-    var i = Array.prototype.indexOf.call(secEls, sum.parentNode); if (i === secAt) return;
-    e.preventDefault();
-    show(SECTIONS[i].base || SECTIONS[i].program, { from: "section" });
-  });
+    (DATA.kind === "domains" ? "" : "<p><b>" + (exercise ? "Domains reinforced:" : "Primary domains:") + "</b> " + esc(DATA.brief.domains.join(", ")) + "</p>") +
+    about(DATA.about) + (DATA.kind === "domains" ? "" : programs());
+  var secAt = -1;
   // The section a path belongs to: the folder of a task's program.
   function sectionOf(path) {
     for (var i = 0; i < SECTIONS.length; i++) {
-      var top = SECTIONS[i].base || SECTIONS[i].program.split("/")[0];
+      var top = SECTIONS[i].program.split("/")[0];
       if (path === top || path.indexOf(top + "/") === 0) return i;
       if ((SECTIONS[i].lectures || []).some(function (l) { return l.files.indexOf(path) >= 0; })) return i; // a lecture's sample
     }
@@ -728,10 +641,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     secAt = i;
     if (FOCUS) return; // a task's own page keeps its task, whatever file is open
     statement(i);
-    if (DATA.kind === "domains") $(".home-link").setAttribute("href", SECTIONS[i].href); // back to the open task in the library's menu
-    secEls.forEach(function (d, k) { d.open = k === i; d.classList.toggle("cur", k === i); });
-    var off = secEls[i] ? secEls[i].getBoundingClientRect().top - side.getBoundingClientRect().top : 0; // its title, from the pane's top
-    if (off < 0) side.scrollTop += off;
+    $(".home-link").setAttribute("href", SECTIONS[i].href); // back to the open task in the library's menu
   }
   side.addEventListener("click", function (e) {
     var a = e.target.closest("a"); if (!a) return;
@@ -908,11 +818,6 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     if (FOCUS) t = PAGES[FOCUS.page]; // a task's own page: Run always starts that task's program
     if (t && t !== page) { page = t; termReset(); }
     if (at >= 0 && at !== secAt) openSection(at);
-    briefEl.querySelectorAll("details.lec").forEach(function (d) { // a sample's lecture opens with it
-      if (!path || d.dataset.files.split("|").indexOf(path) < 0 || d.open) return;
-      d.open = true;
-      side.scrollTop += d.getBoundingClientRect().top - side.getBoundingClientRect().top - 8;
-    });
     briefEl.querySelectorAll(".ph").forEach(function (a) { a.classList.toggle("on", a.getAttribute("href") === "#/" + path); });
     if (exercise) briefEl.querySelectorAll("#brief > ol.points .step").forEach(function (a, i) { a.classList.toggle("on", !!t && PAGES[i] === t); });
     // An exam bullet is lit while its own code shows: a file's bullet when that file is open, a step's when it is clicked.
@@ -1103,13 +1008,6 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     "        print(_e.code, file=sys.stderr)"].join("\n");
   var PACKAGES = Object.keys(FILES).some(function (p) { return /\.py$/.test(p) && /^\s*(?:import|from) jsonschema\b/m.test(FILES[p]); }) ? ["jsonschema"] : [];
   var termEl = $("#term"), worker = null, job = null;
-  // A program of a page of several projects runs in its own project: only that folder's files, by their paths inside it.
-  function projectFiles(p) {
-    if (!p.base) return FILES;
-    var out = {}, pre = p.base + "/";
-    Object.keys(FILES).forEach(function (k) { if (k.indexOf(pre) === 0) out[k.slice(pre.length)] = FILES[k]; });
-    return out;
-  }
 
   function termLine(cls, text) {
     var d = document.createElement("div"), m = /^\[(\d+)\]/.exec(text);
@@ -1129,7 +1027,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     termEl.textContent = "";
     termLine("cmd", "> python -m " + page.module);
     var offline = page.live === false; // this program never calls Claude
-    var unzip = "<li>Download the code and unzip it, then open a terminal in " + (page.base ? "its <code>" + esc(page.base) + "</code> folder" : "that folder") + ".</li>";
+    var unzip = "<li>Download the code and unzip it, then open a terminal in that folder.</li>";
     $("#local-t").textContent = "Run it on your computer" + (offline ? "" : ", with your own Claude key");
     termLine("note", offline ? "Press Run. It runs here, in your browser. This program doesn't call Claude: no key, no cost."
       : "Press Run. It runs here, in your browser, with scripted Claude replies: no key, no cost.");
@@ -1199,13 +1097,13 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       else if (m.type === "failed") { push("err", m.text); end("Stopped by an error."); }
       else if (m.type === "done") end("Done.");
     };
-    worker.postMessage({ base: PYODIDE, packages: PACKAGES, files: projectFiles(page), module: page.module, boot: BOOT });
+    worker.postMessage({ base: PYODIDE, packages: PACKAGES, files: FILES, module: page.module, boot: BOOT });
   }
 
   /* ---------- Start: the file in the address, else no file ---------- */
   // "← CCAF library" is the way back; a domain's and a scenario's pages link nowhere else (a scenario is one project).
   if (DATA.kind === "domains" || DATA.kind === "scenarios") $("#lib-link").hidden = true;
-  $("#lib-link").textContent = DATA.libraryLabel || (DATA.kind === "exercises" ? "CCAF library" : DATA.label + " in the library");
+  $("#lib-link").textContent = "CCAF library";
   var fromHash = function () {
     if (/^#\//.test(location.hash)) return decodeURIComponent(location.hash.slice(2));
     var lec = FOCUS && (FOCUS.lectures || []).filter(function (l) { return "#" + l.id === location.hash; })[0];
