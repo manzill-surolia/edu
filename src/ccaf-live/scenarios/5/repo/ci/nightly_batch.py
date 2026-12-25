@@ -27,31 +27,82 @@ from runner.claude_cli import load_prompt, load_schema
 
 #   Bad practice: Matching batch results to requests by their position: results come back in any order, so the test ideas for one file land on another.
 
-# We define build_requests(): it makes a batch request for every source file, or only for the custom_ids in only that have to be sent again (-> list[dict]).
+# build_requests(): makes one batch request for each source file of the shop, or only for the custom_ids that have to be sent again.
+#   def build_requests(...)  makes a function with this name; main()
+#                            below and ci/pipeline.py run it
+#   only: list[str] | None   input: the custom_ids to send again,
+#                            ["tests-cart"], or None for every file
+#   = None                   when it is left out: every file
+#   -> list[dict]            returns a list of requests, each
+#                            {"custom_id": "tests-cart", "params": ...},
+#                            ready for messages.batches.create()
 def build_requests(only: list[str] | None = None) -> list[dict]:
     # Step 5:
 
-    # shared is the text every request gets, as a batch loads no CLAUDE.md: shop/CLAUDE.md with its name (labelled()), then the shop's tests and fixtures (as_text()).
-    shared = labelled(SHOP, "CLAUDE.md") + "\n\n" + as_text(FIRST_PUSH, python_files(FIRST_PUSH, "tests"))
+    # A batch loads no CLAUDE.md, so every request carries it: labelled() gives shop/CLAUDE.md with its name on top.
+    claude_md = labelled(SHOP, "CLAUDE.md")
 
-    # files maps each custom_id, such as tests-cart (the file's name without folder and .py), to its file, so a result can be matched back (the braces are a short for loop that builds a dict).
-    files = {"tests-" + file.split("/")[-1].removesuffix(".py"): file for file in python_files(FIRST_PUSH)}
+    # python_files() names the shop's tests and fixtures in the pull request: tests/conftest.py and tests/test_cart.py.
+    test_files = python_files(FIRST_PUSH, "tests")
+
+    # as_text() puts those test files together as one text, each with its name on top.
+    tests_text = as_text(FIRST_PUSH, test_files)
+
+    # shared is the text every request gets: CLAUDE.md, an empty line, then the tests.
+    shared = claude_md + "\n\n" + tests_text
+
+    # files will map each custom_id to its file, so a result that comes back in any order can be matched to its file.
+    files = {}
+
+    # We go through the shop's source files, such as shop/cart.py, one at a time.
+    for file in python_files(FIRST_PUSH):
+        # We keep the part of the path after the last "/": "cart.py".
+        #   file.split("/")  the path in pieces: ["shop", "cart.py"]
+        #   [-1]             the last piece: "cart.py"
+        file_name = file.split("/")[-1]
+
+        # The custom_id is "tests-" and the file's name without .py: "tests-cart".
+        custom_id = "tests-" + file_name.removesuffix(".py")
+
+        # We note which file this custom_id belongs to.
+        files[custom_id] = file
 
     # We start with an empty list of requests.
     requests = []
 
-    # only names the custom_ids to send again after a failure; without it (`only or files`), we go through every custom_id in files.
-    for custom_id in only or files:
+    # only names the custom_ids to send again after a failure, so if there are any, we send just those.
+    if only:
+        custom_ids = only
+    else:
+        # If not, we take files, so every custom_id in it gets a request (going through a dict goes through its keys).
+        custom_ids = files
+
+    # We go through the custom_ids one at a time.
+    for custom_id in custom_ids:
         # We look up the file that belongs to this custom_id.
         file = files[custom_id]
 
-        # The prompt is prompts/suggest_tests.md (load_prompt()) with the file's name, then the shared text, then the file itself with its name (labelled()).
-        prompt = f"{load_prompt('suggest_tests')} {file}\n\n{shared}\n\n{labelled(FIRST_PUSH, file)}"
+        # load_prompt() reads prompts/suggest_tests.md, the instructions, without the note at its top.
+        instructions = load_prompt("suggest_tests")
 
-        # output, sent below as output_config, asks for JSON in the shape of schemas/tests.json, from load_schema("tests"), as --json-schema does for claude -p.
-        output = {"format": {"type": "json_schema", "schema": load_schema("tests")}}
+        # labelled() gives the file itself, with its name on top.
+        file_text = labelled(FIRST_PUSH, file)
 
-        # We append one request: its custom_id beside the params of one Messages API call (the model, max_tokens, output_config and the user message with the prompt).
+        # The prompt is the instructions with the file's name, then the shared text, then the file itself; all the model needs is in it.
+        prompt = f"{instructions} {file}\n\n{shared}\n\n{file_text}"
+
+        # load_schema() reads schemas/tests.json, the shape the answer must have.
+        schema = load_schema("tests")
+
+        # output, sent below as output_config, asks for JSON in that shape, as --json-schema does for claude -p.
+        output = {"format": {"type": "json_schema", "schema": schema}}
+
+        # We append one request: its custom_id beside the params of one Messages API call.
+        #   "custom_id": custom_id   says which file it is for: "tests-cart"
+        #   "model": MODEL           the model that answers
+        #   "max_tokens": 16000      the most tokens the answer may have
+        #   "output_config": output  the shape of the answer
+        #   "messages": [...]        one user message: the prompt
         requests.append({"custom_id": custom_id,
                          "params": {"model": MODEL, "max_tokens": 16000, "output_config": output,
                                     "messages": [{"role": "user", "content": prompt}]}})

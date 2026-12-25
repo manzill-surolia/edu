@@ -17,14 +17,38 @@ from mcp_server.server import escalate_to_human
 
 #   Bad practice: handing over with no note, or a note in the model's words alone: the customer explains everything again, and a retyped amount can be wrong.
 
-# We define hand_over(): it opens a hand-over ticket with escalate_to_human() and adds exact values from the case facts and the guard (-> dict).
+# hand_over(): opens a hand-over ticket with escalate_to_human() and adds exact values from the case facts and the guard.
+#   def hand_over(...)           makes a function with this name;
+#                                Conversation.call() runs it for
+#                                the tool escalate_to_human
+#   facts: CaseFacts             input: the exact values of this case
+#   guard: RefundGuard           input: the case's guard, with the
+#                                refunds it stopped
+#   customer_id: str | None      input: "C-501", or None
+#   reason: str                  input: why, "over_limit"
+#   root_cause: str              input: "Chair A-1002 wobbles. ..."
+#   refund_amount: float | None  input: 780.0, or None
+#   recommended_action: str      input: "Approve or refuse the
+#                                refund."
+#   -> dict                      returns the ticket, with its
+#                                ticket_id "H-001" and the note
 def hand_over(facts: CaseFacts, guard: RefundGuard, customer_id: str | None, reason: str, root_cause: str,
               refund_amount: float | None, recommended_action: str) -> dict:
     # Step 2:
 
+    # If the case facts hold a verified customer, the note names that customer.
+    if facts.customer:
+        customer = facts.customer
+    else:
+        # If not, the note says "not verified" in its place, so the colleague sees that nobody checked who is asking.
+        customer = "not verified"
+
+    # We copy the short orders of the facts (facts.orders.values()) into a list of their own.
+    orders = list(facts.orders.values())
+
     # We return escalate_to_human() with the model's five fields plus exact values: the verified customer and short orders from the facts, the refunds paid and those guard.denied stopped.
     return escalate_to_human(customer_id, reason, root_cause, refund_amount, recommended_action,
-                             customer=facts.customer or "not verified", orders=list(facts.orders.values()),
+                             customer=customer, orders=orders,
                              already_refunded=facts.refunds, blocked=guard.denied)
 
 

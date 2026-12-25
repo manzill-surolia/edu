@@ -62,7 +62,22 @@ def use_tool(block, call_tool, before_tool, after_tool) -> dict:
 
 #   Bad practice: sending only the newest message each time: the model forgets what the customer said earlier and the tool results it already got.
 
-# We define run_agent(): it loops while the model asks for tools, at most MAX_ROUNDS times, and returns a Run (-> Run); call_tool(name, input) returns {"content": [...], "isError": bool}.
+# run_agent(): asks the model, and goes round while it asks for tools, at most MAX_ROUNDS times.
+#   def run_agent(...)  makes a function with this name;
+#                       Conversation.send() and main() run it
+#   client              the connection to the model
+#   request: str        input: the customer's message, "I'm
+#                       asha@example.com. My lamp A-1001 arrived broken..."
+#   *                   the inputs after it are given by name
+#   system: str         input: the system prompt
+#   tools: list[dict]   input: the tools the model may ask for
+#   call_tool           input: the function that runs one tool; it
+#                       returns {"content": [...], "isError": False}
+#   before_tool=None    input: the PreToolUse hook; None: no hook
+#   after_tool=None     input: the PostToolUse hook; None: no hook
+#   log=quiet           where the log goes; quiet writes it nowhere
+#   -> Run              returns a Run: the answer, whether it
+#                       finished, and the tools called
 def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool,
               before_tool=None, after_tool=None, log=quiet) -> Run:
     # Step 1:
@@ -73,8 +88,11 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
     # log(line) prints the [1] line, so the run shows what the customer asked.
     log(f"[1] customer: {request}")
 
-    # We start an empty Run() for the result, and count the resends from 0.
-    run, resends = Run(), 0
+    # We start an empty Run() for the result.
+    run = Run()
+
+    # We count the resends from 0.
+    resends = 0
 
     # We go round at most MAX_ROUNDS times, a safety net only (range(1, MAX_ROUNDS + 1) counts round_no from 1).
     for round_no in range(1, MAX_ROUNDS + 1):
@@ -112,8 +130,12 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
 
             # Step 3:
 
-            # We go through every tool_use block in the reply and skip the text blocks (the brackets are a short for loop).
-            for block in (b for b in response.content if b.type == "tool_use"):
+            # We go through the blocks of the reply (response.content) one at a time, in their order.
+            for block in response.content:
+                # If the block is not a tool request (a text block, say), we skip it with continue: only tool_use blocks get a tool_result.
+                if block.type != "tool_use":
+                    continue
+
                 # use_tool(block, call_tool, before_tool, after_tool) runs the hook before, then the tool, then the hook after.
                 result = use_tool(block, call_tool, before_tool, after_tool)
 
@@ -124,8 +146,15 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
                 # run.calls keeps the names of the tools the model asked for, in order.
                 run.calls.append(block.name)
 
-                # We log the [3] line: the tool, its input as JSON (json.dumps), and "ok" or "error".
-                log(f"[3]   {block.name}({json.dumps(block.input)}) -> {'error' if result['isError'] else 'ok'}")
+                # If the tool failed (result["isError"] is True), we set status to "error" for the log.
+                if result["isError"]:
+                    status = "error"
+                else:
+                    # If not, we set status to "ok".
+                    status = "ok"
+
+                # We log the [3] line: the tool, its input as JSON (json.dumps), and the status: 'lookup_order({"order_id": "A-1001"}) -> ok'.
+                log(f"[3]   {block.name}({json.dumps(block.input)}) -> {status}")
 
             #   Good practice: send all the tool results of one reply together in the very next user message, then call the model again, so it decides with every answer in front of it.
 
@@ -151,9 +180,22 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
         # run.finished is True only when stop_reason is "end_turn", the model's normal end of its turn.
         run.finished = response.stop_reason == "end_turn"
 
-        # On "end_turn" the answer is the reply's text blocks joined; on any other reason it names the stop_reason instead.
-        run.answer = ("".join(b.text for b in response.content if b.type == "text") if run.finished
-                      else f"[stopped early: {response.stop_reason}]")
+        # On "end_turn" the answer is the reply's text blocks joined.
+        if run.finished:
+            # We start an empty list for the texts of the reply.
+            texts = []
+
+            # We go through the blocks of the reply (response.content) one at a time, in their order.
+            for block in response.content:
+                # If the block is text (its type is "text"), we add its text to texts; a tool request is left out.
+                if block.type == "text":
+                    texts.append(block.text)
+
+            # "".join() puts the texts together into one, with nothing between them: that is the answer.
+            run.answer = "".join(texts)
+        else:
+            # On any other reason (max_tokens, a refusal) there is no finished answer, so the answer names the stop_reason: "[stopped early: max_tokens]".
+            run.answer = f"[stopped early: {response.stop_reason}]"
 
         # We log the [5] line with the answer.
         log(f"[5] answer: {run.answer}")

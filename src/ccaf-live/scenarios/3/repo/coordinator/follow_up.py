@@ -12,7 +12,15 @@ from subagents.search import WEB_SEARCH
 from subagents.synthesis import check_and_draft
 
 
-# We define follow_up(): it runs one round of research for a draft's open questions and returns the new draft and how many checks it made (-> tuple[dict, int]).
+# follow_up(): sends a draft's open questions to web-search, then has synthesis write the draft again with the answers.
+#   def follow_up(...)   makes a function with this name; main() in
+#                        tools/scoped.py and the tests call it
+#   client               the connection to the model
+#   question: str        input: the question the draft answers
+#   draft: dict          input: synthesis's draft, with "draft" and
+#                        "open_questions": ["Do residents over 70 ..."]
+#   log=quiet            where the log goes; quiet writes it nowhere
+#   -> tuple[dict, int]  returns the new draft and the number of checks
 def follow_up(client, question: str, draft: dict, log=quiet) -> tuple[dict, int]:
     # We start an empty list, answers, for web-search's answers.
     answers = []
@@ -25,10 +33,12 @@ def follow_up(client, question: str, draft: dict, log=quiet) -> tuple[dict, int]
 
         # Step 5:
 
-        # We log the open question that goes to web-search.
+        # We log the open question that goes to web-search: "[5] to web-search: Do residents over 70 know ...".
         log(f"[5] to web-search: {open_question}")
 
-        # run_subagent(client, WEB_SEARCH, open_question) returns web-search's answer, and append keeps it in answers for synthesis.
+        # run_subagent() runs web-search on the open question alone, and append keeps its answer in answers for synthesis.
+        #   run_subagent(client, WEB_SEARCH, ...)  web-search's last message
+        #   answers.append(...)                    adds it at the end
         answers.append(run_subagent(client, WEB_SEARCH, open_question))
 
         # We log that answer, the last one in the list (answers[-1]).
@@ -47,11 +57,14 @@ def follow_up(client, question: str, draft: dict, log=quiet) -> tuple[dict, int]
     # We start findings with synthesis's own earlier draft, marked as "your first draft".
     findings = [{"claim": draft["draft"], "from": "your first draft"}]
 
-    # Each web-search answer joins it as a finding from web-search (the brackets are a short for loop; `+=` adds the new list to the end).
+    # Each web-search answer joins it as a finding from web-search.
+    #   [{...} for answer in answers]  a short for loop: one dict per answer
+    #   "from": "web-search"           who found it
+    #   +=                             adds the new list at the end
     findings += [{"claim": answer, "from": "web-search"} for answer in answers]
 
     # We log that synthesis starts again with its draft and the new findings.
     log(f"[6] synthesis starts again: its draft + {len(answers)} new finding(s)")
 
-    # check_and_draft(client, question, findings, log) runs synthesis on all of them, so the new draft can use the new answers; we return its draft and its number of checks.
+    # check_and_draft() runs synthesis on all the findings, so the new draft can use the new answers; we return its draft and its number of checks.
     return check_and_draft(client, question, findings, log)

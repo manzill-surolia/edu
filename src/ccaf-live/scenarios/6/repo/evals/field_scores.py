@@ -14,6 +14,12 @@ from extraction.extract import NoRecord, extract, quiet
 TEST_SET = {"TW-1128": "email", "HH-005518": "receipt", "KB-2041": "table"}  # document id -> its format
 VALUES = ("doc_type", "document_number", "issue_date", "due_date", "po_number", "currency", "tax", "total")
 
+# One prompt's scores: each document id -> the names of its wrong fields.
+DocumentScores = dict[str, list[str]]
+
+# Every prompt's scores: each prompt's name -> its DocumentScores.
+PromptScores = dict[str, DocumentScores]
+
 
 def comparable(record: dict) -> dict:
     """What we score. Free wording (line descriptions, capital letters) is left out: only values count."""
@@ -34,12 +40,21 @@ def score_one(client, content: str, doc_id: str) -> list[str]:
         return [f"everything ({why})"]
 
 
-# We define compare(): it gives {prompt name: {document id: wrong fields}}; prompts maps a name to the function that builds the request.
-def compare(client, prompts: dict, log=quiet) -> dict[str, dict[str, list[str]]]:
+# compare(): scores each prompt on the same documents, field by field.
+#   def compare(...)  makes a function with this name; main() in
+#                     extraction/few_shot.py calls it
+#   client            the connection to the model
+#   prompts: dict     input: a prompt's name -> the function that builds
+#                     its request: {"without examples": as_document,
+#                     "with examples": with_examples}
+#   log=quiet         where the log goes; quiet writes it nowhere
+#   -> PromptScores   returns each prompt's name -> {document id: the
+#                     names of its wrong fields}
+def compare(client, prompts: dict, log=quiet) -> PromptScores:
     # We start an empty dict scores, for each prompt's results.
     scores = {}
 
-    # We go through each prompt's name and its build function.
+    # We go through each prompt's name and its build function (prompts.items() gives both).
     for name, build in prompts.items():
         #   Good practice: compare prompts on the same inputs, tool and instructions, changing one thing only, and repeat the runs, because the model's answers vary.
 
@@ -47,10 +62,24 @@ def compare(client, prompts: dict, log=quiet) -> dict[str, dict[str, list[str]]]
 
         # Step 3:
 
-        # For each document in TEST_SET, build(read_document(doc_id)) makes the request text and score_one() gives its wrong fields (the braces are a short for loop).
-        scores[name] = {doc_id: score_one(client, build(read_document(doc_id)), doc_id) for doc_id in TEST_SET}
+        # We start an empty dict for this prompt's scores: each document id -> its wrong fields.
+        prompt_scores = {}
 
-        # We log the prompt's name under an empty line.
+        # We go through each document id of TEST_SET, in its order: "TW-1128", "HH-005518", "KB-2041".
+        for doc_id in TEST_SET:
+            # We read the document's text from documents/inbox/ with read_document().
+            document_text = read_document(doc_id)
+
+            # build() turns that text into this prompt's request; only build differs between the prompts.
+            request = build(document_text)
+
+            # score_one() sends the request to the model, compares its record with the label in evals/labels.json and gives back the names of the wrong fields.
+            prompt_scores[doc_id] = score_one(client, request, doc_id)
+
+        # We keep this prompt's scores in scores, under the prompt's name.
+        scores[name] = prompt_scores
+
+        # We log the prompt's name under an empty line ("\n").
         log(f"\n[3] {name}")
 
         #   Good practice: score the model's output field by field against answers a person wrote, per input format, so the wrong fields show what the next example must teach.
@@ -59,9 +88,20 @@ def compare(client, prompts: dict, log=quiet) -> dict[str, dict[str, list[str]]]
 
         # Step 4:
 
-        # For each document we log its format from TEST_SET, its id and its wrong fields, or "-" when none is wrong (join gives "" for an empty list).
+        # We go through each document id with its wrong fields (.items() gives both).
         for doc_id, wrong in scores[name].items():
-            log(f"[4]   {TEST_SET[doc_id]:<8} {doc_id:<10} wrong: {', '.join(wrong) or '-'}")
+            # We join the names of the wrong fields with commas: "issue_date, lines".
+            wrong_text = ", ".join(wrong)
+
+            # If no field is wrong, join gave "", so we write "-" instead, which reads as "none wrong" in the log.
+            if not wrong_text:
+                wrong_text = "-"
+
+            # We log the document's format, its id and its wrong fields: "[4]   email    TW-1128    wrong: -".
+            #   {TEST_SET[doc_id]:<8}  the format, "email", 8 places wide
+            #   {doc_id:<10}           the id, "TW-1128", 10 places wide
+            #   {wrong_text}           the wrong fields, or "-"
+            log(f"[4]   {TEST_SET[doc_id]:<8} {doc_id:<10} wrong: {wrong_text}")
 
     # We return the scores of every prompt.
     return scores
