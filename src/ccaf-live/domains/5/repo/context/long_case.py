@@ -90,12 +90,15 @@ class LongCase:
         #   history=self.messages    the whole earlier conversation
         run = run_agent(self.client, request, system=SUPPORT, tools=self.tools, call_tool=self.use_tool, history=self.messages)
 
-        # We keep in self.last_request what the model was sent last, as one text.
-        #   run.messages[:-1]         every message but the last, the answer
-        #   A if run.finished else B  A when the run finished, else B
-        #   run.messages              all of them, when the run broke off
-        #   as_text(...)              writes the messages as one text
-        self.last_request = as_text(run.messages[:-1] if run.finished else run.messages)
+        # If the run finished, its last message is the answer, so what the model was sent is every message but that one (run.messages[:-1]).
+        if run.finished:
+            sent_last = run.messages[:-1]
+        else:
+            # If the run broke off, it has no answer at the end, so we keep all of its messages (run.messages).
+            sent_last = run.messages
+
+        # as_text() writes those messages as one text, and we keep it in self.last_request.
+        self.last_request = as_text(sent_last)
 
         # Only a finished run becomes the history; the facts of a run that broke off are kept all the same, in self.facts.
         if run.finished:

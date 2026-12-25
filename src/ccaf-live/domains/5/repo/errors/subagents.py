@@ -111,11 +111,12 @@ class Sources:
             #   self.got    what this subagent has an answer to so far
             result = after_tool(name, args, raw, attempt, self.got)
 
-            # The error as a dict, or an empty dict when the source answered.
-            #   result["isError"]    True when the result is an error
-            #   read_result(result)  reads its JSON text: {"category": ...}
-            #   A if ... else {}     A for an error, {} for an answer
-            problem = read_result(result) if result["isError"] else {}
+            # If the result is an error (result["isError"] is True), read_result() reads its JSON text into a dict: {"category": ...}.
+            if result["isError"]:
+                problem = read_result(result)
+            else:
+                # If not, the source answered, and problem is an empty dict.
+                problem = {}
 
             # On the first try only, we log the error's words and the category they were given.
             if problem and attempt == 1:
@@ -125,22 +126,37 @@ class Sources:
             if not problem.get("is_retryable"):
                 break
 
-            # If tries are left, we wait 1 second, then 2, or longer if the source asked for it, and call again.
-            #   2 ** (attempt - 1)           1 second at try 1, 2 at try 2
-            #   raw.get("retry_after", 0)    the source's own wait, or 0
-            #   A if isinstance(...) else 0  0 when the reply is no dict
-            #   max(A, B)                    the larger of the two numbers
-            #   self.wait(...)               waits that many seconds
-            if attempt < TRIES:
-                self.wait(max(2 ** (attempt - 1), raw.get("retry_after", 0) if isinstance(raw, dict) else 0))
+            # If no tries are left, we leave the loop with break: there is no point in waiting before a call that won't come.
+            if attempt >= TRIES:
+                break
+
+            # Our own wait doubles each time: 1 second at try 1, 2 at try 2 (2 ** (attempt - 1), where ** is "to the power of").
+            our_wait = 2 ** (attempt - 1)
+
+            # If the source's reply is a dict, we read the wait it asked for, "retry_after", with get(); 0 when it asked for none.
+            if isinstance(raw, dict):
+                source_wait = raw.get("retry_after", 0)
+            else:
+                # If not (a TimeoutError has no fields), the source asked for no wait: 0.
+                source_wait = 0
+
+            # max() takes the larger of the two waits, so we never wait less than the source asked for.
+            seconds = max(our_wait, source_wait)
+
+            # self.wait() waits that many seconds; then the loop calls again.
+            self.wait(seconds)
 
         # If the call was made more than once, we note how it ended.
         if attempt > 1:
-            # We log whether the source answered in the end, and at which try.
-            #   'still no answer' if ...  when problem still holds an error
-            #   else 'answered'           when problem is an empty dict
-            #   {attempt}                 the number of the last try: 2 or 3
-            self.log(f"[3] {self.area.name}, the same call again: {'still no answer' if problem else 'answered'} at try {attempt}")
+            # If problem still holds an error, the last try got no answer either.
+            if problem:
+                how_it_ended = "still no answer"
+            else:
+                # If not (problem is an empty dict), the source answered at the last try.
+                how_it_ended = "answered"
+
+            # We log how it ended, and at which try: "[3] savings, the same call again: answered at try 2".
+            self.log(f"[3] {self.area.name}, the same call again: {how_it_ended} at try {attempt}")
 
             # Solved, but on record: a source that is often down should not stay unnoticed, so we append it to area.repaired.
             #   not problem            true when the last try got an answer

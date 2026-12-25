@@ -86,17 +86,23 @@ class PageNotes:
         if answer is None:
             self.notes.append(f"page {number}: NOT READ, a person has to check this page")
 
-        # We go through each clause that the model names on this page.
-        #   answer["clauses"]    the list of clauses in the answer
-        #   A if answer else []  A when there is an answer, else no clauses
-        #   for c in ...         c is each clause in turn, a dict
-        for c in answer["clauses"] if answer else []:
-            # We fill two names at once: the quote on one line, and the summary made plain so it can't break the notes.
-            #   quote, summary = A, B  A goes to quote, B to summary
-            #   c["quote"].split()     the words of the quote, as a list
-            #   " ".join(...)          puts them together, one space between
-            #   plain(c["summary"])    one line, without < and >
-            quote, summary = " ".join(c["quote"].split()), plain(c["summary"])
+        # If there is an answer, clauses is its list of the clauses that the model names on this page (answer["clauses"]).
+        if answer:
+            clauses = answer["clauses"]
+        else:
+            # If there is no usable answer, clauses is an empty list: there is nothing to go through.
+            clauses = []
+
+        # We go through the clauses one by one; c is each clause in turn, a dict.
+        for c in clauses:
+            # We take the words of the quote as a list with split(), which drops its line breaks and extra spaces.
+            quote_words = c["quote"].split()
+
+            # We put the words together on one line with " ".join(), one space between them.
+            quote = " ".join(quote_words)
+
+            # We make the summary one line without < and > with plain(), so it can't break the notes.
+            summary = plain(c["summary"])
 
             # A quote counts only with 4 words or more, and only if it stands in its clause on this page.
             #   len(quote.split()) >= 4  the quote has 4 words or more

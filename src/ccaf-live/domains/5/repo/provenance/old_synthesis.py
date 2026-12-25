@@ -44,16 +44,25 @@ def old_report(client, papers: list[Paper], questions: dict[str, str], log) -> d
         if closed:
             continue
 
-        # One call to the model for this paper: its claims in a fixed shape, or None.
-        #   OLD_READ               the instructions: a claim and its figure
-        #   f"{...}\n\n{text}"     the message: the questions, an empty
-        #                          line, then the paper's text
-        #   json.dumps(questions)  the dict of questions, as JSON text
-        #   shape(findings=...)    the answer's shape: one field, findings
-        #   list_of(shape(...))    a list of claims, each with these fields
-        #   claim=TEXT             the claim, as a text
-        #   **FIGURE               adds FIGURE's two fields: value, question
-        answer = ask_in_shape(client, OLD_READ, f"{json.dumps(questions)}\n\n{text}", shape(findings=list_of(shape(claim=TEXT, **FIGURE))))
+        # We write the dict of questions as JSON text with json.dumps().
+        questions_as_json = json.dumps(questions)
+
+        # We build the message with one f-string: the questions, an empty line, then the paper's text.
+        message = f"{questions_as_json}\n\n{text}"
+
+        # We make claim_shape, the shape of one claim: an object with the claim and FIGURE's fields.
+        #   claim=TEXT  the claim, as a text
+        #   **FIGURE    adds FIGURE's two fields: value, question
+        claim_shape = shape(claim=TEXT, **FIGURE)
+
+        # We make answer_shape, the answer's shape: one field, findings, a list of such claims.
+        #   list_of(claim_shape)  a list of claims, each with these fields
+        #   shape(findings=...)   an object with that one field
+        answer_shape = shape(findings=list_of(claim_shape))
+
+        # We make one call to the model for this paper with ask_in_shape(): its claims in a fixed shape, or None.
+        #   OLD_READ  the instructions: a claim and its figure
+        answer = ask_in_shape(client, OLD_READ, message, answer_shape)
 
         #   Good practice: keep each claim tied to its source and date through every summary step, because the model can't name a source it was never given.
 
@@ -61,31 +70,38 @@ def old_report(client, papers: list[Paper], questions: dict[str, str], log) -> d
 
         # Step 1:
 
-        # We add this paper's claims to the one list; no field says which paper they are from, or which date.
-        #   answer["findings"]   the list of claims in the model's answer
-        #   A if answer else []  the list, or an empty one without an answer
-        #   everything += ...    adds its items at the end of everything
-        everything += answer["findings"] if answer else []
+        # If the model answered, we add this paper's claims to the one list; no field says which paper they are from, or which date.
+        #   answer["findings"]  the list of claims in the model's answer
+        #   everything += ...   adds its items at the end of everything
+        if answer:
+            everything += answer["findings"]
 
     # We go through the questions, to log each one's figures as the synthesis gets them: numbers, with no source and no date.
     for question in questions:
-        # The figures of this question, as texts: ["3.1%", "2.4%", "3.1%"].
-        #   for f in everything           goes through all the claims
-        #   if f["question"] == question  keeps those about this question
-        #   f"{f['value']:g}%"            the figure, then a % sign: "3.1%"
-        #   :g                            the short way: 31.0 is written 31
-        figures = [f"{f['value']:g}%" for f in everything if f["question"] == question]
+        # We start an empty list for the figures of this question, as texts: ["3.1%", "2.4%", "3.1%"].
+        figures = []
+
+        # We go through all the claims.
+        for f in everything:
+            # If the claim is about this question, we add its figure as a text to figures.
+            #   f"{f['value']:g}%"  the figure, then a % sign: "3.1%"
+            #   :g                  the short way: 31.0 is written 31
+            if f["question"] == question:
+                figures.append(f"{f['value']:g}%")
 
         # We log the question and its figures: "[1] savings_rate: 3.1%, 2.4%, 3.1%".
         #   ', '.join(figures)  the figures as one text, ", " between them
         #   ... or 'nothing'    'nothing' when the question has no figure
         log(f"[1] {question}: {', '.join(figures) or 'nothing'}")
 
-    # The shape of the report: a text, and the figures for the planning table.
+    # We make figure_shape, the shape of one figure.
+    #   **FIGURE  passes FIGURE's two fields: value, question
+    figure_shape = shape(**FIGURE)
+
+    # We make report, the shape of the report: a text, and the figures for the planning table.
     #   shape(text=TEXT, figures=...)  an object with these two fields
-    #   list_of(shape(**FIGURE))       a list of figures, each with FIGURE's
-    #                                  two fields: value and question
-    report = shape(text=TEXT, figures=list_of(shape(**FIGURE)))
+    #   list_of(figure_shape)          a list of figures of that shape
+    report = shape(text=TEXT, figures=list_of(figure_shape))
 
     # One call writes the report from the pile of claims; it can't name a source that it never got.
     #   OLD_SYNTHESIS             the instructions for the report

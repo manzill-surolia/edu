@@ -105,11 +105,12 @@ def run_agent(client, request, *, system: str, tools: list[dict], call_tool, his
             # [] is an empty list. It will hold the result of every tool that this reply asks for.
             results = []
 
-            # We go through the tool calls of the reply, one by one.
-            #   (b for b in ...)         goes through the reply's blocks
-            #   if b.type == "tool_use"  keeps only the tool calls
-            #   for block in (...)       block is each of them in turn
-            for block in (b for b in response.content if b.type == "tool_use"):
+            # We go through the blocks of the reply (response.content), one by one; only some of them are tool calls.
+            for block in response.content:
+                # If the block is not a tool call (its type is not "tool_use"), it asks for nothing, so we skip it: continue goes on with the next block.
+                if block.type != "tool_use":
+                    continue
+
                 # call_tool() runs the tool that the model named (block.name) with the input it gave (block.input), and returns the tool's result.
                 result = call_tool(block.name, block.input)
 
@@ -132,28 +133,39 @@ def run_agent(client, request, *, system: str, tools: list[dict], call_tool, his
             # continue starts the next round, in which the model reads the results.
             continue
 
-        # "end_turn" with words is the only normal way out: finished is False after max_tokens, a refusal or a reply without words.
-        #   ... == "end_turn"  the model ended its turn by itself
-        #   and                both sides must be true
-        #   words(response)    the text of the reply
-        #   .strip()           takes the spaces off both ends
-        #   bool(...)          True when any text is left
-        run.finished = response.stop_reason == "end_turn" and bool(words(response).strip())
+        # "end_turn" with words is the only normal way out, so we set run.finished to False first: after max_tokens or a refusal it stays so.
+        run.finished = False
 
-        # The answer: the words of the reply, or a note that there is none.
-        #   A if run.finished else B  A when the run finished, else B
-        #   words(response)           the text of the reply
-        #   f"[no answer: {...}]"     a note with the stop_reason in it
-        run.answer = words(response) if run.finished else f"[no answer: {response.stop_reason}]"
+        # If the stop_reason is "end_turn", the model ended its turn by itself, and only then do we look at its words.
+        if response.stop_reason == "end_turn":
+            # words() gives the text of the reply.
+            reply_text = words(response)
+
+            # The str method strip() takes the spaces off both ends of the text.
+            trimmed_text = reply_text.strip()
+
+            # bool() is True when any text is left: a reply without words does not count as finished.
+            run.finished = bool(trimmed_text)
+
+        # If the run finished, the answer is the words of the reply, and we return the run: the loop ends here.
+        if run.finished:
+            # words() gives the text of the reply, and it goes into run.answer.
+            run.answer = words(response)
+
+            # We return the run, and the loop ends here.
+            return run
+
+        # The run did not finish, so run.answer gets a note (an f-string) with the stop_reason in it, such as "[no answer: max_tokens]".
+        run.answer = f"[no answer: {response.stop_reason}]"
 
         # We return the run, and the loop ends here.
         return run
 
-    # Here the rounds are used up, and we fill two names at once.
-    #   run.stopped_by, run.answer = A, B  A for the first, B for the second
-    #   "round limit"                      why the loop stopped
-    #   f"[no answer: {max_rounds} ...]"   a note with the number of rounds
-    run.stopped_by, run.answer = "round limit", f"[no answer: {max_rounds} rounds without an end]"
+    # Here the rounds are used up, so we note in run.stopped_by why the loop stopped: "round limit".
+    run.stopped_by = "round limit"
+
+    # run.answer gets a note (an f-string) with the number of rounds in it, such as "[no answer: 12 rounds without an end]".
+    run.answer = f"[no answer: {max_rounds} rounds without an end]"
 
     # We return the run; its finished is still False.
     return run

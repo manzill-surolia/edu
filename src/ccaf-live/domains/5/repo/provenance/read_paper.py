@@ -210,38 +210,63 @@ def read_paper(client, paper: Paper, questions: dict[str, str], first: int = 1, 
     # We start with an empty list of findings.
     found = []
 
-    # We go through each finding of the answer whose question has nothing wrong.
-    #   answer or {"findings": []}  the answer; without one (None), a dict
-    #                               with no findings
-    #   (...)["findings"]           its list of findings
-    #   (f for f in ... if ...)     a short for loop that keeps some of them
-    #   f["question"] not in wrong  true when nothing is wrong with it
-    for f in (f for f in (answer or {"findings": []})["findings"] if f["question"] not in wrong):
-        # We add a Finding to found; its source comes from the code, never from the model: the name, address and day of the paper that was just sent.
-        #   Finding(number=..., ...)    a new Finding, field by field
-        #   found.append(...)           adds it at the end of found
-        #   f"MF-{first + len(found)}"  its number: "MF-1", then "MF-2"
-        #   f["question"], f["value"]   read from the model's answer
-        #   one_line(f["claim"])        the claim, on one line of text
-        #   f["measured"] or ""         "" when the model gave null
-        #   ... or named_in(...)        repeats: the model's name, or else
-        #                               a listed paper named in the quote
-        #   source=paper.name           written by code: the paper's name,
-        #                               and url=paper.url, its address
-        #   paper.published or ...      its day, or today if it has none
-        #   read_on=bank.today()        the day on which it is read
-        found.append(Finding(
-            number=f"MF-{first + len(found)}", question=f["question"], claim=one_line(f["claim"]), value=f["value"], quote=one_line(f["quote"]),
-            method=one_line(f["method"]), measured=f["measured"] or "", repeats=one_line(f["repeats"] or "") or named_in(f["quote"], paper),
-            source=paper.name, url=paper.url, published=paper.published or bank.today(), read_on=bank.today()))
+    # We name the model's answer answered; without one (None), answered is a dict with no findings (`or` gives the second value when the first is None).
+    answered = answer or {"findings": []}
+
+    # We go through each finding of the answer.
+    for f in answered["findings"]:
+        # If the finding's question is still in wrong after the second try, we leave the finding out (continue): the report names the paper under NOT READ instead.
+        if f["question"] in wrong:
+            continue
+
+        # We number the finding on from first with an f-string: "MF-1", then "MF-2".
+        number = f"MF-{first + len(found)}"
+
+        # We put the model's claim on one line of text with one_line().
+        claim = one_line(f["claim"])
+
+        # We put the quote on one line of text too, with one_line().
+        quote = one_line(f["quote"])
+
+        # We put the method, who or what was counted, on one line with one_line().
+        method = one_line(f["method"])
+
+        # We take the month of the data, as YYYY-MM, or "" when the model gave null (`or` gives "" when the value is None).
+        measured = f["measured"] or ""
+
+        # We take the source the paper repeats, as the model named it, on one line with one_line(); "" when the model gave null.
+        repeats = one_line(f["repeats"] or "")
+
+        # If the model named no source, we ask named_in() for another listed paper named in the quote ('' when there is none).
+        if not repeats:
+            repeats = named_in(f["quote"], paper)
+
+        # We take the paper's day, or today if it has none (`or` gives the second value); code writes it, never the model.
+        published = paper.published or bank.today()
+
+        # We make a new Finding, field by field; its source comes from the code, never from the model: the name, address and day of the paper that was just sent.
+        #   Finding(number=..., ...)   a new Finding, field by field
+        #   f["question"], f["value"]  read from the model's answer
+        #   source=paper.name          written by code: the paper's name,
+        #                              and url=paper.url, its address
+        #   read_on=bank.today()       the day on which it is read
+        finding = Finding(
+            number=number, question=f["question"], claim=claim, value=f["value"], quote=quote,
+            method=method, measured=measured, repeats=repeats,
+            source=paper.name, url=paper.url, published=published, read_on=bank.today())
+
+        # We add the Finding at the end of found (append).
+        found.append(finding)
 
         # We log the new finding: "[2] MF-1 savings_rate 3.1%, Rate Portal Index, 2026-04-02".
         #   found[-1]       the last item of found: the Finding just added
         #   {f['value']:g}  the figure the short way: 31.0 is written 31
         log(f"[2] {found[-1].number} {f['question']} {f['value']:g}%, {paper.name}, {found[-1].published}")
 
-    # We return the findings, and, if some stayed wrong, the reason ('' when all were accepted).
-    #   return found, ...        hands back two values at once
-    #   f"no usable answer ..."  the reason: it names the questions
-    #   A if wrong else ""       A when wrong has entries, else ""
-    return found, f"no usable answer for {reasons}" if wrong else ""
+    # If some findings stayed wrong, we return the findings and the reason, which names the questions.
+    #   return found, ...  hands back two values at once
+    if wrong:
+        return found, f"no usable answer for {reasons}"
+
+    # Otherwise all were accepted: we return the findings and ''.
+    return found, ""

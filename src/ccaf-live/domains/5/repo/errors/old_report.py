@@ -67,12 +67,15 @@ def old_report(client, questions: dict[str, str], log) -> str:
 
         # Step 1:
 
-        # The data of the subagent's last call: {"error": "search failed"} when it failed.
-        #   run.calls[-1]           [-1] takes the last call of the run
-        #   .result                 the tool result of that call
-        #   read_result(...)        reads its JSON text back into a dict
-        #   A if run.calls else {}  an empty dict when no call was made
-        last = read_result(run.calls[-1].result) if run.calls else {}
+        # If the subagent made a call, we keep the data of its last one: {"error": "search failed"} when it failed.
+        #   run.calls[-1]     [-1] takes the last call of the run
+        #   .result           the tool result of that call
+        #   read_result(...)  reads its JSON text back into a dict
+        if run.calls:
+            last = read_result(run.calls[-1].result)
+        else:
+            # If not, no call was made, and last is an empty dict.
+            last = {}
 
         # .get("results", []) turns that error into an empty list, so the error is lost a second time: now not even the fact that there was one is left.
         results[area] = last.get("results", [])
@@ -88,12 +91,19 @@ def old_report(client, questions: dict[str, str], log) -> str:
     #   or "[no report]"     this text when no answer came back
     report = ask(client, OLD_SYNTHESIS, json.dumps(results)) or "[no report]"
 
-    # We log the report, each of its lines with two spaces in front.
-    #   report.splitlines()  the report as a list of its lines
-    #   for line in ...      goes through the lines
-    #   {line}               the line, behind the f-string's two spaces
-    #   "\n".join(...)       puts a line break between them
-    log("report:\n" + "\n".join(f"  {line}" for line in report.splitlines()))
+    # We start an empty list for the report's lines, each with two spaces in front.
+    report_lines = []
+
+    # We go through the report's lines; splitlines() cuts the text at each line break.
+    for line in report.splitlines():
+        # append() adds the line with two spaces in front of it (an f-string).
+        report_lines.append(f"  {line}")
+
+    # "\n".join() puts the lines together again, with a line break between them.
+    report_text = "\n".join(report_lines)
+
+    # We log the report under the word "report:".
+    log("report:\n" + report_text)
 
     # We return the report.
     return report

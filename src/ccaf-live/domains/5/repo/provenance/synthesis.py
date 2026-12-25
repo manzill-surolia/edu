@@ -61,25 +61,34 @@ def report_shape(questions) -> dict:
     #                            ["savings_rate", "loan_cost", ...]
     question = {"type": "string", "enum": [*questions]}
 
-    # entries is a short function: it makes the shape of one part, a list of entries; the sources themselves stay in code.
+    # We make one_entry, a short function: it makes the shape of one entry, with its text, its findings by number and its question; the sources themselves stay in code.
     #   lambda **more: ...      a function without a def; more collects the
     #                           named values it is called with, as a dict
     #   shape(text=TEXT, ...)   one entry: an object with these fields
     #   **more                  adds the extra fields, if there are any
     #   findings=list_of(TEXT)  the entry's findings by number: ["MF-1"]
     #   question=question       the entry's question, as set up above
-    #   list_of(...)            a list of such entries
-    entries = lambda **more: list_of(shape(text=TEXT, **more, findings=list_of(TEXT), question=question))
+    one_entry = lambda **more: shape(text=TEXT, **more, findings=list_of(TEXT), question=question)
 
-    # One required list per part of PARTS, contested entries with why_they_differ: a part with nothing in it says so with [].
-    #   {part: ... for part in PARTS}   a short for loop that makes a dict:
-    #                                   each part -> the shape of its list
-    #   entries(why_they_differ=TEXT)   entries with one more field, a text
-    #   A if ... == "contested" else B  A for that part, B for the others
-    #   entries()                       entries without an extra field
-    #   shape(**{...})                  ** passes the dict's keys as fields:
-    #                                   an object with five required lists
-    return shape(**{part: entries(why_they_differ=TEXT) if part == "contested" else entries() for part in PARTS})
+    # We start an empty dict, part_lists: each part -> the shape of its list.
+    part_lists = {}
+
+    # We go through the parts in PARTS' order, to give each one required list: a part with nothing in it says so with [].
+    for part in PARTS:
+        # If the part is contested, we make an entry shape with one more field, why_they_differ, a text: how each source has measured.
+        if part == "contested":
+            entry_shape = one_entry(why_they_differ=TEXT)
+        else:
+            # Otherwise, we make an entry shape with no extra field.
+            entry_shape = one_entry()
+
+        # We set the part's shape in part_lists: a list of such entries (list_of).
+        part_lists[part] = list_of(entry_shape)
+
+    # We return the schema: an object with the five required lists.
+    #   shape(**part_lists)  ** passes the dict's keys as fields: one
+    #                        required list for each part
+    return shape(**part_lists)
 
 
 # problems(): checks the model's draft against the findings.
@@ -108,12 +117,16 @@ def problems(draft: dict | None, questions: dict[str, str], found: FindingsByQue
         # part_of(findings) says in which part the question belongs, decided by code.
         part = part_of(findings)
 
-        # We collect every entry of the draft about this question, in any part, with the part it stands in.
-        #   for place in PARTS         goes through the names of the parts
-        #   for entry in draft[place]  then through each part's entries
-        #   if ... == question         keeps the entries about this question
-        #   (place, entry)             kept as a pair: the part, the entry
-        mine = [(place, entry) for place in PARTS for entry in draft[place] if entry["question"] == question]
+        # We start an empty list, mine, for every entry of the draft about this question, in any part.
+        mine = []
+
+        # We go through the names of the parts.
+        for place in PARTS:
+            # We then go through each entry the draft has in that part.
+            for entry in draft[place]:
+                # If the entry is about this question, we keep it as a pair: the part it stands in, the entry.
+                if entry["question"] == question:
+                    mine.append((place, entry))
 
         # The question needs exactly one entry, in its own part; if not, we note it and go on to the next question.
         #   for place, _ in mine  takes each pair apart; _ is the entry,
@@ -138,12 +151,11 @@ def problems(draft: dict | None, questions: dict[str, str], found: FindingsByQue
         #   mine[0][1]  the second value of that pair: the entry
         entry = mine[0][1]
 
-        # We read the entry's text and its why_they_differ.
-        #   text, why = A, B    fills two names at once, in this order
-        #   entry["text"]       the value under "text"
-        #   entry.get(..., "")  the value under "why_they_differ", or ""
-        #                       when the entry has no such key
-        text, why = entry["text"], entry.get("why_they_differ", "")
+        # We read the entry's text.
+        text = entry["text"]
+
+        # We read its why_they_differ, or "" when the entry has no such key (get() with a default).
+        why = entry.get("why_they_differ", "")
 
         # For each finding, one text with its claim, quote, method and dates.
         #   (... for f in findings)     a short for loop in round brackets:
@@ -159,15 +171,17 @@ def problems(draft: dict | None, questions: dict[str, str], found: FindingsByQue
         #   numbers(...)         the set of the numbers in that text
         known = numbers(" ".join([questions[question], *behind]))
 
-        # missing is a figure the text dropped; own is a number no finding has: an average, a guess, or something from elsewhere.
-        #   missing, own = A, B       fills two names at once, in this order
-        #   {f.value for f in ...}    a set of the findings' figures
-        #   - numbers(text)           takes away the text's numbers: what
-        #                             is left was dropped
+        # missing is a figure the text dropped.
+        #   {f.value for f in ...}  a set of the findings' figures
+        #   - numbers(text)         takes away the text's numbers: what
+        #                           is left was dropped
+        missing = {f.value for f in findings} - numbers(text)
+
+        # own is a number no finding has: an average, a guess, or something from elsewhere.
         #   numbers(f"{text} {why}")  the numbers of the entry's two texts
         #   - known                   takes away the known ones: what is
         #                             left is the entry's own
-        missing, own = {f.value for f in findings} - numbers(text), numbers(f"{text} {why}") - known
+        own = numbers(f"{text} {why}") - known
 
         # The entry must name exactly its findings' numbers, leave out no figure, add no number of its own, and have a text: each check is a pair (passed?, reason).
         #   sorted(...) == sorted(...)  the same finding numbers, any order
@@ -189,12 +203,17 @@ def problems(draft: dict | None, questions: dict[str, str], found: FindingsByQue
             (not own, f"no finding has {' or '.join(f'{n:g}' for n in sorted(own))}"),
             (bool(text.strip()) and (part != "contested" or bool(why.strip())), "a text is empty")]
 
-        # We keep the reasons of the checks that failed; if there are any, they go under the question.
-        #   bad := [...]              makes a list and names it, in the if
-        #   for good, problem in ...  takes each pair apart into two names
-        #   if not good               keeps the reason of a failed check
-        #   if (a list)               true when the list has anything in it
-        if bad := [problem for good, problem in checks if not good]:
+        # We start an empty list, bad, for the reasons of the checks that failed.
+        bad = []
+
+        # We go through the checks; each pair is taken apart into two names.
+        for good, problem in checks:
+            # If the check failed (not good), we add its reason to bad.
+            if not good:
+                bad.append(problem)
+
+        # If any check failed, we put the reasons under the question in wrong.
+        if bad:
             wrong[question] = bad
 
     # We return what is wrong, question by question ({} when all is right).

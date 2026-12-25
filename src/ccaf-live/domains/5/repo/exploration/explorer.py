@@ -56,13 +56,11 @@ class Explorer:
     #                  file, where, quote and finding
     #   -> dict        returns a tool result: saved, or not saved and why
     def save(self, args: dict) -> dict:
-        # If one of the four inputs is missing, nothing is saved.
-        #   missing(SAVE, args)  the first one missing: "quote is missing",
-        #                        or '' when all are there
-        #   wrong := ...         names that text wrong, inside the if
-        #   if (a text)          true when the text is not empty
-        #   fail(...)            a tool result that is marked as an error
-        if wrong := missing(SAVE, args):
+        # missing() gives the first of the four inputs that is missing, such as "quote is missing", or '' when all are there.
+        wrong = missing(SAVE, args)
+
+        # If an input is missing (wrong is not ''), nothing is saved: we return fail(), a tool result marked as an error.
+        if wrong:
             return fail(f"Not saved: {wrong}")
 
         # We give the code folder a short name, code.
@@ -75,12 +73,17 @@ class Explorer:
             # No such file: we return fail() with the reason, and nothing is saved.
             return fail(f"Not saved: {no}")
 
-        # We read the other three inputs, each as one line of text.
-        #   where, quote, finding = A, B, C  fills three names at once
-        #   args["where"]                    reads an input: "find_double()"
-        #   one_line(...)                    line breaks in it become spaces
-        #   .removesuffix("()")              cuts "()" off: "find_double"
-        where, quote, finding = one_line(args["where"]).removesuffix("()"), one_line(args["quote"]), one_line(args["finding"])
+        # We read the place in the file as one line of text, without the brackets of a function.
+        #   args["where"]        reads an input: "find_double()"
+        #   one_line(...)        line breaks in it become spaces
+        #   .removesuffix("()")  cuts "()" off: "find_double"
+        where = one_line(args["where"]).removesuffix("()")
+
+        # one_line() gives the quote as one line of text: line breaks in it become spaces.
+        quote = one_line(args["quote"])
+
+        # one_line() gives the finding as one line of text too.
+        finding = one_line(args["finding"])
 
         #   Good practice: have the model save each finding to a notes file the moment it is made, with a quote that code checks is really in the file.
 
@@ -91,11 +94,15 @@ class Explorer:
         # self.problem() checks the finding: the file was read and is unchanged, the quote is long enough and stands in it, so does `where`, and the finding is short enough; it returns why not, or ''.
         wrong = self.problem(file, where, quote, finding)
 
-        # We log whether the finding was saved, with the file and the place.
-        #   f"[3] {...}: {file}, {where}"  a text; each { } is filled in
-        #   A if wrong else 'saved'        A when wrong holds a reason
-        #   f'NOT saved, {wrong}'          A: "NOT saved, " and the reason
-        self.log(f"[3] {f'NOT saved, {wrong}' if wrong else 'saved'}: {file}, {where}")
+        # If wrong holds a reason, the outcome for the log is "NOT saved, " and the reason (an f-string fills it in).
+        if wrong:
+            outcome = f"NOT saved, {wrong}"
+        else:
+            # If not, the outcome is "saved".
+            outcome = "saved"
+
+        # We log the outcome, with the file and the place: "[3] saved: orders/double.py, find_double".
+        self.log(f"[3] {outcome}: {file}, {where}")
 
         # A finding without proof goes back to the model as fail(...) with the reason, and stays out of the notes.
         if wrong:
@@ -144,12 +151,11 @@ class Explorer:
 def explore(client, manifest: Manifest, question: str, log=quiet) -> dict:
     # Step 2:
 
-    # We take the notes so far, and the question's entry in the manifest.
-    #   notes, entry = A, B       fills two names at once, in this order
-    #   manifest.text()           A: the notes so far, as one text
-    #   manifest.start(question)  B: the question's entry, a dict; one that
-    #                             broke off before keeps its number
-    notes, entry = manifest.text(), manifest.start(question)
+    # manifest.text() gives the notes so far, as one text.
+    notes = manifest.text()
+
+    # manifest.start() gives the question's entry in the manifest, a dict; a question that broke off before keeps its number.
+    entry = manifest.start(question)
 
     # We log the question's number, the size of the notes, and the question.
     #   entry['number']  the question's number: 1, 2, 3

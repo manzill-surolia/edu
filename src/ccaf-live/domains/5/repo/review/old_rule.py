@@ -45,13 +45,22 @@ FlaggedAndWentOn = tuple[int, WentOn]
 def old_day(readings: Readings, labels: Labels, person, room: int, log=quiet) -> FlaggedAndWentOn:
     # Step 1:
 
-    # A short for loop with a test: the forms with any value under 0.90.
-    #   [form_id for ...]             the new list holds form numbers
-    #   for form_id, values in ...    takes each pair apart into two names
-    #   readings.items()              pairs: a form's number and its values
-    #   any(... for v in values)      true when at least one value passes
-    #   v.confidence < ONE_THRESHOLD  the test: less sure than 0.90
-    flagged = [form_id for form_id, values in readings.items() if any(v.confidence < ONE_THRESHOLD for v in values)]
+    # We start an empty list, flagged, for the forms with any value under 0.90.
+    flagged = []
+
+    # We go through every form of the day, with its values.
+    #   for form_id, values  takes each pair apart into two names
+    #   readings.items()     pairs: a form's number and its values
+    for form_id, values in readings.items():
+        # We go through the form's values one by one.
+        for value in values:
+            # If the value is under ONE_THRESHOLD (0.90), the form is flagged.
+            if value.confidence < ONE_THRESHOLD:
+                # We append the form's number to flagged.
+                flagged.append(form_id)
+
+                # One value under 0.90 is enough, so we stop looking at this form's values (break).
+                break
 
     # People have room for 50 forms, so only the least sure are checked.
     #   sorted(flagged, key=...)   the flagged forms in a new order
@@ -61,12 +70,15 @@ def old_day(readings: Readings, labels: Labels, person, room: int, log=quiet) ->
     #                              the other flagged forms go on unchecked
     least_sure = sorted(flagged, key=lambda form_id: min(v.confidence for v in readings[form_id]))[:room]
 
-    # We log one average over all labelled values: "600 labelled values: 95% right".
-    #   labels.everything()  the labels of every field and kind of form
-    #   len(...)             how many there are: 600
-    #   accuracy(...)        the share that was right: 0.95
-    #   :.0%                 writes it as a percentage: "95%"
-    log(f"[1] {len(labels.everything())} labelled values: {accuracy(labels.everything()):.0%} right")
+    # We count the labels of every field and kind of form: labels.everything() gives them in one list, and len() counts them: 600.
+    labelled = len(labels.everything())
+
+    # The mistake: accuracy() makes one share that was right for all fields and kinds of form together, 0.95, and a field that is often wrong hides in it.
+    right_share = accuracy(labels.everything())
+
+    # We log the one average over all labelled values: "600 labelled values: 95% right".
+    #   :.0%  writes the share as a percentage: "95%"
+    log(f"[1] {labelled} labelled values: {right_share:.0%} right")
 
     # We log today's forms and how many are flagged: "500 forms today, 189 with a value under 0.90".
     #   len(readings)  how many forms were read today
@@ -74,13 +86,23 @@ def old_day(readings: Readings, labels: Labels, person, room: int, log=quiet) ->
     #   :.2f           writes the threshold with two decimals: "0.90"
     log(f"[1] {len(readings)} forms today, {len(flagged)} with a value under {ONE_THRESHOLD:.2f}")
 
-    # A list inside a list: the flagged forms whose only doubtful value is the name.
-    #   [form_id for ... if ...]  goes through the flagged forms; keeps
-    #                             a form when the test is true
-    #   [v.field for v in ...]    the inner list: the names of this
-    #                             form's fields under 0.90
-    #   == ["name"]               the test: that list is just ["name"]
-    only_name = [form_id for form_id in flagged if [v.field for v in readings[form_id] if v.confidence < ONE_THRESHOLD] == ["name"]]
+    # We start an empty list, only_name, for the flagged forms whose only doubtful value is the name.
+    only_name = []
+
+    # We go through the flagged forms, in their order.
+    for form_id in flagged:
+        # We start an empty list for the names of this form's fields under 0.90.
+        unsure_fields = []
+
+        # We go through the form's values, readings[form_id], one by one.
+        for value in readings[form_id]:
+            # If the value is under ONE_THRESHOLD (0.90), we append its field's name, "name" or "income", to unsure_fields.
+            if value.confidence < ONE_THRESHOLD:
+                unsure_fields.append(value.field)
+
+        # If that list is just ["name"], we append the form's number to only_name.
+        if unsure_fields == ["name"]:
+            only_name.append(form_id)
 
     # We log how many of the flagged forms have only a doubtful name.
     log(f"    in {len(only_name)} of them it is only the name")
@@ -95,14 +117,13 @@ def old_day(readings: Readings, labels: Labels, person, room: int, log=quiet) ->
     #   for form_id, values in ...  takes each pair apart into two names
     went_on = {form_id: {v.field: v.value for v in values} for form_id, values in readings.items()}
 
-    # For each doubtful value on a checked form, the person's reading replaces the model's.
-    #   (v for form_id in least_sure ...)   goes through the checked forms
-    #   for v in readings[form_id]          then through a form's values
-    #   if v.confidence < ONE_THRESHOLD     keeps the values under 0.90
-    #   person(value.form_id, value.field)  what stands on the paper
-    #   went_on[...][...] = ...             replaces the model's value
-    for value in (v for form_id in least_sure for v in readings[form_id] if v.confidence < ONE_THRESHOLD):
-        went_on[value.form_id][value.field] = person(value.form_id, value.field)
+    # We go through the checked forms, the least sure first.
+    for form_id in least_sure:
+        # We go through the form's values one by one.
+        for value in readings[form_id]:
+            # If the value is under 0.90, person() gives what stands on the paper, and it replaces the model's value in went_on[form][field].
+            if value.confidence < ONE_THRESHOLD:
+                went_on[value.form_id][value.field] = person(value.form_id, value.field)
 
     # We return two things: the number of flagged forms, and what the loan system gets.
     return len(flagged), went_on
