@@ -32,7 +32,7 @@ CONTENT = HERE / "content"  # hand-written teaching content, committed with the 
 # A line made only of brackets, quotes and punctuation (`});`, `"""`, `---`).
 TRIVIAL = re.compile(r"""^[\s()\[\]{},;:'"`\-=_*#/<>|.!?+~^&%$@\\]*$""")
 
-# Flow limits, as in CCAF-2: short steps in at most 4 lanes of 2-6 steps.
+# Flow limits: short steps in at most 4 lanes of 2-6 steps.
 MAX_LANES, MAX_STEPS, MAX_STEP_CHARS, MAX_LABEL = 4, 6, 42, 24
 
 # Code strip labels. A first line naming a file ("# tools/agent.py",
@@ -263,7 +263,7 @@ def concept_warnings(concepts: dict, slugs: set[str]) -> tuple[list[str], dict]:
 
     Every guide item (`guide`: {"1.1": [k, s]}) needs exactly one concept with
     its ref ("1.1.k2"), every task at least two anti-patterns, and every link a
-    real page or live project (`#step-n` anchors are checked by the build once pages render).
+    real page or live project.
     """
     warnings: list[str] = []
     stats = {"tasks": 0, "items": 0, "covered": 0, "k": 0, "s": 0, "antipatterns": 0, "exact": 0}

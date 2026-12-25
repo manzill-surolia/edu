@@ -2,8 +2,8 @@
  *
  * Hand-written (build_site.py never regenerates it). Sections, in order:
  * theme, drawers, TOC, nav filter, copy buttons, scroll progress/spy, code
- * explanations, walk-through player, cheat-sheet blocks, then (content pages
- * only) the embedded page data, the "Ask about this page" panel and ←/→ paging.
+ * explanations, walk-through player, print button, then (content pages only)
+ * the embedded page data, the "Ask about this page" panel and ←/→ paging.
  *
  * One IIFE keeps everything out of the global scope. Note the early `return`s
  * at "page data": anything below them runs only on content pages that carry
@@ -374,33 +374,7 @@
     e.stopImmediatePropagation();
   }, true);
 
-  /* ---------------------------------------------------------- cheat-sheet blocks */
-
-  // The Final Cheat Sheet's blocks (final_sheet.py) wait dimmed (.is-armed) and
-  // fade in the first time they scroll into view; the motion is CSS, which
-  // also switches it off under prefers-reduced-motion. Without JS they are static.
-  var players = Array.prototype.slice.call(document.querySelectorAll(".cs-block"));
-
-  function play(fig) {
-    fig.classList.remove("is-playing");
-    void fig.offsetWidth;  // reflow so the CSS animations start from the top
-    fig.classList.add("is-playing");
-  }
-
-  if (players.length && "IntersectionObserver" in window && !reduceMotion) {
-    // Play once 35% of the block is visible, or once it fills half the screen
-    // (a tall block on a phone may never be 35% visible).
-    var seen = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting && (e.intersectionRatio >= 0.35 ||
-            e.intersectionRect.height >= window.innerHeight * 0.5)) {
-          play(e.target);
-          seen.unobserve(e.target);
-        }
-      });
-    }, { threshold: [0, 0.1, 0.2, 0.35] });
-    players.forEach(function (f) { f.classList.add("is-armed"); seen.observe(f); });
-  }
+  /* ---------------------------------------------------------- print button */
 
   // The Final Cheat Sheet: print (or save as PDF) straight from the page.
   document.addEventListener("click", function (e) {
@@ -519,7 +493,7 @@
       each(card.querySelectorAll(".mcq-pick"), function (b) { b.setAttribute("aria-pressed", "false"); });
     });
     if ("IntersectionObserver" in window && !reduceMotion) {
-      // Same trigger as the explainer flows: 35% visible, or half the screen.
+      // Play once 35% of the card is visible, or once it fills half the screen.
       var mcqSeen = new IntersectionObserver(function (entries) {
         entries.forEach(function (e) {
           if (e.isIntersecting && (e.intersectionRatio >= 0.35 ||

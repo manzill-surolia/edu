@@ -105,7 +105,7 @@ def link_for(to: str, live_page: LivePage, code_href: CodeHref) -> str | None:
     if g := live_page(page):
         return g["href"] + (f"#{frag}" if frag else "")
     if re.fullmatch(r"task-\d+-\d+|scenario-\d+", page):
-        return code_href(page)  # a #step-n anchor has no place on the code page: dropped
+        return code_href(page)
     return None
 
 

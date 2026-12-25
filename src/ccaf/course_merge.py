@@ -2,17 +2,15 @@
 
 The course is built from course/CCA-F_Course_Content_Guide.docx and its samples/
 by course/build_site.py's `collect()`; this module only decides where each piece
-goes. ../ccaf-live/build_live.py shows a task's lectures on its code page (their
-samples are the project's course/ folder); build_site.py shows the domain weights
-of the course overview on the home page (`exam_box()`).
+goes. ../ccaf-live/build_live.py puts a task's lecture samples in its domain
+project's course/ folder; build_site.py shows the domain weights of the course
+overview on the home page (`exam_box()`) and on the Final Cheat Sheet.
 
 content/course-map.json says, for every lecture (`"1A.03"`):
 
-- `to`: the task statement that covers its topic (`task-1-1`), or "" when it fits none
-  (then it is not shown anywhere).
-- `use`: which parts of the lecture the task's code page shows: any of
-  `description`, `explainer`, `code`. Empty means the task's own program already
-  covers it as well or better, so it is left out.
+- `to`: the task statement that covers its topic (`task-1-1`), or "" when it fits none.
+- `use`: whether its samples go in the task's course/ folder. false means the task's
+  own program already covers it as well or better, so it is left out.
 - `why`: the reason for the decision (a record; the build doesn't read it).
 
 `check()` fails the build when a lecture is missing from the map, mapped twice,
@@ -29,7 +27,6 @@ from pathlib import Path
 HERE = Path(__file__).parent
 COURSE = HERE / "course"
 MAP = HERE / "content" / "course-map.json"
-PARTS = ("description", "explainer", "code")
 
 E = lambda s: html.escape(s, quote=False)  # noqa: E731
 
@@ -44,22 +41,15 @@ def _course_module():
 
 
 def load() -> dict:
-    """Parse the course and group each lecture's blocks, keyed by lecture ref."""
+    """The course's lectures by ref ({ref, title, samples}), and its pages without lectures by slug (the overview)."""
     pages = _course_module().collect()
     lectures: dict[str, dict] = {}
     other: dict[str, dict] = {}
     for p in pages:
-        current = None
-        for b in p["blocks"]:
-            if b["kind"] == "lecture":
-                current = {"ref": b["ref"], "title": b["title"], "duration": b["duration"], "id": b["id"],
-                           "module": p["slug"], "module_title": p["title"], "lecture": b, "blocks": []}
-                lectures[b["ref"]] = current
-            elif b["kind"] in ("heading", "assessment"):
-                current = None  # quiz lines and sub-headings close the lecture
-            elif current is not None:
-                current["blocks"].append(b)
-        if not any(b["kind"] == "lecture" for b in p["blocks"]):
+        found = [b for b in p["blocks"] if b["kind"] == "lecture"]
+        for b in found:
+            lectures[b["ref"]] = {"ref": b["ref"], "title": b["title"], "samples": b["samples"]}
+        if not found:
             other[p["slug"]] = p
     return {"lectures": lectures, "other": other}
 
@@ -79,37 +69,26 @@ def check(course: dict, cmap: dict, slugs: set[str]) -> list[str]:
             warn.append(f"course warning: course-map lecture {ref} is not in the course guide")
         if m["to"] and m["to"] not in slugs:
             warn.append(f"course warning: {ref} maps to unknown page {m['to']}")
-        bad = [u for u in m["use"] if u not in PARTS]
-        if bad:
-            warn.append(f"course warning: {ref} has unknown parts {bad}")
+        if not isinstance(m["use"], bool):
+            warn.append(f"course warning: {ref}: use must be true or false")
         if m["use"] and not m["to"]:
-            warn.append(f"course warning: {ref} shows {m['use']} but goes to no task")
+            warn.append(f"course warning: {ref} is used but goes to no task")
     return warn
 
 
-def blocks_for(lec: dict, use: list[str]) -> list[dict]:
-    """The lecture's blocks that the merged page shows, heading first.
-
-    "No description provided in the course outline." (muted prose, `empty`) is
-    never shown, and neither is a sample placeholder."""
-    keep = {"description": ("prose", "note", "list", "table"), "explainer": ("explainer",), "code": ("code",)}
-    kinds = {k for u in use for k in keep[u]}
-    return [lec["lecture"]] + [b for b in lec["blocks"] if b["kind"] in kinds and not b.get("empty")]
-
-
 def attachments(course: dict, cmap: dict) -> dict[str, list[dict]]:
-    """task slug -> the lectures shown on it, in course order."""
+    """task slug -> the lectures used on it, in course order."""
     out: dict[str, list[dict]] = {}
     for ref, lec in course["lectures"].items():
         m = cmap["lectures"].get(ref)
         if m and m["use"]:
-            out.setdefault(m["to"], []).append({**lec, "use": m["use"], "shown": blocks_for(lec, m["use"])})
+            out.setdefault(m["to"], []).append(lec)
     return out
 
 
 def sample_paths(lec: dict) -> list[str]:
     """Where a lecture's sample files are in its domain's project: samples/5A/5A.04.py -> course/5A/5A.04.py."""
-    return ["course/" + b["file"].removeprefix("samples/") for b in lec["shown"] if b["kind"] == "code"]
+    return ["course/" + path for path in lec["samples"]]
 
 
 # ---------------------------------------------------------------- the home page's exam box

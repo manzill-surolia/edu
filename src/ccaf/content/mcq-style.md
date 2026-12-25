@@ -56,7 +56,7 @@ A good wrong option is often a correct technique from another task statement: fe
 
 ## Multiple-response items
 
-The exam also has items that ask for more than one answer, and each one says how many to select (section 3 of the guide). The site has six: one per domain on task-1-5, task-2-2, task-3-1, task-4-5 and task-5-2, plus case study 5 on scenario-3. Every rule above still applies, with "exactly one answer is defensible" read as exactly N. These are the additions:
+The exam also has items that ask for more than one answer, and each one says how many to select (section 3 of the guide). The workbooks have six: one per domain on task-1-5, task-2-2, task-3-1, task-4-5 and task-5-2, plus case study 5 on scenario-3. Every rule above still applies, with "exactly one answer is defensible" read as exactly N. These are the additions:
 
 - **Say how many.** The question ends with `(Select 2.)`, and the answer marker names every letter: `Correct Answers: B, D` (or `ANSWERS: C, D ✓` where the page uses that form). The build warns when the two disagree.
 - **Select 2 of 5.** With five options, A–E, there are three wrong options, so every correct option still has to beat real competition. Never pick fewer than N + 2 options.

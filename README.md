@@ -38,11 +38,10 @@ addresses (`/AZ-700/skill/1a`, `/AZ-700/azure-front-door/d3/3c`, `/AZ-305/founda
 - Scenarios and task statements have no text page of their own: each task's `…/task<X><letter>` is its own code page
   (its domain's project showing only that task, written by `src/ccaf-live/build_live.py`), and a scenario's menu entry
   opens `live-example<N>`.
-- On a domain's code page, each task's section has **From the course**: the course-guide lectures on the same topic, with
-  their description, problem, solution, flow and sample code. The samples are the project's `course/` folder.
-- `src/ccaf/content/course-map.json` decides, per lecture, which task it goes under and which
-  parts are shown. A lecture the task already covers as well or better is left out.
-  The build fails if a lecture is missing from the map.
+- A domain's project has a `course/` folder: the sample files of the course-guide lectures on its tasks, shown in the
+  tree on the domain's and each task's code page.
+- `src/ccaf/content/course-map.json` decides, per lecture, which task it goes under and whether its samples are used.
+  A lecture the task already covers as well or better is left out. The build fails if a lecture is missing from the map.
 - Lectures that fit no task statement are not shown. The CCAF home shows the exam's format and domain weights from the
   course guide's overview.
 - The CCAF menu is Scenarios, the task statements by domain, Exercises, Practice Assessments, then the Final Cheat

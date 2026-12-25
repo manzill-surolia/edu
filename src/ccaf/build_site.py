@@ -172,7 +172,7 @@ def render_block(b: dict) -> str:
 
 
 def render_code(b: dict) -> str:
-    """One code block, styled like CCAF-2's samples: a strip with the file name,
+    """One code block: a strip with the file name,
     language and buttons on top; code white, comments and explanations blue.
 
     Every source line is a `.ln` span numbered by `data-n`; an explanation is a
@@ -781,7 +781,7 @@ def assessment_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str
     )
     head = "<thead><tr><th>{}</th><th>Items</th><th>Answered</th><th>Correct</th><th>Score</th></tr></thead>"
     result = (
-        f'<section class="assess-result" id="assess-result">'
+        '<section class="assess-result" id="assess-result">'
         + heading("Your results")
         + '<p class="assess-summary" data-v="summary">Answer a question to start your score.</p>'
         f'<div class="table-wrap"><table class="assess-table">{head.format("Domain")}<tbody>{rows_d}</tbody></table></div>'
@@ -904,7 +904,7 @@ def group_after(group: str, live) -> str:
 
 
 def href_of(to: str) -> str:
-    """A content link as a URL: "task-1-1" or "task-1-1#step-3" beside this page, or a file of a live project,
+    """A content link as a URL: "task-1-1" beside this page, or a file of a live project,
     "live-example5#/REVIEW.md" or "live-domain1#/hooks/normalize.py"."""
     page, _, frag = to.partition("#")
     if g := live_page(page):

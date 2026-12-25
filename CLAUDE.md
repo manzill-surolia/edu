@@ -29,8 +29,8 @@ by `.github/workflows/pages.yml`. See README.md.
 - **One source of truth, no duplicates:** the code page is the one place to learn a scenario or a task, and each story
   is told once. Its right pane reads as one flow, on the same page (no links away): the problem, then **How the
   developer fixes it** as one numbered timeline (each step's action in bold, why, and `[n]` that lights it in the
-  code), then the course lectures (closed until clicked, with their sample files). Questions are only in the practice
-  assessments.
+  code). A task's course-lecture samples are files in the project's `course/` folder, shown in the tree. Questions are
+  only in the practice assessments.
 - **Domain pages** (`live-domain<N>`) are the exception: the right pane is the open task's statement word for word from
   the exam guide (title, "Knowledge of:", "Skills in:", from `src/ccaf-live/tasks.json`), then "How this project
   works", each step of the logic tagged with its task (a link to the task's program), every task named at least once.
@@ -53,11 +53,11 @@ by `.github/workflows/pages.yml`. See README.md.
 - **Check it as the owner sees it:** build, then look at the page in a browser, light and dark and at phone width,
   before calling it done.
 
-## Code comments (details and examples in `src/ccaf-live/AUTHORING.md`; the model to copy is `style/GOOD_COMMENTS.md`)
+## Code comments (details in `src/ccaf-live/AUTHORING.md`; read `src/ccaf-live/style/GOOD_COMMENTS.md` first: the model)
 
-- **Every key file says what it is for** at the top, in a multi-line comment of short lines (76 characters at most):
-  purpose, how it is loaded or called (e.g. `/pr-check src/api security`). JSON can't hold comments, so its folder
-  README says it.
+- **Every key file says what it is for** at the top, in a multi-line comment of short lines (76 characters at most;
+  step and teacher lines follow their own rules below): purpose, how it is loaded or called (e.g. `/pr-check src/api
+  security`). JSON can't hold comments, so its folder README says it.
 - **A step is one line:** `# Step N:` alone and an empty line (`<!-- Step N: -->` in Markdown;
   `domains/3/repo/refine/next_message.py` `one_message()` is the example). No `Good practice:` / `Bad practice:` lines.
   A click on the step lights from its first line (the comment above its `def` when it opens a function) to its last.
@@ -65,10 +65,10 @@ by `.github/workflows/pages.yml`. See README.md.
 - **A breakdown above a `def`, or above a line with a Python shortcut:** one line saying what it does, then
   `#   piece  what it is`, a line per piece. **Nested types get names** at the top of the file (`LinkedFacts`, not
   `dict[str, list[dict]]`).
-- **One line does one thing** in a step's function: a line doing several things is split into simple lines
-  (`src/ccaf-live/check_unnest.py domains/1` checks the code still does the same).
+- **One line does one thing** in a step's function: a line doing several things is split into simple lines, each
+  with its teacher line (`src/ccaf-live/check_unnest.py domains/1` checks the code still does the same).
 - **One teacher line above every other line of code** in a function that holds a step (and a file-level step's code):
-  one `#` line per statement, an empty line before each; a university teacher's voice ("We go through…", "If …, we …"),
-  plain English plus the technical name; only what the line does, true of the code; at most 200 characters. Such a
-  function has no docstring. `common/READING_PYTHON.md` explains the Python shortcuts once.
+  one `#` line per statement, never two, an empty line before each; a university teacher's voice ("We go through…",
+  "If …, we …"), plain English plus the technical name; only what the line does, true of the code; at most 200
+  characters. Such a function has no docstring. `common/READING_PYTHON.md` explains the Python shortcuts once.
 - **No "Claude" in the code's comments:** say "the model"; the product name Claude Code may stay.

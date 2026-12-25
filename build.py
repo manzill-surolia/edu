@@ -46,8 +46,6 @@ LIBRARIES = [
     ("AZ-700", ROOT / "src" / "az-700", []),
 ]
 HOME_FILES = ["index.html", "CNAME", ".nojekyll"]
-# Libraries whose earlier addresses still lead to their pages (redirect pages, and the 404 map); CCAF keeps none.
-KEEPS_OLD_ADDRESSES = {"AZ-305", "AZ-700"}
 # Runnable code for the CCAF scenarios and exercises, published inside /CCAF/.
 CCAF_LIVE = ROOT / "src" / "ccaf-live"
 # The ids a builder uses for a baked-in AI key; none may reach the public site.
@@ -170,7 +168,7 @@ def write_not_found() -> None:
         index = json.loads((OUT / name / "data" / "index.json").read_text(encoding="utf-8"))
         m = names[name] = {}
         for p in index:
-            if name in KEEPS_OLD_ADDRESSES:
+            if "aliases" in p:  # a library that keeps its earlier addresses (AZ) lists them per page
                 m |= old_names(p)
             m[p["href"].lower()] = p["href"]
     for f in (CCAF_LIVE / "site").rglob("*.html"):
@@ -182,8 +180,12 @@ def write_not_found() -> None:
     )
 
 
+# What marks a redirect page (sitekit.redirect_page): an old address, or a folder that leads to its page.
+REDIRECT = '<meta http-equiv="refresh"'
+
+
 def is_redirect(f: Path) -> bool:
-    return f.suffix == ".html" and "<title>Moved</title>" in f.read_text(encoding="utf-8")
+    return f.suffix == ".html" and REDIRECT in f.read_text(encoding="utf-8")
 
 
 def target_file(base: Path, path: str) -> Path | None:
@@ -218,7 +220,7 @@ def check_links() -> list[str]:
     for f in pages:
         text = f.read_text(encoding="utf-8")
         rel = f.relative_to(OUT)
-        redirect_page = "<title>Moved</title>" in text
+        redirect_page = REDIRECT in text
         if any(f'id="{k}"' in text for k in KEY_IDS):
             problems.append(f"{rel}: has a baked-in API key")
         for raw in HREF.findall(text) + (DATA_HREF.findall(text) if 'id="explorer-data"' in text else []):

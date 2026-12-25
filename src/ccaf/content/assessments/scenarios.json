@@ -1,5 +1,5 @@
 {
-  "about": "The six exam scenarios that frame the practice assessments (exam guide section 5). Each assessment mixes questions from all six; every question shows its scenario as a tag that opens the intro. The intros are in our own words; `page` is the site's case-study page for the scenario.",
+  "about": "The six exam scenarios that frame the practice assessments (exam guide section 5). Each assessment mixes questions from all six; every question shows its scenario as a tag that opens the intro. The intros are in our own words; `page` is the scenario's slug (it leads to its live example).",
   "scenarios": {
     "1": {
       "title": "Customer Support Resolution Agent",

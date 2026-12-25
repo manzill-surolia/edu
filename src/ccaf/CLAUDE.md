@@ -26,7 +26,8 @@ runs both and copies them into `_site/CCAF/`; CI is the root `.github/workflows/
 - `assessments: 6 forms, 360 items written (148 site, 12 guide, 200 new), 0 still to write; repeats 0; unused 0`, and a
   line per form. A form: 60 items, all 30 tasks (1–3 each), all six scenarios (8–13 each), D1 16 · D2 11 · D3 12 ·
   D4 12 · D5 9, 4 multiple response, 14 of each letter, longest ≤ 22/56, median ≤ 1.15, giveaways 0, no neighbours
-  on the same task or scenario, no `assessment warning:`.
+  on the same task or scenario, no `assessment warning:`. Adding or removing an MCQ in a workbook shifts the card
+  numbers in that page's assessment `ref`s; the `check` warning catches it.
 - `concepts: 30 tasks, 248/248 guide items covered`, no `concept warning:`. `course: 136 lectures` unless the .docx changes.
 
 ## Parser (`ccaf_parse.py`, shared by the site and the PDFs)
@@ -66,7 +67,11 @@ A change to these heuristics changes the site and the PDFs at once, and can move
   guide); ≥ 2 anti-patterns per task; 6–8 last-hour lines per domain. `to` is a task or scenario slug (it leads to its
   code page) or a live-project file (`live-example5#/REVIEW.md`). Keep each line true to the code it links to.
 - `course-map.json`: which task each course-guide lecture goes under (`course_merge.py`; the build fails on a lecture
-  missing from it). `course/` holds the guide's .docx and lecture samples (`course/CLAUDE.md`).
+  missing from it). `course/` holds the guide's .docx (no script makes it, so it can't be regenerated) and the lecture
+  samples (`course/CLAUDE.md`).
+- `workflows.json`: the explainers the PDFs draw, `{workflows: {id: {title, pages, problem, solution, lanes: [{label,
+  steps, loop}]}}}`. Steps are numbered by `load_workflows()`: never write numbers into step text. 1–4 lanes of up to
+  6 steps, steps ≤ 42 characters, labels ≤ 24 with no colon, every lane labelled when there are several.
 - The exam guide's own text appears only where chosen: the 12 sample questions, the scenario and exercise texts
   (`../ccaf-live/briefs.json`) and the task statements' bullets (`../ccaf-live/tasks.json`). Never publish the PDF.
 - Deliberate BEFORE / anti-pattern examples keep the mistake they teach; fix only incidental bugs in them.
@@ -75,9 +80,9 @@ A change to these heuristics changes the site and the PDFs at once, and can move
 
 - `collect()` parses both workbooks into page dicts (slug from serial: `task-1-1`, `scenario-3`). `main()` passes the
   scenarios and tasks to `Site` as `moved`, so links to them lead to their code pages (`code_href`).
-- `site/data/index.json` and `site/data/pages/<slug>.json` (assessments only) are the canonical output; each page also
-  embeds its JSON as `#ccaf-page`. Everything under `site/` but `site/assets/` is rebuilt every run. Addresses come
-  from `../sitekit.py` (root `URLS.md`); a CCAF page has only its current address.
+- `site/data/index.json` and `site/data/pages/<slug>.json` (the assessments and the Final Cheat Sheet) are the
+  canonical output; each page also embeds its JSON as `#ccaf-page`. Everything under `site/` but `site/assets/` is
+  rebuilt every run. Addresses come from `../sitekit.py` (root `URLS.md`); a CCAF page has only its current address.
 - `SHELL` is a `str.format` template (literal braces doubled); `AI_PANEL` / `AI_TOGGLE` are plain strings.
 - **MCQ cards** (`find_mcqs()` in `ccaf_content.py`, `render_mcq`) anchor on the answer marker (`MCQ_ANSWER`), widen
   back to the question and its case-study setup (`_extend`, `_setup`) and forward over the explanation, and put each
@@ -93,6 +98,8 @@ A change to these heuristics changes the site and the PDFs at once, and can move
 
 ## Assets (`site/assets/app.css`, `app.js`, hand-written; `?v=` is their content hash)
 
+- Inter and JetBrains Mono come from Google Fonts (the only network dependency). `font-size-adjust: 0.5` on `body`:
+  change it, not the px sizes, to scale all text.
 - Type scale tokens in `:root` (`--fs-read` 14px, `--fs-small` 13px, `--fs-meta` 12px, `--fs-label` 11.5px,
   `--fs-tiny` 11px); reading text ≥ 13px; the left menu's labels `--nav-label` at ≥ 7:1. `@media print` keeps its pt.
 - `app.js` is one IIFE that returns early with no `#ccaf-page` (the home page): anything the home page needs stays

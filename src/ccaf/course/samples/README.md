@@ -1,6 +1,7 @@
 # Sample code
 
-Every lecture on the site has a code slot. Until a file exists for it, the slot shows a placeholder.
+The sample files of the course guide's lectures. The CCAF build copies the samples of each lecture that
+`src/ccaf/content/course-map.json` uses into its domain project's `course/` folder.
 
 ## Adding a sample
 
@@ -20,18 +21,17 @@ samples/<module>/<ref>-<name>.<ext>
 
 Then rebuild from the repo root:
 
-```powershell
+```bash
 python build.py --strict
 ```
 
 - **Matching:** the build matches files by name only, so the folder just keeps things tidy. Refs are case-insensitive (`1a.01.py` works).
-- **More than one file:** a lecture can have several files. The plain `<ref>.<ext>` file comes first, then the `<ref>-<name>` files in name order. Each one renders as a code block with its path, its language (taken from the extension) and a Copy button.
-- **Warnings:** the build prints a warning for any file that doesn't start with a lecture ref, or whose ref isn't in the course guide. That file is skipped.
-- **Progress:** the build reports `samples: N of 136 lectures`. The home page cards show the count for each module.
+- **More than one file:** a lecture can have several files. The plain `<ref>.<ext>` file comes first, then the `<ref>-<name>` files in name order.
+- **Skipped:** a file that doesn't start with a lecture ref is not used.
 
 ## Header: problem, solution and flow
 
-The lecture's first file (`<ref>.<ext>` or `<ref>-1-…`) opens with a header comment that says what problem the lecture solves and how the code solves it. The site shows it above the code as a Problem / "How it's solved" card and an animated flow diagram. In the code itself, comments render blue and code white.
+The lecture's first file (`<ref>.<ext>` or `<ref>-1-…`) opens with a header comment that says what problem the lecture solves and how the code solves it.
 
 ```python
 """1A.01 · Agents, Workflows, and Chatbots — What's Actually Different
@@ -51,7 +51,7 @@ Run: pip install anthropic, then set ANTHROPIC_API_KEY (or run `ant auth login`)
 """
 ```
 
-- **Labels:** `Problem:`, `Solution:`, `Flow:` and `Run:` start a line. Each one is a single paragraph: it ends at a blank line or at the next label. Other paragraphs stay in the comment but aren't shown on the site.
+- **Labels:** `Problem:`, `Solution:`, `Flow:` and `Run:` start a line. Each one is a single paragraph: it ends at a blank line or at the next label.
 - **Flow:** one lane per line, with steps joined by `->`. An optional `Label:` prefix (up to 24 characters) names the lane, so don't put a colon in a lane's first step. A trailing `↺` loops the last step back to the lane's first. Use at most 4 lanes and 6 steps per lane, with short steps.
 - **Step comments:** steps are numbered 1…N across lanes in reading order. Mark where each step happens in the code with `# Step n: …` (`<!-- Step n: … -->` in Markdown).
 - **Explanatory comments:** comment every section and block, and never leave more than 3 lines of code in a row without a comment.
@@ -65,4 +65,3 @@ Run: pip install anthropic, then set ANTHROPIC_API_KEY (or run `ant auth login`)
   - Markdown: the leading `<!-- … -->` comment, or `# ` comment lines inside the frontmatter when the file must start with `---`.
   - YAML: the leading `#` lines.
   - JSON has no comments, so put the header in another file of the lecture.
-- **Build output:** the build reports `explainers: N of M sampled lectures` and lists the lectures with no header yet. It warns about a Flow line it can't use.

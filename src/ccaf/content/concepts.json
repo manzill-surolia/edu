@@ -1,5 +1,5 @@
 {
- "about": "The exam layer (build_site: cheat sheets, Mindmap, 'Where this fits'). Per task: one concept for each Knowledge (k) and Skills (s) item in section 6 of the exam guide, in our own words (only the item's ref is kept, never its text), the anti-patterns with why each fails and the fix, and the exact names to memorise. `to` is the page, the #step-n where its code shows it, or a file of a live project (live-example5#/REVIEW.md, exercise2#/CLAUDE.md). `guide` counts each task's k and s items, so the build can check that every one has a concept. `versus` lists where the exam's answer differs from Claude Code today, each linked to the code that shows today's way; the projects' READMEs don't repeat it.",
+ "about": "The Final Cheat Sheet's data (final_sheet.py). Per task: one concept for each Knowledge (k) and Skills (s) item in section 6 of the exam guide, in our own words (only the item's ref is kept, never its text), the anti-patterns with why each fails and the fix, and the exact names to memorise. `to` is a task or scenario slug (it leads to its code page) or a file of a live project (live-example5#/REVIEW.md, exercise2#/CLAUDE.md). `guide` counts each task's k and s items, so the build can check that every one has a concept. `versus` lists where the exam's answer differs from Claude Code today, each linked to the code that shows today's way; the projects' READMEs don't repeat it.",
  "guide": {
   "1.1": [
    3,
@@ -195,12 +195,12 @@
     {
      "ref": "1.1.k1",
      "text": "Each turn: call Claude, read stop_reason, run the requested tools on tool_use, send results, repeat until end_turn.",
-     "to": "task-1-1#step-5"
+     "to": "task-1-1"
     },
     {
      "ref": "1.1.k2",
      "text": "Append Claude's tool_use turn, then a user message of tool_result blocks keyed by tool_use_id; the API keeps no state.",
-     "to": "task-1-1#step-7"
+     "to": "task-1-1"
     },
     {
      "ref": "1.1.k3",
@@ -210,17 +210,17 @@
     {
      "ref": "1.1.s1",
      "text": "Code the loop to keep going while stop_reason is \"tool_use\" and to return the final text on \"end_turn\".",
-     "to": "task-1-1#step-8"
+     "to": "task-1-1"
     },
     {
      "ref": "1.1.s2",
      "text": "Before the next call, add every tool_result to messages so Claude uses the new data instead of requesting it again.",
-     "to": "task-1-1#step-7"
+     "to": "task-1-1"
     },
     {
      "ref": "1.1.s3",
      "text": "Don't stop on reply wording, on text being present, or on a low cap; keep a generous cap only as a runaway guard.",
-     "to": "task-1-1#step-2"
+     "to": "task-1-1"
     }
    ],
    "antipatterns": [
@@ -240,7 +240,7 @@
      "mistake": "Loop again without sending the tool results back",
      "why": "The API is stateless, so Claude never sees the extraction and asks for it again.",
      "fix": "Append the assistant turn and one tool_result per tool_use_id before the next call.",
-     "to": "task-1-1#step-3"
+     "to": "task-1-1"
     },
     {
      "mistake": "Keep results in a cache or a one-line summary instead of messages",
@@ -292,32 +292,32 @@
     {
      "ref": "1.2.k2",
      "text": "A subagent sees only the prompt the coordinator builds for it, never the coordinator's history or earlier cases.",
-     "to": "task-1-2#step-7"
+     "to": "task-1-2"
     },
     {
      "ref": "1.2.k3",
      "text": "The coordinator splits the task, picks which subagents this case needs, delegates, then merges what comes back.",
-     "to": "task-1-2#step-1"
+     "to": "task-1-2"
     },
     {
      "ref": "1.2.k4",
      "text": "Too few or too narrow subtasks leave whole areas of a broad topic unresearched, even when every subagent succeeds.",
-     "to": "scenario-3#step-1"
+     "to": "scenario-3"
     },
     {
      "ref": "1.2.s1",
      "text": "Classify the request first and call only the subagents it needs, e.g. routine claims skip the search subagent.",
-     "to": "task-1-2#step-2"
+     "to": "task-1-2"
     },
     {
      "ref": "1.2.s2",
      "text": "Give each subagent a distinct slice of the topic or of the source types, so their searches don't overlap.",
-     "to": "scenario-3#step-1"
+     "to": "scenario-3"
     },
     {
      "ref": "1.2.s3",
      "text": "Loop: check synthesis for gaps, send targeted queries to search and analysis, rerun synthesis; repeat until covered.",
-     "to": "scenario-3#step-8"
+     "to": "scenario-3"
     },
     {
      "ref": "1.2.s4",
@@ -330,19 +330,19 @@
      "mistake": "Run search, analysis and synthesis on every claim",
      "why": "40% of claims are routine, yet each pays 20+ seconds for the full pipeline and its redundant queries.",
      "fix": "Classify complexity first and call only the subagents this claim needs.",
-     "to": "task-1-2#step-2"
+     "to": "task-1-2"
     },
     {
      "mistake": "Pass the coordinator's history, or a summary of it, to synthesis",
      "why": "Earlier claims leak in: 15% of ratings drew on other claims. A shorter summary still carries them.",
      "fix": "Build the subagent prompt from this claim's findings, sources and dates only.",
-     "to": "task-1-2#step-7"
+     "to": "task-1-2"
     },
     {
      "mistake": "Escalate the whole claim to a human when one subagent times out",
      "why": "70% of those claims could be rated on policy alone; the coordinator escalates only because it learns nothing about the failure.",
      "fix": "Return a structured error; retry a transient one once, then continue with the gap flagged.",
-     "to": "task-1-2#step-4"
+     "to": "task-1-2"
     },
     {
      "mistake": "Treat a failed search as an empty result",
@@ -354,7 +354,7 @@
      "mistake": "Split a broad topic into three narrow subtopics",
      "why": "Each subagent finishes its slice, but domains nobody was given, such as regulatory compliance, are never researched.",
      "fix": "Map every domain of the topic first, then assign distinct, non-overlapping slices.",
-     "to": "scenario-3#step-1"
+     "to": "scenario-3"
     }
    ],
    "exact": [
@@ -389,12 +389,12 @@
     {
      "ref": "1.3.k1",
      "text": "Subagents are spawned with the Task tool (now named Agent); the coordinator needs \"Task\" in allowedTools.",
-     "to": "task-1-3#step-1"
+     "to": "task-1-3"
     },
     {
      "ref": "1.3.k2",
      "text": "Nothing passes implicitly: write every fact a subagent needs into its Task prompt; subagents share no memory.",
-     "to": "task-1-3#step-2"
+     "to": "task-1-3"
     },
     {
      "ref": "1.3.k3",
@@ -404,27 +404,27 @@
     {
      "ref": "1.3.k4",
      "text": "To try two directions from one analysis, fork the session: each fork keeps the baseline and diverges on its own.",
-     "to": "task-1-7#step-2"
+     "to": "task-1-7"
     },
     {
      "ref": "1.3.s1",
      "text": "Give synthesis the full findings from search and document analysis inside its prompt, not a recap of them.",
-     "to": "task-1-3#step-6"
+     "to": "task-1-3"
     },
     {
      "ref": "1.3.s2",
      "text": "Pass findings as JSON that keeps each claim apart from its URL, document name, page and date, so citations survive.",
-     "to": "task-1-3#step-5"
+     "to": "task-1-3"
     },
     {
      "ref": "1.3.s3",
      "text": "For parallel work, emit several Task calls in one coordinator response; one call per turn runs them in series.",
-     "to": "task-1-3#step-3"
+     "to": "task-1-3"
     },
     {
      "ref": "1.3.s4",
      "text": "Tell subagents the goal and what a good result looks like rather than a fixed procedure, so they can adapt.",
-     "to": "scenario-3#step-3"
+     "to": "scenario-3"
     }
    ],
    "antipatterns": [
@@ -432,31 +432,31 @@
      "mistake": "Assume the subagent already knows what the coordinator found",
      "why": "Subagents start with a fresh context; the papers and glossary stay with the coordinator.",
      "fix": "Write everything the subagent needs into the Task prompt.",
-     "to": "task-1-3#step-2"
+     "to": "task-1-3"
     },
     {
      "mistake": "Pass findings as prose with inline citations",
      "why": "Claim and source share one string, so synthesis can't trace a claim to its URL or date.",
      "fix": "Return JSON with claim, evidence_excerpt, source_url and publication_date as separate fields.",
-     "to": "task-1-3#step-5"
+     "to": "task-1-3"
     },
     {
      "mistake": "Spawn one subagent per turn for independent subtopics",
      "why": "Each waits for the one before, so total time is the sum of all of them, adding minutes.",
      "fix": "Emit all independent Task calls in a single coordinator response.",
-     "to": "task-1-3#step-3"
+     "to": "task-1-3"
     },
     {
      "mistake": "Put subagent names or their tools in the coordinator's allowedTools",
      "why": "Names aren't tools, and the subagents' tools give the coordinator powers it shouldn't use; Task is still missing.",
      "fix": "Add \"Task\"; give each subagent its own tools in its AgentDefinition.",
-     "to": "task-1-3#step-1"
+     "to": "task-1-3"
     },
     {
      "mistake": "Script the subagent's prompt as a numbered procedure (search X, then Y, then summarize)",
      "why": "A fixed recipe can't adapt when a source is missing or a finding opens a new angle, so coverage suffers.",
      "fix": "State the goal, the scope and what a good result looks like (sources, recency, fields); let it pick the steps.",
-     "to": "scenario-3#step-3"
+     "to": "scenario-3"
     }
    ],
    "exact": [
@@ -527,22 +527,22 @@
     {
      "ref": "1.4.k3",
      "text": "A mid-process escalation must carry the customer, what went wrong and why, and what to do next, in fixed fields.",
-     "to": "task-1-4#step-10"
+     "to": "task-1-4"
     },
     {
      "ref": "1.4.s1",
      "text": "Block process_refund in code until get_customer (page: get_customer_identity) returns a verified ID; say why if blocked.",
-     "to": "task-1-4#step-2"
+     "to": "task-1-4"
     },
     {
      "ref": "1.4.s2",
      "text": "Split a multi-issue message into items, investigate them in parallel against one shared customer record, then merge.",
-     "to": "task-1-4#step-6"
+     "to": "task-1-4"
     },
     {
      "ref": "1.4.s3",
      "text": "The human can't see the chat: hand over the customer ID, root cause, refund amount and the action you recommend.",
-     "to": "task-1-4#step-10"
+     "to": "task-1-4"
     }
    ],
    "antipatterns": [
@@ -550,13 +550,13 @@
      "mistake": "Restate \"Always verify identity first\" more firmly in the prompt",
      "why": "Prompt compliance is probabilistic: 6% of refund requests still skipped verification.",
      "fix": "Gate process_refund in code on a verified customer ID.",
-     "to": "task-1-4#step-2"
+     "to": "task-1-4"
     },
     {
      "mistake": "Force get_customer_identity with tool_choice on the first turn",
      "why": "That guarantees the call runs, not that it verified anyone; a failed check can still be followed by a refund.",
      "fix": "Gate on the result: verified_status must be true.",
-     "to": "task-1-4#step-4"
+     "to": "task-1-4"
     },
     {
      "mistake": "Merge verify and refund into one process_refund_safe tool",
@@ -568,13 +568,13 @@
      "mistake": "Escalate with a vague note or the raw transcript",
      "why": "\"Amount TBD. Customer frustrated.\" costs 20 minutes of re-investigation; a transcript buries the facts.",
      "fix": "Send a structured handoff: customer, order, root cause, refund range, escalation reason.",
-     "to": "task-1-4#step-10"
+     "to": "task-1-4"
     },
     {
      "mistake": "Give each issue of a multi-issue request its own isolated subagent",
      "why": "Linked issues, a $50 refund against a $75 charge, are judged apart, so the contradiction remains.",
      "fix": "One agent splits the items, checks them against one shared record, reconciles before acting.",
-     "to": "task-1-4#step-7"
+     "to": "task-1-4"
     }
    ],
    "exact": [
@@ -609,12 +609,12 @@
     {
      "ref": "1.5.k1",
      "text": "A PostToolUse hook runs after a tool returns and can rewrite the result before Claude reads it.",
-     "to": "task-1-5#step-7"
+     "to": "task-1-5"
     },
     {
      "ref": "1.5.k2",
      "text": "A PreToolUse hook sees each outgoing tool call and can deny it, such as a refund above the cap.",
-     "to": "task-1-5#step-2"
+     "to": "task-1-5"
     },
     {
      "ref": "1.5.k3",
@@ -624,12 +624,12 @@
     {
      "ref": "1.5.s1",
      "text": "Convert Unix seconds, MM/DD/YYYY and numeric status codes to one form in PostToolUse, before the agent sees them.",
-     "to": "task-1-5#step-7"
+     "to": "task-1-5"
     },
     {
      "ref": "1.5.s2",
      "text": "Deny an over-cap process_refund before it runs and return a reason that sends Claude to human escalation.",
-     "to": "task-1-5#step-3"
+     "to": "task-1-5"
     },
     {
      "ref": "1.5.s3",
@@ -642,13 +642,13 @@
      "mistake": "Keep the $500 refund cap only in the system prompt",
      "why": "It was ignored 12% of the time (47 refunds), and the backend doesn't check the amount.",
      "fix": "PreToolUse hook on process_refund: deny over the cap and return an escalation reason.",
-     "to": "task-1-5#step-3"
+     "to": "task-1-5"
     },
     {
      "mistake": "Fix mixed date formats with a PreToolUse hook",
      "why": "The formats arrive in tool results; a pre-call hook only sees the outgoing arguments.",
      "fix": "Normalize timestamps in a PostToolUse hook.",
-     "to": "task-1-5#step-7"
+     "to": "task-1-5"
     },
     {
      "mistake": "Enforce the cap with a PostToolUse hook",
@@ -710,12 +710,12 @@
     {
      "ref": "1.6.k2",
      "text": "Chained review: one prompt per file for local issues, then an integration pass on how files interact (calls, data).",
-     "to": "task-1-6#step-3"
+     "to": "task-1-6"
     },
     {
      "ref": "1.6.k3",
      "text": "An adaptive plan creates and reorders subtasks as discoveries arrive, e.g. an untestable module or a circular import.",
-     "to": "task-1-6#step-9"
+     "to": "task-1-6"
     },
     {
      "ref": "1.6.s1",
@@ -725,12 +725,12 @@
     {
      "ref": "1.6.s2",
      "text": "Review each file alone, then run a separate cross-file pass with a call graph, so attention isn't spread over 18 files.",
-     "to": "task-1-6#step-5"
+     "to": "task-1-6"
     },
     {
      "ref": "1.6.s3",
      "text": "For tests on legacy code: map dependencies, score testability and churn, rank modules, then test and re-plan to 80%.",
-     "to": "task-1-6#step-6"
+     "to": "task-1-6"
     }
    ],
    "antipatterns": [
@@ -738,7 +738,7 @@
      "mistake": "Review all 18 files of a PR in one pass",
      "why": "Attention dilution: one SQL pattern is flagged in auth and passed in payments, and cross-module bugs are missed.",
      "fix": "Per-file local passes, then one cross-file integration pass.",
-     "to": "task-1-6#step-1"
+     "to": "task-1-6"
     },
     {
      "mistake": "Fix a one-pass review with a bigger context window",
@@ -756,7 +756,7 @@
      "mistake": "Write a fixed test plan for all 450 legacy files up front",
      "why": "Testability, coupling and churn are unknown, so the plan goes stale at the first discovery.",
      "fix": "Map, score and rank first; re-plan as findings arrive; stop at measured coverage.",
-     "to": "task-1-6#step-6"
+     "to": "task-1-6"
     },
     {
      "mistake": "Run adaptive discovery on a clearly scoped four-file refactor",
@@ -797,12 +797,12 @@
     {
      "ref": "1.7.k1",
      "text": "claude --resume <name> reopens a named earlier session with its full history, tool results included.",
-     "to": "task-1-7#step-5"
+     "to": "task-1-7"
     },
     {
      "ref": "1.7.k2",
      "text": "Forking copies a session's history into a new session ID; the baseline stays untouched for the next fork.",
-     "to": "task-1-7#step-2"
+     "to": "task-1-7"
     },
     {
      "ref": "1.7.k3",
@@ -812,22 +812,22 @@
     {
      "ref": "1.7.k4",
      "text": "Old tool results in a resumed session compete with fresh reads; a new session seeded with a summary has nothing stale.",
-     "to": "task-1-7#step-7"
+     "to": "task-1-7"
     },
     {
      "ref": "1.7.s1",
      "text": "Name the session for an investigation, then pick it up on a later day by that name with --resume.",
-     "to": "task-1-7#step-1"
+     "to": "task-1-7"
     },
     {
      "ref": "1.7.s2",
      "text": "Fork once per approach from a shared analysis to compare, e.g., two refactoring designs or two test strategies.",
-     "to": "task-1-7#step-3"
+     "to": "task-1-7"
     },
     {
      "ref": "1.7.s3",
      "text": "Resume when the earlier context is still mostly true; start fresh with a summary when its tool results are stale.",
-     "to": "task-1-7#step-6"
+     "to": "task-1-7"
     },
     {
      "ref": "1.7.s4",
@@ -840,7 +840,7 @@
      "mistake": "Resume after a big refactor and ask Claude to \"note any changes\"",
      "why": "The old tool results stay in context and the agent has anchored on them, so it cites code that no longer exists.",
      "fix": "Start fresh with a structured summary plus the changed files' current contents.",
-     "to": "task-1-7#step-8"
+     "to": "task-1-7"
     },
     {
      "mistake": "Fork the session to get rid of stale context",
@@ -852,13 +852,13 @@
      "mistake": "Explore both designs one after the other in one resumed session",
      "why": "The second exploration builds on the first, so the two are neither independent nor fairly comparable.",
      "fix": "Fork the baseline once per approach.",
-     "to": "task-1-7#step-2"
+     "to": "task-1-7"
     },
     {
      "mistake": "Start fresh with a summary although no files changed",
      "why": "It throws away valid, detailed findings and spends setup time for nothing.",
      "fix": "Resume and continue the same thread.",
-     "to": "task-1-7#step-5"
+     "to": "task-1-7"
     },
     {
      "mistake": "Use subagents to continue one baseline analysis in two directions",
@@ -895,17 +895,17 @@
     {
      "ref": "2.1.k1",
      "text": "Claude picks a tool mostly by reading its description; terse one-liners leave it guessing between look-alike tools.",
-     "to": "task-2-1#step-2"
+     "to": "task-2-1"
     },
     {
      "ref": "2.1.k2",
      "text": "A useful description gives the input format, a sample request, edge cases and where its job stops versus its siblings.",
-     "to": "task-2-1#step-4"
+     "to": "task-2-1"
     },
     {
      "ref": "2.1.k3",
      "text": "Near-identical wording (a generic \"analyze\") splits traffic: 31% of coverage questions went to the wrong tool.",
-     "to": "task-2-1#step-3"
+     "to": "task-2-1"
     },
     {
      "ref": "2.1.k4",
@@ -915,7 +915,7 @@
     {
      "ref": "2.1.s1",
      "text": "Write PURPOSE, INPUT, OUTPUT, WHEN TO USE and WHEN NOT for each tool, naming the sibling to call instead.",
-     "to": "task-2-1#step-4"
+     "to": "task-2-1"
     },
     {
      "ref": "2.1.s2",
@@ -925,7 +925,7 @@
     {
      "ref": "2.1.s3",
      "text": "Split catch-all analyze_document into extract_data_points, summarize_content, verify_claim_against_source; own I/O each.",
-     "to": "task-2-1#step-4"
+     "to": "task-2-1"
     },
     {
      "ref": "2.1.s4",
@@ -1005,12 +1005,12 @@
     {
      "ref": "2.2.k1",
      "text": "An MCP tool reports failure by setting isError: true on its result, so the agent reads it as a failure, not as data.",
-     "to": "task-2-2#step-6"
+     "to": "task-2-2"
     },
     {
      "ref": "2.2.k2",
      "text": "Four kinds of failure: transient (timeout, 503), validation (bad input), business (policy rule), permission (access).",
-     "to": "task-2-2#step-4"
+     "to": "task-2-2"
     },
     {
      "ref": "2.2.k3",
@@ -1020,22 +1020,22 @@
     {
      "ref": "2.2.k4",
      "text": "Only failures that clear on their own are worth repeating; flag the rest non-retryable so no calls are wasted on them.",
-     "to": "task-2-2#step-8"
+     "to": "task-2-2"
     },
     {
      "ref": "2.2.s1",
      "text": "With every error, return errorCategory, an isRetryable boolean and a plain-language message, not just a failure flag.",
-     "to": "task-2-2#step-6"
+     "to": "task-2-2"
     },
     {
      "ref": "2.2.s2",
      "text": "For a policy refusal, set retryable false and add a customer-safe reason plus options like a partial refund or credit.",
-     "to": "task-2-2#step-9"
+     "to": "task-2-2"
     },
     {
      "ref": "2.2.s3",
      "text": "A subagent retries its own transient failures; only what it can't fix goes up, with partial results and what it tried.",
-     "to": "scenario-3#step-7"
+     "to": "scenario-3"
     },
     {
      "ref": "2.2.s4",
@@ -1115,7 +1115,7 @@
     {
      "ref": "2.3.k1",
      "text": "An agent with ~18 tools picks worse than one with the 4-5 its role needs; SynthesisAgent 16→9 tools cut misuse 18%→2%.",
-     "to": "task-2-3#step-1"
+     "to": "task-2-3"
     },
     {
      "ref": "2.3.k2",
@@ -1125,17 +1125,17 @@
     {
      "ref": "2.3.k3",
      "text": "Give each agent its role's tools only, plus a narrow cross-role tool where it often needs one.",
-     "to": "task-2-3#step-2"
+     "to": "task-2-3"
     },
     {
      "ref": "2.3.k4",
      "text": "tool_choice: auto (tool or text), any (must call a tool, Claude picks), or {\"type\": \"tool\", \"name\": ...} (that tool).",
-     "to": "task-2-3#step-4"
+     "to": "task-2-3"
     },
     {
      "ref": "2.3.s1",
      "text": "Set each subagent's tools list to its role; a prompt line saying \"don't search the web\" restricts nothing.",
-     "to": "task-2-3#step-1"
+     "to": "task-2-3"
     },
     {
      "ref": "2.3.s2",
@@ -1145,17 +1145,17 @@
     {
      "ref": "2.3.s3",
      "text": "Give synthesis a light verify_fact for quick checks; anything needing new research goes back through the coordinator.",
-     "to": "task-2-3#step-3"
+     "to": "task-2-3"
     },
     {
      "ref": "2.3.s4",
      "text": "Name extract_metadata in tool_choice on the first request so it runs first, then let later turns run on auto.",
-     "to": "task-2-3#step-4"
+     "to": "task-2-3"
     },
     {
      "ref": "2.3.s5",
      "text": "Use tool_choice any when the reply must be a tool call, never plain text, but Claude may pick which tool.",
-     "to": "task-4-3#step-8"
+     "to": "task-4-3"
     }
    ],
    "antipatterns": [
@@ -1175,7 +1175,7 @@
      "mistake": "Offer the extraction tool on auto and expect a tool call every time",
      "why": "On auto Claude may reply in prose (\"I'll extract this for you...\") instead of calling the tool.",
      "fix": "Use tool_choice any or the named tool when a call is required.",
-     "to": "task-4-3#step-2"
+     "to": "task-4-3"
     },
     {
      "mistake": "Add a routing classifier that pre-selects the tool for the agent",
@@ -1187,7 +1187,7 @@
      "mistake": "Force verify_return_policy with tool_choice to stop refunds on ineligible items",
      "why": "Forcing makes the check run, not pass; after an ineligible result Claude can still call process_refund.",
      "fix": "Gate process_refund in code or a PreToolUse hook on the check's result.",
-     "to": "task-2-3#step-7"
+     "to": "task-2-3"
     }
    ],
    "exact": [
@@ -1230,37 +1230,37 @@
     {
      "ref": "2.4.k1",
      "text": "Project scope (.mcp.json, committed) holds servers the team shares; user scope (~/.claude.json) holds your own trials.",
-     "to": "task-2-4#step-1"
+     "to": "task-2-4"
     },
     {
      "ref": "2.4.k2",
      "text": "Write secrets in .mcp.json as ${VAR}; each developer's environment fills them in, so no token is ever committed.",
-     "to": "task-2-4#step-2"
+     "to": "task-2-4"
     },
     {
      "ref": "2.4.k3",
      "text": "At startup Claude Code connects every configured server and lists its tools; all of them are callable side by side.",
-     "to": "task-2-4#step-6"
+     "to": "task-2-4"
     },
     {
      "ref": "2.4.k4",
      "text": "MCP resources expose read-only catalogs (issues, docs, schemas) the agent reads once instead of probing with tool calls.",
-     "to": "task-2-4#step-10"
+     "to": "task-2-4"
     },
     {
      "ref": "2.4.s1",
      "text": "Commit team servers under mcpServers in .mcp.json with ${TOKEN} references, plus a .env.example naming what to set.",
-     "to": "task-2-4#step-3"
+     "to": "task-2-4"
     },
     {
      "ref": "2.4.s2",
      "text": "Put a personal or trial server in ~/.claude.json: it loads only on your machine and never reaches teammates.",
-     "to": "task-2-4#step-4"
+     "to": "task-2-4"
     },
     {
      "ref": "2.4.s3",
      "text": "Describe MCP tools fully (what they do, what they return) so Claude doesn't settle for built-in Grep instead.",
-     "to": "scenario-4#step-2"
+     "to": "scenario-4"
     },
     {
      "ref": "2.4.s4",
@@ -1270,7 +1270,7 @@
     {
      "ref": "2.4.s5",
      "text": "Publish catalogs such as policies or schemas as resources, so the agent sees what exists before it calls any tool.",
-     "to": "task-2-4#step-10"
+     "to": "task-2-4"
     }
    ],
    "antipatterns": [
@@ -1284,7 +1284,7 @@
      "mistake": "Commit the API token itself in .mcp.json",
      "why": "The secret reaches everyone with repo access and stays in git history.",
      "fix": "Write ${SALESFORCE_API_TOKEN}; commit a .env.example with names only.",
-     "to": "task-2-4#step-2"
+     "to": "task-2-4"
     },
     {
      "mistake": "Use ${VAR:-} empty defaults to silence the missing-variable warning",
@@ -1302,7 +1302,7 @@
      "mistake": "Call lookup_policy_details for every claim against static policy data",
      "why": "Each call costs a round trip and tokens, and the agent never sees the whole catalog.",
      "fix": "Expose the catalog as an MCP resource the agent reads once.",
-     "to": "task-2-4#step-10"
+     "to": "task-2-4"
     }
    ],
    "exact": [
@@ -1345,37 +1345,37 @@
     {
      "ref": "2.5.k1",
      "text": "Grep looks inside files: function names, error strings, import lines.",
-     "to": "task-2-5#step-2"
+     "to": "task-2-5"
     },
     {
      "ref": "2.5.k2",
      "text": "Glob matches file paths by name or extension pattern and never opens the files.",
-     "to": "task-2-5#step-1"
+     "to": "task-2-5"
     },
     {
      "ref": "2.5.k3",
      "text": "Read loads a whole file, Write replaces a whole file, Edit swaps an exact old_string that must occur once.",
-     "to": "task-2-5#step-5"
+     "to": "task-2-5"
     },
     {
      "ref": "2.5.k4",
      "text": "If Edit's match isn't unique, widen old_string first; if nothing is unique, Read the file and Write it back whole.",
-     "to": "task-2-5#step-8"
+     "to": "task-2-5"
     },
     {
      "ref": "2.5.s1",
      "text": "To find every caller of a function, or where an error message is raised, Grep the code for it.",
-     "to": "task-2-5#step-2"
+     "to": "task-2-5"
     },
     {
      "ref": "2.5.s2",
      "text": "To list files such as **/*.test.tsx, use Glob: it matches paths, it doesn't search contents.",
-     "to": "task-2-5#step-1"
+     "to": "task-2-5"
     },
     {
      "ref": "2.5.s3",
      "text": "Read + Write: load the full file, change it, write all of it back with every untouched line kept.",
-     "to": "task-2-5#step-9"
+     "to": "task-2-5"
     },
     {
      "ref": "2.5.s4",
@@ -1385,7 +1385,7 @@
     {
      "ref": "2.5.s5",
      "text": "For wrapper modules, find what they re-export, then Grep for each exported name and for files importing the wrapper.",
-     "to": "task-2-5#step-3"
+     "to": "task-2-5"
     }
    ],
    "antipatterns": [
@@ -1405,7 +1405,7 @@
      "mistake": "Jump to Read + Write when Edit says the match isn't unique",
      "why": "A longer old_string with surrounding lines is usually unique; rewriting the whole file risks unrelated lines and is hard to review.",
      "fix": "Retry Edit with more surrounding lines; use Read + Write only when no unique anchor exists.",
-     "to": "task-2-5#step-7"
+     "to": "task-2-5"
     },
     {
      "mistake": "Set replace_all to get past the uniqueness error",
@@ -1417,7 +1417,7 @@
      "mistake": "Treat one Grep pass as the complete list of callers",
      "why": "Code that imports a re-exported alias never mentions the original name.",
      "fix": "Find re-exports, then Grep for each exported name and its importers.",
-     "to": "task-2-5#step-3"
+     "to": "task-2-5"
     }
    ],
    "exact": [
@@ -1473,7 +1473,7 @@
     {
      "ref": "3.1.k2",
      "text": "~/.claude/CLAUDE.md sits on one machine outside git, so teammates and new hires never receive it.",
-     "to": "task-3-1#step-1"
+     "to": "task-3-1"
     },
     {
      "ref": "3.1.k3",
@@ -1483,7 +1483,7 @@
     {
      "ref": "3.1.k4",
      "text": ".claude/rules/*.md replaces one huge CLAUDE.md with topic files that Claude Code finds on its own, no import needed.",
-     "to": "task-3-3#step-3"
+     "to": "task-3-3"
     },
     {
      "ref": "3.1.k5",
@@ -1493,7 +1493,7 @@
     {
      "ref": "3.1.s1",
      "text": "Teammate lacks a convention? Check where it lives: in ~/.claude it never left its author's machine. Move it to the repo.",
-     "to": "task-3-1#step-3"
+     "to": "task-3-1"
     },
     {
      "ref": "3.1.s2",
@@ -1503,12 +1503,12 @@
     {
      "ref": "3.1.s3",
      "text": "Break a long CLAUDE.md into focused files such as testing.md, api-conventions.md and deployment.md in .claude/rules/.",
-     "to": "task-3-3#step-3"
+     "to": "task-3-3"
     },
     {
      "ref": "3.1.s4",
      "text": "When sessions behave differently, run /memory to list the CLAUDE.md and rule files that actually loaded.",
-     "to": "task-3-1#step-9"
+     "to": "task-3-1"
     },
     {
      "ref": "3.1.s5",
@@ -1521,7 +1521,7 @@
      "mistake": "Keep the team's test conventions in your personal ~/.claude/CLAUDE.md",
      "why": "It loads only on your machine and isn't in git, so a new hire's tests miss the mocks and fail review.",
      "fix": "Commit them to .claude/CLAUDE.md or a .claude/rules/ file.",
-     "to": "task-3-1#step-1"
+     "to": "task-3-1"
     },
     {
      "mistake": "Have everyone @-import a shared file from their own ~/.claude/CLAUDE.md",
@@ -1587,32 +1587,32 @@
     {
      "ref": "3.2.k1",
      "text": "Commands in .claude/commands/ are committed and reach every clone; those in ~/.claude/commands/ stay on your machine.",
-     "to": "task-3-2#step-4"
+     "to": "task-3-2"
     },
     {
      "ref": "3.2.k2",
      "text": "A skill is .claude/skills/<name>/SKILL.md; its frontmatter can set context: fork, allowed-tools and argument-hint.",
-     "to": "task-3-2#step-7"
+     "to": "task-3-2"
     },
     {
      "ref": "3.2.k3",
      "text": "context: fork runs the skill in a subagent with its own context window; only its result returns to the main chat.",
-     "to": "task-3-2#step-9"
+     "to": "task-3-2"
     },
     {
      "ref": "3.2.k4",
      "text": "Personal variant of a team skill: ~/.claude/skills/ under a new name, so it never reaches or clashes with the team's.",
-     "to": "task-3-2#step-5"
+     "to": "task-3-2"
     },
     {
      "ref": "3.2.s1",
      "text": "Put a team workflow such as /summarize-pr in .claude/commands/summarize-pr.md and commit it.",
-     "to": "task-3-2#step-4"
+     "to": "task-3-2"
     },
     {
      "ref": "3.2.s2",
      "text": "Add context: fork to skills that print a lot (codebase scans) or explore ideas, so the main session stays clean.",
-     "to": "task-3-2#step-7"
+     "to": "task-3-2"
     },
     {
      "ref": "3.2.s3",
@@ -1635,7 +1635,7 @@
      "mistake": "Paste a long discovery procedure into CLAUDE.md so it's always available",
      "why": "2000+ words load into every session, even a quick bug fix, and the scan's findings get lost.",
      "fix": "Make it a skill, with context: fork if it prints a lot.",
-     "to": "task-3-2#step-2"
+     "to": "task-3-2"
     },
     {
      "mistake": "Run /compact after a verbose skill instead of isolating it",
@@ -1647,7 +1647,7 @@
      "mistake": "Install a team command into ~/.claude/commands/ with an onboarding script",
      "why": "Copies drift, new hires depend on the script having run, and deleting local config removes the command.",
      "fix": "Commit it to .claude/commands/.",
-     "to": "task-3-2#step-4"
+     "to": "task-3-2"
     },
     {
      "mistake": "Tell the skill in its body never to call Bash or Write",
@@ -1714,12 +1714,12 @@
     {
      "ref": "3.3.k1",
      "text": "A rule file opens with YAML frontmatter whose paths list holds globs, e.g. paths: [\"**/*.test.tsx\"].",
-     "to": "task-3-3#step-4"
+     "to": "task-3-3"
     },
     {
      "ref": "3.3.k2",
      "text": "A scoped rule enters context only when Claude reads or edits a matching file, so unrelated rules cost no tokens.",
-     "to": "task-3-3#step-8"
+     "to": "task-3-3"
     },
     {
      "ref": "3.3.k3",
@@ -1729,12 +1729,12 @@
     {
      "ref": "3.3.s1",
      "text": "Write .claude/rules/terraform.md with paths: [\"infrastructure/**/*.tf\"] so it loads only for Terraform files.",
-     "to": "task-3-3#step-4"
+     "to": "task-3-3"
     },
     {
      "ref": "3.3.s2",
      "text": "Match by file type, not location: **/*.test.tsx catches every React test wherever it sits.",
-     "to": "task-3-3#step-7"
+     "to": "task-3-3"
     },
     {
      "ref": "3.3.s3",
@@ -1747,7 +1747,7 @@
      "mistake": "@-import the rule files from the root CLAUDE.md",
      "why": "Imports load at launch in every session and ignore the paths globs.",
      "fix": "Leave them out: .claude/rules/ files are found automatically.",
-     "to": "task-3-3#step-10"
+     "to": "task-3-3"
     },
     {
      "mistake": "Split conventions into rule files but leave out the paths frontmatter",
@@ -1802,22 +1802,22 @@
     {
      "ref": "3.4.k1",
      "text": "Plan mode fits big jobs: many files, several valid designs, architectural choices, or a history of side effects.",
-     "to": "task-3-4#step-4"
+     "to": "task-3-4"
     },
     {
      "ref": "3.4.k2",
      "text": "Direct execution fits a small, clear change, such as one extra check in one function.",
-     "to": "task-3-4#step-2"
+     "to": "task-3-4"
     },
     {
      "ref": "3.4.k3",
      "text": "Plan mode explores read-only and yields a plan you approve, so a wrong approach is caught before code changes.",
-     "to": "task-3-4#step-5"
+     "to": "task-3-4"
     },
     {
      "ref": "3.4.k4",
      "text": "The Explore subagent does the noisy file searching in its own context and hands back only a summary.",
-     "to": "task-3-4#step-6"
+     "to": "task-3-4"
     },
     {
      "ref": "3.4.s1",
@@ -1827,17 +1827,17 @@
     {
      "ref": "3.4.s2",
      "text": "Go direct when a stack trace points at one function and the fix is known: edit it, then run the tests.",
-     "to": "task-3-4#step-1"
+     "to": "task-3-4"
     },
     {
      "ref": "3.4.s3",
      "text": "In multi-phase work, send discovery to the Explore subagent so file reads don't fill the main context.",
-     "to": "task-3-4#step-6"
+     "to": "task-3-4"
     },
     {
      "ref": "3.4.s4",
      "text": "Plan the migration (wrapper, then direct calls, then timezone code), approve it, then build it pattern by pattern.",
-     "to": "task-3-4#step-7"
+     "to": "task-3-4"
     }
    ],
    "antipatterns": [
@@ -1851,7 +1851,7 @@
      "mistake": "Use plan mode for a one-line fix with a clear stack trace",
      "why": "The approach is already settled, so planning only adds latency.",
      "fix": "Direct execution, then run the tests.",
-     "to": "task-3-4#step-1"
+     "to": "task-3-4"
     },
     {
      "mistake": "Switch to a larger context window to hold all the discovery output",
@@ -1863,13 +1863,13 @@
      "mistake": "Rely on plan mode alone for a discovery that reads hundreds of files",
      "why": "Plan mode controls when code changes, not where discovery output goes; the reads still fill the context.",
      "fix": "Combine plan mode with the Explore subagent.",
-     "to": "task-3-4#step-6"
+     "to": "task-3-4"
     },
     {
      "mistake": "List every moment import with Explore, then replace all calls in one pass",
      "why": "Finding files isn't a design: direct calls, the wrapper and the plugins each need their own path.",
      "fix": "Plan per pattern, then execute pattern by pattern.",
-     "to": "task-3-4#step-7"
+     "to": "task-3-4"
     }
    ],
    "exact": [
@@ -1896,47 +1896,47 @@
     {
      "ref": "3.5.k1",
      "text": "When prose keeps being misread, real input/output pairs show the expected transformation exactly.",
-     "to": "task-3-5#step-4"
+     "to": "task-3-5"
     },
     {
      "ref": "3.5.k2",
      "text": "Write the tests first, then share each run's failures (input, expected, actual) until the code passes.",
-     "to": "task-3-5#step-6"
+     "to": "task-3-5"
     },
     {
      "ref": "3.5.k3",
      "text": "Ask Claude to question you before coding, so it surfaces constraints you hadn't written down.",
-     "to": "task-3-5#step-9"
+     "to": "task-3-5"
     },
     {
      "ref": "3.5.k4",
      "text": "Bugs whose fixes affect each other go in one message; unrelated bugs are fixed one at a time.",
-     "to": "task-3-5#step-8"
+     "to": "task-3-5"
     },
     {
      "ref": "3.5.s1",
      "text": "Give 2-3 real problem records with their expected output, e.g. a null nested address and an MM/DD/YYYY date.",
-     "to": "task-3-5#step-4"
+     "to": "task-3-5"
     },
     {
      "ref": "3.5.s2",
      "text": "Tests cover expected behavior, edge cases and performance needs; you write the expected outputs, not Claude.",
-     "to": "task-3-5#step-5"
+     "to": "task-3-5"
     },
     {
      "ref": "3.5.s3",
      "text": "In an unfamiliar area, let Claude ask how the data changes and how stale it may be before it builds, e.g. a cache.",
-     "to": "task-3-5#step-10"
+     "to": "task-3-5"
     },
     {
      "ref": "3.5.s4",
      "text": "To fix an edge case, send a concrete test: this input (say a null field) must produce exactly this output.",
-     "to": "task-3-5#step-4"
+     "to": "task-3-5"
     },
     {
      "ref": "3.5.s5",
      "text": "Send interacting bugs (null check vs tax rule) together with how they interact; send the independent one alone.",
-     "to": "task-3-5#step-8"
+     "to": "task-3-5"
     }
    ],
    "antipatterns": [
@@ -1944,7 +1944,7 @@
      "mistake": "Rewrite the prose spec once more as a more detailed rule list",
      "why": "It is still prose, and three rounds of more detail were already read inconsistently.",
      "fix": "Show 2-3 real input/output pairs.",
-     "to": "task-3-5#step-3"
+     "to": "task-3-5"
     },
     {
      "mistake": "Wrap each field conversion in try/except and log the failures",
@@ -1962,13 +1962,13 @@
      "mistake": "Fix interacting bugs in separate messages or parallel sessions",
      "why": "Each fix is designed without the other's constraint, so the null check collides with the tax logic.",
      "fix": "Describe both bugs, and how they interact, in one message.",
-     "to": "task-3-5#step-8"
+     "to": "task-3-5"
     },
     {
      "mistake": "Hand over a detailed spec instead of an interview in an unfamiliar domain",
      "why": "A spec holds only the constraints you thought of; the webhook update rate was missing, so the cache TTL was wrong.",
      "fix": "Let Claude ask about updates, staleness and failure modes first.",
-     "to": "task-3-5#step-9"
+     "to": "task-3-5"
     }
    ],
    "exact": [
@@ -1991,22 +1991,22 @@
     {
      "ref": "3.6.k1",
      "text": "-p (--print) runs one prompt, prints the result and exits, so a pipeline never waits for input.",
-     "to": "task-3-6#step-3"
+     "to": "task-3-6"
     },
     {
      "ref": "3.6.k2",
      "text": "--output-format json returns an envelope; add --json-schema and the validated object lands in structured_output.",
-     "to": "task-3-6#step-5"
+     "to": "task-3-6"
     },
     {
      "ref": "3.6.k3",
      "text": "Claude Code reads CLAUDE.md in CI as well, so review criteria, test standards and fixtures belong there.",
-     "to": "task-3-6#step-4"
+     "to": "task-3-6"
     },
     {
      "ref": "3.6.k4",
      "text": "The session that wrote the code is anchored on its own reasoning; a fresh instance reviews it far more critically.",
-     "to": "task-3-6#step-10"
+     "to": "task-3-6"
     },
     {
      "ref": "3.6.k5",
@@ -2026,12 +2026,12 @@
     {
      "ref": "3.6.s1",
      "text": "Always call claude -p in CI; without it an interactive session opens and the job hangs until it times out.",
-     "to": "task-3-6#step-1"
+     "to": "task-3-6"
     },
     {
      "ref": "3.6.s2",
      "text": "Pass --output-format json with --json-schema; a script then reads structured_output and posts inline PR comments.",
-     "to": "task-3-6#step-6"
+     "to": "task-3-6"
     },
     {
      "ref": "3.6.s3",
@@ -2041,12 +2041,12 @@
     {
      "ref": "3.6.s4",
      "text": "Give the existing tests by name with what each covers, so generation skips scenarios already tested.",
-     "to": "task-3-6#step-7"
+     "to": "task-3-6"
     },
     {
      "ref": "3.6.s5",
      "text": "Document test standards, what makes a test worth adding, and the available fixtures in CLAUDE.md.",
-     "to": "task-3-6#step-4"
+     "to": "task-3-6"
     },
     {
      "ref": "3.6.s6",
@@ -2064,7 +2064,7 @@
      "mistake": "Run claude \"prompt\" in the workflow without -p",
      "why": "An interactive session opens and waits for a next message; the runner times out after 30 minutes.",
      "fix": "Use claude -p \"prompt\".",
-     "to": "task-3-6#step-1"
+     "to": "task-3-6"
     },
     {
      "mistake": "Add --output-format json to stop the hang",
@@ -2076,13 +2076,13 @@
      "mistake": "Review in the generating session (--continue, or \"review it as if someone else wrote it\")",
      "why": "Its generation reasoning stays in context, so it defends its own choices instead of finding bugs.",
      "fix": "Review in a separate job with a fresh claude -p that never saw that reasoning.",
-     "to": "task-3-6#step-10"
+     "to": "task-3-6"
     },
     {
      "mistake": "List test file paths in the prompt and expect no duplicate tests",
      "why": "Paths say where tests live, not what they cover, so test_user_login_success is proposed again.",
      "fix": "Pass each test's name with what it covers.",
-     "to": "task-3-6#step-8"
+     "to": "task-3-6"
     },
     {
      "mistake": "Re-run the full review on each new commit with no record of earlier comments",
@@ -2149,12 +2149,12 @@
     {
      "ref": "4.1.k1",
      "text": "Name the exact condition to flag (a comment that contradicts what the code does), not a goal like \"accurate comments\".",
-     "to": "task-4-1#step-5"
+     "to": "task-4-1"
     },
     {
      "ref": "4.1.k2",
      "text": "\"Be conservative\" or \"high-confidence only\" leaves Claude guessing what matters; it is already sure about nitpicks.",
-     "to": "task-4-1#step-2"
+     "to": "task-4-1"
     },
     {
      "ref": "4.1.k3",
@@ -2164,7 +2164,7 @@
     {
      "ref": "4.1.s1",
      "text": "Write a REPORT list (logic bugs, security, leaks, critical error paths) and a SKIP list (naming, style, local habits).",
-     "to": "task-4-1#step-6"
+     "to": "task-4-1"
     },
     {
      "ref": "4.1.s2",
@@ -2174,7 +2174,7 @@
     {
      "ref": "4.1.s3",
      "text": "Define each severity level by impact context, and pair similar code rated High and Low with the reason for each.",
-     "to": "task-4-1#step-10"
+     "to": "task-4-1"
     }
    ],
    "antipatterns": [
@@ -2241,17 +2241,17 @@
     {
      "ref": "4.2.k1",
      "text": "When detailed instructions still give uneven results, a few worked examples are the surest fix.",
-     "to": "task-4-2#step-5"
+     "to": "task-4-2"
     },
     {
      "ref": "4.2.k2",
      "text": "Examples pay off on borderline cases: which tool for a vague request, or whether an unwrapped await is really a bug.",
-     "to": "task-4-2#step-9"
+     "to": "task-4-2"
     },
     {
      "ref": "4.2.k3",
      "text": "Examples with their reasoning teach the rule behind each verdict, so Claude handles patterns no example shows.",
-     "to": "task-4-2#step-6"
+     "to": "task-4-2"
     },
     {
      "ref": "4.2.k4",
@@ -2261,17 +2261,17 @@
     {
      "ref": "4.2.s1",
      "text": "Write 2-4 examples of ambiguous cases, each saying why the chosen action beat the plausible alternatives.",
-     "to": "task-4-2#step-6"
+     "to": "task-4-2"
     },
     {
      "ref": "4.2.s2",
      "text": "Show the exact finding shape in every example (location, issue, severity, fix) so every finding comes back the same way.",
-     "to": "task-4-2#step-7"
+     "to": "task-4-2"
     },
     {
      "ref": "4.2.s3",
      "text": "Pair FLAG and DON'T FLAG cases, such as a caller's try/catch versus a swallowed error, to cut false positives.",
-     "to": "task-4-2#step-5"
+     "to": "task-4-2"
     },
     {
      "ref": "4.2.s4",
@@ -2351,17 +2351,17 @@
     {
      "ref": "4.3.k1",
      "text": "Define the output as a tool's input_schema; the tool_use input arrives as parsed JSON, so syntax errors go away.",
-     "to": "task-4-3#step-3"
+     "to": "task-4-3"
     },
     {
      "ref": "4.3.k2",
      "text": "tool_choice auto: may answer in text; any: must call a tool of its choosing; tool: must call the named one.",
-     "to": "task-4-3#step-5"
+     "to": "task-4-3"
     },
     {
      "ref": "4.3.k3",
      "text": "A schema-valid result can still be wrong: line items that miss the total, a value put in the wrong field.",
-     "to": "task-4-3#step-10"
+     "to": "task-4-3"
     },
     {
      "ref": "4.3.k4",
@@ -2371,22 +2371,22 @@
     {
      "ref": "4.3.s1",
      "text": "Give the extraction tool a JSON schema, then take block.input from the tool_use block as your data.",
-     "to": "task-4-3#step-6"
+     "to": "task-4-3"
     },
     {
      "ref": "4.3.s2",
      "text": "Several extraction schemas and an unknown document type: tool_choice any, and block.name tells which one ran.",
-     "to": "task-4-3#step-8"
+     "to": "task-4-3"
     },
     {
      "ref": "4.3.s3",
      "text": "To make one extraction run before enrichment, force it: tool_choice {\"type\": \"tool\", \"name\": ...}.",
-     "to": "task-4-3#step-5"
+     "to": "task-4-3"
     },
     {
      "ref": "4.3.s4",
      "text": "Type fields a source may lack as [\"string\", \"null\"] and keep them out of required, so Claude returns null, not a guess.",
-     "to": "task-4-3#step-4"
+     "to": "task-4-3"
     },
     {
      "ref": "4.3.s5",
@@ -2478,42 +2478,42 @@
     {
      "ref": "4.4.k1",
      "text": "On a retry, quote the specific validation error so Claude knows exactly what to correct.",
-     "to": "task-4-4#step-3"
+     "to": "task-4-4"
     },
     {
      "ref": "4.4.k2",
      "text": "A retry can't create data the document doesn't hold; an absent field stays absent however often you ask.",
-     "to": "task-4-4#step-7"
+     "to": "task-4-4"
     },
     {
      "ref": "4.4.k3",
      "text": "Record which code construct set off each finding (detected_pattern) so dismissed findings can be grouped and studied.",
-     "to": "task-5-5#step-1"
+     "to": "task-5-5"
     },
     {
      "ref": "4.4.k4",
      "text": "Tool schemas remove syntax errors; semantic ones (sums that disagree, values in the wrong field) need checks in code.",
-     "to": "task-4-3#step-10"
+     "to": "task-4-3"
     },
     {
      "ref": "4.4.s1",
      "text": "The retry carries the original document, the failed extraction and the exact error message.",
-     "to": "task-4-4#step-3"
+     "to": "task-4-4"
     },
     {
      "ref": "4.4.s2",
      "text": "Retry format and structure errors; don't retry when the value lives only in a document Claude never received.",
-     "to": "task-4-4#step-6"
+     "to": "task-4-4"
     },
     {
      "ref": "4.4.s3",
      "text": "Give each finding a detected_pattern; when developers dismiss findings, group by it to spot the noisy patterns.",
-     "to": "task-5-5#step-1"
+     "to": "task-5-5"
     },
     {
      "ref": "4.4.s4",
      "text": "Extract stated_total beside calculated_total, and set conflict_detected when the source disagrees with itself.",
-     "to": "task-4-4#step-8"
+     "to": "task-4-4"
     }
    ],
    "antipatterns": [
@@ -2584,12 +2584,12 @@
     {
      "ref": "4.5.k1",
      "text": "Message Batches cost half as much, may take up to 24 hours, and promise no latency.",
-     "to": "task-4-5#step-9"
+     "to": "task-4-5"
     },
     {
      "ref": "4.5.k2",
      "text": "Batch work nobody waits on (nightly reports, weekly audits); keep blocking work such as pre-merge checks synchronous.",
-     "to": "task-4-5#step-1"
+     "to": "task-4-5"
     },
     {
      "ref": "4.5.k3",
@@ -2599,27 +2599,27 @@
     {
      "ref": "4.5.k4",
      "text": "Give each request a unique custom_id; results come back in any order, and custom_id is how you pair them.",
-     "to": "task-4-5#step-4"
+     "to": "task-4-5"
     },
     {
      "ref": "4.5.s1",
      "text": "Pick by latency: synchronous Messages API when someone waits, Message Batches API for overnight or weekly runs.",
-     "to": "task-4-5#step-2"
+     "to": "task-4-5"
     },
     {
      "ref": "4.5.s2",
      "text": "Next-submit wait + 24 h must fit the SLA (4-hour windows suit a 30-hour SLA). Fixed deadline: submit 24 h + margin early",
-     "to": "task-4-5#step-10"
+     "to": "task-4-5"
     },
     {
      "ref": "4.5.s3",
      "text": "Find failures by custom_id and resubmit only those, chunking any document that was too long.",
-     "to": "task-4-5#step-8"
+     "to": "task-4-5"
     },
     {
      "ref": "4.5.s4",
      "text": "Tune the prompt on a few sample items first, then batch the full set, so fewer requests need resubmitting.",
-     "to": "scenario-5#step-7"
+     "to": "scenario-5"
     }
    ],
    "antipatterns": [
@@ -2695,22 +2695,22 @@
     {
      "ref": "4.6.k2",
      "text": "A fresh instance without that context finds more than self-review prompts or extended thinking in the same session.",
-     "to": "task-4-6#step-7"
+     "to": "task-4-6"
     },
     {
      "ref": "4.6.k3",
      "text": "Split big reviews into per-file passes plus a cross-file pass, so no file is skimmed and verdicts stay consistent.",
-     "to": "task-4-6#step-4"
+     "to": "task-4-6"
     },
     {
      "ref": "4.6.s1",
      "text": "Review generated code with a second, separate Claude call that never saw the generator's reasoning.",
-     "to": "task-3-6#step-10"
+     "to": "task-3-6"
     },
     {
      "ref": "4.6.s2",
      "text": "Pass 1: one call per file for local bugs. Pass 2: a separate call with all files for data flow and contracts.",
-     "to": "task-4-6#step-6"
+     "to": "task-4-6"
     },
     {
      "ref": "4.6.s3",
@@ -2783,17 +2783,17 @@
     {
      "ref": "5.1.k2",
      "text": "\"Lost in the middle\": Claude reads the start and end of a long input reliably but can skip findings placed mid-context.",
-     "to": "task-5-1#step-4"
+     "to": "task-5-1"
     },
     {
      "ref": "5.1.k3",
      "text": "Raw tool output piles up: an order lookup can return 40+ fields when the case needs about 5, crowding out key facts.",
-     "to": "task-5-1#step-2"
+     "to": "task-5-1"
     },
     {
      "ref": "5.1.k4",
      "text": "The API keeps no state: every request resends the whole conversation, or Claude loses the thread.",
-     "to": "task-1-1#step-4"
+     "to": "task-1-1"
     },
     {
      "ref": "5.1.k5",
@@ -2803,17 +2803,17 @@
     {
      "ref": "5.1.s1",
      "text": "Copy amounts, dates, order IDs and statuses into a CASE FACTS block sent first in every request, never summarized.",
-     "to": "task-5-1#step-7"
+     "to": "task-5-1"
     },
     {
      "ref": "5.1.s2",
      "text": "With several issues in one session, keep each issue's order ID, amount and status as its own structured record.",
-     "to": "task-5-1#step-5"
+     "to": "task-5-1"
     },
     {
      "ref": "5.1.s3",
      "text": "Cut each tool result down to the fields the task needs (ID, amount, return window, status) before it enters history.",
-     "to": "task-5-1#step-6"
+     "to": "task-5-1"
     },
     {
      "ref": "5.1.s4",
@@ -2823,7 +2823,7 @@
     {
      "ref": "5.1.s5",
      "text": "Have subagents return dates, source locations and method notes in their structured output so synthesis stays accurate.",
-     "to": "task-5-6#step-2"
+     "to": "task-5-6"
     },
     {
      "ref": "5.1.s6",
@@ -2842,7 +2842,7 @@
      "mistake": "Add a prompt rule telling the agent to quote the exact amounts",
      "why": "An instruction doesn't move the facts: they stay buried among tool output in the middle of the context.",
      "fix": "Move the facts into a block at the top of each request.",
-     "to": "task-5-1#step-7"
+     "to": "task-5-1"
     },
     {
      "mistake": "Switch to a model with a bigger context window",
@@ -2854,7 +2854,7 @@
      "mistake": "Append whole tool results (40+ fields per order) to the history",
      "why": "Irrelevant fields eat tokens and push the facts that matter into the middle of the context.",
      "fix": "Extract the 4-5 relevant fields once; keep history to the user's words and Claude's replies.",
-     "to": "task-5-1#step-2"
+     "to": "task-5-1"
     },
     {
      "mistake": "Let subagents hand synthesis 2,000-token prose reports",
@@ -2895,22 +2895,22 @@
     {
      "ref": "5.2.k1",
      "text": "Escalate for three reasons: the customer asks for a human, the policy has a gap or needs an exception, or no progress.",
-     "to": "task-5-2#step-9"
+     "to": "task-5-2"
     },
     {
      "ref": "5.2.k2",
      "text": "A customer who demands a human gets one now; a simple issue with no such demand gets an offer to fix it first.",
-     "to": "task-5-2#step-9"
+     "to": "task-5-2"
     },
     {
      "ref": "5.2.k3",
      "text": "Anger and the model's own confidence score say little about how hard a case is, so neither should trigger escalation.",
-     "to": "task-5-2#step-10"
+     "to": "task-5-2"
     },
     {
      "ref": "5.2.k4",
      "text": "Two or more matching customers is ambiguity: ask for another identifier rather than ranking the matches.",
-     "to": "task-5-2#step-1"
+     "to": "task-5-2"
     },
     {
      "ref": "5.2.s1",
@@ -2920,22 +2920,22 @@
     {
      "ref": "5.2.s2",
      "text": "When the customer asks for a person, hand off at once; don't investigate or try to talk them out of it first.",
-     "to": "task-5-2#step-9"
+     "to": "task-5-2"
     },
     {
      "ref": "5.2.s3",
      "text": "Upset but within policy: acknowledge the feeling, offer the fix, and escalate only if they ask for a human again.",
-     "to": "task-5-2#step-11"
+     "to": "task-5-2"
     },
     {
      "ref": "5.2.s4",
      "text": "Policy covers own-site price errors but not competitor matching? That gap goes to a human with the full context.",
-     "to": "task-5-2#step-6"
+     "to": "task-5-2"
     },
     {
      "ref": "5.2.s5",
      "text": "On several lookup matches, the agent asks for email, phone or order number; a hook can enforce it in code.",
-     "to": "task-5-2#step-3"
+     "to": "task-5-2"
     }
    ],
    "antipatterns": [
@@ -2943,31 +2943,31 @@
      "mistake": "Pick the oldest or most active account when several share the name",
      "why": "Any ranking is still a guess: 8% of conversations changed the wrong customer's account.",
      "fix": "Ask for email, phone or order number; a hook turns 2+ matches into an ambiguity error.",
-     "to": "task-5-2#step-2"
+     "to": "task-5-2"
     },
     {
      "mistake": "Escalate when sentiment analysis flags an angry customer",
      "why": "Mood isn't complexity: a furious customer with a normal 2-day-old refund needs status, not a human.",
      "fix": "Acknowledge the frustration, give accurate status and resolve it.",
-     "to": "task-5-2#step-10"
+     "to": "task-5-2"
     },
     {
      "mistake": "Escalate when the agent rates its own confidence low",
      "why": "Self-rated confidence is poorly calibrated: wrong picks are made confidently, covered cases score low.",
      "fix": "Use explicit case triggers, backed by few-shot examples in the prompt.",
-     "to": "task-5-2#step-9"
+     "to": "task-5-2"
     },
     {
      "mistake": "Approve or deny a request the policy never addresses, like a price match",
      "why": "Silence isn't a rule: either answer is a business decision the agent has no authority to make.",
      "fix": "Escalate with the exact request, the policy section and what was tried.",
-     "to": "task-5-2#step-8"
+     "to": "task-5-2"
     },
     {
      "mistake": "Investigate the case first when the customer asks for a human",
      "why": "An explicit request is honored at once; delaying or persuading them fails the clearest trigger.",
      "fix": "Escalate immediately and pass along the context gathered so far.",
-     "to": "task-5-2#step-9"
+     "to": "task-5-2"
     }
    ],
    "exact": [
@@ -2998,12 +2998,12 @@
     {
      "ref": "5.3.k1",
      "text": "A failure that names its type, the attempt, partial results and alternatives lets the coordinator pick a recovery.",
-     "to": "task-5-3#step-4"
+     "to": "task-5-3"
     },
     {
      "ref": "5.3.k2",
      "text": "A timeout means the source wasn't reached (decide on retry); an empty result means it ran and found nothing.",
-     "to": "scenario-3#step-7"
+     "to": "scenario-3"
     },
     {
      "ref": "5.3.k3",
@@ -3013,17 +3013,17 @@
     {
      "ref": "5.3.k4",
      "text": "Two opposite mistakes: hiding a failure as an empty success, and aborting the whole run because one part failed.",
-     "to": "task-5-3#step-8"
+     "to": "task-5-3"
     },
     {
      "ref": "5.3.s1",
      "text": "Return error_category, attempted operation and input, partial_results, is_retryable and alternative_approaches.",
-     "to": "task-5-3#step-2"
+     "to": "task-5-3"
     },
     {
      "ref": "5.3.s2",
      "text": "Report a failed call as an error and a successful no-match as success with no results, so the two never look alike.",
-     "to": "scenario-3#step-7"
+     "to": "scenario-3"
     },
     {
      "ref": "5.3.s3",
@@ -3033,7 +3033,7 @@
     {
      "ref": "5.3.s4",
      "text": "Synthesis marks which findings are well supported and which topics have gaps because a source was unavailable.",
-     "to": "task-5-3#step-10"
+     "to": "task-5-3"
     }
    ],
    "antipatterns": [
@@ -3047,25 +3047,25 @@
      "mistake": "Return an empty result as success when a source times out",
      "why": "Synthesis reads the gap as \"nothing exists\", and the report looks complete when it isn't.",
      "fix": "Propagate the structured error and annotate the coverage gap in the report.",
-     "to": "task-5-3#step-9"
+     "to": "task-5-3"
     },
     {
      "mistake": "Abort the run, or rerun every subagent, when one of them fails",
      "why": "One timeout discards work that succeeded, and if it keeps failing no report is produced at all.",
      "fix": "Keep the successes, recover or escalate the failure, and report what's missing.",
-     "to": "task-5-3#step-8"
+     "to": "task-5-3"
     },
     {
      "mistake": "Retry every failure with backoff, bad queries and auth errors included",
      "why": "Only transient errors clear on retry; invalid input and missing permissions fail the same way each time.",
      "fix": "Retry only when is_retryable is true; otherwise fix the input or escalate.",
-     "to": "task-5-3#step-6"
+     "to": "task-5-3"
     },
     {
      "mistake": "Log the failure for operators and send only the successes to synthesis",
      "why": "Logs reach operators, not the synthesis agent, so the report still claims full coverage.",
      "fix": "Pass coverage gaps into synthesis's context and require the report to state them.",
-     "to": "task-5-3#step-10"
+     "to": "task-5-3"
     }
    ],
    "exact": [
@@ -3113,12 +3113,12 @@
     {
      "ref": "5.4.k2",
      "text": "A scratchpad file keeps key findings outside the conversation, so they survive compaction and new sessions.",
-     "to": "task-5-4#step-1"
+     "to": "task-5-4"
     },
     {
      "ref": "5.4.k3",
      "text": "A subagent absorbs verbose exploration in its own context; the main agent keeps only the summary and the big picture.",
-     "to": "task-5-4#step-6"
+     "to": "task-5-4"
     },
     {
      "ref": "5.4.k4",
@@ -3128,17 +3128,17 @@
     {
      "ref": "5.4.s1",
      "text": "Send focused questions (find the test files, trace the refund flow) to subagents; the main agent keeps coordinating.",
-     "to": "task-5-4#step-4"
+     "to": "task-5-4"
     },
     {
      "ref": "5.4.s2",
      "text": "Have Claude write findings to a scratchpad and check it first for later questions, so answers stay specific.",
-     "to": "task-5-4#step-2"
+     "to": "task-5-4"
     },
     {
      "ref": "5.4.s3",
      "text": "Between phases, condense what was learned and put that summary in the next subagents' starting prompts.",
-     "to": "task-5-4#step-8"
+     "to": "task-5-4"
     },
     {
      "ref": "5.4.s4",
@@ -3156,19 +3156,19 @@
      "mistake": "Keep asking in the same long session after answers start to drift",
      "why": "Accumulated output degrades recall: it cites \"typical\" patterns and contradicts its own findings.",
      "fix": "Record findings in a scratchpad file and have Claude check it first.",
-     "to": "task-5-4#step-2"
+     "to": "task-5-4"
     },
     {
      "mistake": "Read 40+ migration files in the main session",
      "why": "Even with a narrow glob, the raw content floods the context the main agent needs for coordinating.",
      "fix": "Delegate to a subagent (a context: fork skill or Explore) that returns only a summary.",
-     "to": "task-5-4#step-4"
+     "to": "task-5-4"
     },
     {
      "mistake": "Resume the old session after the files it read have changed",
      "why": "Its stale tool results stay in context, and the agent mixes old and new behaviour.",
      "fix": "Start fresh with a summary that flags the changed files; re-read only those.",
-     "to": "task-5-4#step-8"
+     "to": "task-5-4"
     },
     {
      "mistake": "Run /compact, then keep exploring new areas in the same session",
@@ -3224,37 +3224,37 @@
     {
      "ref": "5.5.k2",
      "text": "Draw random samples within each stratum, high-confidence output included, to measure errors and spot new kinds.",
-     "to": "task-5-5#step-2"
+     "to": "task-5-5"
     },
     {
      "ref": "5.5.k3",
      "text": "Per-field confidence scores become usable for routing only after checking them against labeled ground truth.",
-     "to": "task-5-5#step-4"
+     "to": "task-5-5"
     },
     {
      "ref": "5.5.k4",
      "text": "Measure accuracy for every document type and field before letting any confident extraction skip review.",
-     "to": "task-5-5#step-3"
+     "to": "task-5-5"
     },
     {
      "ref": "5.5.s1",
      "text": "Keep randomly sampling high-confidence output in every stratum after launch to track error rates and new failures.",
-     "to": "task-5-5#step-2"
+     "to": "task-5-5"
     },
     {
      "ref": "5.5.s2",
      "text": "Break accuracy down by field, vendor and document type; cut review only once each segment meets the target.",
-     "to": "task-5-5#step-3"
+     "to": "task-5-5"
     },
     {
      "ref": "5.5.s3",
      "text": "Get a 0-1 confidence per field from a forced tool call, then set each threshold from labeled validation data.",
-     "to": "task-5-5#step-1"
+     "to": "task-5-5"
     },
     {
      "ref": "5.5.s4",
      "text": "Send low-confidence fields and unclear or conflicting documents to people, riskiest first within daily capacity.",
-     "to": "task-5-5#step-8"
+     "to": "task-5-5"
     }
    ],
    "antipatterns": [
@@ -3262,31 +3262,31 @@
      "mistake": "Automate because overall accuracy is 97%",
      "why": "The average hides weak segments: line items at 78%, Japanese-vendor dates at 62%.",
      "fix": "Measure accuracy per field, document type and vendor before cutting review.",
-     "to": "task-5-5#step-3"
+     "to": "task-5-5"
     },
     {
      "mistake": "Use one global confidence threshold for every field",
      "why": "Confidence means different things per field: names 99% right at 0.80, totals 85% right at 0.95.",
      "fix": "Calibrate each field's threshold on a labeled set against a precision target.",
-     "to": "task-5-5#step-4"
+     "to": "task-5-5"
     },
     {
      "mistake": "Trust raw model confidence: auto-process anything scored 0.9 or more",
      "why": "Uncalibrated scores let confidently wrong values, such as misread Japanese dates, straight through.",
      "fix": "Check scores against labeled ground truth and set thresholds from that data.",
-     "to": "task-5-5#step-3"
+     "to": "task-5-5"
     },
     {
      "mistake": "Review the 50 lowest-confidence items a day and auto-process the rest",
      "why": "Ranking doesn't shrink the queue: flagged items still flow downstream unreviewed.",
      "fix": "Calibrate per-field thresholds first, then order the smaller queue by risk.",
-     "to": "task-5-5#step-8"
+     "to": "task-5-5"
     },
     {
      "mistake": "Stop sampling once high-confidence output is automated",
      "why": "Without ongoing random samples, a new error pattern in confident output goes unseen.",
      "fix": "Keep stratified random sampling of high-confidence extractions.",
-     "to": "task-5-5#step-2"
+     "to": "task-5-5"
     }
    ],
    "exact": [
@@ -3326,12 +3326,12 @@
     {
      "ref": "5.6.k2",
      "text": "Synthesis must keep and combine the per-claim source records it receives, never flatten them into bare numbers.",
-     "to": "task-5-6#step-4"
+     "to": "task-5-6"
     },
     {
      "ref": "5.6.k3",
      "text": "When credible sources disagree, report each value with its source and note the conflict; don't choose or average.",
-     "to": "task-5-6#step-6"
+     "to": "task-5-6"
     },
     {
      "ref": "5.6.k4",
@@ -3341,22 +3341,22 @@
     {
      "ref": "5.6.s1",
      "text": "Each subagent finding carries source URL, document name and a verbatim excerpt, and later agents keep them.",
-     "to": "task-5-6#step-2"
+     "to": "task-5-6"
     },
     {
      "ref": "5.6.s2",
      "text": "Split the report into agreed and disputed findings, keeping each source's own wording and method notes.",
-     "to": "task-5-6#step-5"
+     "to": "task-5-6"
     },
     {
      "ref": "5.6.s3",
      "text": "Finish the analysis with both conflicting values marked; the coordinator decides how to reconcile them.",
-     "to": "task-5-6#step-6"
+     "to": "task-5-6"
     },
     {
      "ref": "5.6.s4",
      "text": "Make publication_date (or collection date) a required output field so readers know when each figure applied.",
-     "to": "task-5-6#step-8"
+     "to": "task-5-6"
     },
     {
      "ref": "5.6.s5",
@@ -3369,7 +3369,7 @@
      "mistake": "Subagents return bare values such as \"market_size\": \"$2.5B\"",
      "why": "Once 15 findings merge, nobody can tell which source gave which number.",
      "fix": "Return claim-source mappings: URL, name, date and excerpt with each claim.",
-     "to": "task-5-6#step-2"
+     "to": "task-5-6"
     },
     {
      "mistake": "Attach one sources list to each batch of findings",
@@ -3381,7 +3381,7 @@
      "mistake": "Average conflicting figures, or keep only the newest one",
      "why": "An average is a number no source reported; recency can drop a credible, more rigorous estimate.",
      "fix": "Keep each value with its source, date and method, and flag the conflict.",
-     "to": "task-5-6#step-6"
+     "to": "task-5-6"
     },
     {
      "mistake": "Leave publication dates out of the structured output",
@@ -3393,7 +3393,7 @@
      "mistake": "Ask for attribution in the prompt and accept prose reports",
      "why": "Prompt rules are probabilistic: a report can still drop sources or gaps unnoticed.",
      "fix": "Pass a schema as input_schema and reject output missing URL, excerpt or date.",
-     "to": "task-5-6#step-9"
+     "to": "task-5-6"
     }
    ],
    "exact": [

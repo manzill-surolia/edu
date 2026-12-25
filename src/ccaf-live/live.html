@@ -67,7 +67,6 @@ a { color: var(--clay-text); }
 .brand span { color: var(--faint); font-size: 12.5px; }
 .home-link { padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 12.5px; color: var(--faint); text-decoration: none; white-space: nowrap; }
 .home-link:hover { color: var(--ink); border-color: var(--clay); }
-.show-s { display: none; }
 .top .sp { flex: 1; }
 .top nav { display: flex; gap: 4px; align-items: center; }
 .top nav a { text-decoration: none; color: var(--soft); font-size: 13px; font-weight: 500; padding: 7px 12px; border-radius: 8px; white-space: nowrap; }
@@ -302,7 +301,6 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 @media (max-width: 900px) {
   :root { --top: 48px; }
   .brand span, .hide-s { display: none; }
-  .show-s { display: inline; }
   .tabs { display: flex; height: 42px; border-bottom: 1px solid var(--line); background: var(--surface); }
   .tabs button { flex: 1; text-align: center; font-size: .9rem; color: var(--soft); border-bottom: 2px solid transparent; }
   .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--clay); font-weight: 600; }
@@ -806,7 +804,6 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 
     // Right: the words or the step that lead to this file, and the program Run starts. A shared file leaves the program as it is.
     var t = path ? pageOf(path) : null, at = path ? sectionOf(path) : -1;
-    if (!t && /^course\//.test(path) && at >= 0) t = PAGES[SECTIONS[at].page]; // a lecture's sample: Run starts its task's program
     if (at >= 0) t = PAGES[SECTIONS[at].page]; // any file of a section's folder belongs to that section's program
     if (FOCUS) t = PAGES[FOCUS.page]; // a task's own page: Run always starts that task's program
     if (t && t !== page) { page = t; termReset(); }
@@ -1096,7 +1093,6 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   /* ---------- Start: the file in the address, else no file ---------- */
   // "← CCAF library" is the way back; a domain's and a scenario's pages link nowhere else (a scenario is one project).
   if (DATA.kind === "domains" || DATA.kind === "scenarios") $("#lib-link").hidden = true;
-  $("#lib-link").textContent = DATA.libraryLabel || "CCAF library";
   var fromHash = function () { return /^#\//.test(location.hash) ? decodeURIComponent(location.hash.slice(2)) : ""; };
   var start = function (how) { var at = fromHash(); show(at || frontPage(), { from: at ? how : "start" }); };
   window.addEventListener("hashchange", function () { start("hash"); });

@@ -5,7 +5,7 @@
  *
  * Theming: every colour is a custom property on :root (light) and redefined
  * under [data-theme="dark"]; components only ever use the variables. Code
- * blocks stay black in both themes, styled like the CCAF-2 course guide: code
+ * blocks stay black in both themes: code
  * white (--code-fg), and comments and explanation lines the same blue
  * (--code-comment). The PDF builder (xlsx_to_pdf.py) uses the same colours.
  *
@@ -427,7 +427,7 @@ body.drawer-open { overflow: hidden; }
 .code--soft pre { overflow-x: visible; }
 .code--soft code { white-space: pre-wrap; overflow-wrap: anywhere; }
 
-/* The strip on top of every block (as in CCAF-2): file name and language on
+/* The strip on top of every block: file name and language on
    the left when build_site.code_label is sure of them, buttons on the right. */
 .code-label {
   display: flex;
@@ -474,7 +474,7 @@ body.drawer-open { overflow: hidden; }
 @media (hover: none) { .copy { opacity: 1; } }
 
 /* Explanation lines: comments above the code they explain, the same blue as
-   the code's own comments (as in CCAF-2's samples). The <pre> is a size
+   the code's own comments. The <pre> is a size
    container so a note can wrap at the visible width (100cqi) even when a long
    code line makes the block scroll sideways. */
 .code pre { container-type: inline-size; }
@@ -644,9 +644,6 @@ body.drawer-open { overflow: hidden; }
 .cs-exact li { break-inside: avoid; }
 .prose .cs-use-how, .cs-use-how { margin: 0 0 2px; font-size: var(--fs-small); color: var(--text-soft); }
 @media (max-width: 760px) { .cs-grid { grid-template-columns: minmax(0, 1fr); } }
-.cs-block.is-armed:not(.is-playing) { opacity: .25; transform: translateY(10px); }
-.cs-block.is-armed { transition: opacity .5s ease, transform .5s ease; }
-@media (prefers-reduced-motion: reduce) { .cs-block.is-armed { opacity: 1 !important; transform: none !important; } }
 
 /* ---------------------------------------------------------------- final cheat sheet
    final_sheet.py: one page, memorise first (glance, exact names, exam traps,
@@ -1475,7 +1472,6 @@ html:not(.js) .assess-bar, html:not(.js) .assess-result { display: none; }
   .mcq .mcq-result, .mcq .mcq-why, .mcq .mcq-panel--why { display: block !important; }
   .mcq .mcq-correct { display: inline !important; }
   .mcq .mcq-panel, .mcq .mcq-opt { opacity: 1 !important; }
-  .cs-block { opacity: 1 !important; animation: none !important; transform: none !important; }
   .cs-print, .toc { display: none !important; }
   .cs-box, .cs-last { break-inside: avoid; }
   .cheat .doc-title { font-size: 20px; }

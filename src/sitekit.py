@@ -167,7 +167,7 @@ class Site:
         (a CCAF scenario's live-example1, or a task's own address). The page itself isn't
         published here: links to it lead there."""
         self.moved = moved or {}
-        self.legacy = legacy_task_dir is not None
+        self.keeps_old = legacy_task_dir is not None
         if domains is None:
             domains = {int(s.split("-")[1]): DOMAIN_PREFIX.sub("", t) for s, t in titles.items()
                        if re.fullmatch(r"cheatsheet-[1-9]\d*", s)}
@@ -179,7 +179,7 @@ class Site:
         if len(set(self.paths.values())) != len(self.paths):
             raise SystemExit("sitekit: two pages publish to the same address")
         self.old = {s: [a for a in dict.fromkeys(aliases(s, t, legacy_task_dir, item)) if a != self.paths[s]]
-                       if self.legacy else []
+                       if self.keeps_old else []
                     for s, t in titles.items()}
         taken = set(self.paths.values())
         for s, old in self.old.items():
@@ -195,8 +195,7 @@ class Site:
         return self.moved.get(slug, self.paths[slug])
 
     def aliases(self, slug: str) -> list[str]:
-        own = self.legacy and slug in self.moved and self.moved[slug].split("#")[0] != self.paths[slug]  # its own address left behind
-        return self.old[slug] + ([self.paths[slug]] if own else [])
+        return self.old[slug]
 
     def _link(self, slug: str, anchor: str) -> str:
         """Where a link to a page, or to an #anchor on it, leads."""
@@ -241,7 +240,7 @@ class Site:
             for old in self.aliases(slug):
                 f = self.root / f"{old}.html"
                 if not f.exists():
-                    self.write(f, redirect_page("../" * old.count("/") + new))
+                    self.write(f, redirect_page("../" * old.count("/") + new, moved=True))
                     n += 1
         # A page another builder writes later (a CCAF task page) leaves no folder here yet, so its folders are
         # added from its address: without them, a domain folder holding only such pages would have no index.
@@ -255,20 +254,23 @@ class Site:
             inside = {s for s in self.paths
                       if any(a.startswith(rel.as_posix() + "/") for a in [self.path(s).split("#")[0], *self.old[s]])}
             up = "../" * len(rel.parts)
-            self.write(d / "index.html", redirect_page(up + self.path(inside.pop()) if len(inside) == 1 else up))
+            to = up + self.path(inside.pop()) if len(inside) == 1 else up
+            self.write(d / "index.html", redirect_page(to, moved=self.keeps_old))
             n += 1
         return n
 
 
-def redirect_page(to: str) -> str:
-    """A page that sends the reader on to `to`, keeping any #anchor (unless `to` has one: the file a code page opens)."""
+def redirect_page(to: str, moved: bool = False) -> str:
+    """A page that sends the reader on to `to`, keeping any #anchor (unless `to` has one: the file a code page opens).
+    moved: it stands at an address the page had earlier (AZ); otherwise it is a folder's index."""
     t = html.escape(to)
     keep = "" if "#" in to else " + location.hash"
+    title, says = ("Moved", "This page has moved:") if moved else ("Redirecting", "Go to")
     return (
         '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">\n'
-        f'<title>Moved</title><meta name="robots" content="noindex">\n'
+        f'<title>{title}</title><meta name="robots" content="noindex">\n'
         f'<link rel="canonical" href="{t}">\n'
         f'<script>location.replace({to!r}{keep})</script>\n'
         f'<meta http-equiv="refresh" content="0; url={t}">\n'
-        f'</head><body><p>This page has moved: <a href="{t}">{t}</a></p></body></html>\n'
+        f'</head><body><p>{says} <a href="{t}">{t}</a></p></body></html>\n'
     )

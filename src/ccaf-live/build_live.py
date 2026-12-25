@@ -782,7 +782,7 @@ def course_folder(lectures: dict[str, list[dict]]) -> dict[str, str]:
     files["course/README.md"] = f"""# course/
 
 The samples of the course lectures that belong to this domain's tasks, one folder per course module. Each file starts
-with the problem and how the code solves it; the page's right pane has the same lectures under their task.
+with the problem and how the code solves it.
 
 They are separate from the project: each file runs on its own, and the Python files call real Claude.
 
@@ -878,8 +878,7 @@ def page_out(p: dict) -> dict:
 LIBRARY_INDEX = HERE.parent / "ccaf" / "site" / "data" / "index.json"
 
 
-def task_pages(template: str, shared: dict, sections: list[dict], spec: dict, data: dict, domain_href: str, zip_path: str,
-               n: int) -> str:
+def task_pages(template: str, shared: dict, sections: list[dict], zip_path: str) -> str:
     """One page per task of a domain: the domain's project and page, with `focus` on that task. Returns a note for the
     report line ("" when the library's index isn't there yet: `--only` before a full build)."""
     if not LIBRARY_INDEX.is_file():
@@ -890,15 +889,15 @@ def task_pages(template: str, shared: dict, sections: list[dict], spec: dict, da
         slug = "task-" + s["kicker"].removeprefix("Task ").replace(".", "-")
         href = hrefs.get(slug, "")
         if not re.fullmatch(r"[a-z0-9-]+/[a-z0-9-]+/task\d[a-z]", href):
-            continue  # the library still sends this task elsewhere
+            continue  # skip a task the library has no task address for
         title = f"{s['kicker']}: {s['title']}"
         back = (f'<a class="home-link" href="/CCAF/#nav-{slug}" title="Back to this task in the CCAF library\'s menu">'
                 '&larr; CCAF<span class="hide-s"> library</span></a>')
-        page = shared | {"focus": i, "label": s["kicker"], "libraryLabel": f"Domain {n} project"}
+        page = shared | {"focus": i, "label": s["kicker"]}
         html = template
         for key, value in {"__TITLE__": s["title"], "__LABEL__": s["kicker"], "__KIND__": "Task", "__TAB__": "Task",
                            "__INTRO__": f"{title}: the exam guide's text and the code that shows it.".replace('"', "&quot;"),
-                           "__BACK__": back, "__ZIP__": zip_path, "__LIBRARY__": domain_href, "__DATA__": embed(page)}.items():
+                           "__BACK__": back, "__ZIP__": zip_path, "__LIBRARY__": "/CCAF/", "__DATA__": embed(page)}.items():
             html = html.replace(key, value)
         out = SITE / f"{href}.html"
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -997,7 +996,7 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, briefs: dict
     (folder / f"{leaf}.html").write_text(html, encoding="utf-8")
     tasks_note = ""
     if kind == "domains":  # one page per task statement, at the task's own address
-        tasks_note = task_pages(template, shared, sections, spec, data, f"/CCAF/{name}/{leaf}", zip_path, n)
+        tasks_note = task_pages(template, shared, sections, zip_path)
     if kind == "exercises":  # the folder on its own leads to its page, as in the libraries
         (folder / "index.html").write_text(redirect_page(leaf), encoding="utf-8")
     with zipfile.ZipFile(folder / f"{leaf}.zip", "w", zipfile.ZIP_DEFLATED) as z:
