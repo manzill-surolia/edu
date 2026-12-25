@@ -904,17 +904,27 @@ def imported_folders(top: str, files: dict) -> list[str]:
 
 def check_explain(g: dict, at: str, files: dict, problems: list[str]) -> dict:
     """A bullet's explanation, shown under it when it is clicked: "explain": {"rule": what the exam's bullet means,
-    "how": how this project does it, naming its files in backticks}. Each at most 260 characters, 4 sentences in all;
-    a backticked path is a file or folder of the project (the page makes it a link)."""
+    "how": the story of how this project does it, naming its files in backticks, "parts": [["links()", what it does], ...],
+    "together": the same functions at work on a real example}. A reader who has never opened the code must follow it, so
+    every function named in how or together, and every class named in together, is described in parts (a class may be
+    introduced in how). A backticked path is a file or folder of the project (the page makes it a link). Pages not
+    rewritten yet have rule and how alone, 4 sentences in all."""
     e = g.get("explain")
     if "why" in g:
         problems.append(f"{at}: \"why\" is gone: say it in \"explain\" (rule, how)")
-    if not isinstance(e, dict) or set(e) != {"rule", "how"} or not all(isinstance(v, str) and v.strip() for v in e.values()):
-        problems.append(f"{at}: \"explain\": {{\"rule\": what the bullet means, \"how\": how this project does it}}")
+    parts = e.get("parts", []) if isinstance(e, dict) else []
+    told = isinstance(e, dict) and "parts" in e
+    if not isinstance(e, dict) or set(e) != ({"rule", "how", "parts", "together"} if told else {"rule", "how"}) \
+            or not all(isinstance(v, str) and v.strip() for k, v in e.items() if k != "parts") or not isinstance(parts, list) \
+            or not all(isinstance(p, list) and len(p) == 2 and all(isinstance(x, str) and x.strip() for x in p) for p in parts):
+        problems.append(f"{at}: \"explain\": {{\"rule\": what the bullet means, \"how\": the story of how this project does it, "
+                        "\"parts\": [[\"name()\", what it does], ...], \"together\": the functions at work on a real example}")
         return {}
-    for k, t in e.items():
-        if len(t) > 260:
-            problems.append(f"{at}: explain {k} is {len(t)} characters (at most 260)")
+    texts = {k: t for k, t in e.items() if k != "parts"} | {f"part {name}": does for name, does in parts}
+    for k, t in texts.items():
+        most = 260 if k == "rule" or not told else 240 if k.startswith("part ") else 340
+        if len(t) > most:
+            problems.append(f"{at}: explain {k} is {len(t)} characters (at most {most})")
         if re.search(r"\bClaude\b(?! Code| Agent SDK| API)", t):
             problems.append(f"{at}: explain {k}: say 'the model', not 'Claude'")
         for tok in re.findall(r"`([^`]+)`", t):
@@ -922,7 +932,21 @@ def check_explain(g: dict, at: str, files: dict, problems: list[str]) -> dict:
             if "/" in tok and " " not in tok and not tok.startswith(("~", "/", "$", "http")) and path not in files \
                     and not any(f.startswith(path + "/") for f in files):
                 problems.append(f"{at}: explain {k}: `{tok}` is not a file or folder of the project")
-    if len(re.findall(r"[.!?](?:\s|$)", e["rule"].strip() + " " + e["how"].strip())) > 4:
+    if told:
+        defined = {(m[2], m[1]) for f, t in files.items() if f.endswith(".py") and not f.startswith("course/")
+                   for m in re.finditer(r"^\s*(?:async\s+)?(def|class)\s+(\w+)", t, re.M)}
+        plain = lambda name: name.removesuffix("()").split(".")[-1]  # noqa: E731
+        described = {plain(name) for name, _ in parts}
+        problems += [f"{at}: explain parts: {name!r} is not a function (\"name()\") or class of the project" for name, _ in parts
+                     if (plain(name), "def" if name.endswith("()") else "class") not in defined]
+        if not 2 <= len(parts) <= 5:
+            problems.append(f"{at}: explain parts: describe 2 to 5 functions or classes ({len(parts)})")
+        for k in ("how", "together"):
+            for tok in dict.fromkeys(re.findall(r"`([^`]+)`", e[k])):
+                called, klass = tok.endswith("()"), (plain(tok), "class") in defined
+                if (called or klass and k == "together") and plain(tok) not in described and not (klass and f"`{tok}`" in e["how"]):
+                    problems.append(f"{at}: explain {k}: `{tok}` is not described in parts, so the reader can't know what it does")
+    elif len(re.findall(r"[.!?](?:\s|$)", e["rule"].strip() + " " + e["how"].strip())) > 4:
         problems.append(f"{at}: explain: at most 4 sentences in rule and how together")
     return e
 

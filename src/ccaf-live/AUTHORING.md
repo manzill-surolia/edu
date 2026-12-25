@@ -137,7 +137,26 @@ hold a comment: its folder README and the page's program explain it. The build c
     in plain English a beginner follows, with a small example), `fix` (what the fix is, ending with the function that runs
     it and its parameters) and `how` (how the code does it, a line for each part, naming real code). `say` and a
     bullet's `words` in `pages.json` are checked against that text.
-- **One teacher line above every line of code** in a function that holds a step, and in a file-level step's code:
+- **A breakdown above every `def` and every hard line** in a function that holds a step (the owner's choice, 2026-12-25;
+  `domains/1/repo/decomposition/file_review.py` is the example, and files still in the older style move to it):
+
+      # across(): one call that compares the documents with each other.
+      #   def across(...)      makes a function with this name
+      #   self                 the FileReview object it works on
+      #   linked: LinkedFacts  input: each subject -> the facts about it
+      #   -> None              returns nothing: it adds to self.points
+      def across(self, linked: LinkedFacts) -> None:
+
+  - The first line says what the line does; then one line per piece of its syntax, `#   piece  what it is`, the pieces as
+    they stand in the code (`...` for what is left out), the second column aligned, at most 76 characters with the indent.
+  - A hard line has a Python shortcut: a short for loop, `if … else` in one line, `:=`, `*` or `**`, `a | b`, `or` for a
+    value, two names filled at once, or a call inside a call. Break down what is on the line, not Python in general.
+  - Say what a piece does here, in plain words with a real value (`"dates, ovens"`), true of the code.
+- **Nested types get names.** A type with a type inside a type (`dict[str, list[dict]]`) is built up at the top of the
+  file, under the imports or constants, from the inside out, each with one comment line: `Fact = dict`,
+  `Facts = list[Fact]`, `LinkedFacts = dict[str, Facts]`. Names from the project, not `Record`; `list[str]` stays as it
+  is. Never "Step 1:" in those comments: that marks the program's steps.
+- **One teacher line above every other line of code** in a function that holds a step, and in a file-level step's code:
   - One `#` line per statement, never two (a statement over several lines gets one; an `if` or `for` whose body is one
     simple statement shares its line). An empty line before each comment, so each comment and its code read as one
     block (not needed right under a line that ends with `:`).
@@ -147,8 +166,7 @@ hold a comment: its folder README and the page's program explain it. The build c
     writes it)". `common/READING_PYTHON.md` explains each shortcut once.
   - Only what the line does, true of the code: read it, and what it calls, first. At most 200 characters, no "Claude"
     (say "the model"), no exam ids or notes. No comment at the end of a code line, except a pragma (`# noqa`).
-  - Such a function has no docstring: one plain `#` line above its `def` ("We define name(): it …") says what it is
-    for. The docstring at the top of each file stays, and so does one that a program reads as data (`__doc__`).
+  - Such a function has no docstring: the breakdown above its `def` says what it is for. The docstring at the top of each file stays, and so does one that a program reads as data (`__doc__`).
   - Files that are wrong on purpose (`old_*.py`) keep their comments, except that their steps follow the layout above.
 - **The run explains itself.** Above the first `[n]` line of every step the program prints 1-3 comment lines (`# ...`, at
   most 48 characters, which fits a phone) that say what happens there and why. `main()` makes a print function with
@@ -235,9 +253,18 @@ domain, in the exam guide's order (`tasks.json`). Check with `python build_live.
   own words, word for word, that the step's text in `steps.json` (or the file's header or folder README) says too.
   The bullet becomes a link that opens it (a step lights up), with "Step 2 · agent_loop.py" after it.
   The build fails on a bullet with none, a step the program doesn't have, or a file that isn't there.
-- **Every bullet explains itself.** `explain` is `{"rule": what the exam's bullet means and why it matters, "how": how
-  this project does it, its files in backticks}`: each at most 260 characters, 4 sentences in all, "the model" for the
-  model. A click on the bullet opens it under the bullet (the one open before closes), with a generated "Where:"
+- **Every bullet explains itself**, to someone who has never opened the code. `explain` is `{"rule", "how", "parts",
+  "together"}` (task 1.6 in `domains/1/pages.json` is the example; pages with only `rule` and `how` move to it):
+  - `rule`: what the exam's bullet means and why it matters (at most 260 characters).
+  - `how`: the story: what the thing being worked on is, and which class or file does the work (at most 340). It ends with
+    a colon, because the list follows.
+  - `parts`: 2 to 5 pairs `["links()", "what it does"]`, in the order they run: what goes in, what it does, what comes out,
+    in plain words (at most 240 each). A class has no brackets.
+  - `together`: the same functions at work on one real example with its real values, naming the bullet's step (at most 340).
+  - "The model" for the model, and "in the scripted run" for a result that only the scripted replies show. The build fails
+    on a function named in `how` or `together` that `parts` doesn't describe.
+
+  A click on the bullet opens it under the bullet (the one open before closes), with a generated "Where:"
   line (folder › file · lines · step); "Expand all" / "Collapse all" open or close them all. A backticked path must be
   a file or folder of the project (it becomes a link); the build fails on a bullet without `explain` or with a `why`.
 - **One page per task** is written beside the domain's, at the task's own address from the CCAF library's
