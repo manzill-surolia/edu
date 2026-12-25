@@ -152,6 +152,18 @@ hold a comment: its folder README and the page's program explain it. The build c
   - A hard line has a Python shortcut: a short for loop, `if … else` in one line, `:=`, `*` or `**`, `a | b`, `or` for a
     value, two names filled at once, or a call inside a call. Break down what is on the line, not Python in general.
   - Say what a piece does here, in plain words with a real value (`"dates, ovens"`), true of the code.
+- **One line does one thing** (the owner's choice, 2026-12-25: "unnested as far as possible"), in a function that holds a
+  step or that a bullet lights. A line that does several things at once becomes several simple lines, each with its one
+  teacher line. No file has this yet; every file moves to it. Split:
+  - two results on one line, `a, b = X, Y`; and a call in a call in a call;
+  - `A if test else B`: a plain `if` and `else`; `if x := …`: the assignment, then the `if`;
+  - a loop in brackets with an `if` or two `for`s: a plain `for` loop that fills a list; look-ups in a chain,
+    `d.get("a", {}).get("b")`.
+
+  A new name is a plain word for what it holds (`args_as_text`). The code does exactly what it did: the same order of work,
+  nothing worked out that wasn't before, the same function names, inputs and results. Data (a `TOOLS` list, a prompt) stays.
+  A line that still has several pieces keeps its breakdown; a line that was split no longer needs it.
+  `python check_unnest.py domains/1` compares with `origin/main` and lists the lines still nested.
 - **Nested types get names.** A type with a type inside a type (`dict[str, list[dict]]`) is built up at the top of the
   file, under the imports or constants, from the inside out, each with one comment line: `Fact = dict`,
   `Facts = list[Fact]`, `LinkedFacts = dict[str, Facts]`. Names from the project, not `Record`; `list[str]` stays as it

@@ -49,8 +49,16 @@ HOMES = {
 }
 
 
+# with_import_from_home(): the first repair, an import from a home folder.
+#   def with_import_from_home()  a function that needs no input
+#   -> tuple[dict, dict]         returns two dicts: the repository's files,
+#                                and each person's home files
 def with_import_from_home() -> tuple[dict, dict]:
-    """The first repair. Nadia moves her React standards to a file of their own, and the shared CLAUDE.md imports it."""
+    # We take Nadia's file apart: her own habit, then the React standards.
+    #   HOMES["nadia"][...]         the text of Nadia's ~/.claude/CLAUDE.md
+    #   .splitlines(keepends=True)  its lines, each with its line break
+    #   taste, *react = ...         taste gets the first line,
+    #                               react a list of the other three
     taste, *react = HOMES["nadia"]["~/.claude/CLAUDE.md"].splitlines(keepends=True)
 
     #   Good practice: import only files that are in the repository from a shared CLAUDE.md, because ~ is each reader's own home folder, not the author's.
@@ -59,7 +67,17 @@ def with_import_from_home() -> tuple[dict, dict]:
 
     # Step 4:
 
+    # The shared CLAUDE.md gets a line that imports a file in a home folder.
+    #   REPO | {"CLAUDE.md": ...}    a copy of REPO with this file replaced
+    #   REPO["CLAUDE.md"] + "..."    the old text, with the import after it
+    #   @~/.claude/react-testing.md  the import; ~ is the reader's own home
     repo = REPO | {"CLAUDE.md": REPO["CLAUDE.md"] + "\n@~/.claude/react-testing.md\n"}
-    # Only Nadia's home folder gets the new file, so on every other laptop the import names a file that isn't there.
+
+    # Only Nadia's home folder gets the new file; no other laptop has it.
+    #   HOMES | {"nadia": {...}}      a copy of HOMES with Nadia's replaced
+    #   "~/.claude/CLAUDE.md": taste  her file keeps only her own habit
+    #   "".join(react)                the three React lines as one text
     homes = HOMES | {"nadia": {"~/.claude/CLAUDE.md": taste, "~/.claude/react-testing.md": "".join(react)}}
+
+    # We return both dicts: the repository's files and the home folders.
     return repo, homes

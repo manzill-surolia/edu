@@ -23,6 +23,13 @@ from memory.who_gets_what import missing
 
 CLAUDE_MD = ".claude/CLAUDE.md"
 
+# Names for the types below, from the inside out.
+# The names of rules that meet in one file: (".claude/rules/api-handlers.md", ...)
+RuleNames = tuple[str, ...]
+
+# Each group of rules -> the files in which they meet.
+RulesThatMeet = dict[RuleNames, list[str]]
+
 
 @dataclass(frozen=True)
 class Check:
@@ -69,7 +76,16 @@ def move(repo: dict[str, str], part: str, rule: str, paths: list[str]) -> dict[s
 
 #   Bad practice: moving every part at once: when a pattern such as src/api/*.py misses subfolders, nobody can tell which rule left which files without their standards.
 
-# We define move_and_check(): it moves one part of CLAUDE.md into a rule, checks it, and returns the set-up to keep with the check's result (-> tuple[dict, Check]).
+# move_and_check(): moves one part of CLAUDE.md into a rule, and checks it.
+#   def move_and_check(...)  makes a function with this name
+#   repo: dict[str, str]     input: the set-up, each file's name -> its text
+#   part: str                input: the part's text, from "# API" to its end
+#   rule: str                input: the new rule file's name,
+#                            ".claude/rules/api-handlers.md"
+#   paths: list[str]         input: the rule's patterns, ["src/api/**/*.py"]
+#   files: list[str]         input: the files that the check opens
+#   -> tuple[dict, Check]    returns two things: the set-up to keep, and
+#                            the check's result
 def move_and_check(repo: dict[str, str], part: str, rule: str, paths: list[str], files: list[str]) -> tuple[dict, Check]:
     # Step 3:
 
@@ -79,14 +95,19 @@ def move_and_check(repo: dict[str, str], part: str, rule: str, paths: list[str],
     # check(moved, rule, files) opens every file in a new session: which ones bring the rule in, which lack it, which get it for nothing.
     result = check(moved, rule, files)
 
-    # Clean means it loads somewhere, nobody lacks it and nobody gets it without needing it: then we return the moved set-up; otherwise the old one stays (if ... else).
+    # We return two things: the set-up to keep, and the check's result.
+    #   result.clean            True when the rule loads for a file,
+    #                           no file lacks it, and no file gets
+    #                           it without needing it
+    #   moved if ... else repo  the new set-up when clean, else the old one
+    #   (...), result           first the set-up, then the result, as a pair
     return (moved if result.clean else repo), result
 
 
-def load_together(repo: dict[str, str], files: list[str]) -> dict[tuple[str, ...], list[str]]:
+def load_together(repo: dict[str, str], files: list[str]) -> RulesThatMeet:
     """The rules that meet in one file, and in which files. Code can't tell whether two sentences disagree, so somebody has
     to read these side by side."""
-    meet: dict[tuple[str, ...], list[str]] = {}
+    meet: RulesThatMeet = {}
     for path in files:
         session = Session(repo)
         session.open_file(path)
@@ -99,7 +120,12 @@ def load_together(repo: dict[str, str], files: list[str]) -> dict[tuple[str, ...
 
 #   Bad practice: judging a set-up only by whether the standards load: one long CLAUDE.md gives every file all of them, here 18 for a Terraform file that needs 6.
 
-# We define carries(): it counts, for one file, the team's standards in context and how many of them are meant for that file (-> tuple[int, int]).
+# carries(): counts the team's standards that one file has in context.
+#   def carries(...)      makes a function with this name
+#   repo: dict[str, str]  input: the set-up, each file's name -> its text
+#   path: str             input: the file to open, "infra/database/main.tf"
+#   -> tuple[int, int]    returns two numbers: the standards in context, and
+#                         how many of them are meant for this file
 def carries(repo: dict[str, str], path: str) -> tuple[int, int]:
     # Step 7:
 
@@ -109,10 +135,19 @@ def carries(repo: dict[str, str], path: str) -> tuple[int, int]:
     # session.open_file(path) brings in what loads for that file.
     session.open_file(path)
 
-    # store.STANDARDS are the team's standards; we keep the ones that are in context now, in session.lines() (& keeps what both sets have).
+    # The team's standards that are in context now, each one once.
+    #   {s["text"] for ...}       a short for loop in { }: it makes a set
+    #   for s in store.STANDARDS  goes through the team's standards
+    #   s["text"]                 the standard's sentence, read under "text"
+    #   session.lines()           every line of instructions in context
+    #   a & b                     a new set: only what is in both
     have = {s["text"] for s in store.STANDARDS} & session.lines()
 
-    # We return two numbers: all of them, and those of store.standards_for(path), meant for this file; the gap between the two is what the file doesn't need.
+    # We return two numbers, such as (18, 6); the gap between them is what the file doesn't need.
+    #   len(have)                  how many standards are in context
+    #   store.standards_for(path)  the standards agreed for this file
+    #   have.intersection(...)     those of have that are among them
+    #   len(...), len(...)         the two counts, in this order
     return len(have), len(have.intersection(store.standards_for(path)))
 
 

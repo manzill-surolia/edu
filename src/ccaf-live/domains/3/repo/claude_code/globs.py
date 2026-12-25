@@ -22,10 +22,23 @@ from functools import lru_cache
 
 # Step 4:
 
-# PART is a regular expression (re.compile) that finds the special parts of a pattern: **/, **, * and ?; the round brackets make a group, so PART.split() keeps them.
+# PART finds the special parts of a pattern: **/, **, * and ?.
+#   re.compile(...)  makes a regular expression: a pattern for texts
+#   r"..."           a raw text: Python leaves every \ in it alone
+#   \*\*/            two stars and a slash, as in src/**/x.py
+#   \*\*             two stars alone, as at the end of src/**
+#   \*               one star, as in *.py (the \ says: a real star)
+#   \?               one question mark
+#   |                "or": the first of the four that fits here is taken
+#   ( )              a group: PART.split() keeps the parts it finds
 PART = re.compile(r"(\*\*/|\*\*|\*|\?)")
 
-# MEANS says, as a piece of regular expression, what each one stands for: **/ any folders or none, ** anything, * a name inside one folder, ? one character.
+# MEANS says what each special part stands for, as a regular expression.
+#   {"**/": ..., ...}  a dict: each special part -> what it stands for
+#   "**/": "(?:.*/)?"  any folders or none: src/**/x.py fits src/x.py
+#   "**": ".*"         any characters, slashes too
+#   "*": "[^/]*"       any characters but a slash: a name in one folder
+#   "?": "[^/]"        one character that is not a slash
 MEANS = {"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*", "?": "[^/]"}
 
 

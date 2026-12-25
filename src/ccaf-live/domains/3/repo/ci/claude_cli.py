@@ -33,14 +33,24 @@ IN_CI = "This run is in CI, and nobody answers a question. Put the whole answer 
 
 #   Bad practice: starting claude without -p in CI: it waits for a message that never comes until the job times out; and a run without limits can keep spending.
 
-# We define command(): it builds one claude command line for the pipeline, as a list of words (-> list[str]), from a command's name, a schema file and any prompt files.
+# command(): builds one claude command line for the pipeline.
+#   def command(...)    makes a function with this name
+#   name: str           input: the slash command's name, "review-pr"
+#   schema: str         input: the schema's file, "findings-schema.json"
+#   *prompt_files: str  any more inputs, kept as a group: "REVIEW.md"
+#   -> list[str]        returns the command line as a list of words
 def command(name: str, schema: str, *prompt_files: str) -> list[str]:
     # Step 1:
 
     # We start the list with claude, -p (print mode: one answer, then it ends) and the slash command, such as /review-pr, made with an f-string.
     cmd = ["claude", "-p", f"/{name}"]
 
-    # We add --output-format json and --json-schema, so the answer is data in the schema's form; the schema goes in as its text (read_text), not the file's name.
+    # We add the flags that make the answer data in the schema's form.
+    #   cmd += [...]               adds these four words to the list
+    #   "--output-format", "json"  claude prints JSON, not plain text
+    #   "--json-schema"            the flag; the schema itself follows it
+    #   CI / schema                the path: this folder, then the file
+    #   .read_text(...)            reads it: the text goes in, not the name
     cmd += ["--output-format", "json", "--json-schema", (CI / schema).read_text(encoding="utf-8")]
 
     #   Good practice: add your instructions with --append-system-prompt, which keeps Claude Code's built-in system prompt and its rules for tools and safety.
@@ -52,10 +62,21 @@ def command(name: str, schema: str, *prompt_files: str) -> list[str]:
     # We add IN_CI with --append-system-prompt: the line that says nobody answers in CI goes after Claude Code's own system prompt, which stays.
     cmd += ["--append-system-prompt", IN_CI]
 
-    # For each prompt file, such as REVIEW.md, we add --append-system-prompt-file and its name; it comes after Claude Code's own prompt and before the line for CI (the brackets are a short for loop).
+    # For each prompt file, we add --append-system-prompt-file and its name: its text goes after Claude Code's own prompt.
+    #   cmd += [...]                 adds the words of the new list to cmd
+    #   for file in prompt_files     goes through the files: "REVIEW.md"
+    #   ("--append-...-file", file)  a pair: the flag, then the file
+    #   for word in (...)            then through the two words of the pair
+    #   word                         each word goes into the new list
     cmd += [word for file in prompt_files for word in ("--append-system-prompt-file", file)]
 
-    # Nobody can answer a question either, so we return cmd with one tool (Read), dontAsk (what needs a yes is refused), at most 20 turns, at most 1 dollar, and the model MODEL.
+    # We return cmd with the limits for a run that nobody watches.
+    #   cmd + [...]                     a new list: cmd, then these words
+    #   "--tools", "Read"               the run's only tool: it reads files
+    #   "--permission-mode", "dontAsk"  what needs a yes is refused
+    #   "--max-turns", "20"             the run stops after 20 turns
+    #   "--max-budget-usd", "1"         and when it has spent 1 dollar
+    #   "--model", MODEL                the model that answers
     return cmd + ["--tools", "Read", "--permission-mode", "dontAsk", "--max-turns", "20", "--max-budget-usd", "1", "--model", MODEL]
 
 
@@ -63,7 +84,9 @@ def command(name: str, schema: str, *prompt_files: str) -> list[str]:
 
 #   Bad practice: putting what a review should flag into CLAUDE.md: every coding session then carries review rules it doesn't need.
 
-# We define review_command(): it gives the command line of the review run, as a list of words (-> list[str]).
+# review_command(): gives the command line of the review run.
+#   def review_command()  makes a function that takes no input
+#   -> list[str]          returns the command line as a list of words
 def review_command() -> list[str]:
     # Step 9:
 
@@ -78,9 +101,15 @@ def tests_command() -> list[str]:
 class Job:
     """One job on GitHub, with the repository on its machine. `files` is the code in src/, pull request included."""
 
-    # We define __init__(): it sets up one job with the client (the connection to the model) and the shop's code in src/ (files).
+    # __init__(): sets up one job, on a machine of its own.
+    #   def __init__(...)      runs when the program writes Job(...)
+    #   self                   the new Job object
+    #   client                 the connection to the model
+    #   files: dict[str, str]  input: the shop's code in src/, path -> text
     def __init__(self, client, files: dict[str, str]):
         # We keep the client and the files on the job (self).
+        #   self.client, self.files  two names on the job, filled at once
+        #   = client, files          the two inputs, in the same order
         self.client, self.files = client, files
 
         #   Good practice: review code in a new session, not the one that wrote it, because the author's session reads the code through its own reasons for each line.

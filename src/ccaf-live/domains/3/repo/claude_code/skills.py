@@ -31,6 +31,10 @@ READS = {"Read", "Grep", "Glob"}
 READ_ONLY = re.compile(r"(ls|cat|head|tail|grep|wc|git grep|git log|git status)( |$)")  # a part of Claude Code's own list
 FILE_COMMANDS = {"mkdir", "touch", "rm", "rmdir", "mv", "cp", "sed"}  # Bash commands that run without asking in accept edits mode
 
+# A name for a type below.
+# A function that gets the command of one !`...` line and returns its output.
+ShellRunner = Callable[[str], str]
+
 
 @dataclass(frozen=True)
 class Command:
@@ -54,9 +58,12 @@ class Command:
         return re.findall(r"\w+(?:\([^)]*\))?", " ".join(value) if isinstance(value, list) else value)
 
 
-# We define find(): it gives every command and skill that one person can type, by its name (-> dict[str, Command]); `disk` is what that person's laptop has.
+# find(): lists every command and skill that one person can type.
+#   def find(...)          makes a function with this name
+#   disk: dict[str, str]   input: one person's laptop, {path: text}
+#   -> dict[str, Command]  returns a dict: each name -> its Command
 def find(disk: dict[str, str]) -> dict[str, Command]:
-    # We start with an empty dict, found, for the commands by name.
+    # {} is an empty dict. It will hold: a name -> the command of that name.
     found = {}
 
     #   Good practice: put the team's commands and skills in the project's .claude/commands/ and .claude/skills/ and commit them, so every teammate can type them.
@@ -65,27 +72,52 @@ def find(disk: dict[str, str]) -> dict[str, Command]:
 
     # Step 1:
 
-    # We go through the places in PLACES in their order, each with its kind: the project's commands, the home commands, the project's skills, the home skills.
+    # We go through the four places in PLACES in their order: the project's commands, the home commands, the project's skills, the home skills.
+    #   for folder, kind in PLACES  takes each pair apart into two names
+    #   folder                      where to look: ".claude/commands/"
+    #   kind                        what is there: "command" or "skill"
     for folder, kind in PLACES:
-        # We go through every file under that folder, in sorted order; `disk` is what this person's laptop has, so a file in somebody else's home folder is never found here.
+        # We go through every file under that folder that this person's laptop has (disk), in sorted order; a file in somebody else's home folder is not in disk, so it is never found here.
+        #   p for p in disk          goes through every path on this laptop
+        #   if p.startswith(folder)  keeps the paths that start with it
+        #   sorted(...)              puts the kept paths in a fixed order
+        #   for place in ...         place is each path in turn, such as
+        #                            ".claude/commands/summarize-pr.md"
         for place in sorted(p for p in disk if p.startswith(folder)):
             # removeprefix takes the folder off the front, so path is the name inside it, such as api/endpoint.md.
             path = place.removeprefix(folder)
 
             # A skill is a folder with a SKILL.md; another file in that folder belongs to the skill and is no command, so we skip it (continue).
+            #   kind == "skill"    the test is for the skill places only
+            #   re.fullmatch(...)  true when the whole path fits the pattern
+            #   [^/]+/SKILL\.md    one folder name, then /SKILL.md
+            #   not ...            turns it around: true for any other file
+            #   continue           skips this file and goes on to the next
             if kind == "skill" and not re.fullmatch(r"[^/]+/SKILL\.md", path):
                 continue
 
             # split_frontmatter(text) gives the fields between the --- lines, and the text that the model gets.
+            #   disk[place]     the file's text, found by its path
+            #   fields, body =  fills two names at once, in this order
+            #   fields          the lines between the --- marks, as a dict
+            #   body            the text under them
             fields, body = split_frontmatter(disk[place])
 
-            # commands/api/endpoint.md is /api:endpoint; a skill has the name of its folder, or the one in `name` (if ... else picks the rule by kind).
+            # The name to type after the slash: commands/api/endpoint.md is /api:endpoint; a skill has the name of its folder, or the one in `name`.
+            #   A if ... else B           A for a command, B for a skill
+            #   path.removesuffix(".md")  takes ".md" off: "summarize-pr"
+            #   .replace("/", ":")        "api/endpoint" -> "api:endpoint"
+            #   fields.get("name")        a skill's own name field, if any
+            #   or path.split("/")[0]     else its folder: "codebase-scan"
             name = path.removesuffix(".md").replace("/", ":") if kind == "command" else fields.get("name") or path.split("/")[0]
 
             # A later place with the same name replaces an earlier one: a personal skill named like the team's hides it, for that person only.
             found[name] = Command(name, kind, place, fields, body)
 
     # We return the commands sorted by name, as a dict.
+    #   found.items()  the pairs: a name and its command
+    #   sorted(...)    puts the pairs in the order of their names
+    #   dict(...)      makes a dict again from the sorted pairs
     return dict(sorted(found.items()))
 
 
@@ -93,15 +125,22 @@ def find(disk: dict[str, str]) -> dict[str, Command]:
 
 #   Bad practice: pasting every workflow into CLAUDE.md: each session carries all of it whether it needs it or not, and still nobody can type it as a slash command.
 
-# We define at_start(): it gives the lines about commands and skills that are in context when a session starts (-> list[str]).
+# at_start(): writes the lines about commands that a session starts with.
+#   def at_start(...)             makes a function with this name
+#   commands: dict[str, Command]  input: each name -> its Command
+#   -> list[str]                  returns a list of texts, one line each
 def at_start(commands: dict[str, Command]) -> list[str]:
     # Step 2:
 
-    # We write one line per command, only its name and its description, and leave out each one with disable-model-invocation on (the brackets are a short for loop).
+    # A short for loop in brackets: one line per command, only its name and its description, and none for a command with disable-model-invocation on.
+    #   f"- {c.name}: ..."          the line: "- name: description"
+    #   for c in commands.values()  goes through the commands
+    #   c.is_on("disable-...")      true when the file turns that field on
+    #   if not ...                  keeps only the commands where it is not
     return [f"- {c.name}: {c.description}" for c in commands.values() if not c.is_on("disable-model-invocation")]
 
 
-def prompt_for(command: Command, typed: str, shell: Callable[[str], str]) -> str:
+def prompt_for(command: Command, typed: str, shell: ShellRunner) -> str:
     """The text that Claude gets: the command's own, with your words filled in and the output of each !`...` line in the
     line's place. The text is cut at its !`...` lines first, so a !`...` that somebody types stays plain text."""
     words, names, received = words_of(typed), command.fields.get("arguments") or [], False

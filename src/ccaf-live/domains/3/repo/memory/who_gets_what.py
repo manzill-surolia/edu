@@ -21,6 +21,13 @@ from backend import store
 from claude_code.files import home_of, in_git
 from claude_code.session import Session
 
+# Names for the types below, from the inside out.
+# One file and who opened it: ("src/database/orders.py", "sam")
+FileAndPerson = tuple[str, str]
+
+# Each such pair -> how many of the file's standards were in context.
+StandardCounts = dict[FileAndPerson, int]
+
 
 def start(who: str, repo: dict, homes: dict) -> Session:
     """One developer starts Claude Code: the laptop has the clone of the repository, and that person's home folder."""
@@ -32,18 +39,26 @@ def start(who: str, repo: dict, homes: dict) -> Session:
 
 #   Bad practice: testing the set-up only on the laptop of the person who wrote it: that person has every file, so a newcomer's missing standards stay invisible.
 
-# We define missing(): it gives the standards for a file that a session doesn't have in context, as a list of texts (-> list[str]).
+# missing(): the standards for a file that a session lacks.
+#   def missing(...)  makes a function with this name
+#   session: Session  input: one person's session, with its files loaded
+#   path: str         input: the file, "src/database/orders.py"
+#   -> list[str]      returns the texts of the standards not in context
 def missing(session: Session, path: str) -> list[str]:
     # Step 8:
 
     # session.lines() gives every line of instructions in this session's context, as a set, in `have`.
     have = session.lines()
 
-    # store.standards_for(path) is what the team agreed on for this file; we return each one that isn't in `have` (the brackets are a short for loop).
+    # We return each standard for this file that is not in context.
+    #   [text for ...]             what goes into the new list
+    #   store.standards_for(path)  what the team agreed on for this file
+    #   for text in ...            goes through those texts
+    #   if text not in have        keeps it when no line in context says it
     return [text for text in store.standards_for(path) if text not in have]
 
 
-def audit(people: list[str], paths: list[str], repo: dict, homes: dict) -> dict[tuple[str, str], int]:
+def audit(people: list[str], paths: list[str], repo: dict, homes: dict) -> StandardCounts:
     """How many of a file's standards each person's Claude has after opening it, every time in a new session."""
     found = {}
     for path in paths:
@@ -58,26 +73,52 @@ def audit(people: list[str], paths: list[str], repo: dict, homes: dict) -> dict[
 
 #   Bad practice: writing the list once and trusting it: add a rule next month and the page goes stale, and a newcomer believes the model has instructions it lacks.
 
-# We define onboarding_gaps(): it compares the onboarding page with a new developer's session and gives each difference as a line of text (-> list[str]).
+# onboarding_gaps(): where the onboarding page and a session differ.
+#   def onboarding_gaps(...)  makes a function with this name
+#   page: str                 input: the text of docs/onboarding.md
+#   session: Session          input: a new developer's fresh session
+#   -> list[str]              returns one line of text for each difference
 def onboarding_gaps(page: str, session: Session) -> list[str]:
     # Step 9:
 
-    # For "at the start" we keep two sets: the files the page lists as "- `name`" lines (re.findall), and the files the session loaded (session.names()).
+    # For the start we keep two sets: the page's list, and what loaded.
+    #   {"at the start": (A, B)}     a dict: this key leads to two sets
+    #   re.findall(..., page, re.M)  finds each line like "- `CLAUDE.md`"
+    #   ([^`]+)                      the part it keeps: the name between ` `
+    #   set(...)                     the names as a set: each one once
+    #   session.names()              the files that the session loaded
     seen = {"at the start": (set(re.findall(r"^- `([^`]+)`$", page, re.M)), set(session.names()))}
 
-    # Each table row of the page names a file and what it brings; we go through the rows with re.findall.
+    # We go through the page's table rows: a file, and what it brings.
+    #   re.findall(...)          a pair for each row like "| `file` | ... |"
+    #   for path, brings in ...  takes each pair apart into two names
+    #   path                     the file to open: "src/database/orders.py"
+    #   brings                   the rest of the row: the names it promises
     for path, brings in re.findall(r"^\| `([^`]+)` \| (.+) \|$", page, re.M):
-        # For that file we keep the names the row promises, and the files that session.open_file(path) really brings.
+        # For that file: the names the row promises, and what really loads.
+        #   seen[path] = A, B              keeps two sets under this file
+        #   re.findall(..., brings)        every name between ` ` in the row
+        #   session.open_file(path)        opens it: the events this adds
+        #   {e["file_path"] for e in ...}  a set of those events' paths
         seen[path] = set(re.findall(r"`([^`]+)`", brings)), {e["file_path"] for e in session.open_file(path)}
 
     # We start an empty list for the gaps.
     gaps = []
 
-    # We go through each moment (the start, or a file) with its two sets: promised and loaded.
+    # We go through each moment with its two sets: promised and loaded.
+    #   seen.items()        pairs: a moment, and its two sets
+    #   when                the moment: "at the start", or a file's path
+    #   (promised, loaded)  takes the two sets apart into two names
     for when, (promised, loaded) in seen.items():
-        # promised ^ loaded keeps the names on one side only: promised but not loaded, or loaded but not on the page; we go through them in sorted order.
+        # We go through the names that only one of the two sets has.
+        #   promised ^ loaded  a new set: the names in one set only
+        #   sorted(...)        puts them in order, a to z
         for name in sorted(promised ^ loaded):
-            # We append one line: "does not load" for a promised name, "is not on the page" for one that only loaded.
+            # We add one line for this name: when, which file, what is wrong.
+            #   gaps.append(...)           adds the line to the end of gaps
+            #   f"{when}: {name} ..."      a text with the values filled in
+            #   'does not load' if ...     for a name that the page promised
+            #   else 'is not on the page'  for a name that only loaded
             gaps.append(f"{when}: {name} {'does not load' if name in promised else 'is not on the page'}")
 
     # We return the list of gaps; an empty list means the page and the session agree.

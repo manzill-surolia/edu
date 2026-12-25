@@ -64,6 +64,9 @@ and deployed by `.github/workflows/pages.yml`. See README.md.
   `domains/1/repo/decomposition/file_review.py` is the example, the other files follow): one line saying what it does,
   then `#   piece  what it is`, a line per piece. **Nested types get names** at the top of the file (`LinkedFacts`, not
   `dict[str, list[dict]]`).
+- **One line does one thing** (owner's choice, 2026-12-25): in a step's function, a line that does several things at once is
+  split into simple lines, each with its teacher line (rules in AUTHORING.md; `src/ccaf-live/check_unnest.py domains/1` checks
+  that the code still does the same). Not done in any file yet.
 - **One teacher line above every other line of code** in a function that holds a step (and a file-level step's code): one `#`
   line per statement, never two, an empty line before each; a university teacher's voice ("We go through…", "If …, we …"),
   plain English plus the technical name of what does it; only what the line does, true of the code; at most 200 characters.
