@@ -31,25 +31,44 @@ def replaced_since(session: Session) -> list[str]:
 
 #   Bad practice: deciding by habit, always resume or always restart: you either keep stale results the model can't spot, or throw away work that still holds.
 
-# We define way_on(): it chooses in code how to go on with a saved session (-> Way); `compare` means the next question has several answers that should not influence each other.
+# way_on(): chooses in code how to go on with a saved session.
+#   def way_on(...)        makes a function with this name
+#   session: Session       input: the saved session, with the versions it
+#                          has read and its findings
+#   compare: bool = False  input: True when the next question has several
+#                          answers that should not influence each other
+#   -> Way                 returns the choice: the way, the replaced
+#                          documents, and the subjects in doubt
 def way_on(session: Session, compare: bool = False) -> Way:
     # Step 2:
 
     # We list the documents this session knows in an older version, with replaced_since(session).
     replaced = replaced_since(session)
 
-    # We keep the subjects of the findings that rest on a replaced document (`&` keeps what two sets share).
+    # The subjects of the findings that rest on a replaced document: "damage", "repair", ...
+    #   [about for ...]              a short for loop: a list of subjects
+    #   for about, f in ....items()  each pair: a subject and its finding
+    #   set(f["documents"])          the documents that the finding rests on
+    #   & set(replaced)              keeps those that were replaced too
+    #   if (a set)                   true when the set has anything in it
     shaky = [about for about, f in session.findings.items() if set(f["documents"]) & set(replaced)]
 
     # If documents were replaced, we choose between starting fresh and resuming with their names.
     if replaced:
         # Half of the findings or more counts as most; half is this desk's own rule.
+        #   2 * len(shaky)            twice the findings in doubt: 2 * 4 = 8
+        #   >= len(session.findings)  True: 8 is at least the 6 findings
         most = 2 * len(shaky) >= len(session.findings)
 
-        # We return FRESH when most findings are shaky, else NAME_CHANGES (`if ... else`), with the replaced documents and the shaky subjects.
+        # We return the choice as a Way, with the replaced documents and the subjects in doubt.
+        #   Way(..., replaced, shaky)        an object with three fields
+        #   FRESH if most else NAME_CHANGES  FRESH when most is True; else
+        #                                    resume and name the documents
         return Way(FRESH if most else NAME_CHANGES, replaced, shaky)
 
-    # Nothing was replaced, so we return RESUME, or FORK when the next question has answers that should not influence each other.
+    # Nothing was replaced, so all that the session read still holds: resume it, or fork it.
+    #   FORK if compare else RESUME  FORK when compare is True, else RESUME
+    #   [], []                       empty lists: no document, no subject
     return Way(FORK if compare else RESUME, [], [])
 
 

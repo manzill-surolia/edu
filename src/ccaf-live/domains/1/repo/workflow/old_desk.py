@@ -26,13 +26,41 @@ from workflow.email_desk import SYSTEM, EmailDesk, request_for
 # An old version: "ALWAYS verify the sender" stands only in the prompt; no code checks it before a payment.
 # Called as old_desk.only_a_prompt(client, STRANGER) in workflow/email_desk.py and tests/test_workflow.py.
 # Today every call passes Gate (workflow/gate.py) first; in Claude Code a PreToolUse hook can do that.
+# only_a_prompt(): the same prompt, tools and request as today, no gate.
+#   def only_a_prompt(...)  makes a function with this name
+#   client                  the connection to the model
+#   email: dict             input: one email, with its "from" and its "text"
+#   -> str                  returns a text that says what this desk did
 def only_a_prompt(client, email: dict) -> str:
-    """The same prompt, tools and request as today. The prompt says "ALWAYS verify the sender"."""
+    # The record of this email: its claim and its list of concerns.
+    #   EmailCase(...)            makes the record that the desk keeps
+    #   claims_in(email["text"])  the claim numbers in the text
+    #   [0]                       the first of them: "CL-307"
+    #   split(client, ...)        the email's concerns, as a list
     case = EmailCase(email, claims_in(email["text"])[0], split(client, email["text"]))
-    # WRONG: there is no gate. Whatever Claude asks for runs, in the order Claude asks for it
+
+    # WRONG: there is no gate. Whatever the model asks for runs, in the order it asks for it.
+    #   run_agent(...)              the loop: the model asks for tools
+    #   request_for(case)           the request: the email and its concerns
+    #   system=SYSTEM               the prompt, with "ALWAYS verify ..."
+    #   tools=EmailDesk.tools       the same seven tools as today
+    #   EmailDesk(client).run_tool  the desk's function that runs a tool
+    #   partial(..., case)          the same function, with case filled in
+    #   call_tool=...               the loop runs it for each call: no Gate
     run = run_agent(client, request_for(case), system=SYSTEM, tools=EmailDesk.tools,
                     call_tool=partial(EmailDesk(client).run_tool, case))
+
+    # True when the email's address belongs to a customer on file.
+    #   store.CUSTOMERS.values()     the record of every customer
+    #   c["email"] == email["from"]  true when the two addresses match
+    #   any(...)                     True when one of them matches
     on_file = any(c["email"] == email["from"] for c in store.CUSTOMERS.values())
+
+    # We return what this desk did, as three lines of text.
+    #   \"{email['text']}\"   the email's text, in quote marks
+    #   A if on_file else B   'on file', or that the address is not
+    #   ', '.join(run.calls)  the calls of the run, ", " between them
+    #   \n                    a line break: the next part starts a new line
     return (f"\"{email['text']}\"\n    from {email['from']}, {'on file' if on_file else 'an address that is not on file'}\n"
             f"    calls: {', '.join(run.calls)}")
 

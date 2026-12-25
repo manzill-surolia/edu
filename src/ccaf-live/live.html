@@ -776,7 +776,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       return;
     }
     var s = SECTIONS[i];
-    stmtEl.innerHTML = '<p class="stmt-k">From the exam guide \u00b7 program ' + link("ph", s.program, esc(s.program)) + "</p>" + (FOCUS ? "" : "<h2>" + esc(title(s)) + "</h2>") +
+    stmtEl.innerHTML = (FOCUS ? "" : "<h2>" + esc(title(s)) + "</h2>") +
       '<div class="xp-bar">Explanations: <button type="button" data-xp="1">Expand all</button><button type="button" data-xp="0">Collapse all</button></div>' +
       "<h3>Knowledge of:</h3>" + bullets(s.statement.knowledge, s.page) + "<h3>Skills in:</h3>" + bullets(s.statement.skills, s.page);
   }
@@ -790,7 +790,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       (e.lines ? e.lines.map(function (r) {
         return '<div class="xr"><a class="xc" ' + 'href="#/' + x.to + '" data-lines="' + r.lines.join("-") + '" title="Show this line in the code">' + esc(r.code) + "</a>" +
           "<p>" + inline(r.does) + "</p></div>"; }).join("") +
-        '<p class="xs"><b>Proof, when you press Run:</b> ' + inline(e.proof.say) + '</p><pre class="xo">' + e.proof.run.map(esc).join("\n") + "</pre>" : "") +
+        '<p class="xs"><b>Proof, when you ' + (e.proof.program ? "run " + link("ph", e.proof.program, esc(e.proof.program)) : "press Run") + ":</b> " + inline(e.proof.say) + '</p><pre class="xo">' + e.proof.run.map(esc).join("\n") + "</pre>" : "") +
       '<p class="where"><b>Where:</b> <a class="ph" ' + 'href="#/' + x.to + '"' + at + ">" + where + "</a></p></div>";
   }
   var XP_ALL = false; // Expand all: every explanation stays open, on this task and the next, until Collapse all
@@ -997,7 +997,8 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     var t = path ? pageOf(path) : null, at = path ? sectionOf(path) : -1;
     if (!t && /^course\//.test(path) && at >= 0) t = PAGES[SECTIONS[at].page]; // a lecture's sample: Run starts its task's program
     if (at >= 0) t = PAGES[SECTIONS[at].page]; // any file of a section's folder belongs to that section's program
-    if (FOCUS) t = PAGES[FOCUS.page]; // a task's own page: Run always starts that task's program
+    // A task's own page: Run starts that task's program, or another task's program when that file itself is open (a proof may name it).
+    if (FOCUS) t = PAGES.filter(function (p) { return p.run === path; })[0] || PAGES[FOCUS.page];
     if (t && t !== page) { page = t; termReset(); }
     if (at >= 0 && at !== secAt) openSection(at);
     briefEl.querySelectorAll("details.lec").forEach(function (d) { // a sample's lecture opens with it

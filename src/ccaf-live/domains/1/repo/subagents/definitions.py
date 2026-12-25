@@ -27,7 +27,21 @@ def with_format(who: Subagent) -> Subagent:
 
 # Step 1:
 
-# We build the team as a dict by name: two risk-desk subagents reused by with_format() so findings come back as fields, shop-check with only read_shop, and note-writer with only file_note.
+# The team of the approval note, as a dict: each name -> its definition.
+#   {who.name: who for ...}  a short for loop that makes a dict
+#   for who in [...]         goes through the four definitions in the list
+#   who.name: who            key and value: "shop-check" -> its definition
+#   with_format(TEAM[...])   a subagent of the risk desk, used again:
+#                            FORMAT is added to its prompt, so its
+#                            findings come back as fields
+#   Subagent(name=..., ...)  a new definition, written out part by part
+#   description=             for the coordinator: when to start this one
+#   prompt=                  the subagent's own instructions
+#   "..." + RULES + FORMAT   the text, then the shared rules and the format
+#   tools=("read_shop",)     all the tools it gets: one (the comma makes a
+#                            tuple of one item)
+#   tools=("file_note",)     the writer can file the note, and can't search
+#   if_it_fails=             for the coordinator: what is still possible
 NOTE_TEAM = {who.name: who for who in [
     with_format(TEAM["incident-search"]),
     with_format(TEAM["policy-analysis"]),
@@ -49,5 +63,8 @@ NOTE_TEAM = {who.name: who for who in [
              if_it_fails="Start it once more. If it fails again, give the claim to a person."),
 ]}
 
-# We list as RESEARCHERS the three that find things out; note-writer comes after them.
+# RESEARCHERS: the names of the three subagents that find things out.
+#   for name in NOTE_TEAM     goes through the team's names, the dict's keys
+#   if name != "note-writer"  keeps every name but the writer's
+#   [name for ...]            the names that are kept, as a new list
 RESEARCHERS = [name for name in NOTE_TEAM if name != "note-writer"]

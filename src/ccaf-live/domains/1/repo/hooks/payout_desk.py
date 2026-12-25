@@ -38,11 +38,28 @@ give that claim to a person. A call can be refused. Then nothing has happened, a
 
 #   Bad practice: one hook for the results of every tool, as in the old version: it also turned the reference number 1204004417 into the date 2008-02-26.
 
-# We define desk_hooks(): it lists the desk's five hooks (-> list[Hook]), each with one job and a matcher that names its tool.
+# desk_hooks(): lists the desk's five hooks, each with one job.
+#   def desk_hooks(...)  makes a function with this name
+#   log=quiet            where the hooks' log lines go; quiet writes
+#                        them nowhere
+#   -> list[Hook]        returns a list of Hook objects
 def desk_hooks(log=quiet) -> list[Hook]:
     # Step 1:
 
-    # We return five Hook(event, matcher, job, run) objects: PayoutCap before pay_out (on_failure="block": a crash stops the payout), a DeskFormat after each of the three reads, ReasonCheck after pay_out.
+    # We return a list of five hooks: Hook(event, matcher, job, run).
+    #   "PreToolUse"        the event: before the tool runs
+    #   "PostToolUse"       the event: after it, before the model reads
+    #                       the result
+    #   "pay_out"           the matcher: the one tool the hook runs for
+    #   "seconds to a day"  the job, in a few words
+    #   PayoutCap(log)      run: the object that checks the cap
+    #   on_failure="block"  if that hook crashes, the payout doesn't run
+    #   DeskFormat(...)     run: the object that knows one system's format
+    #   "starts"            the field that holds this system's date
+    #   day_from_seconds    the function that reads this system's dates
+    #   {1: "active", ...}  this system's status codes, and their words
+    #   may_be_none=True    null is an answer there: no payout was made
+    #   ReasonCheck(log)    run: the object that lists a poor reason
     return [
         Hook("PreToolUse", "pay_out", "no payout over the cap", PayoutCap(log), on_failure="block"),
         Hook("PostToolUse", "get_policy", "seconds to a day",

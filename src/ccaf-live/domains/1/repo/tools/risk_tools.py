@@ -41,8 +41,23 @@ SUBAGENT_TOOLS = {t["name"]: t for t in [
 ]}
 
 
+# coordinator_tools(): makes the coordinator's whole set of tools: three.
+#   def coordinator_tools(...)  makes a function with this name
+#   team: dict                  input: TEAM of coordinator/team.py, each
+#                               subagent under its name
+#   -> list[dict]               returns a list: one dict for each tool
 def coordinator_tools(team: dict) -> list[dict]:
-    """The coordinator's whole set of tools. `team` is coordinator/team.py's: name -> subagent."""
+    # We return the three tools; the model reads each description to know what the tool is for and when it fits.
+    #   [{...}, {...}, {...}]     a list of three dicts, one for each tool
+    #   "name": "judge_claim"     the name the model calls the tool by
+    #   "description": "..."      what it is for, in words for the model
+    #   "..." "..."               two texts in a row make one long text
+    #   "\n".join(... for ...)    one line for each subagent in team
+    #   who.name                  a subagent's name: "incident-search"
+    #   who.description           what it is for, and when to start it
+    #   "input_schema": schema()  the inputs the tool takes, by name
+    #   "enum": [*KINDS]          the only values allowed: the two kinds
+    #   "enum": list(team)        the only values allowed: the names in team
     return [
         {"name": "judge_claim",
          "description": "Say how much work a claim needs, before any subagent starts. routine: everyday damage, such as a "

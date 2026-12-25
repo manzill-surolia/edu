@@ -48,6 +48,14 @@ needs, not a list of steps. For note-writer, add every finding you got back, unc
 When the note is filed, or a person has the claim, say so in one sentence."""
 
 
+# Names for the types below, from the inside out.
+# The subagents that one reply asks for: ["incident-search", "policy-analysis", "shop-check"]
+SubagentNames = list[str]
+
+# One such list for each reply of the coordinator, in the order they came.
+Replies = list[SubagentNames]
+
+
 def request_for(claim_id: str) -> str:
     who = store.approver("storm")["approver"]
     return (f"The storm fund is on hold, so {who} must approve claim {claim_id}. Prepare the note for her.\n"
@@ -76,7 +84,7 @@ class NoteDesk:
         self.team, self.system, self.allowed_tools = team, system, allowed_tools
         self.tools = note_tools.coordinator_tools(team)
         self.findings: list[dict] = []  # what the researchers have sent back so far
-        self.replies: list[list[str]] = []  # the subagents asked for, one list per reply of the coordinator
+        self.replies: Replies = []  # the subagents asked for, one list per reply of the coordinator
         self.prompts: dict[str, str] = {}  # subagent -> the prompt it was started with
         self._log, self._one_line = log, Lock()
         for who in team.values():
@@ -95,12 +103,24 @@ class NoteDesk:
             store.hand_over(self.claim_id, f"no approval note: {run.stopped_by}")
         return run
 
-    # We define run_calls(): it runs all the calls of one reply and returns (-> list) their results; the findings are taken in when the whole reply is done, in the order of its calls.
+    # run_calls(): runs all the calls of one reply, then keeps the findings.
+    #   def run_calls(...)  makes a function with this name
+    #   self                the NoteDesk object it works on
+    #   call_tool           input: the function that runs one call
+    #   calls: list         input: the tool calls of one reply
+    #   -> list[dict]       returns one result per call, in their order
     def run_calls(self, call_tool, calls: list) -> list[dict]:
-        # We list the subagent_type of every Agent call in the reply: the subagents it asks for (the brackets are a short for loop).
+        # The subagents that this reply asks for, as a list of names.
+        #   for call in calls                goes through the reply's calls
+        #   if call.name == "Agent"          keeps only the Agent calls
+        #   call.input.get("subagent_type")  the subagent that a call names
+        #   str(...)                         as a text, even when it is None
         names = [str(call.input.get("subagent_type")) for call in calls if call.name == "Agent"]
 
-        # If the reply asked for subagents, we add their list to self.replies, one list per reply of the coordinator.
+        # We note the names in self.replies, if the reply asked for any.
+        #   [names]               the list inside a list: one new entry
+        #   ... if names else []  no entry when no subagent was asked for
+        #   +=                    adds the entry at the end of self.replies
         self.replies += [names] if names else []
 
         #   Good practice: ask the coordinator in its prompt to start independent subagents in the same reply, and have your code run those calls at the same time.
@@ -109,7 +129,11 @@ class NoteDesk:
 
         # Step 3:
 
-        # We log how many calls the one reply holds (`'s' * (n > 1)` adds the s only for more than one) and the subagents, or the first call's tool name.
+        # We log how many calls this one reply holds, and the subagents.
+        #   len(calls)              how many calls there are: 3
+        #   's' * (len(calls) > 1)  adds "s" for more than one call
+        #   ', '.join(names)        the names as one text, ", " between them
+        #   or calls[0].name        with no names: the first call's tool
         self.log(f"[3] one reply, {len(calls)} call{'s' * (len(calls) > 1)}: {', '.join(names) or calls[0].name}")
 
         # side_by_side(call_tool, calls) gives each call a thread of its own with --live; the results keep the order of the calls.
@@ -119,12 +143,21 @@ class NoteDesk:
         if len(calls) > 1:
             self.log(f"[3] {len(results)} results go back, in one message")
 
-        # We go through the results that worked (the brackets make a generator, a short for loop).
+        # We go through the results that worked, one at a time.
+        #   (r for r in results ...)  a short for loop over the results
+        #   if not r["isError"]       keeps only the results that worked
         for result in (r for r in results if not r["isError"]):
-            # We read the findings from the result with read_result() and get().
+            # We read the findings out of the result.
+            #   result["content"]  what the result holds: JSON, as text
+            #   read_result(...)   reads that JSON into a dict
+            #   .get("findings")   its findings, or None when it has none
             found = read_result(result["content"]).get("findings")
 
-            # We add them to self.findings when they are a list; old_team.py's researchers send sentences, which add nothing.
+            # We add them to self.findings, but only when they are a list.
+            #   isinstance(found, list)  true when found is a list
+            #   found if ... else []     found then; else an empty list, as
+            #                            for the sentences of old_team.py
+            #   +=                       adds them to self.findings
             self.findings += found if isinstance(found, list) else []
 
         # We return the results, in the order of the calls.
@@ -134,7 +167,12 @@ class NoteDesk:
 
     #   Bad practice: telling the coordinator to delegate but leaving Agent off its list, as the first old version does: it plans the whole note, and no subagent ever starts.
 
-    # We define call_tool(): it runs the coordinator's two tools, Agent and hand_to_person, and returns (-> dict) a tool result.
+    # call_tool(): runs a tool of the coordinator: Agent or hand_to_person.
+    #   def call_tool(...)  makes a function with this name
+    #   self                the NoteDesk object it works on
+    #   name: str           input: the tool's name, "Agent"
+    #   args: dict          input: what the coordinator wrote for the tool
+    #   -> dict             returns a tool result: content and isError
     def call_tool(self, name: str, args: dict) -> dict:
         # Step 2:
 
@@ -144,17 +182,28 @@ class NoteDesk:
 
         # We try to run the tool; a missing input or an unknown subagent raises KeyError.
         try:
-            # If the tool is Agent, we start the subagent it names with the prompt the coordinator wrote, read by text_in().
+            # For Agent, we start the subagent that the call names.
+            #   text_in(args, "subagent_type")  the subagent's name
+            #   text_in(args, "prompt")         the coordinator's prompt
+            #   self.start(..., ...)            runs it on that prompt
             if name == "Agent":
                 return self.start(text_in(args, "subagent_type"), text_in(args, "prompt"))
 
-            # Any other allowed tool runs with claim_tools.call_tool(), with this desk's claim_id added to its input (`**` lays the input's keys into the new dict).
+            # Any other allowed tool is run by claim_tools.call_tool().
+            #   {**args, ...}               a new dict with the input's keys
+            #   "claim_id": self.claim_id   and this desk's claim, "CL-303"
+            #   claim_tools.call_tool(...)  runs the tool with that dict
             return claim_tools.call_tool(name, {**args, "claim_id": self.claim_id})
         except KeyError as missing:
             # We return fail() with what was missing.
             return fail(f"the input has no {missing}, or it names no such subagent")
 
-    # We define start(): it runs one subagent on the prompt of one Agent call and returns (-> dict) its result.
+    # start(): runs one subagent on the prompt of one Agent call.
+    #   def start(...)  makes a function with this name
+    #   self            the NoteDesk object it works on
+    #   name: str       input: the subagent's name, "note-writer"
+    #   prompt: str     input: the prompt that the coordinator wrote for it
+    #   -> dict         returns a tool result for the coordinator
     def start(self, name: str, prompt: str) -> dict:
         # We look up the subagent's definition in self.team.
         who = self.team[name]
@@ -167,13 +216,21 @@ class NoteDesk:
 
             # Step 6:
 
-            # We find with left_out() the findings the prompt doesn't carry word for word, and count the findings so far.
+            # Which findings the prompt leaves out, and how many came back.
+            #   missing, so_far = A, B  fills two names at once, in order
+            #   left_out(..., prompt)   A: the findings not in the prompt,
+            #                           word for word
+            #   len(self.findings)      B: how many findings are back
             missing, so_far = left_out(self.findings, prompt), len(self.findings)
 
             # We log how many findings there are and how many the prompt holds.
             self.log(f"[6] findings so far: {so_far}, in the prompt for {name}: {so_far - len(missing)}")
 
-            # If the prompt leaves out a finding, or comes before any are back, we refuse it: fail(message) says what is missing, as JSON text (json.dumps).
+            # With a finding left out, or none back yet, we refuse the start.
+            #   missing or not so_far      true in either of the two cases
+            #   fail(f"...")               an error for the coordinator
+            #   json.dumps(missing)        the missing findings as JSON text
+            #   ... if missing else '...'  or, with none back: "all, ..."
             if missing or not so_far:
                 return fail(f"{name} did not start. Its prompt must hold every finding of the researchers, unchanged. "
                             f"Missing: {json.dumps(missing) if missing else 'all, because no findings are back yet'}")
@@ -184,20 +241,37 @@ class NoteDesk:
 
         # Step 4:
 
-        # We log that the subagent gets one message, and its length (`:,` writes the number with commas).
+        # We log that the subagent gets one message, and how long it is.
+        #   len(prompt)  the number of characters in the prompt
+        #   :,           writes that number with commas: 1,621
         self.log(f"[4]   {name} gets 1 message, {len(prompt):,} characters")
 
         # We keep each prompt in self.prompts, so you can check later what a subagent was told.
         self.prompts[name] = prompt
 
-        # run_subagent(client, who, prompt, call_tool, toolbox) starts a new history with the prompt as its only message; partial() fixes who as subagent_tool's first argument.
+        # run_subagent() starts a new history with the prompt alone.
+        #   result, _ = ...        two values come back; "_" takes the one
+        #                          we don't use here, the tools it called
+        #   self.client            the connection to the model
+        #   who                    the subagent's definition
+        #   prompt                 the one message it starts with
+        #   partial(..., who)      self.subagent_tool with who filled in
+        #                          already: the function that runs its tools
+        #   note_tools.NOTE_TOOLS  the definitions of the tools, by name
         result, _ = run_subagent(self.client, who, prompt, partial(self.subagent_tool, who), note_tools.NOTE_TOOLS)
 
         # If the note-writer filed a note or didn't fail, we return self.filed(): what the backend holds, whatever its last message says.
+        #   ... and (...)                 both sides must be true
+        #   self.claim_id in store.NOTES  true when a note is filed for it
+        #   or not result["isError"]      or when the run didn't fail
         if name == "note-writer" and (self.claim_id in store.NOTES or not result["isError"]):
             return self.filed()
 
-        # We return an error as it is; otherwise as_fields() checks the researcher's last message and turns it into data (`if ... else`).
+        # An error goes back as it is; a researcher's answer is checked.
+        #   result if result["isError"]   the result itself, for an error
+        #   read_result(...)["findings"]  the subagent's last message
+        #   else self.as_fields(...)      otherwise: checks that message
+        #                                 and turns it into data
         return result if result["isError"] else self.as_fields(name, read_result(result["content"])["findings"])
 
     def as_fields(self, name: str, last_message: str) -> dict:
@@ -212,7 +286,13 @@ class NoteDesk:
         self.log(f"[5]   {name}: {len(found)} finding{'s' * (len(found) != 1)} back, {dated} with a date")
         return ok({"subagent": name, **report})
 
-    # We define subagent_tool(): it runs the subagents' tools and returns (-> dict) a tool result; each subagent can use the ones in its own definition, and no others.
+    # subagent_tool(): runs a subagent's tool, if its definition lists it.
+    #   def subagent_tool(...)  makes a function with this name
+    #   self                    the NoteDesk object it works on
+    #   who                     input: the subagent's definition
+    #   name: str               input: the tool's name, "file_note"
+    #   args: dict              input: what the subagent wrote for the tool
+    #   -> dict                 returns a tool result: content and isError
     def subagent_tool(self, who, name: str, args: dict) -> dict:
         # If the tool is not in the subagent's own who.tools, we return fail() and nothing runs.
         if name not in who.tools:
@@ -230,14 +310,22 @@ class NoteDesk:
 
             # Step 7:
 
-            # We rebuild each point with its text, source and date, and traced(p, findings) marks whether its source and date belong to a finding that really came back.
+            # We rebuild each point of the note, and mark it: traced or not.
+            #   for p in args["points"]   goes through the writer's points
+            #   {"text": p["text"], ...}  the dict made for each point
+            #   p.get("source")           its source, or None without one
+            #   traced(p, self.findings)  True when a finding that came
+            #                             back has this source and date
             points = [{"text": p["text"], "source": p.get("source"), "date": p.get("date"), "traced": traced(p, self.findings)}
                       for p in args["points"]]
 
             # store.file_note(claim_id, points) files the note with each point's traced mark, for the person who approves.
             filed = store.file_note(self.claim_id, points)
 
-            # We log how many points the note has and how many lead back to a finding (sum() counts the True marks).
+            # We log how many points the note has, and how many are traced.
+            #   len(points)               the number of points: 6
+            #   p['traced'] for p in ...  each point's mark, True or False
+            #   sum(...)                  adds them up: True counts as 1
             self.log(f"[7] the note has {len(points)} points, {sum(p['traced'] for p in points)} lead back to a finding")
 
             # We return ok() with what was filed.

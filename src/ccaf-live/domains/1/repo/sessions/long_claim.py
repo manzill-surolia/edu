@@ -105,7 +105,14 @@ class LongClaim:
         self.log(f"[1] saved as {session.name}: {len(session.messages)} messages, {len(session.versions)} documents, {len(session.findings)} findings")
         return session
 
-    # We define up_to_date(): it returns the session to go on with (-> Session), after code has looked at what was replaced since it was saved.
+    # up_to_date(): checks what was replaced, then gets the session ready.
+    #   def up_to_date(...)    makes a function with this name
+    #   self                   the LongClaim object it works on
+    #   name: str              input: the saved session's name, "cl-313"
+    #   compare: bool = False  input: True when forks will compare the
+    #                          ways to settle; False when left out
+    #   -> Session             returns the session to go on with: the
+    #                          same one, or a fresh one
     def up_to_date(self, name: str, compare: bool = False) -> Session:
         # We load a new copy of the saved session with self.saved.load(name).
         session = self.saved.load(name)
@@ -113,7 +120,12 @@ class LongClaim:
         # We let way_on(session, compare) choose in code how to go on, from the documents replaced since.
         way = way_on(session, compare)
 
-        # If documents were replaced, an f-string says how many findings rest on them ('it' or 'them' by `if ... else`); otherwise rest is an empty text.
+        # A piece of text for the log: ", 4 of 6 findings rest on them".
+        #   f", {...} of {...} ..."       a text; each { } gets a value
+        #   len(way.shaky)                how many findings rest on them: 4
+        #   len(session.findings)         how many findings there are: 6
+        #   'it' if ... == 1 else 'them'  "it" for one replaced document
+        #   if way.replaced else ""       no text when none was replaced
         rest = f", {len(way.shaky)} of {len(session.findings)} findings rest on {'it' if len(way.replaced) == 1 else 'them'}" if way.replaced else ""
 
         # We log how many documents were replaced, the findings that rest on them, and the way chosen.
@@ -127,17 +139,28 @@ class LongClaim:
 
         # If the way is FRESH, we start a new session from a summary and run it.
         if way.way == FRESH:
-            # fresh_from() gives a new session, under a name no session has yet (free_name), and its first message: the summary.
+            # fresh_from() gives a new session, and its first message: the summary.
+            #   session, message = ...     fills two names at once
+            #   fresh_from(session, ...)   builds both from the old session
+            #   self.saved.free_name(...)  gives a name that no session has
+            #   f"{name}-fresh"            the name it tries: "cl-313-fresh"
+            #   way.replaced               the replaced documents' names
             session, message = fresh_from(session, self.saved.free_name(f"{name}-fresh"), way.replaced)
 
-            # We log that the new session has no old message but a summary, how many findings hold, how many are open and how many new texts it gets.
+            # We log that the new session has no old message but a summary, and three numbers.
+            #   len(session.findings)     the findings that still hold: 2
+            #   len(SUBJECTS) - len(...)  6 subjects less those: 4 are open
+            #   len(way.replaced)         replaced documents: 3 new texts
             self.log(f"[4] {session.name}: no old message, but a summary. {len(session.findings)} findings hold, "
                      f"{len(SUBJECTS) - len(session.findings)} are open, {len(way.replaced)} new texts")
 
             # We run the new session on the summary with run(session, message).
             self.run(session, message)
 
-            # We log which documents the model read by itself, or 'nothing'.
+            # We log which documents the model read by itself: "POLICY".
+            #   self.read             the documents read in this run
+            #   ', '.join(self.read)  the names as one text, ", " between
+            #   or 'nothing'          'nothing' when it read none
             self.log(f"[4] read by itself: {', '.join(self.read) or 'nothing'}")
 
         # If the way is NAME_CHANGES, we resume the session and name what was replaced.
@@ -148,29 +171,50 @@ class LongClaim:
 
             # Step 5:
 
-            # We resume the session with a message from replaced_note() that names every replaced document.
+            # We resume the session with a message that names every replaced document.
+            #   self.run(session, ...)       sends it after the saved ones
+            #   replaced_note(way.replaced)  writes "Replaced: STATEMENT.
+            #                                Read the new version, ..."
             self.run(session, replaced_note(way.replaced))
 
             # We log what was named and what the model read again.
+            #   ', '.join(way.replaced)  the named documents: "STATEMENT"
+            #   ', '.join(self.read)     the documents the model read again
+            #   or 'nothing'             'nothing' when it read none again
             self.log(f"[5] named: {', '.join(way.replaced)}; read again: {', '.join(self.read) or 'nothing'}")
 
         # We go through every subject the claim needs a finding on.
         for about in SUBJECTS:
-            # We read what the finding said before and says now, or "open" when there is none (get() with a default).
+            # What the finding on this subject said before, and what it says now.
+            #   was, now = (...)            fills two names, in this order
+            #   found.get(about, {})        this subject's finding, or {}
+            #   .get("says", "open")        what it says, or "open"
+            #   for found in (before, ...)  the old findings, then the new
             was, now = (found.get(about, {}).get("says", "open") for found in (before, session.findings))
 
             # If it changed, we log the subject with its old and new finding.
             if was != now:
                 self.log(f"      {about}: {was} -> {now}")
 
-        # If replaced_since(session) still lists documents (`:=` names the list as it tests it), the model has not read them again, so we raise Unfinished: its word that it has would not count.
+        # A last check in code: the model's word that it read them again would not count.
+        #   replaced_since(session)  the documents it still knows in an
+        #                            older version
+        #   left := ...              names that list left, inside the if
+        #   if (a list)              true when the list has anything in it
+        #   raise Unfinished(...)    stops here, so a person goes on
+        #   ', '.join(left)          their names as one text
         if left := replaced_since(session):
             raise Unfinished(f"{', '.join(left)} not read again")
 
         # We return the session, now up to date.
         return session
 
-    # We define ask(): it answers a question about the claim, as text (-> str); most of the time nothing has changed, and the answer is in the conversation.
+    # ask(): answers one question about the claim in its saved session.
+    #   def ask(...)   makes a function with this name
+    #   self           the LongClaim object it works on
+    #   name: str      input: the saved session's name, "cl-313"
+    #   question: str  input: "Which orders wait for the press?"
+    #   -> str         returns the model's answer, as text
     def ask(self, name: str, question: str) -> str:
         # We get the session to go on with from up_to_date(name), which looks at the replaced documents first.
         session = self.up_to_date(name)
@@ -188,6 +232,9 @@ class LongClaim:
         run = self.run(session, question)
 
         # We log how many messages were loaded, that one question was added, and what was read again.
+        #   {loaded}              the number counted above: 6
+        #   ', '.join(self.read)  the documents read in this run
+        #   or 'nothing'          'nothing' when none was read again
         self.log(f"[3] {loaded} messages loaded, 1 question added, read again: {', '.join(self.read) or 'nothing'}")
 
         # If the run ends with no answer (strip() removes the spaces), we raise Unfinished, so a person goes on.
@@ -197,19 +244,57 @@ class LongClaim:
         # We return the answer.
         return run.answer
 
+    # compare(): works out every way to settle, each in a fork of its own.
+    #   def compare(...)  makes a function with this name
+    #   self              the LongClaim object it works on
+    #   name: str         input: the saved session, "cl-313-fresh": the
+    #                     shared analysis baseline that the forks start from
+    #   -> list[dict]     returns what was filed: one settlement for each of
+    #                     the divergent approaches, repair and replace
     def compare(self, name: str) -> list[dict]:
-        """Every way to settle the claim, each worked out in a fork of its own. Returns what was filed."""
+        # We get the session from up_to_date(), which looks at the replaced documents first, and start an empty list.
+        #   session, filed = A, B  fills two names, in this order
+        #   self.up_to_date(...)   A: the saved session, up to date
+        #   compare=True           says that forks will compare the ways
+        #   []                     B: an empty list, for what is filed
         session, filed = self.up_to_date(name, compare=True), []
+
+        # We go through the ways to settle the claim in WAYS: "repair", then "replace".
         for way in WAYS:
+            # fork() copies the saved session under a name of its own; the copies are independent branches.
+            #   self.saved.fork(A, B)    copies the session saved as A; B is
+            #                            the name of the copy
+            #   session.name             A: "cl-313-fresh"
+            #   f"{session.name}-{way}"  B: "cl-313-fresh-repair"
             branch = self.saved.fork(session.name, f"{session.name}-{way}")
+
+            # We log the fork's name and how many messages it has copied.
             self.log(f"[6] {branch.name}: a copy of {len(branch.messages)} messages")
+
+            # We send one message into this fork only: settle(way) writes "Work out one settlement: repair. Leave other ways out of it."
             self.run(branch, settle(way))
+
+            # The settlements that this fork has filed for this way.
+            #   [p for p in ... if ...]   a short for loop: it makes a list
+            #   store.PROPOSALS           the list of every settlement filed
+            #   (p["session"], p["way"])  who filed it, and for which way
+            #   == (branch.name, way)     keeps it when both are this fork's
             found = [p for p in store.PROPOSALS if (p["session"], p["way"]) == (branch.name, way)]
+
+            # If the fork has filed none, we raise Unfinished, so a person goes on.
             if not found:
                 raise Unfinished(f"no settlement for {way}")
+
+            # We add the fork's last settlement to the list; found[-1] is the last item of found.
             filed.append(found[-1])
+
+            # We log how its total is made up: the machine, and the days at the policy's dollars for a day of standstill.
             self.log(f"      ${found[-1]['machine']:,.2f} + {found[-1]['days']} days x ${claim_folder.STANDSTILL:,.2f} = ${found[-1]['total']:,.2f}")
+
+        # We load the saved session once more and log how many messages it has: no fork has added one to it.
         self.log(f"[6] {session.name} still has {len(self.saved.load(session.name).messages)} messages")
+
+        # We return the settlements, one for each way.
         return filed
 
 

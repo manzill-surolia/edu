@@ -20,6 +20,13 @@ from loop.agent_loop import run_agent
 from tools.claim_tools import ok, read_result
 from tools.risk_tools import SUBAGENT_TOOLS, failure
 
+# Names for the types below, from the inside out.
+# The tools a subagent asked for, in order: ["read_policy"].
+ToolsUsed = list[str]
+
+# What one run gives back: the tool result for the coordinator, then those tools.
+RunResult = tuple[dict, ToolsUsed]
+
 
 @dataclass(frozen=True)
 class Subagent:
@@ -35,6 +42,15 @@ RULES = " Work on the claim in your message and on nothing else. Your last messa
 # The three subagents, each with its own source types and only its own tools, so no two read the same thing.
 # Read by RiskDesk in coordinator/risk_desk.py: coordinator_tools(TEAM), then TEAM[subagent] in start().
 # In the Agent SDK: agents={name: AgentDefinition(description, prompt, tools)} in ClaudeAgentOptions.
+# TEAM is a dict made by a short for loop in braces: each subagent under its own name.
+#   {who.name: who for ...}  makes the dict: a name -> its subagent
+#   for who in [...]         goes through the three subagents in the list
+#   Subagent("...", ...)     makes one: its name, description, prompt,
+#                            tools, and what is possible if it fails
+#   "..." "..."              two texts in a row make one long text
+#   + RULES                  adds the same two sentences to each prompt
+#   ("search_incidents",)    a tuple with one tool name: the comma makes
+#                            it a tuple
 TEAM = {who.name: who for who in [
     Subagent("incident-search",
              "finds incidents like this one in the same area. For an unusual claim. Skip it for a routine one: the search is "
@@ -61,23 +77,46 @@ TEAM = {who.name: who for who in [
 ]}
 
 
-# We define run_subagent(): it runs one subagent on its brief and returns (-> tuple) the tool result for the coordinator and the tools it used; `toolbox` holds the tool definitions that who.tools names.
-def run_subagent(client, who: Subagent, brief: str, call_tool, toolbox: dict = SUBAGENT_TOOLS) -> tuple[dict, list[str]]:
+# run_subagent(): runs one subagent on its brief, in a loop of its own.
+#   def run_subagent(...)  makes a function with this name
+#   client                 the connection to the model
+#   who: Subagent          input: the subagent to run, from TEAM
+#   brief: str             input: the one message it starts with
+#   call_tool              input: the function that runs a tool for it
+#   toolbox: dict = ...    the tool definitions by name; SUBAGENT_TOOLS
+#                          when the caller gives none
+#   -> RunResult           returns two values: the tool result for the
+#                          coordinator, and the tools it used
+def run_subagent(client, who: Subagent, brief: str, call_tool, toolbox: dict = SUBAGENT_TOOLS) -> RunResult:
     # We start an empty list for the results of the calls that worked.
     worked: list[dict] = []
 
     # We start an empty dict from each call to its last error, kept until the same call works.
     failed: dict[str, dict] = {}
 
-    # We define watched(): it runs one tool with call_tool() and notes whether it worked, so the subagent's failures can be reported in code.
+    # watched(): runs one tool and notes whether it worked, so code can report the failures.
+    #   def watched(...)  makes a function inside run_subagent(), so it
+    #                     can use worked and failed
+    #   name: str         input: the tool's name, "search_incidents"
+    #   args: dict        input: the tool's input, {"damage": "storm", ...}
+    #   -> dict           returns the tool's result, unchanged
     def watched(name: str, args: dict) -> dict:
         # We run the tool with call_tool(name, args).
         result = call_tool(name, args)
 
-        # We read the JSON inside the result with read_result(), and name the call by its tool name plus its input as JSON text (sort_keys keeps the same input the same text).
+        # We read the JSON inside the result, and make one text that names this exact call.
+        #   data, call = A, B       fills two names at once, in this order
+        #   read_result(...)        the JSON object inside the result
+        #   name + json.dumps(...)  the tool's name, then its input as text
+        #   sort_keys=True          the same input gives the same text
         data, call = read_result(result["content"]), name + json.dumps(args, sort_keys=True)
 
-        # If the tool failed, we keep its error under the call, with attempts counted up by one (`a | b` merges two dicts).
+        # If the tool failed, we keep its error under the call, with attempts counted up by one.
+        #   failed[call] = ...        stores the error under the call's text
+        #   failed.get(call, {})      its error from an earlier try; an
+        #                             empty dict the first time
+        #   .get("attempts", 0) + 1   its number of tries so far, plus one
+        #   data | {"attempts": ...}  a new dict: the error, with the number
         if result["isError"]:
             failed[call] = data | {"attempts": failed.get(call, {}).get("attempts", 0) + 1}
         else:
@@ -96,7 +135,13 @@ def run_subagent(client, who: Subagent, brief: str, call_tool, toolbox: dict = S
 
     # Step 4:
 
-    # We run the subagent's own loop with run_agent(): the brief as its only message, its own prompt as system, only the tools who.tools names, and watched() to run them.
+    # We run the subagent's own loop with run_agent(): it starts from the brief and nothing else.
+    #   brief                its only message: no history comes with it
+    #   system=who.prompt    its own instructions, not the coordinator's
+    #   tools=[... for ...]  only the tools that who.tools names
+    #   toolbox[t]           finds a tool's definition by its name
+    #   call_tool=watched    watched() will run its tools (no () behind
+    #                        it: we pass it on, not call it)
     run = run_agent(client, brief, system=who.prompt, tools=[toolbox[t] for t in who.tools], call_tool=watched)
 
     #   Good practice: build each subagent failure in code from the tool's own error, in one fixed shape (kind, query, tries, partial results), so the coordinator can decide.
@@ -109,21 +154,44 @@ def run_subagent(client, who: Subagent, brief: str, call_tool, toolbox: dict = S
     for error in failed.values():
         # If an error is transient, such as an archive that never answered, we return it in one fixed shape.
         if error.get("errorCategory") == "transient":
-            # We keep the error's own details, such as attempted_query and attempts, leaving out the three keys failure() writes itself (the braces are a short for loop).
+            # We keep the error's own details, such as attempted_query and attempts.
+            #   {k: v for ...}             makes a new dict
+            #   for k, v in error.items()  takes each key and its value
+            #   if k not in (...)          leaves out the three keys that
+            #                              failure() writes itself
             details = {k: v for k, v in error.items() if k not in ("errorCategory", "description", "isRetryable")}
 
-            # We return failure(category, description, retryable, ...) with those details (`**` passes a dict as named arguments), the results that did work and who.if_it_fails, plus run.calls.
+            # We return the error in one fixed shape, built by failure(), together with the tools used.
+            #   failure(...)             builds the error as a tool result
+            #   error["description"]     what failed, in the tool's words
+            #   retryable=...            whether another try can help
+            #   subagent=who.name        who failed: "incident-search"
+            #   **details                its keys, each as a named input
+            #   partial_results=worked   what the calls that worked found
+            #   recovery_suggestion=...  what is still possible without it
+            #   return A, B              gives back the error and run.calls
             return failure("transient", error["description"], retryable=error["isRetryable"], subagent=who.name, **details,
                            partial_results=worked, recovery_suggestion=who.if_it_fails), run.calls
 
     # If the run was cut off or ended without a word, it has no answer (passed on as a finding, an empty message would read "nothing found"), so we report it as unfinished.
     if not run.finished or not run.answer.strip():
-        # We say how it ended with `if ... else`: without an answer, or stopped early with its run.stopped_by.
+        # We say in words how it ended, for the error's description.
+        #   A if run.finished else B  A when the loop ended by itself
+        #   f"stopped early: {...}"   B: cut off, with the reason from
+        #                             run.stopped_by, such as "round limit"
         how = "ended without an answer" if run.finished else f"stopped early: {run.stopped_by}"
 
-        # We return failure("unfinished", ...) with the results that did work and who.if_it_fails, plus run.calls.
+        # We return an "unfinished" error in the same fixed shape, together with the tools used.
+        #   f"{who.name} {how}"      "synthesis ended without an answer"
+        #   retryable=True           another try can help
+        #   partial_results=worked   what the calls that worked found
+        #   recovery_suggestion=...  what is still possible without it
+        #   return A, B              gives back the error and run.calls
         return failure("unfinished", f"{who.name} {how}", retryable=True, subagent=who.name,
                        partial_results=worked, recovery_suggestion=who.if_it_fails), run.calls
 
-    # The run finished with an answer, so we return ok() with the subagent's name and its findings, plus run.calls.
+    # The run finished with an answer, so we return it as the findings, together with the tools used.
+    #   ok({...})               wraps the dict as a tool result
+    #   "findings": run.answer  the subagent's last message, nothing more
+    #   return A, B             gives back the result and run.calls
     return ok({"subagent": who.name, "findings": run.answer}), run.calls
