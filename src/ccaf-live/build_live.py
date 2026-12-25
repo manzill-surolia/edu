@@ -902,27 +902,75 @@ def imported_folders(top: str, files: dict) -> list[str]:
     return sorted(seen)
 
 
-def check_explain(g: dict, at: str, files: dict, problems: list[str]) -> dict:
-    """A bullet's explanation, shown under it when it is clicked: "explain": {"rule": what the exam's bullet means,
-    "how": the story of how this project does it, naming its files in backticks, "parts": [["links()", what it does], ...],
-    "together": the same functions at work on a real example}. A reader who has never opened the code must follow it, so
-    every function named in how or together, and every class named in together, is described in parts (a class may be
-    introduced in how). A backticked path is a file or folder of the project (the page makes it a link). Pages not
-    rewritten yet have rule and how alone, 4 sentences in all."""
+def row_lines(text: str, line: int, python: bool) -> tuple[int, int]:
+    """The lines (1-based, inclusive) that a row of an explanation lights for the code at `line` (0-based), the comment
+    right above included: a statement whole; a def, its signature; an if, the part that runs when it is true."""
+    lines, first, last = text.splitlines(), line, line
+    if python:
+        around = [n for n in ast.walk(ast.parse(text)) if isinstance(n, ast.stmt) and n.lineno - 1 <= line < n.end_lineno]
+        if around:
+            node = min(around, key=lambda n: (n.end_lineno - n.lineno, -n.col_offset))
+            first, last = node.lineno - 1, node.end_lineno - 1
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                last = next(i for i in range(first, last + 1) if lines[i].split("#")[0].rstrip().endswith(":"))
+            elif isinstance(node, ast.If):
+                last = node.body[-1].end_lineno - 1
+        while first > 0 and lines[first - 1].strip().startswith("#") and not PRACTICE.search(lines[first - 1]) and not STEP.match(lines[first - 1]):
+            first -= 1
+    return first + 1, last + 1
+
+
+def find_code(text: str, code: str, lo: int, hi: int, after: tuple[int, int]) -> tuple[int, int] | None:
+    """Where a row's code stands, as (line, column), 0-based, in lines lo..hi-1 and behind `after`: word for word on one
+    line, "\u2026" for what is left out."""
+    want = re.compile(".*?".join(re.escape(x.strip()) for x in code.split("\u2026")))
+    for i, line in enumerate(text.splitlines()[lo:hi], lo):
+        if line.strip().startswith("#") and not code.startswith("#"):
+            continue
+        for m in want.finditer(line):
+            if (i, m.start()) > after:
+                return i, m.start()
+    return None
+
+
+def only_logs(node: ast.stmt) -> bool:
+    """An if or a loop that does nothing but write to the log: a reader doesn't need a row for it."""
+    says = lambda n: isinstance(n, ast.Expr) and isinstance(n.value, ast.Call) and ast.unparse(n.value.func).split(".")[-1] in ("log", "print", "say")  # noqa: E731
+    return all(says(n) for n in [*node.body, *getattr(node, "orelse", [])])
+
+
+def check_explain(g: dict, at: str, files: dict, problems: list[str], lit: tuple[str, int, int] | None = None) -> dict:
+    """A bullet's explanation, shown under it when it is clicked. "explain": {"rule": what the exam's bullet means, "how":
+    what is being worked on, and what the code calls the exam's terms, "stages": where the bullet is established in the
+    code, in the order it happens, "asked": how to recognise it in a question, "use": how to use it in your own work}.
+    A stage is {"title", "rows": [{"code": a line of the code word for word, "does", "feeds"}]}. Its rows are in the lines
+    that the bullet lights (`lit`: file, from, to), in their order; with "file" (and "at", as in a guide) they are
+    somewhere else. Every def, if and loop that is lit has a row, and the explanation says the bullet's own "words", so it
+    can't drift from the code or the exam's line. A backticked path is a file or folder of the project (the page makes it a
+    link). Pages not rewritten yet have rule and how alone, 4 sentences in all."""
     e = g.get("explain")
     if "why" in g:
         problems.append(f"{at}: \"why\" is gone: say it in \"explain\" (rule, how)")
-    parts = e.get("parts", []) if isinstance(e, dict) else []
-    told = isinstance(e, dict) and "parts" in e
-    if not isinstance(e, dict) or set(e) != ({"rule", "how", "parts", "together"} if told else {"rule", "how"}) \
-            or not all(isinstance(v, str) and v.strip() for k, v in e.items() if k != "parts") or not isinstance(parts, list) \
-            or not all(isinstance(p, list) and len(p) == 2 and all(isinstance(x, str) and x.strip() for x in p) for p in parts):
-        problems.append(f"{at}: \"explain\": {{\"rule\": what the bullet means, \"how\": the story of how this project does it, "
-                        "\"parts\": [[\"name()\", what it does], ...], \"together\": the functions at work on a real example}")
+    full = isinstance(e, dict) and "stages" in e
+    said = lambda v: isinstance(v, str) and bool(v.strip())  # noqa: E731
+    ok = isinstance(e, dict) and set(e) == ({"rule", "how", "stages", "asked", "use"} if full else {"rule", "how"}) and said(e["rule"]) and said(e["how"])
+    if ok and full:
+        ok = all(isinstance(e[k], list) and 1 <= len(e[k]) <= 3 and all(map(said, e[k])) for k in ("asked", "use")) \
+            and isinstance(e["stages"], list) and 1 <= len(e["stages"]) <= 5 \
+            and all(isinstance(s, dict) and {"title", "rows"} <= set(s) <= {"title", "rows", "file", "at"} and said(s["title"]) and s["rows"]
+                    and all(isinstance(r, dict) and set(r) == {"code", "does", "feeds"} and all(map(said, r.values())) for r in s["rows"])
+                    for s in e["stages"])
+    if not ok:
+        problems.append(f"{at}: \"explain\": {{\"rule\", \"how\", \"stages\": [{{\"title\", \"rows\": [{{\"code\", \"does\", \"feeds\"}}]}}], "
+                        "\"asked\": [1-3], \"use\": [1-3]}} (AUTHORING.md)")
         return {}
-    texts = {k: t for k, t in e.items() if k != "parts"} | {f"part {name}": does for name, does in parts}
-    for k, t in texts.items():
-        most = 260 if k == "rule" or not told else 240 if k.startswith("part ") else 340
+    texts = [("rule", e["rule"], 260), ("how", e["how"], 340 if full else 260)]
+    for s in e.get("stages", []):
+        texts += [(f"stage {s['title']!r}", s["title"], 60)] + [(f"{r['code'][:40]!r} {k}", r[k], 280) for r in s["rows"] for k in ("does", "feeds")]
+    texts += [(k, t, 300) for k in ("asked", "use") for t in e.get(k, [])]
+    defined = {m[1] for f, t in files.items() if f.endswith(".py") and not f.startswith("course/")
+               for m in re.finditer(r"^\s*(?:async\s+)?def\s+(\w+)", t, re.M)}
+    for k, t, most in texts:
         if len(t) > most:
             problems.append(f"{at}: explain {k} is {len(t)} characters (at most {most})")
         if re.search(r"\bClaude\b(?! Code| Agent SDK| API)", t):
@@ -932,23 +980,39 @@ def check_explain(g: dict, at: str, files: dict, problems: list[str]) -> dict:
             if "/" in tok and " " not in tok and not tok.startswith(("~", "/", "$", "http")) and path not in files \
                     and not any(f.startswith(path + "/") for f in files):
                 problems.append(f"{at}: explain {k}: `{tok}` is not a file or folder of the project")
-    if told:
-        defined = {(m[2], m[1]) for f, t in files.items() if f.endswith(".py") and not f.startswith("course/")
-                   for m in re.finditer(r"^\s*(?:async\s+)?(def|class)\s+(\w+)", t, re.M)}
-        plain = lambda name: name.removesuffix("()").split(".")[-1]  # noqa: E731
-        described = {plain(name) for name, _ in parts}
-        problems += [f"{at}: explain parts: {name!r} is not a function (\"name()\") or class of the project" for name, _ in parts
-                     if (plain(name), "def" if name.endswith("()") else "class") not in defined]
-        if not 2 <= len(parts) <= 5:
-            problems.append(f"{at}: explain parts: describe 2 to 5 functions or classes ({len(parts)})")
-        for k in ("how", "together"):
-            for tok in dict.fromkeys(re.findall(r"`([^`]+)`", e[k])):
-                called, klass = tok.endswith("()"), (plain(tok), "class") in defined
-                if (called or klass and k == "together") and plain(tok) not in described and not (klass and f"`{tok}`" in e["how"]):
-                    problems.append(f"{at}: explain {k}: `{tok}` is not described in parts, so the reader can't know what it does")
-    elif len(re.findall(r"[.!?](?:\s|$)", e["rule"].strip() + " " + e["how"].strip())) > 4:
-        problems.append(f"{at}: explain: at most 4 sentences in rule and how together")
-    return e
+            if full and re.fullmatch(r"\w+\(\)", tok) and tok[:-2] not in defined:
+                problems.append(f"{at}: explain {k}: `{tok}` is not a function of the project")
+    if not full:
+        if len(re.findall(r"[.!?](?:\s|$)", e["rule"].strip() + " " + e["how"].strip())) > 4:
+            problems.append(f"{at}: explain: at most 4 sentences in rule and how together")
+        return e
+    whole = norm(" ".join(t for _, t, _ in texts))
+    problems += [f"{at}: explain doesn't say the bullet's words {w!r}, so it doesn't answer the exam's line" for w in g.get("words", []) if norm(w) not in whole]
+    stages, shown, last = [], set(), (-1, -1)
+    for s in e["stages"]:
+        path = s.get("file") or (lit[0] if lit else "")
+        text, rows = files.get(path, ""), []
+        span = (lit[1], lit[2]) if "file" not in s and lit else find_anchor(files, path, s["at"]) if "at" in s else (1, len(text.splitlines()))
+        if not text or not span:
+            problems.append(f"{at}: explain stage {s['title']!r}: no such file or place: {path} {s.get('at', '')}")
+            continue
+        for r in s["rows"]:
+            spot = find_code(text, r["code"], span[0] - 1, span[1], last if "file" not in s else (-1, -1))
+            if not spot:
+                problems.append(f"{at}: explain: {r['code']!r} is not in {path}:{span[0]}-{span[1]}, word for word and in the order of the code")
+                continue
+            if "file" not in s:
+                last = spot
+                shown.add(spot[0] + 1)
+            rows.append(r | {"lines": list(row_lines(text, spot[0], path.endswith(".py")))})
+        stages.append({"title": s["title"], "to": path, "rows": rows})
+    if lit and lit[0].endswith(".py"):
+        source = files[lit[0]]
+        for n in ast.walk(ast.parse(source)):
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.If, ast.For, ast.AsyncFor, ast.While)) and lit[1] <= n.lineno <= lit[2] \
+                    and n.lineno not in shown and not only_logs(n):
+                problems.append(f"{at}: explain: the bullet lights {source.splitlines()[n.lineno - 1].strip()!r} ({lit[0]}:{n.lineno}), so it needs a row")
+    return e | {"stages": stages}
 
 
 def statement_links(page: dict, task: dict, files: dict, problems: list[str]) -> dict:
@@ -962,7 +1026,13 @@ def statement_links(page: dict, task: dict, files: dict, problems: list[str]) ->
         for i, text in enumerate(task.get(key, []), 1):
             g, at = guide.get(f"{letter}{i}") or {}, f"{page.get('id')}: guide {letter}{i}"
             words = g.get("words") if isinstance(g.get("words"), list) else []
-            explain = check_explain(g, at, files, problems)
+            if "step" in g:
+                st = page.get("steps", {}).get(str(g["step"]))
+                lit = (st["file"], st["from"], st["to"]) if st else None
+            else:
+                spot = find_anchor(files, g["file"], g["at"]) if "at" in g and g.get("file") in files else None
+                lit = (g["file"], *spot) if spot else None
+            explain = check_explain(g, at, files, problems, lit)
             if not words:
                 problems.append(f"{at}: \"words\": the bullet's own words that the code's comment says too, word for word "
                                 f"(one or more of {text[:60]!r}…)")

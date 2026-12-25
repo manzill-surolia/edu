@@ -145,59 +145,132 @@
    "tasks": ["1.6"],
    "guide": {
     "k1": {"step": 1, "words": ["fixed sequential pipelines", "dynamic adaptive decomposition based on intermediate findings"], "explain": {
-     "rule": "Use a fixed chain of prompts when you can list every step in advance. Use an adaptive plan when what to do next depends on what the last step found.",
-     "how": "The audit desk gets two sorts of work: claim files to check, and open questions to answer. `decomposition/audit_desk.py` looks at each job before the first call to the model, and chooses how to split it:",
-     "parts": [
-      ["Job", "describes one job in advance: can all its steps be listed now (`steps_known`), and which kinds of check does it need (`checks`)?"],
-      ["shape_of()", "reads that description and returns the shape. Steps unknown: an adaptive plan. Known steps with two kinds of check: a chain. Known steps with one kind: a single pass."],
-      ["handle()", "starts the work in that shape: the open investigation in `decomposition/open_question.py`, or the document check in `decomposition/file_review.py`."]
-     ],
-     "together": "The claim file CL-306 needs two known kinds of check, inside each document and between them, so `shape_of()` (Step 1) returns a chain. The question Q-1, why did payouts rise, gets an adaptive plan, because each finding can change the next step."}},
+     "rule": "Use fixed sequential pipelines (prompt chaining) when you can list every step before you start. Use dynamic adaptive decomposition based on intermediate findings when what you find can change what to do next.",
+     "how": "The audit desk in `decomposition/audit_desk.py` checks claim files and answers open questions. \"Chain\" in the code is the fixed pipeline: calls in an order that our code holds, where a later call uses what earlier ones returned. \"Adaptive plan\" is the adaptive decomposition: the model can write new steps after each result.",
+     "stages": [
+      {"title": "A person answers: can the steps be listed now?", "file": "decomposition/audit_desk.py", "rows": [
+       {"code": "return Job(claim_id, task, True, …)", "does": "A claim file gets `True`: the steps are known. Read each document, then compare them. That list stays the same, whatever the documents say.", "feeds": "`shape_of()` (2 below), which reads this answer. The code doesn't work it out by itself."},
+       {"code": "Job(QUESTION_ID, …, steps_known=False)", "does": "The question Q-1, why did payouts rise, gets `False`. Nobody can list its steps, because each result decides what is worth looking at next.", "feeds": "`shape_of()` too."}]},
+      {"title": "Code turns the answer into a pattern", "rows": [
+       {"code": "def shape_of(job: Job) -> tuple[str, str]:", "does": "Takes one job and decides how its work is split. It gives back two texts: the pattern, and why.", "feeds": "`handle()`, the function that starts the work in that pattern."},
+       {"code": "if not job.steps_known:", "does": "Asks: are the steps unknown? For Q-1 they are, so the function stops here and answers \"adaptive plan\", the adaptive decomposition.", "feeds": "`handle()`, which then lets the model write a plan and change it (4 below)."},
+       {"code": "if len(job.checks) > 1:", "does": "We only get here when the steps are known. It counts the kinds of check. The claim file CL-306 needs two, inside each document and between them, so the answer is \"chain\", the fixed pipeline.", "feeds": "`handle()`, which then checks each document and compares them at the end (3 below)."},
+       {"code": "return \"single pass\", …", "does": "Known steps and only one kind of check, as for CL-304. Its file has one document, so there is nothing to split. Several documents would still get one call each.", "feeds": "`handle()`, which then has that one document checked, and compares nothing."}]},
+      {"title": "Fixed: our code holds the order", "file": "decomposition/file_review.py", "at": "FileReview.run", "rows": [
+       {"code": "for name in self.documents:", "does": "Our code goes through the documents, one call to the model for each. A finding in one document doesn't change which one comes next.", "feeds": "the comparison after the loop: each call leaves the facts that its document states."},
+       {"code": "self.across(self.links())", "does": "`links()` picks the subjects that two or more documents mention, and `across()` makes one call to compare them. This step was fixed before the first call.", "feeds": "the list of points, which is filed for a person to look at."}]},
+      {"title": "Adaptive: a finding changes the next step", "file": "decomposition/open_question.py", "at": "Investigation.plan", "rows": [
+       {"code": "self.open = […]", "does": "After a result, the model can write a new plan. This is what that plan leaves to do. In the scripted run (replies written in advance), water claims went only from 60 to 61, so plan 2 got a step that plan 1 didn't have: the average water invoice.", "feeds": "`look()`, which does the next look-up and refuses one that isn't in this list."}]}],
+     "asked": [
+      "Fixed pipeline: \"the same checks every time\", \"the steps are known\", \"a predictable review\".",
+      "Adaptive decomposition: \"the cause is unknown\", \"nobody knows this code\", \"what comes next depends on what we find\".",
+      "Size is not a sign: 400 files with the same checks are still a fixed pipeline."],
+     "use": [
+      "Write the steps down before you write a prompt. If no result could change the list, code it as a pipeline, one call after another: checking every invoice, reviewing every pull request.",
+      "If a result could change the list, let the model write the plan, keep every version of it, and set a goal that ends the work: why did sales drop, why is this page slow."]}},
     "k2": {"step": 4, "words": ["break reviews into sequential steps", "cross-file integration pass"], "explain": {
-     "rule": "Prompt chaining for a review: first check each file alone, then one more call that looks only at how the files fit together.",
-     "how": "A claim file holds several documents about one claim: a statement, a report, invoices. The class `FileReview` in `decomposition/file_review.py` checks one claim file in three moves:",
-     "parts": [
-      ["one_document()", "sends one document to the model, in a call of its own, and keeps two lists: points (what looks wrong) and facts (what the document says)."],
-      ["links()", "makes no call to the model. It groups the facts by subject, such as the ovens, and keeps only the subjects that two or more documents mention."],
-      ["across()", "makes one last call with only those grouped facts, and asks which documents can't both be right."]
-     ],
-     "together": "`one_document()` runs once for each document. `links()` sees that the report and the invoice INV-3 both mention the ovens. `across()` (Step 4) then finds that INV-3 bills 3 ovens, but the report says only 2 can't be repaired."}},
+     "rule": "Prompt chaining patterns break reviews into sequential steps: first analyze each file alone, then run a cross-file integration pass that looks only at how the files fit together.",
+     "how": "A claim file holds several documents about one claim: a statement, a report, invoices. Here a document plays the part of a file, and comparing the documents is the integration pass. All of it is in `decomposition/file_review.py`.",
+     "stages": [
+      {"title": "First, each document alone", "file": "decomposition/file_review.py", "at": "FileReview.run", "rows": [
+       {"code": "self.one_document(name)", "does": "`one_document()` makes one call for one document. It keeps what looks wrong (points) and what the document says (facts).", "feeds": "`links()`, which gets the facts of all documents together."}]},
+      {"title": "Then code finds where they meet", "file": "decomposition/file_review.py", "at": "FileReview.links", "rows": [
+       {"code": "if len(names) > 1:", "does": "Keeps a subject only when two or more documents mention it. The statement, the report and the invoice INV-3 all mention the ovens, so the ovens stay. This is plain code, with no call to the model.", "feeds": "`across()` below, which gets each kept subject with its facts, as `linked`."}]},
+      {"title": "Last, one call compares them", "rows": [
+       {"code": "def across(self, linked: LinkedFacts) -> None:", "does": "The integration pass. It gets the linked facts and not the points found so far, so the model looks for itself instead of repeating them.", "feeds": "the claim file's list of points, `self.points`, in its last line."},
+       {"code": "answer = ask(self.client, ACROSS, …) if linked else None", "does": "`ask()` makes the call: which of these documents can't both be right? With no linked facts there is nothing to compare, so there is no call.", "feeds": "the next lines, which read the mismatches out of the answer."},
+       {"code": "found = answer[\"points\"] if answer else []", "does": "The mismatches. The scripted run (replies written in advance) finds two: INV-3 bills 3 ovens but the report has only 2 beyond repair, and INV-2 is for work done before the water came in.", "feeds": "the last line, which adds them to the list."},
+       {"code": "compared = {…} if answer else set()", "does": "The documents that this call has seen.", "feeds": "the `if` below, which looks for the ones it hasn't seen."},
+       {"code": "if left := [name for name in self.documents if name not in compared]:", "does": "The documents that were not compared with anything. Not compared is not the same as \"it fits\".", "feeds": "the last line, so that these documents wait for a person."},
+       {"code": "self.points += found + not_read(left, …)", "does": "Adds both to the claim file's points: the mismatches, and a point \"not compared with the others yet\" for each document left over (`not_read()` writes those).", "feeds": "`waiting()`, which adds up the dollars that have to wait: $28,900 of $38,000 in the scripted run."}]}],
+     "asked": [
+      "\"Problems inside a file are found, but problems between files are missed\": the integration pass is what is missing.",
+      "The order matters: each file first, the integration pass last, because it works from what the first calls return."],
+     "use": [
+      "Give every file the same prompt, and ask for two things: its problems, and what other files depend on, such as function names, field names or dates.",
+      "Match those up in code, and send the last call only the parts that touch each other, not all the files again."]}},
     "k3": {"step": 6, "words": ["adaptive investigation plans", "generate subtasks based on what is discovered at each step"], "explain": {
-     "rule": "For an open question, a plan is a guess until results come in. Letting the model add steps as it learns finds causes nobody listed at the start.",
-     "how": "Q-1 asks why payouts rose, and nobody can list the steps beforehand. So the model writes a plan and changes it as it learns. The class `Investigation` in `decomposition/open_question.py` keeps track of that work:",
-     "parts": [
-      ["plan()", "runs each time the model writes a plan. It keeps the new version beside the old ones, marks the steps that no earlier plan had as (new), and lists what is still to do."],
-      ["look()", "does one look-up from the plan: it compares October with November and says how many dollars of the rise that explains. A look-up that isn't on the plan is refused."],
-      ["report()", "files the cause, but only when the look-ups explain at least 80% of the rise."]
-     ],
-     "together": "In the scripted run, plan 1 starts with the number of water claims. `look()` finds 61 after 60, so that is not the cause. Two plans later, `plan()` (Step 6) marks a new step, claims paid twice, and that look-up explains $30,800 of the $36,000 rise."}},
+     "rule": "Adaptive investigation plans generate subtasks based on what is discovered at each step. So they can reach a cause that nobody had on the list at the start.",
+     "how": "Q-1 asks why payouts rose by $36,000. The model writes the plan, and the code in `decomposition/open_question.py` keeps it. A subtask here is one look-up, such as the number of water claims.",
+     "stages": [
+      {"title": "The model writes a plan", "file": "decomposition/open_question.py", "at": "Investigation.plan", "rows": [
+       {"code": "def plan(self, steps: Plan, because: str) -> dict:", "does": "Runs each time the model writes a plan. `steps` holds the look-ups to do, and `because` the model's reason for them.", "feeds": "the lit lines below, which compare it with the plans before."}]},
+      {"title": "Code keeps it and marks what is new", "rows": [
+       {"code": "known = {…} if self.plans else set(steps)", "does": "Collects every step of the earlier plans. For the first plan, its own steps count as known.", "feeds": "`listed` below, which marks a step as (new) when it isn't in here."},
+       {"code": "self.plans.append(steps)", "does": "Puts the new plan beside the old ones, so you can see later where the investigation changed direction.", "feeds": "`known`, the next time the model writes a plan."},
+       {"code": "self.open = […]", "does": "The steps of this plan that are still to do. A step that the model left out of its new plan is gone from here.", "feeds": "`look()`, which does one look-up at a time and refuses any that isn't in this list."},
+       {"code": "listed = \", \".join(…)", "does": "The open steps in words. In the scripted run (replies written in advance), plan 3 reads: water paid twice (new), storm claims.", "feeds": "the log that you see when you press Run."},
+       {"code": "return ok({…})", "does": "The answer to the model: the number of the plan, and what is still to do.", "feeds": "the model, which picks its next look-up from it."}]},
+      {"title": "A discovery leads to the next subtask", "file": "decomposition/open_question.py", "at": "Investigation.look", "rows": [
+       {"code": "self.found[step] = found = read_result(…)", "does": "Keeps the result of one look-up. Water claims: 60 in October, 61 in November, which explains only $1,400 of the rise.", "feeds": "the model, which reads the result and can write a new plan. In the scripted run, two plans later it looks for claims paid twice, and those explain $30,800."}]}],
+     "asked": [
+      "\"Each finding raises new questions\" or \"the root cause is unknown\": choose the plan that adds subtasks as it learns.",
+      "A complete plan that is fixed at the start is the wrong choice there: the first surprise makes it out of date. A short first plan is fine, as long as it can change."],
+     "use": [
+      "Give the model a tool for writing its plan, and tell it to write a new one when a result changes what is worth doing.",
+      "Keep every plan with its reason, and run only the steps on the newest one. Then you can check why each step was done."]}},
     "s1": {"file": "decomposition/audit_desk.py", "at": "JOBS", "words": ["task decomposition patterns appropriate to the workflow", "predictable multi-aspect reviews", "open-ended investigation tasks"], "explain": {
-     "rule": "Match the pattern to the work: a chain for a predictable review with several kinds of check, an adaptive plan for an open investigation.",
-     "how": "The audit desk has three jobs, listed as `JOBS` in `decomposition/audit_desk.py`. Each one is described before any call to the model, and the description decides the pattern:",
-     "parts": [
-      ["claim_job()", "describes the check of a claim file. Its steps are always known. A file with several documents needs two kinds of check, inside each document and between them; a file with one document needs only the first."],
-      ["Job", "holds such a description. The open question Q-1 is written with `steps_known=False`, because nobody can list its steps yet."],
-      ["shape_of()", "turns the description into the pattern: a chain, an adaptive plan or a single pass."]
-     ],
-     "together": "`claim_job()` describes CL-306, a predictable review of seven documents, and `shape_of()` makes it a chain. Q-1, why did payouts rise, becomes an adaptive plan. CL-304, one invoice for a window, is a single pass."}},
+     "rule": "Select task decomposition patterns appropriate to the workflow: prompt chaining for predictable multi-aspect reviews (several kinds of check on the same material), dynamic decomposition for open-ended investigation tasks.",
+     "how": "The audit desk in `decomposition/audit_desk.py` has three jobs of different kinds, and each gets the pattern that fits it. `shape_of()` picks the pattern from two answers: are the steps known, and how many kinds of check are there?",
+     "stages": [
+      {"title": "Three jobs, described before any call", "rows": [
+       {"code": "claim_job(\"CL-306\")", "does": "The claim file of a flooded bakery, with seven documents. A predictable review with two aspects: is each document right by itself, and do they fit together?", "feeds": "`shape_of()`, which answers \"chain\": prompt chaining."},
+       {"code": "Job(QUESTION_ID, …, steps_known=False)", "does": "The question Q-1, why did payouts rise. An open-ended investigation, because nobody can list its steps.", "feeds": "`shape_of()`, which answers \"adaptive plan\": dynamic decomposition."},
+       {"code": "claim_job(\"CL-304\")", "does": "One invoice for a cracked window. One document and one kind of check, so there is nothing to split.", "feeds": "`shape_of()`, which answers \"single pass\": one call."}]},
+      {"title": "Each job starts in its pattern", "file": "decomposition/audit_desk.py", "at": "handle", "rows": [
+       {"code": "shape, _ = shape_of(job)", "does": "Gets the pattern for one job.", "feeds": "the `if` below."},
+       {"code": "if shape == \"adaptive plan\":", "does": "Q-1 goes this way. The class `Investigation` lets the model plan and look things up until enough of the rise is explained.", "feeds": "the audit record: the cause, with the look-ups as evidence."},
+       {"code": "return FileReview(…).run(across=shape == \"chain\")", "does": "The claim files go this way. The class `FileReview` checks each document alone, and compares them only when the pattern is a chain.", "feeds": "the audit record: the points that a person has to look at."}]}],
+     "asked": [
+      "\"Review every pull request for security, style and tests\" is a predictable multi-aspect review: prompt chaining.",
+      "\"Find out why\" or \"explore this old system\" is an open-ended investigation: dynamic decomposition.",
+      "An adaptive plan for a small, clear change is also wrong: its steps are known, so planning only adds calls."],
+     "use": [
+      "Describe a job with two answers before you write a prompt: are the steps known, and how many kinds of check does it need? Several files still get one call each, even with only one kind of check.",
+      "Let code pick the pattern from those answers, so that the same kind of job is always done the same way."]}},
     "s2": {"step": 2, "words": ["per-file local analysis passes", "avoid attention dilution"], "explain": {
-     "rule": "Review a big set of files one per call, then cross-check them in a separate call. One huge prompt spreads attention thin, so later files are checked less carefully.",
-     "how": "The file of CL-306 holds seven documents. The class `FileReview` in `decomposition/file_review.py` doesn't send them all in one prompt. Each document gets a call of its own, and one separate call compares them at the end:",
-     "parts": [
-      ["one_document()", "sends one document, always with the same instructions, and keeps what looks wrong (points) and what the document says (facts)."],
-      ["ask()", "makes the call and returns the answer in a fixed shape. When the answer is cut off or refused it returns nothing, and the document waits instead of passing."],
-      ["across()", "makes the separate call: after every document was checked alone, it compares what they say about the same subjects."]
-     ],
-     "together": "Three invoices bill labour without the number of hours. In the scripted run, all documents in one prompt, the old way, gets only INV-1 questioned. With `one_document()` (Step 2) for each of them, INV-1, INV-4 and INV-5 are all questioned."}},
+     "rule": "Split a large review into per-file local analysis passes plus a separate cross-file pass, to avoid attention dilution: in one huge prompt, the model checks some files closely and only skims others.",
+     "how": "The claim file CL-306 has seven documents, and here a document plays the part of a file. The code in `decomposition/file_review.py` sends each one alone. The lit lines run once for each document.",
+     "stages": [
+      {"title": "One local pass for each document", "rows": [
+       {"code": "def one_document(self, name: str) -> None:", "does": "The local pass for one document. The model gets this document and no other, so all its attention is on it.", "feeds": "two lists for the whole claim file: `self.points` (what looks wrong) and `self.facts` (what the documents say)."},
+       {"code": "message = f\"Subjects: …\"", "does": "Writes the request: the subjects to report on, such as dates and ovens, and this one document with numbered lines.", "feeds": "`ask()`, the function that calls the model."},
+       {"code": "answer = ask(self.client, ONE_DOCUMENT, …)", "does": "Makes the call, with the same instructions for every document. So the last one is checked by the same standard as the first.", "feeds": "the `if` below, which checks that a usable answer came back."},
+       {"code": "if answer is None:", "does": "No usable answer. The document gets the point \"not read yet\", so it waits for a person instead of passing as fine.", "feeds": "`self.points`, as a real problem would."},
+       {"code": "points = [{…} for p in answer[\"points\"]]", "does": "What looks wrong in this document. On INV-1: labour without the number of hours.", "feeds": "`self.points`, the list for the whole claim file."},
+       {"code": "facts = [{…} for fact in answer[\"facts\"]]", "does": "What this document says about each subject, with the document's name on it. The report says that 2 ovens can't be repaired.", "feeds": "`links()`, which looks for subjects that two or more documents mention."}]},
+      {"title": "Then the separate pass between them", "file": "decomposition/file_review.py", "at": "FileReview.run", "rows": [
+       {"code": "self.across(self.links())", "does": "After the last document, `across()` makes one call that only compares what the documents say about the same subjects.", "feeds": "`self.points`, where its findings join the local ones."}]},
+      {"title": "What the split avoids", "file": "decomposition/old_desk.py", "at": "all_at_once", "rows": [
+       {"code": "answer = ask(client, ALL_AT_ONCE, message, …)", "does": "The old way: all seven documents in one request. In the scripted run (replies written in advance), it asks about missing labour hours on INV-1, and misses the same gap on INV-4 and INV-5.", "feeds": "a review that contradicts itself: questioned on one invoice, passed on two others."}]}],
+     "asked": [
+      "\"Detailed comments on some files, shallow ones on others\" or \"the same pattern flagged in one file and approved in another\": that is attention dilution.",
+      "The fix is to split the review. A bigger context window gives more room, not more attention."],
+     "use": [
+      "Make one call per file, with the same instructions and a fixed shape for the answer. Count a missing answer as \"not reviewed\", never as \"no problems\".",
+      "The local passes don't need each other, so you can run them at the same time. Start the cross-file pass when all of them are back."]}},
     "s3": {"step": 5, "words": ["first mapping structure", "identifying high-impact areas", "prioritized plan"], "explain": {
-     "rule": "For an open-ended task, first map the ground and find where the impact is biggest, then plan from there and change the plan as you learn. A plan made before looking is a list of guesses.",
-     "how": "Before the model plans anything, our code measures where the extra money went. The class `Investigation` in `decomposition/open_question.py` then works on the question Q-1, why did payouts rise, from that map:",
-     "parts": [
-      ["rise_by_kind()", "adds up what was paid in October and in November for each kind of damage, and returns the differences, the largest first. It is plain code, with no call to the model."],
-      ["run()", "writes those differences as one line, the map, and sends it to the model with the question. Then the model plans and looks things up until it is done."],
-      ["plan()", "keeps every plan that the model writes, so a finding can change what is done next."]
-     ],
-     "together": "The map from `rise_by_kind()` says water +$32,810, storm +$3,800, glass -$610. So the first plan, which `run()` (Step 5) asks for, starts with water. The old desk wrote three steps before it saw a number, and they explained 14% of the rise."}}
+     "rule": "Take an open-ended task apart by first mapping structure, then identifying high-impact areas, then creating a prioritized plan that adapts as you discover more.",
+     "how": "The open-ended task here is Q-1: why did payouts rise by $36,000? The map is the rise for each kind of damage. For \"add tests to a legacy codebase\", the map would be the modules and what depends on what. The code is in `decomposition/open_question.py`.",
+     "stages": [
+      {"title": "Map the ground first", "file": "decomposition/open_question.py", "at": "Investigation.__init__", "rows": [
+       {"code": "self.rises = audit_files.rise_by_kind()", "does": "`rise_by_kind()` measures how much more was paid in November than in October for each kind of damage, the largest first. Plain code, no call to the model.", "feeds": "`the_map` below."}]},
+      {"title": "Show where the impact is, then let the model plan", "rows": [
+       {"code": "def run(self) -> dict:", "does": "Takes the question from the map to a filed result.", "feeds": "`handle()`, the function that started it for this job."},
+       {"code": "the_map = \", \".join(…)", "does": "Writes the measurements as one line: water +$32,810, storm +$3,800, glass -$610. Now the high-impact area is easy to see: water.", "feeds": "the request to the model, in the `run_agent()` call below."},
+       {"code": "run = run_agent(self.client, …", "does": "Sends the question with the map. `run_agent()` is the loop: the model asks for a tool, our code runs it, and the result goes back, until the model is done.", "feeds": "the model's first plan. In the scripted run (replies written in advance), it puts water before storm, because most of the rise is there."},
+       {"code": "if not self.filed:", "does": "The model is done, but no cause was filed. Then the result is filed without a cause.", "feeds": "a person, who goes on from the look-ups that were made."},
+       {"code": "return store.AUDITS[QUESTION_ID] | …", "does": "Gives back what was filed for Q-1, with the number of calls.", "feeds": "`handle()`, which hands it on to be printed."}]},
+      {"title": "The plan adapts to what is discovered", "file": "decomposition/open_question.py", "at": "Investigation.plan", "rows": [
+       {"code": "self.open = […]", "does": "Each result can lead to a new plan, and this is what the newest one leaves to do. In the scripted run, the number of water claims and the average invoice explain little, so plan 3 puts a new step first: water claims paid twice.", "feeds": "`look()`, which does the next look-up and refuses one that isn't in this list."}]},
+      {"title": "A goal ends the work", "file": "decomposition/open_question.py", "at": "Investigation.report", "rows": [
+       {"code": "if share < ENOUGH:", "does": "`share` is the part of the rise that the look-ups explain. Below 80%, the cause is refused.", "feeds": "the model, which is told to go on with the plan."}]}],
+     "asked": [
+      "Look for the order: map, high-impact areas, plan, adapt. A choice that starts with a complete plan, or with the first file it finds, skips the map.",
+      "\"As dependencies are discovered\" is the sign that the plan has to change on the way."],
+     "use": [
+      "Tests for old code: list the modules and what uses what, rank them by risk and by how often they change, and test the top ones first. Plan again when you discover a dependency, such as a module that can't be tested until its database is replaced by a stand-in.",
+      "Set the goal before you start, such as 80% coverage. Then the work ends when the goal is reached, not when the list is empty."]}}
    },
    "say": {"prompt chaining": 3, "open-ended investigation tasks": 7},
    "files": ["decomposition/audit_desk.py", "decomposition/file_review.py", "decomposition/open_question.py", "decomposition/old_desk.py", "tools/audit_tools.py"],
