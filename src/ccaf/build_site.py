@@ -32,6 +32,7 @@ from ccaf_parse import BOX_DRAWING, Block, comment_spans, lead_lines, mine_meta,
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # src/, for the shared URL rules
 from sitekit import Site, name_slug, published  # noqa: E402
 import course_merge  # noqa: E402  (the course guide, merged into the task pages)
+import final_sheet  # noqa: E402  (the Final Cheat Sheet, last in the menu)
 
 # Paths are resolved from this file, so the script works from any directory.
 HERE = Path(__file__).parent
@@ -963,6 +964,8 @@ def index_html(pages: list[dict], nav: str, ver: str) -> str:
                         f'{sum(len(t["antipatterns"]) for t in ts)} anti-patterns')
         elif p["group"] == MINDMAP_GROUP:
             bits.append(f"{len(DOMAINS)} domains \u00b7 every task, flow and case study")
+        elif p["group"] == final_sheet.GROUP:
+            bits.append(p["meta"])
         else:
             if n_code:
                 bits.append(f"{n_code} code block" + ("" if n_code == 1 else "s"))
@@ -1031,10 +1034,11 @@ COURSE_BOX = ""  # "Exam at a glance" for the home page, set by main() from the 
 def is_content(p: dict) -> bool:
     """A page parsed from a workbook sheet (not an assessment, a site-wide
     workflow, a cheat sheet or the Mindmap)."""
-    return p["group"] not in (ASSESS_GROUP, JOURNEY_GROUP, CHEAT_GROUP, MINDMAP_GROUP, COURSE_GROUP)
+    return p["group"] not in (ASSESS_GROUP, JOURNEY_GROUP, CHEAT_GROUP, MINDMAP_GROUP, COURSE_GROUP, final_sheet.GROUP)
 
 # The menu follows the exam guide's three parts, then the practice exams (owner's choice, 24 Dec 2026): Scenarios,
-# the task statements by domain, Exercises, Practice Assessments. Nothing else is listed.
+# the task statements by domain, Exercises, Practice Assessments, then the Final Cheat Sheet (25 Dec 2026).
+# Nothing else is listed.
 UNLISTED = (JOURNEY_GROUP, "Cheat Sheets", "Mindmap", COURSE_GROUP)
 
 
@@ -1754,6 +1758,13 @@ def cheat_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str) -> 
     return _doc_shell(p, pages, config, ver, nav, "cheat", src, E(dom["summary"]), toc.items, "".join(body), tools)
 
 
+def final_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str) -> str:
+    """The Final Cheat Sheet (final_sheet.py) in the frame the cheat sheets share, with their Print button."""
+    src, lead, toc, body = final_sheet.render(p, CONCEPTS, DOMAINS, ASSESS_QUOTA, live_page, code_href)
+    tools = ' <button class="cs-print" type="button">Print / save as PDF</button>'
+    return _doc_shell(p, pages, config, ver, nav, "cheat", src, lead, toc, body, tools)
+
+
 def mindmap_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str) -> str:
     """The whole site as one tree: the exam, its 5 domains, each task statement
     with its explainer flow (steps open the code that does them), its concepts,
@@ -1876,6 +1887,9 @@ def main() -> int:
                     for f in forms for it in f["items"]
                     if it.get("source") and not (source_label(it) != it["label"] and live_page(it["source"].split("#")[0]))]
     pages += assessment_pages(forms, len(pages) + 1)
+    # The Final Cheat Sheet: listed last, after the assessments (owner's choice, 25 Dec 2026).
+    if CONCEPTS:
+        pages.append(final_sheet.page(CONCEPTS, DOMAINS, course_merge._weights(course), len(pages) + 1))
     # Site-wide workflows: last, after the assessments.
     content_slugs = {p["slug"] for p in pages if is_content(p)}
     journey_warn = journey_warnings(JOURNEYS, CHOICES, content_slugs)
@@ -1938,7 +1952,7 @@ def main() -> int:
         # Each page gets its own nav so its entry can be marked current.
         nav = render_nav(pages, current=p["slug"])
         render = {ASSESS_GROUP: assessment_html, JOURNEY_GROUP: journey_html, CHEAT_GROUP: cheat_html,
-                  MINDMAP_GROUP: mindmap_html}.get(p["group"], page_html)
+                  MINDMAP_GROUP: mindmap_html, final_sheet.GROUP: final_html}.get(p["group"], page_html)
         text = render(p, pages, nav, config, ver)
         if p["slug"] not in moved:  # a moved page is still drawn: the questions and steps that others use are checked there
             site.write(site.file(p["slug"]), rewrite(text, p["slug"]))
@@ -1958,6 +1972,9 @@ def main() -> int:
     print(f"pages: {len(content)}" + (f" + {n_assess} practice assessments" if n_assess else "")
           + (f" + {n_flows} workflows" if n_flows else "") + (f" + {n_cheat} cheat sheets" if n_cheat else "")
           + (" + mindmap" if any(p["group"] == MINDMAP_GROUP for p in pages) else ""))
+    for p in pages:
+        if p["group"] == final_sheet.GROUP:
+            print(f'final cheat sheet: {p["meta"]}')
     print(f"blocks: {blocks}  {kinds}")
     s = NOTE_STATS
     print(

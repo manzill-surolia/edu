@@ -42,8 +42,10 @@ and deployed by `.github/workflows/pages.yml`. See README.md.
   **Nothing is written under a bullet** (the owner: the code explains itself): a click lights its code and opens nothing, no
   rule, no proof, no "Expand all". A bullet whose lit code can't show the exam's line moves to the code that can.
   The lit code lines are a clear blue with a bar on the left.
-- **The CCAF menu is the exam guide's three parts, then the practice exams:** Scenarios, the task statements by domain,
-  Exercises, Practice Assessments. Nothing else is listed (workflows, cheat sheets, Mindmap, guides and live examples
+- **The CCAF menu is the exam guide's three parts, then the practice exams, then the Final Cheat Sheet:** Scenarios,
+  the task statements by domain, Exercises, Practice Assessments, Final Cheat Sheet (`/CCAF/final-cheat-sheet`,
+  `src/ccaf/final_sheet.py`: the exact names to memorise, the exam-vs-today traps, the last-hour lines and every
+  anti-pattern, all from `concepts.json`; its links go only to code pages). Nothing else is listed (workflows, cheat sheets, Mindmap, guides and live examples
   keep their addresses). A scenario opens its live example (`live-exampleN`): one project covering the scenario's
   text, every phrase a link to its code. The case-studies pages (`live-case-studiesN`) are out of the menu and the live examples' top bar, but still built:
   practice-assessment sources and cheat sheets link to their files.
