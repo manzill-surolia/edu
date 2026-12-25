@@ -138,7 +138,7 @@ hold a comment: its folder README and the page's program explain it. The build c
     it and its parameters) and `how` (how the code does it, a line for each part, naming real code). `say` and a
     bullet's `words` in `pages.json` are checked against that text.
 - **A breakdown above every `def` and every hard line** in a function that holds a step (the owner's choice, 2026-12-25;
-  `domains/1/repo/decomposition/file_review.py` is the example, and files still in the older style move to it):
+  **the example to copy is `style/GOOD_COMMENTS.md`**, the owner's pick, and files still in the older style move to it):
 
       # across(): one call that compares the documents with each other.
       #   def across(...)      makes a function with this name
