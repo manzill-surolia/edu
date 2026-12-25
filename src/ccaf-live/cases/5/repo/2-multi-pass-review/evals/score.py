@@ -38,13 +38,46 @@ def is_about(issue: dict, bug: dict) -> bool:
 
 #   Bad practice: Counting a bug as "missed" by a pass that never got both files blames the model for context it was never given.
 
-# We define verdict(): it says, as text (-> str), whether the requests could see a bug at all, and if so whether an issue found it.
+# verdict(): says whether the requests could see a bug at all, and if they could, whether an issue found it.
+#   def verdict(...)     makes a function with this name; main() in
+#                        review/multi_pass.py runs it for every bug
+#   bug: dict            input: one bug of labels.json, its "places":
+#                        [{"file": "stock/alerts.py", "lines": [10]}]
+#   requests: list[str]  input: the text of each request that finished
+#   issues: list[dict]   input: the issues that the review kept
+#   -> str               returns "can't see", "found" or "missed"
 def verdict(bug: dict, requests: list[str], issues: list[dict]) -> str:
     # Step 7:
 
-    # paths_in() lists the files a request holds; if no request holds every file of the bug (`>=` asks "has all of"), we return "can't see".
-    if not any(set(paths_in(text)) >= {at["file"] for at in bug["places"]} for text in requests):
+    # can_see starts as False; it turns True once one request holds every file of the bug.
+    can_see = False
+
+    # We go through the requests that were really sent, one text each, in their order.
+    for text in requests:
+        # paths_in() lists the files this request holds ("=== path" lines), and set() makes a set of them.
+        held = set(paths_in(text))
+
+        # needed is the set of the files the bug needs: one for a bug inside a file, two for a bug between files.
+        #   {... for at in ...}  a short for loop that makes a set
+        #   at["file"]           the file of one place: "stock/alerts.py"
+        needed = {at["file"] for at in bug["places"]}
+
+        # If the request holds every file the bug needs (`>=` asks "has all of"), the bug could be seen, so we set can_see to True.
+        if held >= needed:
+            can_see = True
+
+            # One request is enough, so break stops looking at the others.
+            break
+
+    # The point of this step: a bug whose files no request held together was never visible, so we return "can't see" and do not blame the model.
+    if not can_see:
         return "can't see"
 
-    # is_about(issue, bug): an issue with two places names both files of the bug, one with one place points at a line of it; any() is True if one issue does, so "found", else "missed".
-    return "found" if any(is_about(issue, bug) for issue in issues) else "missed"
+    # We go through the issues that the review kept.
+    for issue in issues:
+        # is_about() is True when the issue names both files of a bug between files, or a line of a bug in one file; then we return "found".
+        if is_about(issue, bug):
+            return "found"
+
+    # No issue is about the bug, although a request held its files, so we return "missed".
+    return "missed"

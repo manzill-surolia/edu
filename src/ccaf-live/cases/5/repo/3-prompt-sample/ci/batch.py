@@ -28,16 +28,30 @@ from refine.standards import standards
 
 GENERATED = Path(__file__).resolve().parents[1] / "generated"
 
+# The problems the checks found in one pull request's test file.
+Problems = list[Problem]
+
+# One sample round: each pull request's number -> the problems of its test file.
+Round = dict[int, Problems]
+
 
 #   Good practice: Send the batch with the exact prompt text that passed the sample, and a custom_id of its own on each request, as results come back in any order.
 
 #   Bad practice: Editing the standards between the sample and the batch: the batch then sends a prompt nobody tested, and the sample's result says nothing about it.
 
-# We define batch_requests(): it builds one batch request per pull request, each with its own custom_id, as a list (-> list[dict]).
+# batch_requests(): builds the batch, one request per pull request, each with a custom_id of its own.
+#   def batch_requests(...)  makes a function with this name; submit()
+#                            here and main() in refine/loop.py run it
+#   pulls: list[Pull]        input: the pull requests, 1001 to 1200
+#   text: str                input: the standards that passed the sample
+#   -> list[dict]            returns the requests, "pr-1001" to "pr-1200"
 def batch_requests(pulls: list[Pull], text: str) -> list[dict]:
     # Step 7:
 
-    # Each request gets the custom_id "pr-" and its number, and as params the same request_for(pull, text) that the sample sent (the brackets are a short for loop).
+    # We return one request per pull request: the custom_id "pr-" and its number, and as params the same request_for(pull, text) that the sample sent (the brackets are a short for loop).
+    #   [{...} for pull in pulls]  one dict for each pull request, in order
+    #   f"pr-{pull.number}"        the custom_id: "pr-1001"
+    #   request_for(pull, text)    the request: model, system prompt, diff
     return [{"custom_id": f"pr-{pull.number}", "params": request_for(pull, text)} for pull in pulls]
 
 
@@ -45,22 +59,46 @@ def batch_requests(pulls: list[Pull], text: str) -> list[dict]:
 
 #   Bad practice: Iterating on the full batch pays for all 200 requests each round and can wait up to 24 hours per round for the results.
 
-# We define cost(): it compares, as text (-> str), the cost of refining on the sample with the cost of refining on full batches.
-def cost(rounds: list[dict[int, list[Problem]]], everything: int) -> str:
+# cost(): compares, as text, the cost of refining on the sample with the cost of refining on full batches.
+#   def cost(...)        makes a function with this name; main() in
+#                        refine/loop.py runs it
+#   rounds: list[Round]  input: what the checks found, a dict per round
+#   everything: int      input: how many pull requests the batch has, 200
+#   -> str               returns the comparison, four lines of text
+def cost(rounds: list[Round], everything: int) -> str:
     # Step 8:
 
-    # direct is the cost of the sample rounds at 2 per direct request (sum() adds them up); batches starts empty; left starts as every pull request.
-    direct, batches, left = sum(len(found) * 2 for found in rounds), [], everything
+    # direct_costs starts as an empty list: what each sample round costs.
+    direct_costs = []
+
+    # We go through the sample rounds, and each one costs 2 per direct request: 5 requests cost 10.
+    for found in rounds:
+        direct_costs.append(len(found) * 2)
+
+    # direct is what all the sample rounds cost together (sum() adds them up): 30.
+    direct = sum(direct_costs)
+
+    # batches starts as an empty list: the size of each batch, had every round been a batch.
+    batches = []
+
+    # left starts as every pull request: the first batch would hold them all.
+    left = everything
 
     # We go through the sample rounds in order.
     for found in rounds:
-        # Without a sample, this round would be a batch of everything that is left, so we add left to batches (nothing when left is 0).
-        batches += [left] if left else []
+        # Without a sample, this round would be a batch of everything that is left, so we append left to batches; when left is 0 there is no batch.
+        if left:
+            batches.append(left)
 
         # The share that failed on the sample (all minus good()) is the share that would go into the next batch (`//` divides and drops the rest).
         left = left * (len(found) - good(found)) // len(found)
 
-    # We return the text that compares both sums, at 1 per batch request (`' + '.join(map(str, batches))` writes the batches as 200 + 120 + ...).
+    # We return the text that compares both sums, at 1 per batch request.
+    #   (f"..." f"...")    four f-strings in brackets make one text
+    #   len(rounds[0])     how many pull requests a round has: 5
+    #   map(str, batches)  each batch size as text: "200", "200", "80"
+    #   ' + '.join(...)    them with " + " between: "200 + 200 + 80"
+    #   sum(batches)       what all those batches cost: 480
     return (f"a batch request costs 1, a direct request 2\n"
             f"    {len(rounds)} x {len(rounds[0])} direct, then the batch: {direct} + {everything} = {direct + everything}\n"
             f"    the same rounds on all {everything}: {' + '.join(map(str, batches))} = {sum(batches)}\n"

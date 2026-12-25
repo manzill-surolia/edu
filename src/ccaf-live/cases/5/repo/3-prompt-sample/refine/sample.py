@@ -15,23 +15,43 @@ from refine.request import read_code, request_for
 
 NEEDED = 0.9  # the share of the sample that has to pass
 
+# Each area of billing, such as "refunds" -> its pull requests.
+PullsByArea = dict[str, list[Pull]]
+
+# The problems the checks found in one pull request's test file.
+Problems = list[Problem]
+
+# One sample round: each pull request's number -> the problems of its test file.
+Round = dict[int, Problems]
+
 
 #   Good practice: Test a prompt on a sample that covers every kind of input in the real workload, not on the newest few, so its gaps show before the batch.
 
 #   Bad practice: Testing on the five newest pull requests, all journal fixes, hides how the prompt does on logins, refunds, payments and reports.
 
-# We define pick(): it picks the sample, one pull request of every area of billing, as a list (-> list[Pull]).
+# pick(): picks the sample, one pull request of every area of billing.
+#   def pick(...)      makes a function with this name; main() in
+#                      refine/loop.py and submit() in ci/batch.py run it
+#   pulls: list[Pull]  input: the 200 pull requests, 1001 to 1200
+#   -> list[Pull]      returns five of them: 1005, 1053, 1101, 1149, 1197
 def pick(pulls: list[Pull]) -> list[Pull]:
     # Step 1:
 
-    # areas starts as an empty dict: area name -> its pull requests.
-    areas: dict[str, list[Pull]] = {}
+    # areas starts as an empty dict: each area's name -> its pull requests.
+    areas: PullsByArea = {}
 
-    # We put each pull request in the list of its area; setdefault() makes the empty list the first time.
+    # We put each pull request in the list of its area (setdefault() makes the empty list the first time).
+    #   areas.setdefault(pull.area, [])  its area's list; a new [] at first
+    #   .append(pull)                    adds the pull request at its end
     for pull in pulls:
         areas.setdefault(pull.area, []).append(pull)
 
-    # Group i gives the one at (2i + 1) / 10 of its length (enumerate() numbers the groups 0, 1, 2 ...), so each of the five comes from another client.
+    # We return one pull request from each area, at (2i + 1) / 10 of its list, so each of the five comes from another client (the brackets are a short for loop).
+    #   enumerate(areas.values())  each area's list, numbered 0, 1, 2 ...
+    #   for i, group in ...        i: the number, group: the list
+    #   len(group) * (2 * i + 1)   for the first area: 40 * 1 = 40
+    #   // (2 * len(areas))        divided by 10, the rest dropped: 4
+    #   group[...]                 the pull request at that place
     return [group[len(group) * (2 * i + 1) // (2 * len(areas))] for i, group in enumerate(areas.values())]
 
 
@@ -69,9 +89,17 @@ def show(found: dict[int, list[Problem]], log) -> None:
 
 #   Bad practice: Letting 4 of 5 (80%) through carries the prompt's gap into about 40 of the 200 batch requests.
 
-# We define enough(): it says whether the sample passed, True when the batch may go (-> bool).
-def enough(found: dict[int, list[Problem]]) -> bool:
+# enough(): says whether the sample passed, so that the batch may go.
+#   def enough(...)  makes a function with this name; refine() in
+#                    refine/loop.py and submit() in ci/batch.py run it
+#   found: Round     input: each pull request -> its problems: {1005: []}
+#   -> bool          returns True when the batch may go
+def enough(found: Round) -> bool:
     # Step 6:
 
-    # The sample must not be empty (bool(found)), and the number of pull requests with good tests, good(found), must reach NEEDED (0.9) of the sample.
+    # We return True only when the sample is not empty and the pull requests with good tests reach NEEDED (0.9) of it.
+    #   bool(found)          False for an empty sample
+    #   good(found)          how many have no problem at all: 5
+    #   NEEDED * len(found)  0.9 * 5 = 4.5
+    #   ... and ... >= ...   True when both hold: 4 of 5 is not enough
     return bool(found) and good(found) >= NEEDED * len(found)

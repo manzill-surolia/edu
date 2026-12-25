@@ -32,16 +32,44 @@ NEW_PROMPT = ("Review the pull request diff on stdin with the explicit criteria 
 
 #   Bad practice: Testing the prompt in one set-up while CI runs another: the comparison then measures a command nobody ships.
 
-# We define build_command(): it builds the claude -p command as a list of words (-> list[str]); with no standards it is the old set-up.
+# build_command(): the claude -p command as a list of words; with no standards it is the old set-up.
+#   def build_command(...)  makes a function with this name; main() in
+#                           evals/compare.py calls it
+#   prompt: str             input: what to do, NEW_PROMPT or OLD_PROMPT
+#   standards: str = ""     input: the text for_claude() gives; "" when
+#                           it is left out, the old set-up
+#   -> list[str]            returns the command: ["claude", "--bare", ...]
 def build_command(prompt: str, standards: str = "") -> list[str]:
     # Step 5:
 
-    # We return the command: --bare skips CLAUDE.md, so --append-system-prompt adds the standards if there are any (`*` lays the list out); no tools, user settings only, turn and cost caps, JSON per schema.
+    # If there are standards, we pass them in with --append-system-prompt: --bare skips CLAUDE.md, so this is how they get to the model.
+    if standards:
+        standards_args = ["--append-system-prompt", standards]
+    else:
+        # With no standards (the old set-up), the command gets no extra words here.
+        standards_args = []
+
+    # We read the review schema, .claude/schemas/review-output.json, as text with read_text().
+    schema_text = SCHEMA.read_text(encoding="utf-8")
+
+    # json.loads() reads that text as a dict.
+    schema = json.loads(schema_text)
+
+    # json.dumps() writes the dict again as JSON on one line, the way the command passes it.
+    schema_line = json.dumps(schema)
+
+    # We return the command: the standards if any, no tools, user settings only, caps on turns and cost, and the answer as JSON that fits the schema.
+    #   "--bare", "-p", prompt        no CLAUDE.md, one prompt, then exit
+    #   *standards_args               lays that list out, word by word
+    #   "--tools", ""                 no tools: the diff comes on stdin
+    #   "--max-turns", "5"            it stops after 5 turns
+    #   "--max-budget-usd", "0.50"    and after 50 cents
+    #   "--json-schema", schema_line  the shape the answer must have
     return ["claude", "--bare", "-p", prompt,
-            *(["--append-system-prompt", standards] if standards else []),
+            *standards_args,
             "--tools", "", "--setting-sources", "user",
             "--max-turns", "5", "--max-budget-usd", "0.50", "--model", MODEL,
-            "--output-format", "json", "--json-schema", json.dumps(json.loads(SCHEMA.read_text(encoding="utf-8")))]
+            "--output-format", "json", "--json-schema", schema_line]
 
 
 def ci_differences(command: list[str]) -> list[str]:
