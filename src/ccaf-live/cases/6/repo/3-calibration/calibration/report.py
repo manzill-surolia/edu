@@ -26,17 +26,52 @@ from review.routing import AUTOMATIC, DETAILED, ROUTINE, route
 
 OLD_THRESHOLD = 0.90  # the old rule: from here on a claim is automatic, whatever its type
 
+# A name for the type below.
+# The claim ids by claim type: {"vehicle": ["VEH-0001", "VEH-0002", ...]}
+ClaimsByType = dict[str, list[str]]
+
 
 #   Good practice: report the model's accuracy for each document type, not only one overall number, because the biggest type decides the average and hides a weak one.
 
 #   Bad practice: trusting one 96% overall score, as overall() reports it: vehicle claims wrong one time in five stay hidden behind the many medical claims.
 
-# We define overall(): it gives one accuracy for the whole month as a number (-> float), each type's accuracy weighted by how many claims it had.
-def overall(month: dict[str, list[str]], scores: dict[str, Score]) -> float:
+# overall(): one accuracy for the whole month, each type's accuracy weighted by how many claims it had.
+#   def overall(...)          makes a function with this name; main()
+#                             runs it
+#   month: ClaimsByType       input: last month's automatic claims by type,
+#                             {"medical": ["MED-0001", ...], ...}
+#   scores: dict[str, Score]  input: each type's Score, measured on
+#                             its labelled claims:
+#                             {"vehicle": Score(50, 39, 0.94), ...}
+#   -> float                  returns the share that was right: 0.96
+def overall(month: ClaimsByType, scores: dict[str, Score]) -> float:
     # Step 1:
 
-    # For each type we multiply its number of claims by its accuracy and add them up, then divide by all the month's claims (sum(map(len, ...)) counts them).
-    return sum(len(ids) * scores[kind].accuracy for kind, ids in month.items()) / sum(map(len, month.values()))
+    # We start an empty list: for each type, how many of its claims were right, as its claims times its accuracy.
+    right_per_type = []
+
+    # We go through each claim type in month with its list of ids.
+    for kind, ids in month.items():
+        # We add the type's number of claims times its accuracy: 350 * 0.78 = 273.0 for "vehicle".
+        right_per_type.append(len(ids) * scores[kind].accuracy)
+
+    # We add them up with sum(): the claims of the month that were right.
+    right_in_month = sum(right_per_type)
+
+    # We start an empty list for the number of claims of each type.
+    claims_per_type = []
+
+    # We go through the lists of ids in month, one per type.
+    for ids in month.values():
+        # We add the number of ids in the list, len(ids): 350 for "vehicle".
+        claims_per_type.append(len(ids))
+
+    # We add them up with sum(): all the month's claims, 5,000.
+    claims_in_month = sum(claims_per_type)
+
+    # We return the claims that were right divided by all the claims: the one accuracy for the whole month.
+    return right_in_month / claims_in_month
+
 
 
 def shown(value) -> str:

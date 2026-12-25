@@ -13,6 +13,9 @@ COST_A_DAY = 500.00  # when every claim goes through the Messages API
 BATCH_PRICE = 0.5  # of the normal price, for what goes in and for what comes out
 SAME_DAY = 15_000
 
+# One plan: its name, dollars a day, when a same-day claim is back.
+Plan = tuple[str, float, str]
+
 
 def cost_a_day(in_batches: int) -> float:
     """Dollars a day when this many of the claims go through the Message Batches API."""
@@ -26,11 +29,22 @@ def cost_a_day(in_batches: int) -> float:
 
 #   Bad practice: choosing the cheapest plan on price alone: all in batches saves the most on paper, and the cost moves to reviewers who wait a day for their claims.
 
-# We define plans(): it returns the three plans as a list of (plan, dollars a day, when a reviewer has a same-day claim).
-def plans(same_day: int = SAME_DAY) -> list[tuple[str, float, str]]:
+# plans(): prices the three plans, each beside when a reviewer gets a same-day claim back.
+#   def plans(...)  makes a function with this name; main() in
+#                   routing/day.py and the tests call it
+#   same_day: int   input: how many claims a day a reviewer waits
+#                   for
+#   = SAME_DAY      when it is left out: 15,000
+#   -> list[Plan]   returns three plans, such as ("all now",
+#                   500.0, "in seconds")
+def plans(same_day: int = SAME_DAY) -> list[Plan]:
     # Step 2:
 
-    # cost_a_day() prices each plan: none in batches, all in batches, or only the backlog (CLAIMS_A_DAY - same_day claims), so the same-day claims still come back in seconds.
+    # We return the three plans, each priced by cost_a_day(): none in batches, all in batches, or only the backlog, so the same-day claims still come back in seconds.
+    #   cost_a_day(0)                   nothing in batches: $500.00
+    #   cost_a_day(CLAIMS_A_DAY)        all 50,000 in batches: $250.00
+    #   cost_a_day(CLAIMS_A_DAY - ...)  only the 35,000 of the backlog:
+    #                                   $325.00
     return [("all now", cost_a_day(0), "in seconds"),
             ("all in batches", cost_a_day(CLAIMS_A_DAY), "within 24 hours"),
             ("backlog in batches", cost_a_day(CLAIMS_A_DAY - same_day), "in seconds")]

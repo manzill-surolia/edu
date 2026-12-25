@@ -31,9 +31,19 @@ class NoRecord(RuntimeError):
     """Claude gave no usable record. The message says why."""
 
 
-# We define extract(): it returns one claim form's record (-> dict), the input of the model's tool call, and raises NoRecord when there is none.
+# extract(): asks the model for one claim form's record and returns the input of its tool call; it raises NoRecord when no try gives one.
+#   def extract(...)  makes a function with this name; try_rigid() and
+#                     run_flexible() call it for every claim form
+#   client            input: the connection to the model
+#   form: str         input: the form's text, with "claim_id  CLM-2001"
+#   tool: dict        input: the tool the record must fit, FLEXIBLE_TOOL
+#   system: str       input: the system prompt, prompts/flexible.md
+#   -> dict           returns the record: the tool call's input
 def extract(client, form: str, tool: dict, system: str) -> dict:
     # We write the request as an f-string: the form inside <claim_form> tags, and the ask to call the tool (tool['name']) once.
+    #   <claim_form>...</claim_form>  where the form starts and ends
+    #   {form}                        the form's text goes in here
+    #   {tool['name']}                the tool's name, "extract_claim"
     ask = f"<claim_form>\n{form}\n</claim_form>\nRecord this claim by calling the {tool['name']} tool once."
 
     # why keeps the reason of the last failed try; it starts as an empty text.
@@ -48,18 +58,37 @@ def extract(client, form: str, tool: dict, system: str) -> dict:
         # Step 4:
 
         # We send the system prompt, the one tool and the request to the model with client.messages.create(); TOOL_CHOICE is "auto" with one tool call at most.
+        #   model=MODEL              which model answers
+        #   max_tokens=16000         the most tokens a reply may have
+        #   system=system            the instructions, prompts/flexible.md
+        #   tools=[tool]             a list with the one tool in it
+        #   tool_choice=TOOL_CHOICE  the model may call it, once at most
+        #   messages=[{...}]         one user message: the request, ask
         response = client.messages.create(model=MODEL, max_tokens=16000, system=system, tools=[tool],
                                           tool_choice=TOOL_CHOICE, messages=[{"role": "user", "content": ask}])
 
-        # The record is the input of a tool_use block, so we keep only the tool_use blocks of response.content (the brackets are a short for loop).
-        calls = [block for block in response.content if block.type == "tool_use"]
+        # The record is the input of a tool_use block, so we start an empty list for the tool calls of the reply.
+        calls = []
+
+        # We go through the blocks of the reply (response.content) one at a time, in their order.
+        for block in response.content:
+            # If the block is a tool call (its type is "tool_use"), we add it to calls; a text block is left out.
+            if block.type == "tool_use":
+                calls.append(block)
 
         # Only a reply that stopped for tool_use and holds a call counts: we return the first call's input, or an empty dict when it has none.
+        #   calls[0].input  the record the model wrote into its first call
+        #   ... or {}       {} when that input is empty or None
         if response.stop_reason == "tool_use" and calls:
             return calls[0].input or {}
 
-        # Otherwise we note why: "no tool call" when the reply ended (end_turn) or stopped for tool_use without a call, else the stop_reason itself (if ... else).
-        why = "no tool call" if response.stop_reason in ("end_turn", "tool_use") else response.stop_reason
+        # If the reply ended (end_turn) or stopped for tool_use without a call, the reason is "no tool call".
+        if response.stop_reason in ("end_turn", "tool_use"):
+            # We note the reason in why.
+            why = "no tool call"
+        else:
+            # Any other stop, such as "max_tokens", is its own reason: we keep the stop_reason in why.
+            why = response.stop_reason
 
         # On a refusal, a max_tokens stop or a full context window, the same request would most likely stop the same way, so break ends the tries.
         if why in ("refusal", "max_tokens", "model_context_window_exceeded"):
@@ -85,12 +114,29 @@ def try_rigid(client, form: str, system: str) -> tuple[dict, list[str]]:
 
 #   Bad practice: counting every accepted record as right: the rigid run accepted a guessed 2024-03-04 for a date that can mean two days, and the count called it a success.
 
-# We define outcome(): it says what happened to one claim's date, as text (-> str), against the date a person read (label).
+# outcome(): says what happened to one claim's date, compared with the date a person read.
+#   def outcome(...)   makes a function with this name; run_rigid()
+#                      and main() call it for every claim
+#   day: str | None    input: the date that was kept, "2024-01-15",
+#                      or None when none was
+#   label: str | None  input: the date a person read, from
+#                      documents/labels.json; None for no date
+#   stopped: str = ""  input: REJECTED or WAITS when the claim was
+#                      stopped; "" when it went through
+#   -> str             returns one of RIGHT, WRONG, REJECTED, WAITS
 def outcome(day: str | None, label: str | None, stopped: str = "") -> str:
     # Step 7:
 
-    # A stopped claim (rejected or waiting) keeps that outcome (`or` takes the first value that isn't empty); otherwise the date is RIGHT when it equals the label and WRONG when not.
-    return stopped or (RIGHT if day == label else WRONG)
+    # A stopped claim (rejected or waiting) keeps that outcome, so we return it first.
+    if stopped:
+        return stopped
+
+    # If the kept date equals the date a person read, the outcome is RIGHT.
+    if day == label:
+        return RIGHT
+
+    # Otherwise the kept date is not the one a person read (or a guess where the form has none), so we return WRONG.
+    return WRONG
 
 
 def show(value) -> str:

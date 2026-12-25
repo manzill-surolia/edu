@@ -45,9 +45,25 @@ def extract(client, text: str, system: str) -> dict:
 
 #   Bad practice: re-testing only the items that failed: they look fixed, while items the new examples broke go unseen.
 
-# We define extract_again(): it extracts every labelled claim again with the new system prompt and returns the claims with their new records.
+# extract_again(): extracts every labelled claim again with a new system prompt, and gives the claims back with their new records.
+#   def extract_again(...)  makes a function with this name; main() in
+#                           calibration/report.py runs it
+#   client                  the connection to the model (scripted replies
+#                           without --live)
+#   claims: list[Labelled]  input: the 50 labelled vehicle claims
+#   texts: dict[str, str]   input: each claim's text by its id:
+#                           {"VEH-0001": "Vehicle claim VEH-0001 ..."}
+#   system: str             input: the system prompt, with the examples
+#   -> list[Labelled]       returns the same claims, each with the record
+#                           the model gave this time
 def extract_again(client, claims: list[Labelled], texts: dict[str, str], system: str) -> list[Labelled]:
     # Step 7:
 
-    # For each claim, extract() reads its text again, and replace() makes a copy of the claim with that new record (the brackets are a short for loop).
+    # For each claim, extract() reads its text again, and replace() makes a copy of the claim with that new record.
+    #   texts[claim.claim_id]         the claim's text, found by its id
+    #   extract(client, ..., system)  the new record: {"claimAmount": ...}
+    #   replace(claim, record=...)    a copy of the claim with the new
+    #                                 record; the claim itself is unchanged
+    #   [... for claim in claims]     a list, one for each claim (a short
+    #                                 for loop)
     return [replace(claim, record=extract(client, texts[claim.claim_id], system)) for claim in claims]

@@ -23,7 +23,19 @@ def same_figures(one: dict, other: dict) -> bool:
 
 #   Bad practice: retrying when a figure is missing from the source: pressing the model to fill it pushes it to invent a number, which then looks like a real one.
 
-# We define decide(): it returns what to do now and why a person is needed (-> tuple); `before` is the record of the try before this one.
+# decide(): says what to do after the check (save, retry or a person) and why.
+#   def decide(...)      makes a function with this name;
+#                        extract_with_retry() runs it after each try
+#   record: dict         input: this try's record, {"totalRevenue":
+#                        5000000, ..., "flags": [], ...}
+#   found: Findings      input: what check() found wrong in it
+#   before: dict | None  input: the record of the try before this one;
+#                        None on the first try
+#   retries: int         input: the retries sent so far, 0 at first
+#   max_retries: int     input: the most retries allowed
+#   = MAX_RETRIES        when it is left out: 2
+#   -> tuple[str, str]   returns what to do and why: ("retry", ""), or
+#                        ("a person", "the same figures came back ...")
 def decide(record: dict, found: Findings, before: dict | None, retries: int, max_retries: int = MAX_RETRIES) -> tuple[str, str]:
     # Step 6:
 
@@ -40,7 +52,9 @@ def decide(record: dict, found: Findings, before: dict | None, retries: int, max
 
     # If nothing is left to fix, the checks passed.
     if not found.fixable:
-        # extractionConfidence "low", or any flags the model raised about the report, send it to a person with those words ("; ".join lists the flags).
+        # If extractionConfidence is "low", or the model raised flags about the report, we send it to a person with those words.
+        #   "; ".join(record["flags"])  the flags in one text, "a; b"
+        #   ... or "low confidence"     used when there are no flags
         if record["extractionConfidence"] == "low" or record["flags"]:
             return PERSON, "Claude doubts it: " + ("; ".join(record["flags"]) or "low confidence")
 

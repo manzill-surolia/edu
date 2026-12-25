@@ -29,6 +29,9 @@ SAME_AGAIN = ("expired", "api_error", "overloaded_error", "timeout_error", "rate
 # It asks what it can answer itself: can this document be cut into parts?
 MAYBE_TOO_LONG = ("invalid_request_error", "request_too_large", "model_context_window_exceeded")
 
+# The requests to send, by custom_id: "CLM-4103-part2" -> its params.
+Requests = dict[str, dict]
+
 
 @dataclass(frozen=True)
 class Outcome:
@@ -56,10 +59,23 @@ def read_result(result) -> Outcome:
     return Outcome(call.input)
 
 
-# We define next_requests(): it returns what happens now and the requests to send instead, by custom_id (-> tuple); no requests means a person takes the claim.
-def next_requests(custom_id: str, params: dict, outcome: Outcome, claim: Claim) -> tuple[str, dict[str, dict]]:
-    # We take the cause (outcome.why), and whole is True only when the custom_id is the claim's own id, not a part's, since a part is not cut again.
-    why, whole = outcome.why, custom_id == claim.claim_id
+# next_requests(): picks what to send instead of a request that gave no record, from the cause; nothing at all means a person takes the claim.
+#   def next_requests(...)   makes a function with this name; process()
+#                            in routing/day.py calls it
+#   custom_id: str           input: the request's id, "CLM-4103", or a
+#                            part's, "CLM-4103-part2"
+#   params: dict             input: the request that was sent
+#   outcome: Outcome         input: why it gave no record, such as
+#                            "invalid_request_error"
+#   claim: Claim             input: the claim the request belongs to
+#   -> tuple[str, Requests]  returns what happens now ("3 parts") and the
+#                            requests to send instead, by custom_id
+def next_requests(custom_id: str, params: dict, outcome: Outcome, claim: Claim) -> tuple[str, Requests]:
+    # We take the cause from outcome.why: "expired", "no tool call", "max_tokens" ...
+    why = outcome.why
+
+    # We set whole to True only when custom_id is the claim's own id, not a part's: a part is never cut again.
+    whole = custom_id == claim.claim_id
 
     #   Good practice: read why each request failed and pick the fix from the cause (resend, ask more firmly, more tokens, split), and send a cause you don't know to a person.
 
@@ -67,21 +83,46 @@ def next_requests(custom_id: str, params: dict, outcome: Outcome, claim: Claim) 
 
     # Step 6:
 
-    # A cause in SAME_AGAIN (expired, a server error, a rate limit ...) was nothing wrong with the request, so the same params go again under the same custom_id.
+    # If the cause is in SAME_AGAIN (expired, a server error, a rate limit ...), nothing was wrong with the request, so we send the same params again under the same custom_id.
     if why in SAME_AGAIN:
         return "same request", {custom_id: params}
 
-    # An answer without a tool call gets the request again with firmer(params): a clearer demand at the end.
+    # If the answer came without a tool call, we send the request again as firmer(params): a clearer demand at the end.
     if why == "no tool call":
         return "firmer request", {custom_id: firmer(params)}
 
-    # A reply cut off at max_tokens gets more room once: the same params with max_tokens set to MOST_TOKENS (16,000), if it had less (`a | b` merges two dicts).
+    # If the reply was cut off at max_tokens and had less than MOST_TOKENS (16,000), we give it more room, once.
     if why == "max_tokens" and params["max_tokens"] < MOST_TOKENS:
-        return "more room", {custom_id: params | {"max_tokens": MOST_TOKENS}}
+        # We make a copy of params with max_tokens set to MOST_TOKENS.
+        #   params | {...}     a new dict: params, with the right side's
+        #                      value replacing theirs
+        #   "max_tokens": ...  the one value that changes: 16,000
+        more_room = params | {"max_tokens": MOST_TOKENS}
 
-    # A cause in MAYBE_TOO_LONG may be a prompt too long: a whole document that split(claim.text) cuts in 2+ parts gets one for_text() request per part, its custom_id ending in PART and n (CLM-4103-part2).
-    if why in MAYBE_TOO_LONG and whole and len(parts := split(claim.text)) > 1:
-        return f"{len(parts)} parts", {f"{custom_id}{PART}{n}": for_text(part) for n, part in enumerate(parts, 1)}
+        # We return it under the same custom_id.
+        return "more room", {custom_id: more_room}
 
-    # Anything else, such as the TIFF scan the API refuses, goes to a person: we return no request.
-    return "a person", {}
+    # Resending can't fix these: if the cause is not in MAYBE_TOO_LONG (a refusal, canceled, a cause we don't know), or this is already a part, a person takes it.
+    if why not in MAYBE_TOO_LONG or not whole:
+        return "a person", {}
+
+    # We cut the claim's text into parts with split(); a document short enough comes back as one part.
+    parts = split(claim.text)
+
+    # If split() gives one part, cutting can't help (the TIFF scan the API refuses has no text at all), so a person takes the claim.
+    if len(parts) <= 1:
+        return "a person", {}
+
+    # We say what happens now: "3 parts".
+    action = f"{len(parts)} parts"
+
+    # instead will hold one request per part, by custom_id; it starts empty.
+    instead = {}
+
+    # We go through the parts, numbered from 1 by enumerate(parts, 1).
+    for n, part in enumerate(parts, 1):
+        # Each part gets its own custom_id, the claim's id with PART and n: "CLM-4103-part2", and a for_text() request for its text.
+        instead[f"{custom_id}{PART}{n}"] = for_text(part)
+
+    # We return what happens now and one request per part.
+    return action, instead

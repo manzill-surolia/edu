@@ -28,6 +28,9 @@ from sending.send import RealClock, check_ids, send_batch, send_now
 SEND = {NOW: send_now, BATCH: send_batch}
 MAX_ROUNDS = 3  # the first try, and two more for what failed
 
+# The records a person made, by claim id: "CLM-4101" -> its record.
+Labels = dict[str, dict]
+
 
 def quiet(line: str) -> None:
     """The default log: say nothing."""
@@ -105,27 +108,55 @@ def run_day(client, claims: list[Claim], clock, choose=path_for, log=quiet) -> N
 
 #   Bad practice: counting only the results that came back: a request with no result leaves no trace, and the report says everything worked.
 
-# We define show_result(): it counts what happened to every claim that was sent, from the list of claims, and prints it; it returns nothing (-> None).
-def show_result(claims: list[Claim], labels: dict[str, dict], log=quiet) -> None:
+# show_result(): counts what happened to every claim that was sent, from the list of claims, and prints it.
+#   def show_result(...)  makes a function with this name; main()
+#                         calls it at the end of the day
+#   claims: list[Claim]   input: the 9 claims that came in, in order
+#   labels: Labels        input: claim id -> the record a person made
+#                         of it, from claims/labels.json
+#   log=quiet             where the [9] line goes; quiet writes it
+#                         nowhere
+#   -> None               returns nothing: it prints the result
+def show_result(claims: list[Claim], labels: Labels, log=quiet) -> None:
     # Step 9:
 
     # We start from the ids of the claims we sent, not from the results (the brackets are a short for loop).
+    #   claim.claim_id for claim in claims  each claim's id: "CLM-4101" ...
     ids = [claim.claim_id for claim in claims]
 
-    # A claim that is neither in store.SAVED nor in store.WITH_PERSON got lost on the way.
-    lost = [i for i in ids if i not in store.SAVED and i not in store.WITH_PERSON]
+    # lost will hold the ids of the claims that got lost on the way; it starts empty.
+    lost = []
 
-    # Each saved record must equal labels[i], the record a person made, or a result went to the wrong claim; sum counts the equal ones.
-    right = sum(store.SAVED[i] == labels[i] for i in store.SAVED)
+    # We go through the ids of the claims we sent, in their order.
+    for claim_id in ids:
+        # The mistake this catches: a claim that is neither in store.SAVED nor in store.WITH_PERSON left no trace, so we add it to lost.
+        if claim_id not in store.SAVED and claim_id not in store.WITH_PERSON:
+            lost.append(claim_id)
 
-    # We log how many claims were sent, saved, with a person, and lost.
+    # matches will hold, for each saved record, True when it equals the person's record; it starts empty.
+    matches = []
+
+    # We go through the ids of the saved claims in store.SAVED.
+    for claim_id in store.SAVED:
+        # We add True when the saved record equals labels[claim_id], the record a person made; False means a result went to the wrong claim.
+        matches.append(store.SAVED[claim_id] == labels[claim_id])
+
+    # We count the True values with sum() (each counts as 1): the records that are right.
+    right = sum(matches)
+
+    # We log how many claims were sent, saved, with a person, and lost: "[9] 9 claims: 8 saved, 1 with a person, 0 lost".
+    #   len(ids)                every claim that was sent: 9
+    #   len(store.SAVED)        the claims with a record
+    #   len(store.WITH_PERSON)  the claims a person has
+    #   len(lost)               the claims with neither: 0 when none is lost
     log(f"[9] {len(ids)} claims: {len(store.SAVED)} saved, {len(store.WITH_PERSON)} with a person, {len(lost)} lost")
 
-    # We print how many saved records match what a person read.
+    # We print how many saved records match what a person read: "8 of 8".
     print(f"    saved as a person read them: {right} of {len(store.SAVED)}")
 
-    # For each claim with a person we print its id and why it is there.
+    # We go through the claims a person has, each with why it is there.
     for claim_id, why in store.WITH_PERSON.items():
+        # We print its id and, on the next line, why: "invalid_request_error: image/tiff is not supported".
         print(f"    {claim_id} is with a person:\n      {why}")
 
     # We print how many requests were paid at full price (NOW) and at half price (BATCH), from store.BILLED.

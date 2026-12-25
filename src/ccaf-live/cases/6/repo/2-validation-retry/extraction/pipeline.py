@@ -45,7 +45,14 @@ def quiet(line: str) -> None:
     """The default log: say nothing."""
 
 
-# We define ask(): it returns the reply that holds a record and the tool call in it, and raises NoRecord when there is none.
+# ask(): asks the model for a record, at most twice, and gives back the reply with its tool call.
+#   def ask(...)           makes a function with this name;
+#                          extract_with_retry() and one_try() run it
+#   client                 the connection to the model
+#   messages: list[dict]   input: the conversation so far, [{"role": "user",
+#                          "content": "<report>..."}]
+#   return response, call  gives back the reply and its tool_use block;
+#                          raises NoRecord(why) when no ask gives one
 def ask(client, messages: list[dict]):
     # why keeps the reason of the last failed ask; it starts as an empty text.
     why = ""
@@ -59,18 +66,39 @@ def ask(client, messages: list[dict]):
         # Step 2:
 
         # We send SYSTEM, the one TOOL and the messages so far to the model with client.messages.create(); TOOL_CHOICE allows at most one call per reply.
+        #   model=MODEL              which model answers
+        #   max_tokens=16000         the reply's upper limit, in tokens
+        #   system=SYSTEM            the job: three figures, null if absent
+        #   tools=[TOOL]             a list with the one tool,
+        #                            extract_financial_data
+        #   tool_choice=TOOL_CHOICE  "auto", with at most one call per reply
+        #   messages=messages        the whole conversation so far
         response = client.messages.create(model=MODEL, max_tokens=16000, system=SYSTEM, tools=[TOOL],
                                           tool_choice=TOOL_CHOICE, messages=messages)
 
-        # The record is the input of the tool_use block in response.content: next() takes the first one, or None when there is none.
-        call = next((block for block in response.content if block.type == "tool_use"), None)
+        # The call starts as None: the reply may hold no tool_use block at all.
+        call = None
+
+        # We go through the blocks of the reply (response.content) one at a time, in their order.
+        for block in response.content:
+            # If the block is of type "tool_use", it is the call, and its input is the record.
+            if block.type == "tool_use":
+                # We keep that block as the call.
+                call = block
+
+                # break leaves the for loop at the first call, as the first one is all we need.
+                break
 
         # Only a reply that stopped for tool_use and holds a call counts: we return the reply and the call.
         if response.stop_reason == "tool_use" and call:
             return response, call
 
-        # Otherwise we note why: "no tool call" when the reply ended (end_turn) or stopped for tool_use without a call, else the stop_reason itself (if ... else).
-        why = "no tool call" if response.stop_reason in ("end_turn", "tool_use") else response.stop_reason
+        # If the reply ended (end_turn) or stopped for tool_use without a call, we note the reason as "no tool call".
+        if response.stop_reason in ("end_turn", "tool_use"):
+            why = "no tool call"
+        else:
+            # If not, the reason is the stop_reason itself: "refusal", "max_tokens" or "model_context_window_exceeded".
+            why = response.stop_reason
 
         # On a refusal, a max_tokens stop or a full context window, the same request would most likely stop the same way, so break ends the asks.
         if why in ("refusal", "max_tokens", "model_context_window_exceeded"):
@@ -88,23 +116,50 @@ def shown(record: dict) -> str:
     return "revenue {}, expenses {}, net income {}".format(*values)
 
 
-# We define extract_with_retry(): it extracts, checks, and sends the error back as long as a second look can help; it returns a Result (-> Result).
+# extract_with_retry(): extracts, checks, and sends the exact error back as long as a second look can help.
+#   def extract_with_retry(...)  makes a function with this name; process()
+#                                runs it for each report
+#   client                       the connection to the model
+#   report: str                  input: the report's text, "Harbor Lane
+#                                Foods Inc. ..." (FR-101)
+#   max_retries: int             input: the most retries after the first try
+#   = MAX_RETRIES                when it is left out: 2
+#   log=quiet                    where the log goes; quiet writes it nowhere
+#   -> Result                    returns a Result: SAVE or PERSON, why, the
+#                                record, the findings and the retries
 def extract_with_retry(client, report: str, max_retries: int = MAX_RETRIES, log=quiet) -> Result:
     # We start the messages list with one user message: first_request(report), the report and the ask to call the tool.
+    #   [{...}]                a list with one dict in it
+    #   first_request(report)  "<report>\nHarbor Lane Foods Inc. ...
+    #                          </report>\nExtract the figures ..."
     messages = [{"role": "user", "content": first_request(report)}]
 
-    # Nothing is known yet: no record, empty Findings() and 0 retries.
-    record, found, retries = None, Findings(), 0
+    # No record has come back yet, so record starts as None.
+    record = None
+
+    # The findings start empty: Findings() has two empty lists, fixable and absent.
+    found = Findings()
+
+    # No retry has been sent yet, so retries starts at 0.
+    retries = 0
 
     # We try the loop below; a NoRecord from ask() jumps to the except at the end.
     try:
         # We go round until decide() says SAVE or PERSON (while True repeats until a return, or until ask() raises NoRecord).
         while True:
             # ask() sends the messages and returns the reply and its tool call.
+            #   response, call = ...  fills two names from the pair it gives
             response, call = ask(client, messages)
 
-            # We keep the last try's record in before, and the call's input as the new record (an empty dict when the input isn't a dict).
-            before, record = record, call.input if isinstance(call.input, dict) else {}
+            # We keep the last try's record in before, so decide() can see whether the same figures came back.
+            before = record
+
+            # If the call's input is a dict (isinstance), it is the new record.
+            if isinstance(call.input, dict):
+                record = call.input
+            else:
+                # If not, the new record is an empty dict, which the schema check then refuses.
+                record = {}
 
             # We log the try's number and its three figures, written by shown().
             log(f"[2] try {retries + 1}: {shown(record)}")
@@ -121,6 +176,7 @@ def extract_with_retry(client, report: str, max_retries: int = MAX_RETRIES, log=
                 log("[3] each figure is printed, and the sum holds")
 
             # decide() says what to do now (SAVE, RETRY or PERSON) and why, from the findings, the record before, and the retries used.
+            #   route, why = ...  fills two names: ("retry", "")
             route, why = decide(record, found, before, retries, max_retries)
 
             # Anything but RETRY ends the loop: we return a Result with the route, the reason, the record, the findings and the retries.
@@ -140,6 +196,12 @@ def extract_with_retry(client, report: str, max_retries: int = MAX_RETRIES, log=
             messages.append({"role": "assistant", "content": response.content})
 
             # The answer to that call is a tool_result with the same tool_use_id and is_error True; feedback(found.fixable, report) names each error and the lines to read.
+            #   "role": "user"          it comes from the user's side
+            #   [{...}]                 a list with one tool_result in it
+            #   "tool_use_id": call.id  the id of the call that it answers
+            #   "is_error": True        tells the model the record failed
+            #   feedback(...)           "This record failed our checks
+            #                           ... What is wrong: ..."
             messages.append({"role": "user", "content": [{"type": "tool_result", "tool_use_id": call.id, "is_error": True,
                                                           "content": feedback(found.fixable, report)}]})
 
@@ -187,12 +249,40 @@ def one_try(client, report_id: str, report: str) -> str:
 
 #   Bad practice: counting only rejections: a change that saves more records looks better even when some saved figures are wrong, and nobody finds out.
 
-# We define outcomes(): it gives each report its outcome, as a dict (-> dict[str, str]), against the figures a person read (labels).
+# outcomes(): gives each report its outcome, against the figures a person read.
+#   def outcomes(...)  makes a function with this name; main() runs it
+#                      once before the change and once after
+#   report_ids         input: the reports, "FR-101" to "FR-104"
+#   labels: dict       input: the figures a person read, by report
+#   rest: str          input: the outcome of a report that wasn't saved,
+#                      REJECTED or WAITS
+#   -> dict[str, str]  returns each report -> its outcome:
+#                      {"FR-101": "saved, as printed", ...}
 def outcomes(report_ids, labels: dict, rest: str) -> dict[str, str]:
     # Step 7:
 
-    # A saved report (r in store.SAVED) is RIGHT when its figures equal the label and WRONG when not; any other gets rest (rejected or waiting); the braces are a short for loop that builds a dict.
-    return {r: (RIGHT if store.SAVED[r] == labels[r] else WRONG) if r in store.SAVED else rest for r in report_ids}
+    # We start an empty dict: each report will lead to its outcome.
+    outcome_of = {}
+
+    # We go through the reports one at a time, in their order.
+    for report_id in report_ids:
+        # If the report wasn't saved (not in store.SAVED), there are no saved figures to compare.
+        if report_id not in store.SAVED:
+            # It gets rest: REJECTED before the change, WAITS for a person after it.
+            outcome_of[report_id] = rest
+
+            # continue goes on to the next report.
+            continue
+
+        # A saved report whose figures equal what a person read (labels) is RIGHT.
+        if store.SAVED[report_id] == labels[report_id]:
+            outcome_of[report_id] = RIGHT
+        else:
+            # The mistake this step looks for: a saved report whose figures differ from what a person read is WRONG, and nobody would find out.
+            outcome_of[report_id] = WRONG
+
+    # We return the outcome of each report.
+    return outcome_of
 
 
 def main() -> None:

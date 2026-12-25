@@ -21,21 +21,48 @@ UNTIL_READ = timedelta(hours=26)  # the batch goes out at 07:00, and the report 
 
 #   Bad practice: batching every request to halve the bill: a reviewer waiting on a same-day claim may wait up to 24 hours for its result.
 
-# We define path_for(): it decides once per claim which API it goes through, as text (-> str).
+# path_for(): decides once per claim which API it goes through.
+#   def path_for(...)  makes a function with this name; run_day() and
+#                      main() in routing/day.py and the tests call it
+#   claim: Claim       input: one claim, such as CLM-4101 of the
+#                      "backlog" group
+#   -> str             returns the path: BATCH or NOW
 def path_for(claim: Claim) -> str:
     # Step 1:
 
-    # A claim in the "backlog" group, which nobody waits for, goes in a BATCH; any other goes through the Messages API NOW (if ... else).
-    return BATCH if claim.group == "backlog" else NOW
+    # If the claim is in the "backlog" group, nobody waits for it, so it goes in a BATCH, at half price.
+    if claim.group == "backlog":
+        return BATCH
+
+    # Any other claim has a reviewer waiting, so we send it through the Messages API NOW.
+    return NOW
 
 
 #   Good practice: resend only the batch requests that failed, in a new batch only while 24 hours remain before the results are needed, otherwise through the Messages API now.
 
 #   Bad practice: resubmitting the whole batch: you pay again for requests that already worked, and a second batch sent too late can miss the deadline.
 
-# We define path_again(): it decides the path for a request that failed, now that time has passed, as text (-> str).
+# path_again(): decides the path for a request that failed, now that time has passed.
+#   def path_again(...)  makes a function with this name; process() in
+#                        routing/day.py and the tests call it
+#   path: str            input: the path it took, such as BATCH
+#   now: datetime        input: the time now, such as 07:50
+#   read_at: datetime    input: when the report is read: 09:00 the next
+#                        day
+#   -> str               returns the path for the next try: BATCH or NOW
 def path_again(path: str, now: datetime, read_at: datetime) -> str:
     # Step 8:
 
-    # It stays in a BATCH only if it was one and at least BATCH_LIMIT (24 hours) remain before the report is read (read_at - now); otherwise it goes NOW.
-    return BATCH if path == BATCH and read_at - now >= BATCH_LIMIT else NOW
+    # If it went NOW, a reviewer waits for it, so it goes NOW again, however much time is left.
+    if path != BATCH:
+        return NOW
+
+    # We work out the time left before the report is read (subtracting two datetimes gives a timedelta).
+    time_left = read_at - now
+
+    # If less than BATCH_LIMIT (24 hours) is left, a second batch could miss the report, since a batch can take that long, so we send the request NOW.
+    if time_left < BATCH_LIMIT:
+        return NOW
+
+    # If enough time is left, we keep it in a BATCH, at half price.
+    return BATCH
