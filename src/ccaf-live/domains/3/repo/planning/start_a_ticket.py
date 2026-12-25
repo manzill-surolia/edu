@@ -31,7 +31,7 @@ from planning.plan_mode import PlanSession
 
 MANY = 5  # files that change together. This team's number, not a rule of Claude Code
 READ_HERE = 5_000  # characters. This shop is small: a real team reads far more before it needs a subagent
-MAX_PLANS = 3  # after that, a person has to talk to Claude and not a program
+MAX_PLANS = 3  # after that, a person has to talk to the model and not a program
 MOMENT_PLAN = "planning/moment-to-date-fns.md"
 
 
@@ -47,38 +47,78 @@ class Start:
 
 #   Bad practice: letting the model edit at once on a change that spans files with no approach chosen: it silently picks one, and undoing it costs more than a plan.
 
-# We define choose(): it looks at what a ticket touches and picks how to start it, plan mode or direct edits, as a Start (-> Start).
+# choose(): looks at what a ticket touches and picks how to start it.
+#   def choose(...)        makes a function with this name
+#   ticket: dict           input: one ticket: its id, title, text, ...
+#   files: dict[str, str]  input: the shop's code, each path -> its text
+#   -> Start               returns a Start: "plan" or "direct", and why
 def choose(ticket: dict, files: dict[str, str]) -> Start:
     # Step 2:
 
     # touched(ticket, files) gives the files the ticket is about, without their tests.
     paths = touched(ticket, files)
 
-    # needs_package(files, package) says how each file needs a package: directly, with a part of it, or through another file; Counter counts the files for each way ({} when the ticket names no package).
+    # We count the ways in which the files need the ticket's package.
+    #   A if ... else {}    A when the ticket names a package under
+    #                       "imports", else an empty dict
+    #   ticket["imports"]   the package's name: "moment"
+    #   needs_package(...)  each file -> how it needs the package:
+    #                       "directly", "through dates.ts"
+    #   .values()           only the ways, without the files
+    #   Counter(...)        counts each way: {"directly": 3, ...}
     use = Counter(needs_package(files, ticket["imports"]).values()) if "imports" in ticket else {}
 
-    # used_together(files) lists the values that more than one of these files uses.
+    # We list the values that more than one of the ticket's files uses.
+    #   {path: files[path] for ...}  a new dict with only the ticket's
+    #                                files: each path -> its text
+    #   used_together(...)           the names of those values: "cardOk"
     together = used_together({path: files[path] for path in paths})
 
-    # The first sign: MANY (5) files or more belong together; with fewer, the list of signs starts empty (if ... else).
+    # The first sign: MANY (5) files or more belong together.
+    #   [A] if ... else []         a list with one line, or an empty list
+    #   len(paths) >= MANY         the test: 5 files or more?
+    #   f"{len(paths)} files ..."  the line: "6 files belong together"
     signs = [f"{len(paths)} files belong together"] if len(paths) >= MANY else []
 
-    # If the files share values, that is a sign: += adds a line with how many.
+    # If the files share values, that is a sign.
+    #   signs += ...             adds what follows to the list of signs
+    #   [A] if together else []  a line when a value is shared, else nothing
+    #   f"they share ..."        the line: "they share 4 values"
     signs += [f"they share {len(together)} values"] if together else []
 
-    # If the package is used in more than one way (len(use) > 1), that is a sign: we add each way with its number of files.
+    # If the package is needed in more than one way, that is a sign.
+    #   [A] if len(use) > 1 else []  a line for two ways or more, or none
+    #   f"{ticket['imports']}: "     first the package's name: "moment: "
+    #   sorted(use.items())          pairs (way, number), from a to z
+    #   for how, n in ...            takes each pair apart into two names
+    #   f"{n} {how}"                 one part of the line: "3 directly"
+    #   ", ".join(...)               puts ", " between the parts
     signs += [f"{ticket['imports']}: " + ", ".join(f"{n} {how}" for how, n in sorted(use.items()))] if len(use) > 1 else []
 
-    # If the ticket names more than one way to do it and none is chosen, that is a sign too.
+    # If the ticket names more than one way to do it, and none is chosen, that is a sign too.
+    #   ticket["ways"]               the ticket's ways: "one reducer", ...
+    #   [A] if len(...) > 1 else []  a line for two ways or more, or none
+    #   f"{len(...)} ways, ..."      the line: "3 ways, none is chosen"
     signs += [f"{len(ticket['ways'])} ways, none is chosen"] if len(ticket["ways"]) > 1 else []
 
-    # An earlier failed try (ticket["tried"]) is the last sign.
+    # An earlier try that failed is the last sign.
+    #   ticket["tried"]     what went wrong before; "" when nothing did
+    #   [A] if ... else []  an empty text counts as false: nothing is added
+    #   f"before: ..."      "before: gift cards stopped working, twice"
     signs += [f"before: {ticket['tried']}"] if ticket["tried"] else []
 
-    # much is True when the files hold more than READ_HERE (5,000) characters together (sum of len): then a subagent does the reading.
+    # much is True when there is a lot to read: then a subagent does the reading.
+    #   len(files[path])   the number of characters in one file's text
+    #   for path in paths  goes through the ticket's files
+    #   sum(...)           adds the numbers up
+    #   > READ_HERE        True when the sum is above 5,000
     much = sum(len(files[path]) for path in paths) > READ_HERE
 
-    # Any sign means "plan", none means "direct"; we return the choice with its signs, the files and much.
+    # We return the choice as a Start object.
+    #   "plan" if signs else "direct"  "plan" with any sign, else "direct"
+    #   signs                          why: the lines collected above
+    #   paths                          the files that the ticket touches
+    #   much                           True when a subagent should read
     return Start("plan" if signs else "direct", signs, paths, much)
 
 
@@ -91,14 +131,26 @@ def request(ticket: dict, start: Start) -> str:
 
 #   Bad practice: putting every small fix through plan mode: a round of reading and approval with nothing left to decide only slows simple work.
 
-# We define edit_now(): it starts a ticket with direct edits and returns the conversation and its answer (-> tuple[Conversation, str]).
+# edit_now(): starts a ticket with direct edits, without a plan.
+#   def edit_now(...)            makes a function with this name
+#   client                       the connection to the model
+#   text: str                    input: the ticket, as it is typed in
+#   -> tuple[Conversation, str]  returns two things: the conversation,
+#                                and the model's answer
 def edit_now(client, text: str) -> tuple[Conversation, str]:
     # Step 3:
 
-    # We start a conversation on the Markdown files a clone has (in_git(): CLAUDE.md, rules, commands), with accept edits on (accept_edits=True): edits in the project run without a question.
+    # We start a conversation in which edits in the project run without a question.
+    #   in_git()           the Markdown files that a clone has: CLAUDE.md,
+    #                      the rules, the commands
+    #   Conversation(...)  makes the conversation, with a copy of the shop
+    #   accept_edits=True  turns the permission mode "accept edits" on
     talk = Conversation(in_git(), accept_edits=True)
 
-    # type_in(client, talk, text) sends the ticket; the model reads, edits, and answers; we return the conversation with that answer.
+    # We send the ticket, and return the conversation with the model's answer.
+    #   type_in(client, talk, text)  types the text into the conversation:
+    #                                the model reads, edits and answers
+    #   return talk, ...             gives back two things at once
     return talk, type_in(client, talk, text)
 
 
@@ -116,17 +168,30 @@ class Review:
 
     #   Bad practice: approving the first plan because it reads well: here it left out gift-card.ts, the file that had broken twice, and the edits would have missed it.
 
-    # We define __call__(): a Review is called like a function with a plan, and it returns whether it approves and its answer (-> tuple[bool, str]).
+    # __call__(): lets a Review be called like a function, with a plan.
+    #   def __call__(...)    the name Python looks for when code says
+    #                        review(plan)
+    #   self                 the Review object, with what a plan must name
+    #   plan: str            input: the plan's text, in Markdown
+    #   -> tuple[bool, str]  returns two things: approved or not, and
+    #                        the answer
     def __call__(self, plan: str) -> tuple[bool, str]:
         # Step 5:
 
         # We count this plan in self.seen (+= 1).
         self.seen += 1
 
-        # holes keeps each file or function in self.must that the plan doesn't name (names(plan, word)).
+        # holes is the list of what the plan has to name and doesn't.
+        #   [word for ...]            what goes into the new list
+        #   for word in self.must     goes through the files or functions
+        #   if not names(plan, word)  keeps a word the plan doesn't name
         holes = [word for word in self.must if not names(plan, word)]
 
-        # No hole gets the fixed yes (self.yes); a hole gets "No, keep planning" with the missing names, and from plan MAX_PLANS (3) on, the answer says stop, so a person takes over.
+        # We pick the answer: the fixed yes, "keep planning", or from plan 3 on "stop", so a person takes over.
+        #   if not holes                nothing is missing: the fixed yes
+        #   elif self.seen < MAX_PLANS  plan 1 or 2 with a hole: no, and why
+        #   ', '.join(holes)            the missing names, ", " between them
+        #   else                        plan 3 or later with a hole: stop
         if not holes:
             answer = self.yes
         elif self.seen < MAX_PLANS:
@@ -134,17 +199,37 @@ class Review:
         else:
             answer = "No. Stop here and end your turn. We have to talk about it."
 
-        # The run shows how many of the files or functions in self.must the plan names, with self.say().
+        # The run shows how many of them the plan names: "[5] plan 1 names 5 of 6 files".
+        #   self.say(...)                shows the line (print by default)
+        #   len(self.must) - len(holes)  all of them minus the missing ones
+        #   {self.what}                  the word for them: "files"
         self.say(f"[5] plan {self.seen} names {len(self.must) - len(holes)} of {len(self.must)} {self.what}")
 
-        # If the plan has no hole, we also show its first "Way" line, the way it advises (re.search finds it, := keeps it in way).
+        # If the plan has no hole, we also show its first "Way" line: the way it advises.
+        #   re.search(...)       looks for the pattern in the plan; gives
+        #                        None when it isn't there
+        #   r"^\W*(Way \w\b.*)"  the pattern: signs such as "- ", then
+        #                        "Way", one letter, the rest of the line
+        #   re.M                 lets ^ fit at the start of every line
+        #   way := ...           names what was found, inside the if
+        #   way[1]               the part in the brackets: "Way A: ..."
         if not holes and (way := re.search(r"^\W*(Way \w\b.*)", plan, re.M)):
             self.say(f"      {way[1]}")
 
-        # textwrap.fill() wraps the answer at 58 characters a line, and self.say() shows it.
+        # We show the answer, broken into lines of 58 characters at most.
+        #   f"... answer: {answer}"     the text, after six spaces
+        #   textwrap.fill(..., 58)      breaks it into lines, between words
+        #   subsequent_indent=" " * 14  14 spaces start each further line
+        #   break_long_words=False      a long path stays in one piece
+        #   break_on_hyphens=False      gift-card.ts is not cut at its "-"
         self.say(textwrap.fill(f"      answer: {answer}", 58, subsequent_indent=" " * 14, break_long_words=False, break_on_hyphens=False))
 
-        # Approved only with no hole, and only when the work starts now (start_now): then PlanSession.show(plan) ends plan mode; the answer goes back to the model as the result of ExitPlanMode.
+        # We return whether the plan is approved, and the answer.
+        #   self.start_now and not holes  True only when the work starts now
+        #                                 and nothing is missing: then
+        #                                 PlanSession.show() ends plan mode
+        #   answer                        the model gets it, as the result
+        #                                 of ExitPlanMode
         return self.start_now and not holes, answer
 
 
@@ -156,17 +241,30 @@ def changed(before: dict[str, str], after: dict[str, str]) -> list[str]:
 
 #   Bad practice: approving the plan and never comparing the edits with it: a change to a file the plan never named slips through unreviewed.
 
-# We define check(): it compares the files that really changed with the approved plan, and gives each surprise and loose end as a line of text (-> list[str]).
+# check(): compares the files that really changed with the approved plan.
+#   def check(...)          makes a function with this name
+#   plan: str               input: the text of the approved plan
+#   before: dict[str, str]  input: each file's path -> its text, before
+#   after: dict[str, str]   input: the same files after the edits
+#   -> list[str]            returns a list of texts, one line for each
+#                           surprise and each loose end
 def check(plan: str, before: dict[str, str], after: dict[str, str]) -> list[str]:
     # Step 6:
 
     # changed(before, after) gives every file whose text is different after the change, sorted.
     paths = changed(before, after)
 
-    # A changed file that names(plan, path) can't find in the plan is a surprise.
+    # A changed file that the plan doesn't name is a surprise.
+    #   f"{path} changed, ..."    the line that goes into the new list
+    #   for path in paths         goes through the changed files
+    #   if not names(plan, path)  keeps a file that the plan doesn't name
     surprises = [f"{path} changed, and the plan doesn't name it" for path in paths if not names(plan, path)]
 
-    # No change at all is reported too, and loose_ends(before, after) from Step 1 adds what the change left behind.
+    # We return the surprises, and then the loose ends.
+    #   surprises if paths else [...]  the surprises; if no file changed,
+    #                                  the line "nothing has changed"
+    #   + loose_ends(before, after)    adds what the change left behind
+    #                                  in the other files (Step 1)
     return (surprises if paths else ["nothing has changed"]) + loose_ends(before, after)
 
 

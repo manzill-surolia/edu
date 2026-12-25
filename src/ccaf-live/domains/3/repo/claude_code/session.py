@@ -18,14 +18,21 @@ from claude_code.globs import fits, outside, project_path
 
 MAX_HOPS = 4  # an imported file can import again, up to four hops deep
 
+# Names for the types below, from the inside out.
+# One loaded file, as an event: {"file_path": "CLAUDE.md", ...}
+Event = dict
+
+# A function that gets one event and returns nothing: the hook.
+Hook = Callable[[Event], None]
+
 
 class Session:
     """`claude`, started in the project's folder on one laptop. `disk` is what that laptop has: {path: text}."""
 
-    def __init__(self, disk: dict[str, str], on_load: Callable[[dict], None] = lambda event: None):
+    def __init__(self, disk: dict[str, str], on_load: Hook = lambda event: None):
         self.disk = disk
         self.on_load = on_load  # stands for an InstructionsLoaded hook: it can watch, not stop anything
-        self.loaded: list[dict] = []
+        self.loaded: list[Event] = []
         self.not_there: list[str] = []  # imports that lead to no file on this laptop
         self.start()
 
@@ -33,7 +40,10 @@ class Session:
 
     #   Bad practice: putting team standards in your ~/.claude/CLAUDE.md: your Claude Code follows them, a new teammate's Claude Code never sees them, and nobody notices the gap.
 
-    # We define start(): it loads what is in context before the first message, broadest level first; the files add up, none replaces another.
+    # start(): loads what is in context at launch, broadest level first.
+    #   def start(self)  a function whose only input is the object
+    #   -> None          returns nothing: each file is added to self.loaded,
+    #                    and none replaces another
     def start(self) -> None:
         # Step 1:
 
@@ -59,9 +69,16 @@ class Session:
         # CLAUDE.local.md holds your own notes on this project, at level "Local"; .gitignore names it, so it stays on your laptop.
         self.load("CLAUDE.local.md", "Local", "session_start")
 
-    # We define open_file(): the model reads, writes or edits a file of the project, and it returns the events of what this brings into context (-> list[dict]).
-    def open_file(self, path: str) -> list[dict]:
-        # project_path(path) gives the path one spelling, and before counts the files loaded so far (len), so we can return only the new ones.
+    # open_file(): the model opens a file; this loads what comes with it.
+    #   def open_file(...)  makes a function with this name
+    #   self                the Session object it works on
+    #   path: str           input: the file, "src/database/orders.py"
+    #   -> list[Event]      returns the events of the files this brought in
+    def open_file(self, path: str) -> list[Event]:
+        # We give the path one spelling, and count the files loaded so far.
+        #   path, before = A, B  fills two names at once, in this order
+        #   project_path(path)   "./src/api/x.py" becomes "src/api/x.py"
+        #   len(self.loaded)     how many files are in context now
         path, before = project_path(path), len(self.loaded)
 
         # If the file is outside the project (outside()), we return an empty list: neither the folder files nor the rules of this project are about it.
@@ -76,22 +93,44 @@ class Session:
 
         # folders_above(path) gives the folders on the way to the file, from the top down; we go through them.
         for folder in folders_above(path):
-            # Each folder can have a shared CLAUDE.md (Project) and a CLAUDE.local.md of your own (Local).
+            # Each folder can have a shared file and a file of your own.
+            #   for leaf, level in (...)      fills two names on each round
+            #   ("CLAUDE.md", "Project")      the shared file and its level
+            #   ("CLAUDE.local.md", "Local")  your own file and its level
             for leaf, level in (("CLAUDE.md", "Project"), ("CLAUDE.local.md", "Local")):
-                # It loads, with the reason "nested_traversal", when the model works with any other file in that folder or below it.
+                # It loads when the model works with another file there or below.
+                #   f"{folder}/{leaf}"      "src/database/CLAUDE.md"
+                #   != path                 not for that file itself
+                #   level                   the level from the pair above
+                #   "nested_traversal"      the reason: a folder on the way
+                #   trigger_file_path=path  the file that brought it in
                 if f"{folder}/{leaf}" != path:
                     self.load(f"{folder}/{leaf}", level, "nested_traversal", trigger_file_path=path)
 
-        # We go through every rule on the disk (filter keeps the names that is_rule() accepts), in sorted order.
+        # We go through every rule file on this laptop, in sorted order.
+        #   self.disk             the laptop's files: {path: text}
+        #   filter(is_rule, ...)  keeps paths that have ".claude/rules/"
+        #   sorted(...)           puts those paths in order, a to z
         for name in sorted(filter(is_rule, self.disk)):
             # rule_paths() reads the patterns in the rule's paths field.
+            #   self.disk[name]  the text of this rule file
+            #   rule_paths(...)  its patterns: ["src/api/**/*.py"], or []
             globs = rule_paths(self.disk[name])
 
-            # If a pattern fits the file (fits()), the rule loads with the reason "path_glob_match": "User" for one in the home folder (~), "Project" otherwise.
+            # If a pattern fits the file, the rule loads now.
+            #   fits(globs, path)       True when a pattern fits this path
+            #   "User" if ... else ...  "User" when the test is true
+            #   name.startswith("~")    the test: a rule in the home folder
+            #   "Project"               for every other rule: the team's
+            #   "path_glob_match"       the reason: its paths fit the file
+            #   trigger_file_path=path  the file that brought it in
+            #   globs=globs             the rule's patterns, kept as well
             if fits(globs, path):
                 self.load(name, "User" if name.startswith("~") else "Project", "path_glob_match", trigger_file_path=path, globs=globs)
 
-        # We return only the events added by this file: the list from position before onwards (self.loaded[before:]).
+        # We return only the events that this file added.
+        #   self.loaded  every event of the session, oldest first
+        #   [before:]    from position before to the end: the new ones
         return self.loaded[before:]
 
     def load_rules(self, folder: str, level: str) -> None:

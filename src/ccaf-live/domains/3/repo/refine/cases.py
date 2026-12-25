@@ -77,7 +77,15 @@ HELD_BACK = [
 
 # Step 3:
 
-# SLUGS holds the cases for a book's web address (slug): what each settles, a title, the one right address; C# and C++ are other books than C, so each gets its own: a decision the team writes here.
+# SLUGS holds the tests for a book's web address (its slug), written by the team before there is any code.
+#   SLUGS = [...]           a list of 11 cases, one on each line
+#   Case(..., ..., ...)     makes one case: an object with three values
+#   "a plain title"         shows: what this case settles
+#   "Tide Tables"           given: the title that goes in
+#   "tide-tables"           want: the one right address for it
+#   "  ", ""                an edge case: a title of spaces gets no address
+#   "C# ..." and "C++ ..."  other books than C, so each gets an address
+#                           of its own: a decision that the team writes here
 SLUGS = [
     Case("a plain title", "Tide Tables", "tide-tables"),
     Case("no title, no address", "  ", ""),
