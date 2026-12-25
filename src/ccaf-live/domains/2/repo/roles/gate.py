@@ -44,18 +44,22 @@ def must_wait(work: Work, name: str, args: dict) -> str:
     if name == "file_report" and work.report_id:
         return f"{work.report_id} is filed already. Nothing is left to do"
 
-    # A report with a figure that verify_fact hasn't found in its own line's source has to wait, and we name those figures.
-    #   unchecked(work, args["text"])  the list of those figures in the
-    #                                  report's text
-    #   left := ...                    names that list, inside the if
-    #   and (a list)                   true when the list has anything in it
-    #   ', '.join(left)                the figures as one text:
-    #                                  "7 hours, 30 minutes, $565, $90"
-    if name == "file_report" and (left := unchecked(work, args["text"])):
-        return f"not checked yet: {', '.join(left)}. Use verify_fact, with the source in the brackets of that line"
+    # If the call is not file_report, we return "" and its tool may run: only file_report waits for checked figures.
+    if name != "file_report":
+        return ""
 
-    # Nothing speaks against the call, so its tool may run.
-    return ""
+    # We ask unchecked() for the figures of the report's text (args["text"]) that verify_fact hasn't found in their own line's source.
+    left = unchecked(work, args["text"])
+
+    # If no figure is left (the list is empty), nothing speaks against the call, so we return "" and file_report may run.
+    if not left:
+        return ""
+
+    # We put the figures into one text with ", ".join(): "7 hours, 30 minutes, $565, $90".
+    figures = ", ".join(left)
+
+    # The report has to wait: we return the figures that aren't checked yet, and say how to check them with verify_fact.
+    return f"not checked yet: {figures}. Use verify_fact, with the source in the brackets of that line"
 
 
 def unchecked(work: Work, text: str) -> list[str]:

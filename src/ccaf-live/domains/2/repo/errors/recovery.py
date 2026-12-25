@@ -109,11 +109,12 @@ class Recovery:
             # We call the tool through call_tool() of errors/payout_tools.py, for this customer.
             result = call_tool(name, args, self.customer_id)
 
-            # If the result is an error, read_result() reads its fields from the JSON; a result without an error gives an empty dict.
-            #   A if ... else {}     A for an error, {} when the call worked
-            #   result["isError"]    True when the tool failed
-            #   read_result(result)  the error's fields, as a dict
-            error = read_result(result) if result["isError"] else {}
+            # If the result is an error (its isError flag is True), read_result() reads the error's fields from the JSON into the dict error.
+            if result["isError"]:
+                error = read_result(result)
+            else:
+                # If not, the call worked, and error is an empty dict.
+                error = {}
 
             # We log every error, and a later try that worked, with the error's system_message or "worked".
             #   error or attempt > 1      an error, or a second or third try
@@ -178,13 +179,16 @@ class Recovery:
         # We take the last unsolved error about this claim from self.unsolved, or an empty dict when there is none.
         error = self.unsolved.get(about, {})
 
-        # The error's category picks the team; with no error, NO_ERROR (the claims team) gets the request.
-        #   A if error else NO_ERROR  A for an error, "claims team" if none
-        #   error["errorCategory"]    the kind as a text: "business"
-        #   Category(...)             turns that text into Category.BUSINESS
-        #   MOVES[...]                the Move that is listed for that kind
-        #   .team                     its team: "claims manager"
-        team = MOVES[Category(error["errorCategory"])].team if error else NO_ERROR
+        # If there is an error, its category picks the team from MOVES: the team the routing table lists for that kind of failure.
+        #   error["errorCategory"]  the kind as a text: "business"
+        #   Category(...)           turns that text into Category.BUSINESS
+        #   MOVES[...]              the Move that is listed for that kind
+        #   .team                   its team: "claims manager"
+        if error:
+            team = MOVES[Category(error["errorCategory"])].team
+        else:
+            # If not, there is no error to route by, so NO_ERROR (the claims team) gets the request.
+            team = NO_ERROR
 
         # If the claim has no ticket yet, payouts.open_ticket() gets the category, what happened and the attempted action, so nobody has to read the conversation.
         #   about not in self.tickets   true when it has no ticket yet

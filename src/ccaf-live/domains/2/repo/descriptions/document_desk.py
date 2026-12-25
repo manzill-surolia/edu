@@ -56,31 +56,55 @@ def ask(client, item: dict, *, tools: list[dict], run_tool, system: str = SYSTEM
     #                       it: we pass it on, not call it)
     run = run_agent(client, item["ask"], system=system, tools=tools, call_tool=run_tool)
 
-    # The name of the first tool that the model called, or "" when it called none.
-    #   run.calls               the calls that the model made, in order
-    #   run.calls[0].name       the first call's tool: "analyze_content"
-    #   A if run.calls else ""  A when there was a call, "" when none
-    first = run.calls[0].name if run.calls else ""
+    # If the model made any calls (run.calls, in order), first is the tool of the first call: "analyze_content".
+    if run.calls:
+        first = run.calls[0].name
 
-    # Everything that came back without an error, as one text to look for the needed words in.
-    #   for c in run.calls               goes through the calls
-    #   if not c.result["isError"]       leaves out a call that failed
-    #   for part in c.result["content"]  then through that result's blocks
-    #   part["text"]                     the text of one block
-    #   " ".join(...)                    puts a space between the texts
-    came_back = " ".join(part["text"] for c in run.calls if not c.result["isError"] for part in c.result["content"])
+    # Else the model called no tool, and first is "".
+    else:
+        first = ""
 
-    # We return the Outcome: was the first tool the right one, and did the answer come back?
-    #   Outcome(run, first, ...)    makes the object, with its four fields
-    #   RENAMED.get(first, first)   the new name of an old tool; any
-    #                               other name stays as it is
-    #   == item["tool"]             True when it is the labelled tool
-    #   came_back.replace(",", "")  the text without commas: 2,000 is 2000
-    #   for words in item["needs"]  goes through the needed words: "2000"
-    #   words in ...                True when the text holds them
-    #   all(...)                    True only when every one is there
-    return Outcome(run, first, right=RENAMED.get(first, first) == item["tool"],
-                   answered=all(words in came_back.replace(",", "") for words in item["needs"]))
+    # We start an empty list, texts, for everything that came back without an error.
+    texts = []
+
+    # We go through the calls that the model made, in order.
+    for call in run.calls:
+        # If the call failed (its result's "isError" is True), we skip it with continue: its error text doesn't count as an answer.
+        if call.result["isError"]:
+            continue
+
+        # We go through the blocks of the call's result, its "content".
+        for part in call.result["content"]:
+            # We append the text of each block to texts.
+            texts.append(part["text"])
+
+    # " ".join() puts the texts together into one text, a space between them, to look for the needed words in.
+    came_back = " ".join(texts)
+
+    # RENAMED.get() gives the new name of an old tool, so both sets meet the same label; any other name stays as it is (first is the default).
+    first_by_new_name = RENAMED.get(first, first)
+
+    # right is True when that is the tool the question is labelled with, item["tool"]; it is judged by the call, not the words.
+    right = first_by_new_name == item["tool"]
+
+    # We start with answered as True: with no word missing, the answer came back.
+    answered = True
+
+    # We go through the words that the answer needs, item["needs"]: "2000".
+    for words in item["needs"]:
+        # We take the commas out of what came back with replace(), so that 2,000 reads 2000.
+        without_commas = came_back.replace(",", "")
+
+        # If the text doesn't hold the words (not in), the answer didn't come back.
+        if words not in without_commas:
+            # We set answered to False.
+            answered = False
+
+            # We stop the loop with break: one missing word is enough, so we don't look for the others.
+            break
+
+    # We return the Outcome, with its four fields: the run, the first tool, was it right, and did the answer come back.
+    return Outcome(run, first, right=right, answered=answered)
 
 
 def with_old_name() -> list[dict]:

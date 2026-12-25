@@ -137,10 +137,9 @@ def must_call_a_tool(client, request: str, *, system: str, tools: list[dict], mo
     #                                   "claude-opus-5" too, so we need both
     taken = model.startswith(THINKING_OFF) and not model.startswith(NO_FORCING)
 
-    # Any other model is swapped for FORCING_MODEL, which takes both tool_choice "any" and thinking "disabled".
-    #   model if taken      the model stays when taken is True
-    #   else FORCING_MODEL  otherwise "claude-haiku-5-5" is asked
-    model = model if taken else FORCING_MODEL
+    # If this model refuses tool_choice "any" with thinking "disabled" (taken is False), we swap it for FORCING_MODEL, "claude-haiku-5-5", which takes both.
+    if not taken:
+        model = FORCING_MODEL
 
     # We send the request and return the model with the reply; a 400 refusal is caught below.
     try:

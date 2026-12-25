@@ -162,23 +162,29 @@ def verify_fact(work: Work, source: str, words: str) -> dict:
     # plain() writes the source's figures one way, so $1,180.00 and $1180 are the same.
     text = plain(work.sources[source])
 
-    # Does the figure stand in the text, as a whole? found becomes True or False.
-    #   whole(words)          a search pattern: finds $90, but not in $900
-    #   .finditer(text)       every place in the text where it fits
-    #   for match in ...      goes through those places
-    #   in_full(text, match)  False for half of a figure: "10 minutes"
-    #                         where the text says "7 hours 10 minutes"
-    #   any(...)              True as soon as one place passes in_full()
-    found = any(in_full(text, match) for match in whole(words).finditer(text))
+    # whole() makes a search pattern that finds the figure only as a whole: $90, but not inside $900.
+    pattern = whole(words)
+
+    # We start with found set to False: it becomes True only when we find the figure in the text, in full.
+    found = False
+
+    # We go through every place in the text where the pattern fits (pattern.finditer() gives one match for each).
+    for match in pattern.finditer(text):
+        # If in_full() says this place holds the whole figure, we count it; it is False for half of one: "10 minutes" where the text says "7 hours 10 minutes".
+        if in_full(text, match):
+            # We set found to True: the figure stands in the text in full.
+            found = True
+
+            # One place is enough, so we leave the for loop with break and look at no more places.
+            break
 
     # Only a figure that was found goes into work.verified, which must_wait() reads before file_report.
-    #   plain(words).strip()    the figure written one way, without spaces
-    #                           at its ends: "$90"
-    #   (source, ...)           a pair: ("TC-127", "$90")
-    #   work.verified.add(...)  puts the pair into the set; a set holds
-    #                           the same pair only once
     if found:
-        work.verified.add((source, plain(words).strip()))
+        # We write the figure one way, as the sources are, with plain(), and cut the spaces at its ends with .strip(): "$90".
+        figure = plain(words).strip()
+
+        # We put the pair (source, figure), ("TC-127", "$90"), into the set work.verified with .add(); a set holds the same pair only once.
+        work.verified.add((source, figure))
 
     # We return the source, the words, is_verified, and what the source says, as a note.
     return {"source": source, "words": words, "is_verified": found, "note": f"The source says: {text}"}

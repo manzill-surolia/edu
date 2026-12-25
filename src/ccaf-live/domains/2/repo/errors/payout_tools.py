@@ -84,11 +84,17 @@ def find_claims(customer_id: str, since: str) -> dict:
 
     # We try to read the archive; if it doesn't answer, the except below turns that into an error.
     try:
-        # A short for loop with a test: the customer's claims from since on; a list with no claim in it is still an answer.
-        #   store.claims_of(...)   reads the archive: all claims of "C-41"
-        #   [c for c in ...]       goes through them; c is one claim, a dict
-        #   if c["date"] >= since  keeps a claim of that day or a later one
-        claims = [c for c in store.claims_of(customer_id) if c["date"] >= since]
+        # We read the archive with store.claims_of(): all claims of the customer "C-41", each a dict.
+        all_claims = store.claims_of(customer_id)
+
+        # We start the list claims empty; a list with no claim in it is still an answer.
+        claims = []
+
+        # We go through the customer's claims one at a time with a for loop; claim is one claim.
+        for claim in all_claims:
+            # If the claim's date is the day since or a later one, we append it to claims.
+            if claim["date"] >= since:
+                claims.append(claim)
 
     # A TimeoutError or ConnectionError means the archive never answered: we raise an access failure, Category.TRANSIENT with is_retryable=True.
     #   except (..., ...) as problem  catches either error; problem holds it
@@ -226,27 +232,34 @@ def check_rules(customer_id: str, claim_id: str, amount: float) -> None:
 
     # If the amount is over what is left, we raise a Failure of Category.BUSINESS, so is_retryable keeps its default, False.
     if amount > left:
-        # offer says what can go out now and when the rest can, or, with nothing left, that the next payout goes next week.
-        #   A if left else B            A when something is left, else B
-        #   f": ${left:,.2f} now, ..."  left with cents: ": $500.00 now, the
-        #                               rest from next week"
-        #   ", and you have had ..."    the text for a week that is used up
-        offer = (f": ${left:,.2f} now, the rest from next week" if left else
-                 ", and you have had that this week. The next payout can go out next week")
+        # If something is left this week (left is not 0.0), we offer that much now; else we say that the week is used up.
+        if left:
+            # offer tells the customer what can go out now, and that the rest can from next week.
+            #   ${left:,.2f}  left with cents: "$500.00"
+            offer = f": ${left:,.2f} now, the rest from next week"
+
+            # The model may then pay that much now, so we put a send_payout offer in the list payout_offer.
+            #   {left:.2f}  two decimals, no comma: "500.00"
+            payout_offer = [f"send_payout with {left:.2f}"]
+        else:
+            # With nothing left, offer says that the week is used up, and that the next payout can go out next week.
+            offer = ", and you have had that this week. The next payout can go out next week"
+
+            # With nothing to pay now, payout_offer is an empty list: the model is offered no send_payout of 0.00, which the schema refuses.
+            payout_offer = []
 
         # We raise it with a question for the customer, the figures for the agent, available_now in partial_results, and a send_payout offer only when left is over zero.
         #   Category.BUSINESS            the kind: a rule says no
         #   f"We can pay ...{offer}..."  user_message, with offer inside it
         #   f"Weekly limit ..."          system_message: the three figures
         #   partial_results={...}        what can go out now: 500.0
-        #   [...] if left else []        the offer in a list, or no offer
-        #   *(...)                       lays that list out in the new list
+        #   *payout_offer                lays that list out in the new list
         #   "escalate_request, if ..."   always offered: a manager decides
         raise Failure(Category.BUSINESS,
                       f"We can pay ${WEEKLY_LIMIT:,.2f} a week{offer}, or a manager decides about all of it. What do you prefer?",
                       f"Weekly limit ${WEEKLY_LIMIT:,.2f}, this week so far ${had:,.2f}, asked for ${amount:,.2f}.",
                       partial_results={"available_now": left},
-                      suggested_alternatives=[*([f"send_payout with {left:.2f}"] if left else []),
+                      suggested_alternatives=[*payout_offer,
                                               "escalate_request, if the customer wants all of it now"])
 
 
@@ -276,15 +289,16 @@ def run_tool(name: str, args: dict, customer_id: str) -> dict:
     if name not in HANDLERS:
         raise Failure(Category.VALIDATION, "That can't be done here.", f"There is no tool {name}.")
 
-    # input_problem() checks the input against the tool's schema, such as a claim number without "TC-"; a problem is a validation Failure.
+    # input_problem() checks the input against the tool's schema, such as a claim number without "TC-": problem is what is wrong, or None.
     #   SCHEMAS[name]             the tool's input schema, found by its name
     #   input_problem(..., args)  what is wrong, as a text; None if nothing
-    #   problem := ...            names that text, inside the if
-    #   if (a text)               true when there is a problem
-    #   Category.VALIDATION       the kind: the input is wrong
-    #   problem                   system_message, for the agent:
-    #                             "claim_id can't be '127'. A claim ..."
-    if problem := input_problem(SCHEMAS[name], args):
+    problem = input_problem(SCHEMAS[name], args)
+
+    # If there is a problem, we raise a validation Failure: the model has to change the input, so the same call is not repeated.
+    #   Category.VALIDATION  the kind: the input is wrong
+    #   problem              system_message, for the agent:
+    #                        "claim_id can't be '127'. A claim ..."
+    if problem:
         raise Failure(Category.VALIDATION, "Could you check the claim number, the amount or the day?", problem)
 
     # If the account in payouts.ACCOUNTS is not "active", we raise a permission Failure, before anything about a claim is read or paid.

@@ -8,7 +8,7 @@ Two passes over the Python code of every project, each merged as its own pull re
 | Project | Comments | Simple lines (nested lines on 2026-12-25) |
 |---|---|---|
 | Domain 1 | done | done |
-| Domain 2 | done | to do (26) |
+| Domain 2 | done | done |
 | Domain 3 | done | to do (52) |
 | Domain 4 | done | to do (45) |
 | Domain 5 | done | to do (100) |
