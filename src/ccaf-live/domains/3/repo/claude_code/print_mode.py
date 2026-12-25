@@ -98,12 +98,19 @@ class PrintSession(Conversation):
     def use(self, block, command, tools) -> tuple[str, bool]:
         # If the model calls StructuredOutput, it hands in its final answer as data.
         if block.name == "StructuredOutput":
-            # We check the answer against the run's schema: problem is the first error, or None.
-            #   Draft202012Validator(...)   a checker for the run's schema
-            #   .iter_errors(block.input)   every way the answer breaks it
-            #   next(..., None)             the first one; None if it fits
-            #   A if self.schema else None  no schema, so nothing to check
-            problem = next(Draft202012Validator(self.schema).iter_errors(block.input), None) if self.schema else None
+            # If the run has a schema (self.schema), we check the answer against it.
+            if self.schema:
+                # We make a checker for the run's schema with Draft202012Validator().
+                validator = Draft202012Validator(self.schema)
+
+                # We ask the checker for every way the answer breaks the schema with .iter_errors(block.input); it gives them one at a time.
+                errors = validator.iter_errors(block.input)
+
+                # We take the first error into problem with next(errors, None); problem is None when the answer fits.
+                problem = next(errors, None)
+            else:
+                # If the run has no schema, there is nothing to check, so problem is None.
+                problem = None
 
             # If it doesn't fit, we return where and what is wrong, as a failed result.
             #   problem.path        where in the answer: findings, 0, line

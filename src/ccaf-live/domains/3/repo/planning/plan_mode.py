@@ -59,11 +59,12 @@ class PlanSession(Conversation):
     #   -> tuple[str, bool]  returns two things: the result's text, and
     #                        True when the result is an error
     def use(self, block, command, tools) -> tuple[str, bool]:
-        # We take the call's input, in a form that .get() below can always read.
-        #   block.input            the model's values: {"file_path": ...}
-        #   A if ... else {}       A when the test holds, else an empty dict
-        #   isinstance(..., dict)  the test: is the input really a dict?
-        given = block.input if isinstance(block.input, dict) else {}
+        # We take the call's input, in a form that .get() below can always read: if block.input really is a dict (isinstance), such as {"file_path": ...}, we keep it as given.
+        if isinstance(block.input, dict):
+            given = block.input
+        else:
+            # If not, the model sent something else, and we take an empty dict, so that given.get() still works.
+            given = {}
 
         # A tool that is not among this turn's tools gets the usual "no such tool": the subagent has no ExitPlanMode and no Agent.
         #   [t["name"] for ...]      the names of the tools: "Read", "Grep"
@@ -81,12 +82,16 @@ class PlanSession(Conversation):
 
         # If plan mode is on (self.planning) and the call is Edit or Write, we refuse it.
         if self.planning and block.name in ("Edit", "Write"):
+            # We take the path of the file the model wanted to change with given.get(); it is None when the input has no "file_path".
+            wanted_file = given.get("file_path")
+
+            # We turn the path into a text with str(); a missing path becomes the text "None".
+            wanted_file_as_text = str(wanted_file)
+
             # We note the refused call in self.calls as "denied".
-            #   (..., ..., "denied")    one entry: tool, file, what happened
-            #   given.get("file_path")  the file the model wanted to change
-            #   str(...)                as a text; "None" when it is missing
-            #   .append(...)            adds the entry at the list's end
-            self.calls.append((block.name, str(given.get("file_path")), "denied"))
+            #   (..., ..., "denied")  one entry: tool, file, what happened
+            #   .append(...)          adds the entry at the list's end
+            self.calls.append((block.name, wanted_file_as_text, "denied"))
 
             # We pass the refusal to self.log(), the function the session was given to show its progress (by default it shows nothing).
             self.log(f"      refused: {block.name} {given.get('file_path')}")
@@ -116,12 +121,13 @@ class PlanSession(Conversation):
         if block.name == "ExitPlanMode":
             return self.show(given["plan"])
 
-        # Agent starts the subagent; every other tool runs as in any conversation.
-        #   A if ... else B         A for the tool Agent, B for the others
-        #   self.explore(...)       runs the subagent on the prompt (Step 7)
+        # The tool Agent starts the subagent: we return what self.explore() gives back for the prompt (Step 7).
         #   given["subagent_type"]  the kind the model asked for: "Explore"
-        #   super().use(...)        Conversation's use() runs it: Read, Grep
-        return self.explore(given["prompt"], given["subagent_type"]) if block.name == "Agent" else super().use(block, command, tools)
+        if block.name == "Agent":
+            return self.explore(given["prompt"], given["subagent_type"])
+
+        # Every other tool runs as in any conversation: we return what Conversation's use() (super().use) gives back, as for Read or Grep.
+        return super().use(block, command, tools)
 
     def show(self, plan: str) -> tuple[str, bool]:
         if not self.planning:

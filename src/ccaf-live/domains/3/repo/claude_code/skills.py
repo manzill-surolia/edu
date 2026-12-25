@@ -77,13 +77,17 @@ def find(disk: dict[str, str]) -> dict[str, Command]:
     #   folder                      where to look: ".claude/commands/"
     #   kind                        what is there: "command" or "skill"
     for folder, kind in PLACES:
-        # We go through every file under that folder that this person's laptop has (disk), in sorted order; a file in somebody else's home folder is not in disk, so it is never found here.
-        #   p for p in disk          goes through every path on this laptop
-        #   if p.startswith(folder)  keeps the paths that start with it
-        #   sorted(...)              puts the kept paths in a fixed order
-        #   for place in ...         place is each path in turn, such as
-        #                            ".claude/commands/summarize-pr.md"
-        for place in sorted(p for p in disk if p.startswith(folder)):
+        # We start an empty list for the files under that folder.
+        paths_in_folder = []
+
+        # We go through every path that this person's laptop has (disk); a file in somebody else's home folder is not in disk, so it is never found here.
+        for disk_path in disk:
+            # If the path starts with folder, we append it to paths_in_folder.
+            if disk_path.startswith(folder):
+                paths_in_folder.append(disk_path)
+
+        # We go through the kept paths in a fixed order, a to z (sorted()); place is each path in turn, such as ".claude/commands/summarize-pr.md".
+        for place in sorted(paths_in_folder):
             # removeprefix takes the folder off the front, so path is the name inside it, such as api/endpoint.md.
             path = place.removeprefix(folder)
 
@@ -103,22 +107,28 @@ def find(disk: dict[str, str]) -> dict[str, Command]:
             #   body            the text under them
             fields, body = split_frontmatter(disk[place])
 
-            # The name to type after the slash: commands/api/endpoint.md is /api:endpoint; a skill has the name of its folder, or the one in `name`.
-            #   A if ... else B           A for a command, B for a skill
-            #   path.removesuffix(".md")  takes ".md" off: "summarize-pr"
+            # If it is a command (kind == "command"), the name to type after the slash is its path with ":" for "/": commands/api/endpoint.md is /api:endpoint.
+            #   path.removesuffix(".md")  takes ".md" off: "api/endpoint"
             #   .replace("/", ":")        "api/endpoint" -> "api:endpoint"
-            #   fields.get("name")        a skill's own name field, if any
-            #   or path.split("/")[0]     else its folder: "codebase-scan"
-            name = path.removesuffix(".md").replace("/", ":") if kind == "command" else fields.get("name") or path.split("/")[0]
+            if kind == "command":
+                name = path.removesuffix(".md").replace("/", ":")
+            else:
+                # If it is a skill, the name is the one in its `name` field, or else the name of its folder.
+                #   fields.get("name")     a skill's own name field, if any
+                #   or path.split("/")[0]  else its folder: "codebase-scan"
+                name = fields.get("name") or path.split("/")[0]
 
             # A later place with the same name replaces an earlier one: a personal skill named like the team's hides it, for that person only.
             found[name] = Command(name, kind, place, fields, body)
 
-    # We return the commands sorted by name, as a dict.
-    #   found.items()  the pairs: a name and its command
-    #   sorted(...)    puts the pairs in the order of their names
-    #   dict(...)      makes a dict again from the sorted pairs
-    return dict(sorted(found.items()))
+    # We take the pairs out of found with found.items(): a name and its command.
+    pairs = found.items()
+
+    # We put the pairs in the order of their names with sorted(), which gives a list.
+    sorted_pairs = sorted(pairs)
+
+    # We return the commands sorted by name, made a dict again with dict().
+    return dict(sorted_pairs)
 
 
 #   Good practice: keep always-true standards in CLAUDE.md and task workflows in skills, because the model sees only a skill's name and description until it is used.
@@ -132,12 +142,20 @@ def find(disk: dict[str, str]) -> dict[str, Command]:
 def at_start(commands: dict[str, Command]) -> list[str]:
     # Step 2:
 
-    # A short for loop in brackets: one line per command, only its name and its description, and none for a command with disable-model-invocation on.
-    #   f"- {c.name}: ..."          the line: "- name: description"
-    #   for c in commands.values()  goes through the commands
-    #   c.is_on("disable-...")      true when the file turns that field on
-    #   if not ...                  keeps only the commands where it is not
-    return [f"- {c.name}: {c.description}" for c in commands.values() if not c.is_on("disable-model-invocation")]
+    # We start an empty list for the lines the session starts with.
+    lines = []
+
+    # We go through the commands, each a Command, in commands.values().
+    for command in commands.values():
+        # If the file turns disable-model-invocation on, only a person starts the command, so it gets no line and the model never sees it; we go on to the next one (continue).
+        if command.is_on("disable-model-invocation"):
+            continue
+
+        # We append one line with only the command's name and its description: "- name: description".
+        lines.append(f"- {command.name}: {command.description}")
+
+    # We return the lines, one per command the model may start.
+    return lines
 
 
 def prompt_for(command: Command, typed: str, shell: ShellRunner) -> str:

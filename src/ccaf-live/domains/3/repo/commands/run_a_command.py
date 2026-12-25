@@ -171,12 +171,13 @@ def type_in(client, talk: Conversation, line: str) -> str:
     # With `context: fork` a subagent does the work, in messages of its own; we read its kind from the agent field, "general-purpose" when there is none (get).
     agent = command.fields.get("agent", "general-purpose")
 
-    # Its messages start with this text and nothing else for Explore and Plan; any other subagent also gets the CLAUDE.md files (talk.instructions).
-    #   A if ... else B    A when the test is true, B when it is not
-    #   agent in (...)     the test: is the kind "Explore" or "Plan"?
-    #   [user(text)]       A: a list with one message, the command's text
-    #   [..., user(text)]  B: two messages, the CLAUDE.md files first
-    own = [user(text)] if agent in ("Explore", "Plan") else [user(talk.instructions), user(text)]
+    # If the kind is Explore or Plan, we start the subagent's messages (own) with the command's text alone: these two kinds skip the CLAUDE.md files.
+    if agent in ("Explore", "Plan"):
+        own = [user(text)]
+    else:
+        # If not, we give any other subagent the CLAUDE.md files (talk.instructions) too, as a first message before the command's text.
+        #   [..., user(text)]  two messages, the CLAUDE.md files first
+        own = [user(talk.instructions), user(text)]
 
     # We append the subagent's messages (own) to talk.forks, which keeps them apart from your conversation.
     talk.forks.append(own)

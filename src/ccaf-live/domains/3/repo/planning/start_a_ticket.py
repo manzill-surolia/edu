@@ -58,15 +58,19 @@ def choose(ticket: dict, files: dict[str, str]) -> Start:
     # touched(ticket, files) gives the files the ticket is about, without their tests.
     paths = touched(ticket, files)
 
-    # We count the ways in which the files need the ticket's package.
-    #   A if ... else {}    A when the ticket names a package under
-    #                       "imports", else an empty dict
-    #   ticket["imports"]   the package's name: "moment"
-    #   needs_package(...)  each file -> how it needs the package:
-    #                       "directly", "through dates.ts"
-    #   .values()           only the ways, without the files
-    #   Counter(...)        counts each way: {"directly": 3, ...}
-    use = Counter(needs_package(files, ticket["imports"]).values()) if "imports" in ticket else {}
+    # Only a ticket that names a package under "imports" can need it in several ways, so only then do we look at the package.
+    if "imports" in ticket:
+        # needs_package() gives each file -> how it needs the package ticket["imports"] ("moment"): "directly", "through dates.ts".
+        needs = needs_package(files, ticket["imports"])
+
+        # We keep only the ways, without the files (.values()).
+        ways = needs.values()
+
+        # Counter() counts each way: {"directly": 3, "through dates.ts": 2}.
+        use = Counter(ways)
+    else:
+        # If not, use is an empty dict: no way is counted.
+        use = {}
 
     # We list the values that more than one of the ticket's files uses.
     #   {path: files[path] for ...}  a new dict with only the ticket's
@@ -74,52 +78,66 @@ def choose(ticket: dict, files: dict[str, str]) -> Start:
     #   used_together(...)           the names of those values: "cardOk"
     together = used_together({path: files[path] for path in paths})
 
-    # The first sign: MANY (5) files or more belong together.
-    #   [A] if ... else []         a list with one line, or an empty list
-    #   len(paths) >= MANY         the test: 5 files or more?
-    #   f"{len(paths)} files ..."  the line: "6 files belong together"
-    signs = [f"{len(paths)} files belong together"] if len(paths) >= MANY else []
+    # The first sign: MANY (5) files or more belong together, so signs starts with a line such as "6 files belong together".
+    if len(paths) >= MANY:
+        signs = [f"{len(paths)} files belong together"]
+    else:
+        # If not, signs starts as an empty list.
+        signs = []
 
-    # If the files share values, that is a sign.
-    #   signs += ...             adds what follows to the list of signs
-    #   [A] if together else []  a line when a value is shared, else nothing
-    #   f"they share ..."        the line: "they share 4 values"
-    signs += [f"they share {len(together)} values"] if together else []
+    # If the files share values, that is a sign: we add (append) a line such as "they share 4 values".
+    if together:
+        signs.append(f"they share {len(together)} values")
 
-    # If the package is needed in more than one way, that is a sign.
-    #   [A] if len(use) > 1 else []  a line for two ways or more, or none
-    #   f"{ticket['imports']}: "     first the package's name: "moment: "
-    #   sorted(use.items())          pairs (way, number), from a to z
-    #   for how, n in ...            takes each pair apart into two names
-    #   f"{n} {how}"                 one part of the line: "3 directly"
-    #   ", ".join(...)               puts ", " between the parts
-    signs += [f"{ticket['imports']}: " + ", ".join(f"{n} {how}" for how, n in sorted(use.items()))] if len(use) > 1 else []
+    # If the package is needed in more than one way, that is a sign: a change can miss one of the ways.
+    if len(use) > 1:
+        # We start an empty list for the parts of the line.
+        parts = []
 
-    # If the ticket names more than one way to do it, and none is chosen, that is a sign too.
-    #   ticket["ways"]               the ticket's ways: "one reducer", ...
-    #   [A] if len(...) > 1 else []  a line for two ways or more, or none
-    #   f"{len(...)} ways, ..."      the line: "3 ways, none is chosen"
-    signs += [f"{len(ticket['ways'])} ways, none is chosen"] if len(ticket["ways"]) > 1 else []
+        # We go through the pairs (way, number), sorted from a to z by the way.
+        #   sorted(use.items())  pairs: ("directly", 3), ("through ...", 2)
+        #   for how, n in ...    takes each pair apart into two names
+        for how, n in sorted(use.items()):
+            # We add one part of the line with an f-string: "3 directly".
+            parts.append(f"{n} {how}")
 
-    # An earlier try that failed is the last sign.
-    #   ticket["tried"]     what went wrong before; "" when nothing did
-    #   [A] if ... else []  an empty text counts as false: nothing is added
-    #   f"before: ..."      "before: gift cards stopped working, twice"
-    signs += [f"before: {ticket['tried']}"] if ticket["tried"] else []
+        # ", ".join() puts the parts together, with ", " between them: "3 directly, 2 through dates.ts".
+        counted = ", ".join(parts)
 
-    # much is True when there is a lot to read: then a subagent does the reading.
-    #   len(files[path])   the number of characters in one file's text
-    #   for path in paths  goes through the ticket's files
-    #   sum(...)           adds the numbers up
-    #   > READ_HERE        True when the sum is above 5,000
-    much = sum(len(files[path]) for path in paths) > READ_HERE
+        # We add the line, with the package's name first: "moment: 3 directly, 2 through dates.ts".
+        signs.append(f"{ticket['imports']}: " + counted)
 
-    # We return the choice as a Start object.
-    #   "plan" if signs else "direct"  "plan" with any sign, else "direct"
-    #   signs                          why: the lines collected above
-    #   paths                          the files that the ticket touches
-    #   much                           True when a subagent should read
-    return Start("plan" if signs else "direct", signs, paths, much)
+    # If the ticket names more than one way to do it (ticket["ways"]), none is chosen yet: that is a sign too, "3 ways, none is chosen".
+    if len(ticket["ways"]) > 1:
+        signs.append(f"{len(ticket['ways'])} ways, none is chosen")
+
+    # An earlier try that failed (ticket["tried"]; "" when nothing did) is the last sign: "before: gift cards stopped working, twice".
+    if ticket["tried"]:
+        signs.append(f"before: {ticket['tried']}")
+
+    # We start an empty list for the size of each of the ticket's files.
+    sizes = []
+
+    # We go through the ticket's files.
+    for path in paths:
+        # We add the number of characters in the file's text (len).
+        sizes.append(len(files[path]))
+
+    # sum() adds the sizes up: the number of characters there is to read.
+    total = sum(sizes)
+
+    # much is True when there is a lot to read, more than READ_HERE (5,000): then a subagent does the reading.
+    much = total > READ_HERE
+
+    # Any sign means a wrong start is expensive, so with a sign we return a Start in "plan" mode, with the signs as the reason.
+    #   signs  why: the lines collected above
+    #   paths  the files that the ticket touches
+    #   much   True when a subagent should read
+    if signs:
+        return Start("plan", signs, paths, much)
+
+    # With no sign there is nothing to decide: we return a Start in "direct" mode.
+    return Start("direct", signs, paths, much)
 
 
 def request(ticket: dict, start: Start) -> str:
@@ -181,11 +199,14 @@ class Review:
         # We count this plan in self.seen (+= 1).
         self.seen += 1
 
-        # holes is the list of what the plan has to name and doesn't.
-        #   [word for ...]            what goes into the new list
-        #   for word in self.must     goes through the files or functions
-        #   if not names(plan, word)  keeps a word the plan doesn't name
-        holes = [word for word in self.must if not names(plan, word)]
+        # holes starts as an empty list; it gets what the plan has to name and doesn't.
+        holes = []
+
+        # We go through the files or functions that the plan must name (self.must).
+        for word in self.must:
+            # If names() finds that the plan doesn't name it, we add (append) it to holes.
+            if not names(plan, word):
+                holes.append(word)
 
         # We pick the answer: the fixed yes, "keep planning", or from plan 3 on "stop", so a person takes over.
         #   if not holes                nothing is missing: the fixed yes
@@ -205,16 +226,17 @@ class Review:
         #   {self.what}                  the word for them: "files"
         self.say(f"[5] plan {self.seen} names {len(self.must) - len(holes)} of {len(self.must)} {self.what}")
 
-        # If the plan has no hole, we also show its first "Way" line: the way it advises.
-        #   re.search(...)       looks for the pattern in the plan; gives
-        #                        None when it isn't there
-        #   r"^\W*(Way \w\b.*)"  the pattern: signs such as "- ", then
-        #                        "Way", one letter, the rest of the line
-        #   re.M                 lets ^ fit at the start of every line
-        #   way := ...           names what was found, inside the if
-        #   way[1]               the part in the brackets: "Way A: ..."
-        if not holes and (way := re.search(r"^\W*(Way \w\b.*)", plan, re.M)):
-            self.say(f"      {way[1]}")
+        # Only a plan with no hole is approved, so only then do we show the way it advises.
+        if not holes:
+            # We look for the plan's first "Way" line with re.search(); way is None when there is none.
+            #   r"^\W*(Way \w\b.*)"  the pattern: signs such as "- ", then
+            #                        "Way", one letter, the rest of the line
+            #   re.M                 lets ^ fit at the start of every line
+            way = re.search(r"^\W*(Way \w\b.*)", plan, re.M)
+
+            # If a line was found, we show the part in the brackets (way[1]): "Way A: ...".
+            if way:
+                self.say(f"      {way[1]}")
 
         # We show the answer, broken into lines of 58 characters at most.
         #   f"... answer: {answer}"     the text, after six spaces
@@ -254,18 +276,24 @@ def check(plan: str, before: dict[str, str], after: dict[str, str]) -> list[str]
     # changed(before, after) gives every file whose text is different after the change, sorted.
     paths = changed(before, after)
 
-    # A changed file that the plan doesn't name is a surprise.
-    #   f"{path} changed, ..."    the line that goes into the new list
-    #   for path in paths         goes through the changed files
-    #   if not names(plan, path)  keeps a file that the plan doesn't name
-    surprises = [f"{path} changed, and the plan doesn't name it" for path in paths if not names(plan, path)]
+    # surprises starts as an empty list.
+    surprises = []
 
-    # We return the surprises, and then the loose ends.
-    #   surprises if paths else [...]  the surprises; if no file changed,
-    #                                  the line "nothing has changed"
-    #   + loose_ends(before, after)    adds what the change left behind
-    #                                  in the other files (Step 1)
-    return (surprises if paths else ["nothing has changed"]) + loose_ends(before, after)
+    # We go through the changed files.
+    for path in paths:
+        # The mistake we look for: a changed file that the plan doesn't name (names() is False) slipped through, so we add a line about it.
+        if not names(plan, path):
+            surprises.append(f"{path} changed, and the plan doesn't name it")
+
+    # If some file changed, the first lines are the surprises.
+    if paths:
+        first_lines = surprises
+    else:
+        # If not, the first line says so: "nothing has changed".
+        first_lines = ["nothing has changed"]
+
+    # We return the first lines, and then what the change left behind in the other files: loose_ends(before, after) (Step 1).
+    return first_lines + loose_ends(before, after)
 
 
 def one_step(path: str, number: int) -> tuple[str, str]:

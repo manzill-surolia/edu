@@ -75,11 +75,11 @@ class Session:
     #   path: str           input: the file, "src/database/orders.py"
     #   -> list[Event]      returns the events of the files this brought in
     def open_file(self, path: str) -> list[Event]:
-        # We give the path one spelling, and count the files loaded so far.
-        #   path, before = A, B  fills two names at once, in this order
-        #   project_path(path)   "./src/api/x.py" becomes "src/api/x.py"
-        #   len(self.loaded)     how many files are in context now
-        path, before = project_path(path), len(self.loaded)
+        # We give the path one spelling with project_path(): "./src/api/x.py" becomes "src/api/x.py".
+        path = project_path(path)
+
+        # We count the files in context now, len(self.loaded), so that at the end we can return only the new ones.
+        before = len(self.loaded)
 
         # If the file is outside the project (outside()), we return an empty list: neither the folder files nor the rules of this project are about it.
         if outside(path):
@@ -117,16 +117,23 @@ class Session:
             #   rule_paths(...)  its patterns: ["src/api/**/*.py"], or []
             globs = rule_paths(self.disk[name])
 
-            # If a pattern fits the file, the rule loads now.
-            #   fits(globs, path)       True when a pattern fits this path
-            #   "User" if ... else ...  "User" when the test is true
-            #   name.startswith("~")    the test: a rule in the home folder
-            #   "Project"               for every other rule: the team's
+            # If no pattern fits the file (fits(globs, path) is False), this rule doesn't load, and we go on to the next one.
+            if not fits(globs, path):
+                continue
+
+            # If the rule is in the home folder (its name starts with "~"), it loads at level "User".
+            if name.startswith("~"):
+                rule_level = "User"
+            else:
+                # If not, it is the team's rule, at level "Project".
+                rule_level = "Project"
+
+            # A pattern fits the file, so the rule loads now.
+            #   rule_level              "User" or "Project", from above
             #   "path_glob_match"       the reason: its paths fit the file
             #   trigger_file_path=path  the file that brought it in
             #   globs=globs             the rule's patterns, kept as well
-            if fits(globs, path):
-                self.load(name, "User" if name.startswith("~") else "Project", "path_glob_match", trigger_file_path=path, globs=globs)
+            self.load(name, rule_level, "path_glob_match", trigger_file_path=path, globs=globs)
 
         # We return only the events that this file added.
         #   self.loaded  every event of the session, oldest first

@@ -19,11 +19,14 @@ CLAUDE_MD = ".claude/CLAUDE.md"
 #   now: dict[str, str]     input: today's set-up: file name -> its text
 #   -> dict[str, str]       returns the old set-up, in the same form
 def one_long_file(now: dict[str, str]) -> dict[str, str]:
-    # The names of today's rule files, in a list.
-    #   [name for ...]    what goes into the new list: a file's name
-    #   for name in now   goes through the names of all files (now's keys)
-    #   if is_rule(name)  keeps a name that has ".claude/rules/" in it
-    rules = [name for name in now if is_rule(name)]
+    # We start an empty list, rules, for the names of today's rule files.
+    rules = []
+
+    # We go through the names of all files: a for loop over a dict gives its keys.
+    for name in now:
+        # If is_rule(name) finds ".claude/rules/" in the name, we add the name to rules with append().
+        if is_rule(name):
+            rules.append(name)
 
     #   Good practice: keep CLAUDE.md to what holds for every file, and move file-specific standards into path-scoped rules, so the model carries only what applies.
 
@@ -38,15 +41,24 @@ def one_long_file(now: dict[str, str]) -> dict[str, str]:
     #   [1]                     the second one: the text under the --- lines
     parts = [split_frontmatter(now[name])[1] for name in rules]
 
-    # The rules leave .claude/rules/, and their texts go at the end of .claude/CLAUDE.md, which loads at the start of every session.
-    #   {name: text for ...}      a short for loop that makes a dict
-    #   now.items()               pairs: a file's name and its text
-    #   if name not in rules      leaves the rule files out
+    # The rules leave .claude/rules/: we start an empty dict, kept, for the files that stay.
+    kept = {}
+
+    # We go through now.items(): each file's name and its text, as a pair.
+    for name, text in now.items():
+        # If the file is not one of the rules, we keep its text in kept, under its name.
+        if name not in rules:
+            kept[name] = text
+
+    # We join CLAUDE.md's text and every part into one long text with "\n".join(): the rules' texts go at its end, and CLAUDE.md loads at the start of every session.
     #   [now[CLAUDE_MD], *parts]  one list: CLAUDE.md's text, then each part
     #   "\n".join(...)            one text, with a line break between them
-    #   {CLAUDE_MD: ...}          a dict with one key: the long CLAUDE.md
-    #   a | b                     both dicts in one; b's CLAUDE.md wins
-    return {name: text for name, text in now.items() if name not in rules} | {CLAUDE_MD: "\n".join([now[CLAUDE_MD], *parts])}
+    long_claude_md = "\n".join([now[CLAUDE_MD], *parts])
+
+    # We return the kept files with the long CLAUDE.md in place of the short one (the | sign merges two dicts).
+    #   {CLAUDE_MD: ...}  a dict with one key: the long CLAUDE.md
+    #   kept | {...}      both dicts in one; the right one's CLAUDE.md wins
+    return kept | {CLAUDE_MD: long_claude_md}
 
 
 # quick_repairs(): three set-ups; each has a file per area in .claude/rules/, and one mistake.
@@ -54,11 +66,14 @@ def one_long_file(now: dict[str, str]) -> dict[str, str]:
 #   now: dict[str, str]     input: today's set-up: file name -> its text
 #   -> dict[str, dict]      returns each repair's name -> its set-up
 def quick_repairs(now: dict[str, str]) -> dict[str, dict]:
-    # Today's rule files, in a dict of their own: name -> text.
-    #   {name: text for ...}  a short for loop that makes a dict
-    #   now.items()           pairs: a file's name and its text
-    #   if is_rule(name)      keeps a file from .claude/rules/
-    rules = {name: text for name, text in now.items() if is_rule(name)}
+    # We start an empty dict, rules, for today's rule files: name -> text.
+    rules = {}
+
+    # We go through now.items(): each file's name and its text, as a pair.
+    for name, text in now.items():
+        # If is_rule(name) says the file is in .claude/rules/, we keep its text in rules, under its name.
+        if is_rule(name):
+            rules[name] = text
 
     #   Good practice: scope each rule with a paths: list in its frontmatter and let Claude Code find .claude/rules/ by itself, so the rule loads only for matching files.
 

@@ -58,15 +58,16 @@ def data_of(stdout: str) -> dict:
     except ValueError:
         raise NoResult("claude printed no JSON") from None
 
-    # A run that stopped early has no result: we raise NoResult, and say why.
-    #   not isinstance(run, dict)        the JSON is no dict, such as a list
+    # If the JSON is no dict (isinstance), such as a list, it has no fields to ask: we raise NoResult with a fixed text.
+    if not isinstance(run, dict):
+        raise NoResult("claude printed another kind of JSON")
+
+    # A run that stopped early has no result: we raise NoResult, and why() gives the run's own reason.
     #   run.get("is_error")              the run says that it failed
     #   run.get("subtype") != "success"  it ended another way, such as
     #                                    "error_max_turns"
-    #   why(run) if ... else "..."       the run's own reason when it is a
-    #                                    dict, and a fixed text when not
-    if not isinstance(run, dict) or run.get("is_error") or run.get("subtype") != "success":
-        raise NoResult(why(run) if isinstance(run, dict) else "claude printed another kind of JSON")
+    if run.get("is_error") or run.get("subtype") != "success":
+        raise NoResult(why(run))
 
     # The model may write a text and no data, and the exit code is 0 all the same: with no dict in structured_output, we raise NoResult too.
     if not isinstance(run.get("structured_output"), dict):
@@ -105,28 +106,32 @@ def comment_text(finding: dict) -> str:
 def github_review(data: dict, diff: str, comments: list[dict]) -> dict:
     # Step 2:
 
-    # The lines that the diff shows, as a set of (file, line number).
-    #   {... for ... if ...}        makes a set: nothing in it repeats
-    #   diff_lines(diff)            every line: (file, number, text)
-    #   for path, number, _ in ...  takes each one apart into three
-    #                               names; "_" is the text: not used here
-    #   if number                   keeps a line that has a line number
-    #   (path, number)              what goes in: ("src/.../payment.py", 7)
-    shown = {(path, number) for path, number, _ in diff_lines(diff) if number}
+    # We start an empty set for the lines that the diff shows, as (file, line number): a set holds each pair once.
+    shown = set()
 
-    # The findings that can be a comment on their own line.
-    #   [f for f in ...]        a short for loop: it makes a new list
-    #   data["findings"]        the model's new findings, each one a dict
-    #   (f["file"], f["line"])  where the finding is: a file and a line
-    #   if ... in shown         keeps it when the diff shows that line
-    on_line = [f for f in data["findings"] if (f["file"], f["line"]) in shown]
+    # We go through every line of the diff from diff_lines(): its file, its number and its text ("_": not used here).
+    for path, number, _ in diff_lines(diff):
+        # If the line has a number, we add (file, number) to the set; a removed line or a header has None: GitHub takes no comment there.
+        if number:
+            shown.add((path, number))
 
-    # Any other finding becomes a line of text, so GitHub doesn't refuse the whole review for it.
-    #   for f in data["findings"]  goes through the findings again
-    #   if f not in on_line        one whose line the diff doesn't show
-    #   {f['file']}:{f['line']}    where it is, as "file:line"
-    #   comment_text(f)            its severity, what is wrong, and the fix
-    elsewhere = [f"- {f['file']}:{f['line']} {comment_text(f)}" for f in data["findings"] if f not in on_line]
+    # We start an empty list for the findings that can be a comment on their own line.
+    on_line = []
+
+    # We go through the model's new findings in data["findings"], each one a dict.
+    for finding in data["findings"]:
+        # If the diff shows the finding's file and line, we append the finding to on_line.
+        if (finding["file"], finding["line"]) in shown:
+            on_line.append(finding)
+
+    # We start an empty list for every other finding: each becomes a line of text, so GitHub doesn't refuse the whole review for it.
+    elsewhere = []
+
+    # We go through the findings again, in the same order.
+    for finding in data["findings"]:
+        # If the finding is not in on_line, we append a line with an f-string: "- file:line", then comment_text() (severity, problem, fix).
+        if finding not in on_line:
+            elsewhere.append(f"- {finding['file']}:{finding['line']} {comment_text(finding)}")
 
     # We sort the earlier findings by what the model said of each id.
     #   by_status(data, comments)  returns two lists: (still open, fixed)

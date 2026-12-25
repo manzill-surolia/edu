@@ -50,12 +50,20 @@ def missing(session: Session, path: str) -> list[str]:
     # session.lines() gives every line of instructions in this session's context, as a set, in `have`.
     have = session.lines()
 
-    # We return each standard for this file that is not in context.
-    #   [text for ...]             what goes into the new list
-    #   store.standards_for(path)  what the team agreed on for this file
-    #   for text in ...            goes through those texts
-    #   if text not in have        keeps it when no line in context says it
-    return [text for text in store.standards_for(path) if text not in have]
+    # store.standards_for(path) gives what the team agreed on for this file, a list of texts, in `agreed`.
+    agreed = store.standards_for(path)
+
+    # We start an empty list for the standards that this session lacks.
+    lacking = []
+
+    # We go through the agreed standards one by one, in their order (a for loop).
+    for text in agreed:
+        # If no line in context says this standard (`not in have`), we add it to the end of `lacking` with .append().
+        if text not in have:
+            lacking.append(text)
+
+    # We return the standards not in context; an empty list means the session has them all.
+    return lacking
 
 
 def audit(people: list[str], paths: list[str], repo: dict, homes: dict) -> StandardCounts:
@@ -114,12 +122,15 @@ def onboarding_gaps(page: str, session: Session) -> list[str]:
         #   promised ^ loaded  a new set: the names in one set only
         #   sorted(...)        puts them in order, a to z
         for name in sorted(promised ^ loaded):
-            # We add one line for this name: when, which file, what is wrong.
-            #   gaps.append(...)           adds the line to the end of gaps
-            #   f"{when}: {name} ..."      a text with the values filled in
-            #   'does not load' if ...     for a name that the page promised
-            #   else 'is not on the page'  for a name that only loaded
-            gaps.append(f"{when}: {name} {'does not load' if name in promised else 'is not on the page'}")
+            # If the page promised this name (`in promised`), it is in one set only because it never loaded, so we set `problem` to "does not load".
+            if name in promised:
+                problem = "does not load"
+            else:
+                # If not, the name only loaded: the page never lists it, so we set `problem` to "is not on the page".
+                problem = "is not on the page"
+
+            # We add one line for this name to the end of gaps: when, which file, what is wrong (an f-string fills in the values).
+            gaps.append(f"{when}: {name} {problem}")
 
     # We return the list of gaps; an empty list means the page and the session agree.
     return gaps

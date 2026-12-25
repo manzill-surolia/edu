@@ -27,12 +27,19 @@ def without(text: str, *fields: str) -> str:
 #   -> tuple[dict, dict]  returns two dicts: what is in git, and what
 #                         is in the home folders
 def set_up(repo: dict[str, str]) -> tuple[dict, dict]:
-    # A short for loop in braces copies today's files without two: there was no /new-migration yet, and /summarize-pr was not in git.
-    #   place: text             an entry of the new dict: path -> text
-    #   for place, text in ...  takes each pair apart into two names
+    # We start the old set-up (old) as an empty dict, which the loop below fills with today's files, path -> text.
+    old = {}
+
+    # We go through today's files, one path (place) and its text at a time.
     #   repo.items()            the pairs: each file's path and its text
-    #   if place not in (...)   leaves out COMMAND and MIGRATION
-    old = {place: text for place, text in repo.items() if place not in (COMMAND, MIGRATION)}
+    #   for place, text in ...  takes each pair apart into two names
+    for place, text in repo.items():
+        # If the path is COMMAND or MIGRATION, we skip it (continue): there was no /new-migration yet, and /summarize-pr was not in git.
+        if place in (COMMAND, MIGRATION):
+            continue
+
+        # We put every other file into the old set-up (old) unchanged, under the same path.
+        old[place] = text
 
     # WRONG: a command that everybody needs, in one person's home folder.
     #   {"nadia": {...}}  a dict in a dict: a person -> her home's files

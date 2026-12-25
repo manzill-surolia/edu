@@ -144,23 +144,39 @@ def until_right(work: Work, say=print) -> None:
 def belong_together(rules: dict[str, str], names: list[str]) -> MessagePlan:
     # Step 5:
 
-    # For each bug, the set of the fields that its rule names: {"QB-262": {"paid_on"}, ...}.
-    #   {bug: {...} for ...}             a short for loop that makes a dict
-    #   for bug, rule in rules.items()   takes each pair: a bug and its rule
-    #   {name for name in names if ...}  a set: the names that pass the test
-    #   re.search(..., ...)              looks for the name in the rule
-    #   rf"\b{name}\b"                   the name as a whole word:
-    #                                    "net" is not found in "internet"
-    #   rule or ""                       an empty text when the rule is None
-    reads = {bug: {name for name in names if re.search(rf"\b{name}\b", rule or "")} for bug, rule in rules.items()}
+    # We start the dict reads empty: it will lead from each bug to the set of the fields that its rule names, {"QB-262": {"paid_on"}, ...}.
+    reads = {}
 
-    # A rule that names no field can't be placed in a group, so we stop with an error instead of a guess.
-    #   unclear := [...]               makes a list and names it, in the if
-    #   for bug, its in reads.items()  takes each pair: a bug and its fields
-    #   if not its                     keeps a bug whose set is empty
-    #   if (a list)                    true when the list has anything in it
-    #   raise ValueError(...)          stops with an error that names them
-    if unclear := [bug for bug, its in reads.items() if not its]:
+    # We go through the rules one by one: rules.items() gives each pair, a bug and the text of its rule.
+    for bug, rule in rules.items():
+        # We start an empty set for this bug's fields: set() keeps each name once.
+        fields = set()
+
+        # We go through the field names one by one, in the order of names.
+        for name in names:
+            # If re.search() finds the name as a whole word in the rule, we add it to the bug's fields.
+            #   rf"\b{name}\b"  the name as a whole word:
+            #                   "net" is not found in "internet"
+            #   rule or ""      an empty text when the rule is None
+            if re.search(rf"\b{name}\b", rule or ""):
+                fields.add(name)
+
+        # We keep the set in reads, under the bug's name.
+        reads[bug] = fields
+
+    # We start the list unclear empty: it will hold the bugs whose rule names no field.
+    unclear = []
+
+    # We go through reads one pair at a time: a bug and the set of its fields.
+    for bug, fields in reads.items():
+        # If the set is empty (not fields), the rule names no field, so we add the bug to unclear.
+        if not fields:
+            unclear.append(bug)
+
+    # A rule that names no field can't be placed in a group, so we stop with an error (raise ValueError) instead of a guess.
+    #   if unclear          true when the list has anything in it
+    #   ', '.join(unclear)  the bugs as one text: "QB-261, QB-263"
+    if unclear:
         raise ValueError(f"the rule of {', '.join(unclear)} names no field, so nobody can tell what it touches")
 
     # We start with no groups: [] is an empty list, and Groups says that it will hold lists of bugs.
@@ -168,20 +184,41 @@ def belong_together(rules: dict[str, str], names: list[str]) -> MessagePlan:
 
     # We go through the bugs one by one; each joins every group that it shares a field with, and so these groups become one.
     for bug in reads:
-        # The groups that have a bug whose fields overlap with this bug's.
-        #   [group for ... if ...]     keeps the groups that pass the test
-        #   for other in group         goes through the bugs of a group
-        #   reads[bug] & reads[other]  the fields that both rules name
-        #   any(...)                   true when one such set isn't empty
-        near = [group for group in groups if any(reads[bug] & reads[other] for other in group)]
+        # We start the list near empty: the groups that have a bug whose fields overlap with this bug's.
+        near = []
 
-        # The other groups stay, and one new group comes behind them: the near groups put together, with this bug.
-        #   [... if group not in near]  the groups that are not near
-        #   + [[...]]                   joins a list that holds one group
-        #   sum(near, [])               the near groups as one list of bugs
-        #   *sum(...)                   lays these bugs out one by one
-        #   [*..., bug]                 one group: these bugs, then this one
-        groups = [group for group in groups if group not in near] + [[*sum(near, []), bug]]
+        # We go through the groups we have so far, one by one.
+        for group in groups:
+            # We go through the other bugs of the group, one by one.
+            for other in group:
+                # If & finds a field that both rules name (the set isn't empty), the group shares a field with this bug.
+                #   reads[bug] & reads[other]  the fields both rules name
+                if reads[bug] & reads[other]:
+                    # We add the group to near.
+                    near.append(group)
+
+                    # One shared field is enough, so we stop looking in this group: break leaves the loop over its bugs.
+                    break
+
+        # We start the list apart empty: the groups that share no field with this bug.
+        apart = []
+
+        # We go through the groups again; a group that is not in near goes into apart, in the same order.
+        for group in groups:
+            # If the group is not one of the near groups, we add it to apart.
+            if group not in near:
+                apart.append(group)
+
+        # The mistake would be to keep the near groups apart: their fixes touch the same fields, so we put their bugs into one list.
+        #   sum(near, [])  starts from [] and adds each near group to it
+        merged = sum(near, [])
+
+        # The new group: the bugs of the near groups, then this bug.
+        #   [*merged, bug]  a new list: merged's bugs one by one, then bug
+        new_group = [*merged, bug]
+
+        # The groups apart stay, and the new group comes behind them: [new_group] is a list with one group in it, and + joins the two lists into one.
+        groups = apart + [new_group]
 
     # shared(): the fields that two or more bugs of a group read.
     #   def shared(...)  a function inside the function: it can read
@@ -190,13 +227,30 @@ def belong_together(rules: dict[str, str], names: list[str]) -> MessagePlan:
     #   -> list[str]     returns the field names; for a bug alone,
     #                    the fields of its own rule
     def shared(group: Group) -> list[str]:
-        # We return the fields that enough rules of the group mention.
-        #   [name for ... if ...]      keeps the names that pass the test
-        #   name in reads[bug]         True when this bug's rule names it
-        #   sum(... for bug in group)  counts them: each True counts as 1
-        #   >=                         is at least
-        #   min(2, len(group))         the smaller one: 2, or 1 for one bug
-        return [name for name in names if sum(name in reads[bug] for bug in group) >= min(2, len(group))]
+        # We start the list common empty: the field names that enough rules of the group mention.
+        common = []
+
+        # We go through the field names one by one, in the order of names.
+        for name in names:
+            # We start the list mentions empty: a True or False for each bug of the group.
+            mentions = []
+
+            # For each bug of the group, we add True when its rule names the field (name in reads[bug]), else False.
+            for bug in group:
+                mentions.append(name in reads[bug])
+
+            # sum() counts the bugs whose rule names the field: each True counts as 1.
+            count = sum(mentions)
+
+            # How many bugs must name it: min() gives the smaller one, 2, or 1 for a bug alone.
+            enough = min(2, len(group))
+
+            # If enough rules of the group name the field, we add it to common.
+            if count >= enough:
+                common.append(name)
+
+        # We return the field names in common, in the order of names.
+        return common
 
     # We return a pair for each group, the smallest group first.
     #   [(..., ...) for ...]     a short for loop: a list of pairs
@@ -230,11 +284,14 @@ def one_message(path: str, bugs: list[str], shared: list[str], reports: dict[str
     #   "\n".join(...)        puts a line break between the lines
     text = "\n".join(f"- {bug}: {reports[bug]['seen']} The rule: {reports[bug]['rule']}" for bug in bugs)
 
-    # Why the bugs go together; a bug alone gets an empty text.
-    #   f"\nThey belong ..."        a new line with the reason
-    #   ', '.join(shared)           the fields as one text: "company_id"
-    #   A if len(bugs) > 1 else ""  A for two or more bugs, "" for one
-    why = f"\nThey belong together: {', '.join(shared)} is in more than one of these rules. Repair them in one change." if len(bugs) > 1 else ""
+    # If there are two or more bugs (len(bugs) > 1), we say why they go together: the model must fix them in one change, or one fix can undo another.
+    #   f"\nThey belong ..."  a new line with the reason
+    #   ', '.join(shared)     the fields as one text: "company_id"
+    if len(bugs) > 1:
+        why = f"\nThey belong together: {', '.join(shared)} is in more than one of these rules. Repair them in one change."
+    else:
+        # If not, the bug is alone, so we set why to "" and the message adds nothing.
+        why = ""
 
     # We return the whole message as one f-string: the file to repair (path), the bug lines (text), the reason (why) and WE_TEST.
     return f"Repair this in {path}, and nothing else:\n{text}{why}\n{WE_TEST}"
