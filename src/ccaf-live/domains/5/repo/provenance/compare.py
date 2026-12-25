@@ -61,21 +61,44 @@ def part_of(findings: list[Finding]) -> str:
     # If all figures are equal, they are well established only with two sources of their own; with one, it is one source.
     #   {f.value for f in ...}  a set of the figures: equal ones count once
     #   len({...}) == 1         true when all findings have the same figure
-    #   origins(findings)       the sources with a figure of their own:
-    #                           a paper that repeats another isn't one
-    #   A if ... > 1 else B     A with two or more such sources, B with one
     if len({f.value for f in findings}) == 1:
-        return "well_established" if len(origins(findings)) > 1 else "one_source"
+        # With two or more sources that have the figure on their own, it is well established.
+        #   origins(findings)  the sources with a figure of their own:
+        #                      a paper that repeats another isn't one
+        #   len(...) > 1       true with two or more such sources
+        if len(origins(findings)) > 1:
+            return "well_established"
 
-    # same_time is True when two different figures are less than SAME_TIME (12) months apart: they are about the same time.
+        # With only one such source, the question is in one_source.
+        return "one_source"
+
+    # same_time will be True when two different figures are less than SAME_TIME (12) months apart; we start with False.
+    same_time = False
+
+    # We go through every pair of findings, each pair once.
     #   combinations(findings, 2)  every pair of findings, each pair once
     #   for a, b in ...            names the two findings of a pair a and b
-    #   a.value != b.value         true when the two figures differ
-    #   months(a) - months(b)      the months between the data of the two
-    #   abs(...) < SAME_TIME       that distance without its sign, under 12
-    #   any(...)                   True when at least one pair passes both
-    same_time = any(a.value != b.value and abs(months(a) - months(b)) < SAME_TIME for a, b in combinations(findings, 2))
+    for a, b in combinations(findings, 2):
+        # If the two figures are equal, the pair shows no difference, so we go on to the next pair (continue).
+        if a.value == b.value:
+            continue
 
-    # Figures for the same time are contested; otherwise they changed over time.
-    #   A if same_time else B  A when same_time is True, B when it is False
-    return "contested" if same_time else "changed_over_time"
+        # months_apart is the distance between the data of the two findings, in months.
+        #   months(a) - months(b)  the months between the data of the two
+        #   abs(...)               that distance without its sign
+        months_apart = abs(months(a) - months(b))
+
+        # If they are less than SAME_TIME (12) months apart, the two different figures are about the same time.
+        if months_apart < SAME_TIME:
+            # We set same_time to True.
+            same_time = True
+
+            # One such pair is enough, so we leave the for loop (break).
+            break
+
+    # Figures for the same time are contested.
+    if same_time:
+        return "contested"
+
+    # Otherwise they changed over time.
+    return "changed_over_time"

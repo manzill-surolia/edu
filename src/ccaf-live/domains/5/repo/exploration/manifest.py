@@ -48,12 +48,11 @@ class Manifest:
     #   folder: Path       input: the folder where the two files go
     #   code: CodeFolder   input: the code base that the notes are about
     def __init__(self, folder: Path, code: CodeFolder):
-        # We keep the path of manifest.json, and the code base.
-        #   self.path, self.code = A, B     fills two names at once
-        #   Path(folder) / "manifest.json"  A: the file's path in the folder
-        #                                   (/ joins the parts of a path)
-        #   code                            B: the code base, as it came in
-        self.path, self.code = Path(folder) / "manifest.json", code
+        # We keep the path of manifest.json in the folder (the / of a Path joins the parts of a path).
+        self.path = Path(folder) / "manifest.json"
+
+        # We keep the code base, as it came in.
+        self.code = code
 
         # Each question is a dict: its number, the question, the files read (name -> version as it was read), and its answer ('' = not yet).
         self.questions: list[dict] = []
@@ -159,22 +158,31 @@ class Manifest:
     def drop_changed(self) -> Dropped:
         # Step 7:
 
-        # We collect every pair (file, version) that the notes rest on: a version is a fingerprint of the file's text.
-        #   {(f["file"], f["version"]) ...}   a set of pairs, one for each
-        #                                     finding: file and version
-        #   A | B                             one set with the pairs of both
-        #   {pair for q in ... for pair ...}  goes through the questions,
-        #                                     then the files of each one
-        #   q["files"].items()                pairs: a file, and its version
-        #                                     when the question read it
-        read = {(f["file"], f["version"]) for f in self.findings} | {pair for q in self.questions for pair in q["files"].items()}
+        # We collect the pair (file, version) of every finding: a version is a fingerprint of the file's text (the braces are a short for loop that makes a set).
+        #   {(f["file"], f["version"]) ...}  a set of pairs, one for each
+        #                                    finding: file and version
+        read_by_findings = {(f["file"], f["version"]) for f in self.findings}
 
-        # The pairs that are old: the file is different today.
-        #   for file, version in read  splits each pair into two names
-        #   self.code.version(file)    the file's fingerprint today
-        #   if ... != version          keeps a pair when the two differ
-        #   {(file, version) for ...}  the old pairs, as a new set
-        old = {(file, version) for file, version in read if self.code.version(file) != version}
+        # We start an empty set for the pairs that the questions read.
+        read_by_questions = set()
+
+        # We go through the questions.
+        for question in self.questions:
+            # For each file the question read, add() puts the pair in the set: the file, and its version when the question read it (items() gives the pairs).
+            for pair in question["files"].items():
+                read_by_questions.add(pair)
+
+        # We put in read every pair that the notes rest on: | makes one set with the pairs of both.
+        read = read_by_findings | read_by_questions
+
+        # We start an empty set for the pairs that are old: the file is different today.
+        old = set()
+
+        # We go through the pairs; each one is split into two names, file and version.
+        for file, version in read:
+            # If the file's fingerprint today, self.code.version(file), differs from the one in the notes, add() puts the pair in old.
+            if self.code.version(file) != version:
+                old.add((file, version))
 
         # The changed files, each one once, in order.
         #   for file, _ in old  splits each pair; _ is the version,
@@ -183,41 +191,60 @@ class Manifest:
         #   sorted(...)         a list of them, in alphabetical order
         changed = sorted({file for file, _ in old})
 
-        # The findings on an old version are taken out: we keep only the others.
-        #   [f for f in self.findings ...]  a new list of findings
-        #   (f["file"], f["version"])       the pair of one finding
-        #   if ... not in old               keeps it if its pair is not old
-        findings = [f for f in self.findings if (f["file"], f["version"]) not in old]
+        # The findings on an old version are taken out: we start an empty list for the others, the ones we keep.
+        findings = []
 
-        # The questions whose answer no longer counts: a file they read has changed.
-        #   [q for q in self.questions ...]  a new list of questions
-        #   if q["answer"]                   only those with an answer
-        #   set(q["files"].items())          the pairs the question read
-        #   old & ...                        the pairs that both sets have;
-        #                                    one or more: the answer is old
-        answers = [q for q in self.questions if q["answer"] and old & set(q["files"].items())]
+        # We go through the findings.
+        for finding in self.findings:
+            # If the finding's pair (file, version) is not old, append() keeps it.
+            if (finding["file"], finding["version"]) not in old:
+                findings.append(finding)
+
+        # We start an empty list for the questions whose answer no longer counts: a file they read has changed.
+        answers = []
+
+        # We go through the questions.
+        for question in self.questions:
+            # A question without an answer ('') has none to lose, so continue goes on to the next one.
+            if not question["answer"]:
+                continue
+
+            # set() makes a set of the pairs this question read: each file and its version (items() gives the pairs).
+            pairs_read = set(question["files"].items())
+
+            # If old & pairs_read has a pair (& keeps the pairs that both sets have), the answer rests on an old file: append() adds the question.
+            if old & pairs_read:
+                answers.append(question)
 
         # We go through every question's entry.
         for entry in self.questions:
-            # An answer that no longer counts is emptied, so the question is open again.
-            #   "" if entry in answers  an empty text for such a question
-            #   else entry["answer"]    for the others, the answer as it is
-            entry["answer"] = "" if entry in answers else entry["answer"]
+            # If the entry is in answers, its answer no longer counts: we empty it, so the question is open again. The others keep their answer as it is.
+            if entry in answers:
+                entry["answer"] = ""
 
-            # Its old file versions are taken out of its files, so they no longer count as read.
-            #   entry["files"].items()    pairs: each file and its version
-            #   for file, version in ...  splits each pair into two names
-            #   if ... not in old         keeps a pair that is not old
-            #   {file: version for ...}   the dict again, from the rest
-            entry["files"] = {file: version for file, version in entry["files"].items() if (file, version) not in old}
+            # Its old file versions are taken out of its files, so they no longer count as read: we start an empty dict for the files we keep.
+            kept_files = {}
 
-        # We count the dropped findings, keep the rest, and add the files to self.changed, which puts them in the notes as CHANGED.
-        #   gone, ..., self.changed = A, B, C   fills three names at once
-        #   len(self.findings) - len(findings)  A: how many were dropped
-        #   findings                            B: the findings we keep
-        #   {*changed, *self.changed}           a set: files of both lists
-        #   sorted(...)                         C: the set as a sorted list
-        gone, self.findings, self.changed = len(self.findings) - len(findings), findings, sorted({*changed, *self.changed})
+            # We go through the entry's files; items() gives each file and its version as a pair, split into two names.
+            for file, version in entry["files"].items():
+                # If the pair (file, version) is not old, the file goes into kept_files with its version.
+                if (file, version) not in old:
+                    kept_files[file] = version
+
+            # The entry's files are now only the ones we kept.
+            entry["files"] = kept_files
+
+        # We count the dropped findings: len() of all the findings, less len() of the ones we keep.
+        gone = len(self.findings) - len(findings)
+
+        # We keep the rest of the findings in self.findings.
+        self.findings = findings
+
+        # We add the changed files to self.changed, which puts them in the notes as CHANGED.
+        #   {*changed, *self.changed}  a set: the files of both lists, each
+        #                              once (* lays a list's items out)
+        #   sorted(...)                the set as a sorted list
+        self.changed = sorted({*changed, *self.changed})
 
         # self.save() writes both files.
         self.save()

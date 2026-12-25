@@ -86,11 +86,11 @@ class MarketReport:
 
         # Step 6:
 
-        # We take the area's record, and count one more subagent for the area.
-        #   area, self.starts[where] = ...  fills two names at once
-        #   self.areas[where]               the Area object for "loans"
-        #   self.starts[where] + 1          its count of subagents, plus one
-        area, self.starts[where] = self.areas[where], self.starts[where] + 1
+        # We take the area's record, the Area object for "loans", from self.areas.
+        area = self.areas[where]
+
+        # We count one more subagent for the area: its count in self.starts, plus one.
+        self.starts[where] = self.starts[where] + 1
 
         # If this is not the first subagent for the area, we log that the coordinator tries it again, and with what task.
         if self.starts[where] > 1:
@@ -118,13 +118,23 @@ class MarketReport:
         # area.as_result() puts the area's status, findings, answered calls, errors and repaired calls in one dict.
         result = area.as_result()
 
+        # The log line starts with the area and its status, area.status: "[4] result for loans: partial".
+        status_line = f"[4] result for {where}: {area.status}"
+
+        # We start an empty list for the errors that a person has: one short text for each.
+        with_a_person = []
+
+        # We go through the area's errors in the result, in their order.
+        for error in result["errors"]:
+            # If a person has this error, we add a text with the note's number to with_a_person: ", H-4 is with a person".
+            if "person" in error:
+                with_a_person.append(f", {error['person']} is with a person")
+
+        # "".join() puts these texts together, with nothing between them.
+        notes_text = "".join(with_a_person)
+
         # We log the area's status, and the note's number for each error that a person has.
-        #   area.status                "answered", "partial", "failed", ...
-        #   for e in result["errors"]  goes through the area's errors
-        #   if "person" in e           keeps only those that a person has
-        #   f", {e['person']} is ..."  ", H-4 is with a person"
-        #   "".join(...)               joins these texts, nothing between
-        self.log(f"[4] result for {where}: {area.status}" + "".join(f", {e['person']} is with a person" for e in result["errors"] if "person" in e))
+        self.log(status_line + notes_text)
 
         # We go through the area's errors: the log shows what each one gives the coordinator.
         #   area.errors.items()     pairs: a call and its error

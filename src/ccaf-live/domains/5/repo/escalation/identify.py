@@ -85,14 +85,29 @@ def identify(case: Case, name: str, detail: str, log=quiet) -> dict:
     #   A and B         True only when both are
     certain = len(fit) == 1 and bool(detail.strip())
 
-    # We log the name, the detail if any, how many customers fit and, when certain, the customer's number.
-    #   ' and ' + detail.strip()      the detail, behind the name
-    #   if detail.strip() else ''     nothing when no detail was given
-    #   '' if len(fit) == 1 else 's'  "1 customer", but "2 customers"
-    #   fit[0]['customer_id']         the first one's number, "C-2041"
-    #   + (... if certain else "")    added only when it is certain
-    log(f"[2] {name}{' and ' + detail.strip() if detail.strip() else ''}: {len(fit)} customer{'' if len(fit) == 1 else 's'}"
-        + (f", {fit[0]['customer_id']}" if certain else ""))
+    # If a detail was given, the log shows it behind the name, without the spaces at its ends (strip()): " and elena.marsh@example.com".
+    if detail.strip():
+        with_detail = " and " + detail.strip()
+    else:
+        # With no detail, nothing stands behind the name.
+        with_detail = ""
+
+    # If one customer fits, the log says "1 customer"; we keep the word in customer_word.
+    if len(fit) == 1:
+        customer_word = "customer"
+    else:
+        # If none or several fit, it says "2 customers".
+        customer_word = "customers"
+
+    # If it is certain, the log ends with the customer's number, fit[0]['customer_id']: ", C-2041".
+    if certain:
+        number_part = f", {fit[0]['customer_id']}"
+    else:
+        # If it is not certain, no number is shown.
+        number_part = ""
+
+    # We log the name, the detail if any, how many customers fit and, when certain, the customer's number: "[2] Elena Marsh: 2 customers".
+    log(f"[2] {name}{with_detail}: {len(fit)} {customer_word}{number_part}")
 
     # A conversation stays with the customer it was certain of; if this search is not certain, or finds somebody else, we return fail(): they need a conversation of their own.
     #   case.customer          true when a customer is certain already
@@ -104,12 +119,14 @@ def identify(case: Case, name: str, detail: str, log=quiet) -> dict:
 
     # Only now does code fill in case.customer, and the model gets that one customer's number, name and accounts.
     if certain:
-        # We keep the customer, and set unclear back to False and the count of answers without progress to 0.
-        #   a, b, c = x, y, z  fills three names at once, in this order
-        #   fit[0]             for case.customer: the one customer that fits
-        #   False              for case.unclear: it is certain now
-        #   0                  for case.asked: the count starts again
-        case.customer, case.unclear, case.asked = fit[0], False, 0
+        # We keep the one customer that fits, fit[0], in case.customer.
+        case.customer = fit[0]
+
+        # We set case.unclear back to False: it is certain now.
+        case.unclear = False
+
+        # We set case.asked, the count of answers without progress, back to 0.
+        case.asked = 0
 
         # The customer's name and number go to the top of the facts block.
         case.facts.customer = f"{fit[0]['name']}, {fit[0]['customer_id']}"
@@ -136,9 +153,9 @@ def identify(case: Case, name: str, detail: str, log=quiet) -> dict:
     if not fit:
         return ok({"matchCount": 0, "message": f"No customer fits. Ask for {ASK_FOR}."})
 
-    # Several customers fit, or only a name was given: not_certain() returns an error that says how many, and asks for one more detail.
-    #   len(fit)                      how many customers fit: 2
-    #   f"{len(fit)} customers fit."  the message: "2 customers fit."
-    #   if len(fit) > 1               used when several customers fit
-    #   else "A name alone ..."       used when there was only a name
-    return not_certain(len(fit), f"{len(fit)} customers fit." if len(fit) > 1 else "A name alone identifies nobody.")
+    # If several customers fit, not_certain() returns an error that says how many (len(fit)), "2 customers fit.", and asks for one more detail.
+    if len(fit) > 1:
+        return not_certain(len(fit), f"{len(fit)} customers fit.")
+
+    # Otherwise one fits, but only a name was given, and a name alone opens no record: not_certain() returns an error that asks for one more detail.
+    return not_certain(len(fit), "A name alone identifies nobody.")

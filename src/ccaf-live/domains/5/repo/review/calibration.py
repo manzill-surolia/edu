@@ -92,12 +92,14 @@ class Labels:
         #                            "_" is the part that we don't use
         #   sorted(...)              the set as a list, the lowest first
         for limit in sorted({confidence for confidence, _ in labels}):
-            # A short for loop with a test: the labels at or over the limit.
-            #   [label for ...]       what goes into the new list
-            #   for label in labels   goes through the sorted labels
-            #   label[0]              a label's confidence: its first part
-            #   if label[0] >= limit  keeps it only when this is true
-            above = [label for label in labels if label[0] >= limit]
+            # We start an empty list, above, for the labels at or over the limit.
+            above = []
+
+            # We go through the sorted labels, the lowest confidence first.
+            for label in labels:
+                # If the label's confidence (label[0], its first part) is at or over the limit, we append the label to above.
+                if label[0] >= limit:
+                    above.append(label)
 
             # A slice: the labels of above that lie closest to the limit.
             #   above[:FEWEST]  the first 20 of the sorted list, or all
@@ -148,18 +150,24 @@ class Labels:
 def doubtful(values: list[Value], thresholds: dict) -> list[Value]:
     # Step 5:
 
-    # A short for loop with a test: it keeps a value when one of three is true.
-    #   [v for v in values if ...]      goes through the form's values;
-    #                                   keeps v when the test is true
-    #   v.value is None                 1. the model found no value
-    #   thresholds.get(v.segment)       the threshold of the value's own
-    #                                   field and kind of form, or None
-    #   ... is None                     2. it has none: never measured,
-    #                                   or no confidence was safe
-    #   v.confidence < thresholds[...]  3. the model is less sure than
-    #                                   that threshold
-    #   or                              one true test is enough
-    return [v for v in values if v.value is None or thresholds.get(v.segment) is None or v.confidence < thresholds[v.segment]]
+    # We start an empty list, to_check, for the values that a person has to check.
+    to_check = []
+
+    # We go through the form's values, in their order.
+    for value in values:
+        # We test three things in turn (if, elif, elif); the first one that is true sends the value to a person, and one is enough.
+        if value.value is None:
+            # 1. The model found no value (None), so we append it to to_check.
+            to_check.append(value)
+        elif thresholds.get(value.segment) is None:
+            # 2. Its own field and kind of form has no threshold (never measured, or no confidence was safe), so we append it.
+            to_check.append(value)
+        elif value.confidence < thresholds[value.segment]:
+            # 3. The model is less sure than the threshold of its own field and kind of form, so we append it.
+            to_check.append(value)
+
+    # We return the values to check, in the order of the form.
+    return to_check
 
 
 def accuracy(labels: LabelList) -> float:

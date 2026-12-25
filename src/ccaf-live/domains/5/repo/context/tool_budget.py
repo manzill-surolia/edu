@@ -60,9 +60,12 @@ def fit_tools(client, job: str, system: str, messages: list[dict], log=quiet) ->
     #   messages=messages  the conversation, passed by name
     bare, counted = count_tokens(client, system=system, messages=messages)
 
-    # The word for the log: how the tokens were found.
-    #   A if counted else B  "counted" when counted is True, else "guessed"
-    how = "counted" if counted else "guessed"
+    # If the API counted the tokens, the word for the log is "counted".
+    if counted:
+        how = "counted"
+    else:
+        # If not, the tokens are only a guess, so the word for the log is "guessed".
+        how = "guessed"
 
     # The same request with every tool, then with the job's tools; what it has more than bare is what the tools take.
     #   ("every tool", EVERY_TOOL)  the first pair: a name and all 18 tools

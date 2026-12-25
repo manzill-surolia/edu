@@ -115,21 +115,29 @@ def investigate(client, issue: str, log=quiet) -> IssueFindings:
 #   -> str              returns the text; long_case.py calls
 #                       text = overview(found), then plan(client, text)
 def overview(found: AllFindings) -> str:
-    # All findings in one list, the most urgent first.
-    #   for of_issue in found.values()  goes through the lists of findings
-    #   for f in of_issue               then through each list's findings
-    #   (f for ... for ...)             hands the findings on, one by one
-    #   ORDER.index(f["severity"])      0 for "critical", up to 3 for "low"
-    #   key=lambda f: ...               a small function: what to sort by
-    #   sorted(...)                     a new list, the lowest number first
-    findings = sorted((f for of_issue in found.values() for f in of_issue), key=lambda f: ORDER.index(f["severity"]))
+    # We gather every finding in one list, all_findings, which starts empty.
+    all_findings = []
 
-    # The issues that have no finding: a person has to look at these.
-    #   found.items()               pairs: an issue and its list of findings
-    #   for issue, of_issue in ...  takes each pair apart into two names
-    #   if not of_issue             keeps the issue when its list is empty
-    #   [issue for ...]             the new list holds those issues' names
-    gaps = [issue for issue, of_issue in found.items() if not of_issue]
+    # We go through found.values(): the lists of findings, one list per issue.
+    for of_issue in found.values():
+        # We go through this list's findings and append each one to all_findings, in the order it came.
+        for finding in of_issue:
+            all_findings.append(finding)
+
+    # sorted() makes a new list of all the findings, the most urgent first.
+    #   ORDER.index(f["severity"])  0 for "critical", up to 3 for "low"
+    #   key=lambda f: ...           a small function: what to sort by
+    #   sorted(...)                 a new list, the lowest number first
+    findings = sorted(all_findings, key=lambda f: ORDER.index(f["severity"]))
+
+    # We start gaps as an empty list: it will hold the issues that have no finding, which a person has to look at.
+    gaps = []
+
+    # We go through found.items(): pairs of an issue and its list of findings, taken apart into two names.
+    for issue, of_issue in found.items():
+        # If the issue's list of findings is empty, we append the issue's name to gaps.
+        if not of_issue:
+            gaps.append(issue)
 
     # The text starts with one line of counts: the summary, where the model reads best.
     #   [f"..."]              a list with one text in it

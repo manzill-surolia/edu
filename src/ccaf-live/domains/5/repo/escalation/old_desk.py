@@ -91,14 +91,24 @@ def old_send(client, message: str) -> str:
         # We return why a person got the case.
         return "not sure enough: to a person"
 
-    # Sure enough: whatever the model changed stands, whether a rule allows it or not.
-    #   for call in run.calls        goes through the run's tool calls
-    #   if ....startswith("change")  keeps change_phone and change_rate
-    #   "{} for {}: {}".format(...)  fills the three { } in order
-    #   call.name                    the first: the tool's name
-    #   *call.input.values()         then the call's inputs, one by one:
-    #                                "C-1187" and "720-555-0163"
-    changes = ["{} for {}: {}".format(call.name, *call.input.values()) for call in run.calls if call.name.startswith("change")]
+    # Sure enough: whatever the model changed stands, whether a rule allows it or not. We start an empty list for the changes.
+    changes = []
+
+    # We go through the run's tool calls, run.calls.
+    for call in run.calls:
+        # A call whose name does not start with "change" changed nothing, so continue goes on to the next call; change_phone and change_rate stay.
+        if not call.name.startswith("change"):
+            continue
+
+        # We write the change as one text: "change_phone for C-1187: 720-555-0163".
+        #   "{} for {}: {}".format(...)  fills the three { } in order
+        #   call.name                    the first: the tool's name
+        #   *call.input.values()         then the call's inputs, one by one:
+        #                                "C-1187" and "720-555-0163"
+        change = "{} for {}: {}".format(call.name, *call.input.values())
+
+        # We append it to the list of changes.
+        changes.append(change)
 
     # We return the changes and the score: "change_phone for C-1187: 720-555-0163, sure: 9 of 10".
     #   ', '.join(changes)   the changes as one text, ", " between them

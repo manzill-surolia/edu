@@ -65,11 +65,11 @@ class Exploration:
     #   question: str  input: the question we want answered
     #   -> str         returns the coordinator's answer, as a text
     def ask(self, question: str) -> str:
-        # We give self.manifest a short name, and start counting explorers.
-        #   manifest, self.sent = A, B  fills two names at once
-        #   self.manifest               A: the notes of this exploration
-        #   0                           B: no explorer sent so far
-        manifest, self.sent = self.manifest, 0
+        # We give self.manifest, the notes of this exploration, a short name: manifest.
+        manifest = self.manifest
+
+        # We start counting explorers in self.sent: none sent so far.
+        self.sent = 0
 
         # If manifest.json is there, an earlier run left notes, which the coordinator loads on resume: Manifest() has read them (manifest.json and findings.md are the structured agent state exports).
         if manifest.path.is_file():
@@ -100,11 +100,12 @@ class Exploration:
                 self.log(f"[7] changed: {', '.join(changed)}. Taken out: {findings} of {before} findings, {answers} of {answered} answers")
 
         # The first message is the notes, then the case: here code injects into agent prompts what the manifest holds.
-        #   message, history = A, B  fills two names at once, in this order
-        #   f"{manifest.text()}..."  A: the notes, an empty line, the words
+        #   f"{manifest.text()}..."  the notes, an empty line, the words
         #                            THE CASE, then the question
-        #   []                       B: an empty list, no messages so far
-        message, history = f"{manifest.text()}\n\nTHE CASE\n{question}", []
+        message = f"{manifest.text()}\n\nTHE CASE\n{question}"
+
+        # The history starts as an empty list: no messages so far.
+        history = []
 
         # The coordinator gets two tries at most (`_` because the count itself is not needed).
         for _ in range(2):
@@ -118,14 +119,21 @@ class Exploration:
             #   history=history           the messages so far; [] at first
             run = run_agent(self.client, message, system=COORDINATOR, tools=[EXPLORE], call_tool=self.call_tool, history=history)
 
-            # We keep in self.longest the size of the longest request that the coordinator was sent.
-            #   run.messages[:-1]         a slice: all messages but the last
-            #   A if run.finished else B  without the answer when there is
-            #                             one, else all the messages
-            #   as_text(...)              writes those messages as one text
-            #   len(...)                  how many characters it has
-            #   max(self.longest, ...)    the bigger one: the record or this
-            self.longest = max(self.longest, len(as_text(run.messages[:-1] if run.finished else run.messages)))
+            # If the run finished, the request that was sent is every message but the last, the answer (the slice [:-1] leaves it out).
+            if run.finished:
+                request = run.messages[:-1]
+            else:
+                # If not, there is no answer at the end, so the request is all the messages.
+                request = run.messages
+
+            # as_text() writes the request's messages as one text.
+            request_text = as_text(request)
+
+            # len() counts the characters of that text: the size of the request.
+            request_size = len(request_text)
+
+            # We keep in self.longest the size of the longest request that the coordinator was sent: max() gives the bigger of the record and this one.
+            self.longest = max(self.longest, request_size)
 
             # If the run broke off, we return what it says (its answer says why).
             if not run.finished:
@@ -140,11 +148,15 @@ class Exploration:
             # self.problem() checks that every file the answer names has a finding in the notes; it returns what is wrong, or ''.
             wrong = self.problem(run.answer)
 
-            # We log whether the answer was accepted, and if not, why.
-            #   A if wrong else B         A when wrong holds a reason
-            #   'NOT accepted: ' + wrong  A: these words, then the reason
-            #   'accepted: every ...'     B: the words for a proved answer
-            self.log(f"[6] answer {'NOT accepted: ' + wrong if wrong else 'accepted: every file it names has a finding'}")
+            # If wrong holds a reason, the verdict for the log is "NOT accepted: " and the reason (+ joins the two texts).
+            if wrong:
+                verdict = "NOT accepted: " + wrong
+            else:
+                # If not, the verdict is the words for a proved answer.
+                verdict = "accepted: every file it names has a finding"
+
+            # We log the verdict: "[6] answer accepted: every file it names has a finding".
+            self.log(f"[6] answer {verdict}")
 
             # An accepted answer ends the question: manifest.finish() drops what is still open, since it was not needed.
             if not wrong:
@@ -154,11 +166,11 @@ class Exploration:
                 # We return the accepted answer.
                 return run.answer
 
-            # A rejected answer goes back in the same conversation, with the reason.
-            #   message, history = A, B  fills two names for the next try
-            #   f"Your answer was ..."   A: the next message with the reason
-            #   run.messages             B: the whole conversation so far
-            message, history = f"Your answer was not accepted: {wrong}. Use only the findings, or send another explorer.", run.messages
+            # A rejected answer goes back in the same conversation: the next message gives the reason (an f-string fills it in).
+            message = f"Your answer was not accepted: {wrong}. Use only the findings, or send another explorer."
+
+            # The next try goes on from run.messages, the whole conversation so far.
+            history = run.messages
 
         # Not accepted twice: the answer comes back marked [not proved], so the reader knows.
         return f"[not proved: {wrong}] {run.answer}"

@@ -86,27 +86,38 @@ def proof(case: Case, reason: str, words: str) -> str:
         return f'"{words}"'
 
     # Not decided by the rules: the proof is the rules read in this conversation, so a gap is claimed only after a look.
-    #   ', '.join(case.rules_read)  the numbers of the rules read (the keys
-    #                               of the dict), as one text: "R-3, R-4"
-    #   f"{...} read"               the proof: "R-4 read"
-    #   if case.rules_read else ""  '' when no rule was read: no proof
     if reason == "not decided by the rules":
-        return f"{', '.join(case.rules_read)} read" if case.rules_read else ""
+        # If no rule was read, the model has not looked, so there is no proof: we return ''.
+        if not case.rules_read:
+            return ""
+
+        # We put the numbers of the rules read (the keys of the dict case.rules_read) into one text, ", " between them: "R-3, R-4".
+        rule_numbers = ", ".join(case.rules_read)
+
+        # We return the proof, with an f-string: "R-4 read".
+        return f"{rule_numbers} read"
 
     # No progress: the model has asked who is writing and it is still not certain; the proof says how often, and how many customers have the name.
-    #   case.unclear and case.asked     not certain, and asked once or more
-    #   '' if case.asked == 1 else 's'  "1 time", but "2 times"
-    #   len(case.same_name)             how many customers have the name: 2
+    #   case.unclear and case.asked  not certain, and asked once or more
     if case.unclear and case.asked:
-        return f"asked {case.asked} time{'' if case.asked == 1 else 's'} who is writing, {len(case.same_name)} customers have this name"
+        # Asked once, the proof says "1 time"; we keep the word time in time_word.
+        if case.asked == 1:
+            time_word = "time"
+        else:
+            # Asked more often, it says "2 times".
+            time_word = "times"
 
-    # Or the same tool has failed twice or more: next() takes the first such tool from case.failed, or '' when there is none.
-    #   case.failed.items()     pairs: a tool, and how often it failed
-    #   for tool, times in ...  takes each pair apart into two names
-    #   if times >= 2           keeps a tool that failed twice or more
-    #   f"{tool} did not ..."   "change_phone did not work 2 times"
-    #   next(..., "")           the first such text, or "" if there is none
-    return next((f"{tool} did not work {times} times" for tool, times in case.failed.items() if times >= 2), "")
+        # We return the proof, with an f-string; len(case.same_name) is how many customers have the name: "asked 2 times who is writing, 2 customers have this name".
+        return f"asked {case.asked} {time_word} who is writing, {len(case.same_name)} customers have this name"
+
+    # Or the same tool has failed twice or more: we go through case.failed.items(), each tool and how often it failed.
+    for tool, times in case.failed.items():
+        # The first tool that failed twice or more is the proof, and we return it: "change_phone did not work 2 times".
+        if times >= 2:
+            return f"{tool} did not work {times} times"
+
+    # No tool has failed twice: there is no proof, so we return ''.
+    return ""
 
 
 FIRST = {  # what is missing when there is no proof
@@ -139,12 +150,13 @@ def rule_against(name: str, args: dict, customer_id: str) -> str:
 
     # R-4 fits change_rate only when the booked rate differs from the price list, and only for the listed rate; a rule that is close doesn't count.
     if name == "change_rate" and customer_id in customers.SAVINGS:
-        # We read the customer's booked rate and the price list's rate for savings.
-        #   booked, listed = A, B            fills two names, in this order
-        #   customers.SAVINGS[customer_id]   the customer's savings account
-        #   ["rate"]                         its booked rate, a number: 2.1
-        #   customers.PRICE_LIST["savings"]  the price list's rate: 2.1
-        booked, listed = customers.SAVINGS[customer_id]["rate"], customers.PRICE_LIST["savings"]
+        # We read the rate booked on the customer's savings account.
+        #   customers.SAVINGS[customer_id]  the customer's savings account
+        #   ["rate"]                        its booked rate, a number: 2.1
+        booked = customers.SAVINGS[customer_id]["rate"]
+
+        # We read the price list's rate for savings, a number: 2.1.
+        listed = customers.PRICE_LIST["savings"]
 
         # If the booked rate is the price list's rate, nothing was booked wrongly, so R-4 does not fit.
         if booked == listed:

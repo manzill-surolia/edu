@@ -32,45 +32,74 @@ AMOUNT = re.compile(r"\$\s?\d+(?:,\d{3})*(?:\.\d+)?|\b\d[\d,.]*\s?(?:dollars?|US
 def write_note(case: Case, reason: str, shown: str, words: str = "", request: str = "", suggestion: str = "") -> dict:
     # Step 5:
 
-    # We copy the dispute lines word for word from the facts block.
-    #   case.facts.block()         the facts of the case, as one text
-    #   .splitlines()              cuts the text into a list of its lines
-    #   for line in ...            goes through the lines
-    #   if line.startswith((...))  keeps a line that starts with "D-" or
-    #                              "NOT OPENED": "D-501: Harbor Travel, ..."
-    facts = [line for line in case.facts.block().splitlines() if line.startswith(("D-", "NOT OPENED"))]
+    # We start an empty list for the dispute lines.
+    facts = []
+
+    # We go through the lines of the facts block: block() gives the facts of the case as one text, and .splitlines() cuts it into its lines.
+    for line in case.facts.block().splitlines():
+        # We copy a line word for word when it starts with "D-" or "NOT OPENED" (startswith() takes a tuple of beginnings): "D-501: Harbor Travel, ...".
+        if line.startswith(("D-", "NOT OPENED")):
+            facts.append(line)
+
+    # We take the customer's name and number, which code fills in only once it is certain: "Elena Marsh, C-2041".
+    customer = case.facts.customer
+
+    # If code is not certain who is writing, the note says so instead of guessing a name.
+    if not customer:
+        # We write NOT CERTAIN in place of the customer.
+        customer = "NOT CERTAIN"
+
+        # If several customers have the name (case.same_name), the note names them all.
+        if case.same_name:
+            # We put their numbers into one text with " or " between them: "C-1187 or C-2041".
+            may_be = " or ".join(case.same_name)
+
+            # We add them behind NOT CERTAIN with an f-string: "NOT CERTAIN, may be C-1187 or C-2041".
+            customer += f", may be {may_be}"
+
+    # If code has read a savings account (case.savings is not empty), its line goes under the dispute lines.
+    if case.savings:
+        facts.append(case.savings)
+
+    # If the proof holds the customer's words already, the field stays empty, so the person doesn't read them twice.
+    if words and words in shown:
+        customer_wrote = ""
+    else:
+        # Otherwise we write the customer's words, or their last message, on one line with plain().
+        #   words or ...   the words when the model gave any, else what
+        #                  stands behind "or"
+        #   case.said[-1]  the customer's last message ([-1] is the last)
+        customer_wrote = plain(words or case.said[-1])
 
     # Code fills in every field: date, reason and proof, customer (or NOT CERTAIN), facts, rules read, done, stopped, the customer's words (not twice); the model's words go under its own name.
     #   "date"             bank.today(): today's day, "2026-04-22"
     #   "why"              the reason, then its proof, on one line
-    #   "customer"         the name and number; "or" takes what is behind
-    #                      it when they are empty: "NOT CERTAIN", and
-    #                      ", may be C-1187 or C-2041" (case.same_name)
-    #   "facts"            the dispute lines; + [case.savings] adds the
-    #                      savings line when there is one
     #   "rules"            each rule read, as "R-4: If the bank ..."
     #   "done", "stopped"  what was changed, and what a rule stopped
-    #   "customer wrote"   "" when the proof has the words already; else
-    #                      the words, or the last message: case.said[-1]
     #   plain(f"...")      the model's two sentences, on one line
     note = {
         "date": bank.today(),
         "why": f"{reason}, {plain(shown)}",
-        "customer": case.facts.customer or "NOT CERTAIN" + (f", may be {' or '.join(case.same_name)}" if case.same_name else ""),
-        "facts": facts + ([case.savings] if case.savings else []),
+        "customer": customer,
+        "facts": facts,
         "rules": [f"{number}: {text}" for number, text in case.rules_read.items()],
         "done": case.done,
         "stopped": case.stopped,
-        "customer wrote": "" if words and words in shown else plain(words or case.said[-1]),
+        "customer wrote": customer_wrote,
         "Claude": plain(f"{request} {suggestion}"),
     }
 
-    # Empty fields are left out, so the person reads only what there is.
-    #   {name: value for ...}   a short for loop that makes a dict
-    #   note.items()            pairs: a field's name and its value
-    #   for name, value in ...  takes each pair apart into two names
-    #   if value                keeps a field only when it is not empty
-    return {name: value for name, value in note.items() if value}
+    # We start an empty dict for the fields the person reads.
+    filled_in = {}
+
+    # We go through the note's fields: note.items() gives each field's name and its value.
+    for name, value in note.items():
+        # Empty fields are left out, so the person reads only what there is: we keep a field when its value is not empty.
+        if value:
+            filled_in[name] = value
+
+    # We return the note with only its filled-in fields.
+    return filled_in
 
 
 def made_up(note: dict) -> list[str]:

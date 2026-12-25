@@ -138,14 +138,19 @@ class FormDesk:
         sampled: FormIds = []
 
         # For each kind of form, we add some of its forms to the sample.
-        #   kinds.values()            the form numbers, a list for each kind
-        #   sampled += ...            adds what is picked to the sample
-        #   self.pick(form_ids, ...)  picks forms: spread evenly here, at
-        #                             random with --live
-        #   min(SAMPLE, ..., ...)     how many: the smallest of 4, the
-        #                             list's length, and the room left
+        #   kinds.values()  the form numbers, a list for each kind
         for form_ids in kinds.values():
-            sampled += self.pick(form_ids, min(SAMPLE, len(form_ids), self.room - len(sampled)))
+            # We count the forms on this kind's list with len().
+            on_list = len(form_ids)
+
+            # The room left: how many forms people can check, self.room (50), minus the forms already in the sample.
+            room_left = self.room - len(sampled)
+
+            # How many we take: min() gives the smallest of SAMPLE (4), the list's length, and the room left.
+            how_many = min(SAMPLE, on_list, room_left)
+
+            # self.pick() picks that many of the kind's forms (spread evenly here, at random with --live), and += adds them to the sample.
+            sampled += self.pick(form_ids, how_many)
 
         # We log how many forms the sample has.
         self.log(f"[6] sample, before anything goes on: {len(sampled)} forms")
@@ -159,35 +164,59 @@ class FormDesk:
         # We will group the compared values by segment (kind of form and field).
         compared: ValuesBySegment = {}
 
-        # Each sampled value that would go on by itself joins its segment's list.
-        #   (v for form_id in sampled ...)  goes through the sampled forms
-        #   for v in readings[form_id]      then through a form's values
-        #   if v not in doubtful(...)       keeps a value nobody would check
-        #   compared.setdefault(...)        the list of the value's segment;
-        #                                   made, empty, if it isn't there
-        #   value.segment                   its kind of form and its field
-        #   .append(value)                  adds the value to that list
-        for value in (v for form_id in sampled for v in readings[form_id] if v not in doubtful(readings[form_id], thresholds)):
-            compared.setdefault(value.segment, []).append(value)
+        # We go through the sampled forms, in their order.
+        for form_id in sampled:
+            # We go through the form's values, readings[form_id], one by one.
+            for value in readings[form_id]:
+                # doubtful() gives the values of this form that a person must check anyway.
+                must_check = doubtful(readings[form_id], thresholds)
+
+                # If a person checks this value anyway, it tells us nothing about the values that go on by themselves, so we skip it (continue).
+                if value in must_check:
+                    continue
+
+                # The value would go on by itself, so it joins its segment's list.
+                #   compared.setdefault(...)  the list of the value's
+                #                             segment; made, empty, if it
+                #                             isn't there
+                #   value.segment             its kind of form and field
+                #   .append(value)            adds the value to that list
+                compared.setdefault(value.segment, []).append(value)
 
         # We go through each segment, with its values.
         #   (kind, name)      takes a segment apart: "handwritten", "since"
         #   values            the sampled values of that segment
         #   compared.items()  pairs: a segment and its list of values
         for (kind, name), values in compared.items():
-            # A short for loop with a test: the values that don't match the paper.
-            #   [v for v in values ...]  goes through the segment's values
-            #   if not ...               keeps v when what follows is False
-            #   self.labels.add(v, ...)  adds a label; False when v is wrong
-            #   self.look_up(v)          what the person saw on the paper
-            wrong = [v for v in values if not self.labels.add(v, self.look_up(v))]
+            # We start an empty list, wrong, for the values that don't match the paper.
+            wrong = []
 
-            # We log each wrong value: "wrong: F-2758 since 2008-05 (0.93), on paper 2003-05".
-            #   shown(v.value)          what the model read, as text
-            #   {v.confidence:.2f}      how sure it was, with two decimals
-            #   shown(self.look_up(v))  what is on the paper, as text
-            for v in wrong:
-                self.log(f"    wrong: {v.form_id} {name} {shown(v.value)} ({v.confidence:.2f}), on paper {shown(self.look_up(v))}")
+            # We go through the segment's values one by one.
+            for value in values:
+                # self.look_up() gives what the person saw on the paper; it asks the person only the first time.
+                on_paper = self.look_up(value)
+
+                # self.labels.add() keeps the label, such as (0.93, False), and returns whether the value was right.
+                right = self.labels.add(value, on_paper)
+
+                # If the value was not right, we append it to wrong.
+                if not right:
+                    wrong.append(value)
+
+            # We go through the wrong values, to log each one.
+            for value in wrong:
+                # shown() writes what the model read as text: "2008-05".
+                read_as = shown(value.value)
+
+                # self.look_up() gives what is on the paper again; the person isn't asked twice.
+                on_paper = self.look_up(value)
+
+                # shown() writes what is on the paper as text: "2003-05".
+                paper_text = shown(on_paper)
+
+                # We log the wrong value: "wrong: F-2758 since 2008-05 (0.93), on paper 2003-05".
+                #   {value.confidence:.2f}  how sure it was, two decimals
+                self.log(f"    wrong: {value.form_id} {name} {read_as} ({value.confidence:.2f}), on paper {paper_text}")
 
             # TOO_MANY (2) wrong in one field is no chance: the segment starts again, so the threshold goes and people check all.
             if len(wrong) >= TOO_MANY:

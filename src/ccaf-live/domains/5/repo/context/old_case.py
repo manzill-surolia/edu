@@ -41,9 +41,11 @@ Write each clause as "clause 7 (page 2)", with a few words about it."""
 def old_conversation(client, messages: list[str], log=quiet) -> str:
     # Step 1:
 
-    # We fill two names at once: the history starts empty, and so does the answer.
-    #   history, answer = [], ""  [] goes to history, "" to answer
-    history, answer = [], ""
+    # We start the history as an empty list.
+    history = []
+
+    # We start the answer as an empty text.
+    answer = ""
 
     # We go through the customer's messages, one by one.
     for message in messages:
@@ -55,12 +57,13 @@ def old_conversation(client, messages: list[str], log=quiet) -> str:
         #   history=history      everything said so far
         run = run_agent(client, message, system=OLD_SUPPORT, tools=TOOLS, call_tool=call_tool, history=history)
 
-        # A finished run becomes the next message's history, so every look-up is sent again with every later request.
-        #   history, answer = A, B  A goes to history, B to answer
-        #   run.messages            the whole talk, with this run at the end
-        #   run.answer              the model's words to this message
+        # If the run finished, we keep its talk and its answer; a run that broke off changes neither.
         if run.finished:
-            history, answer = run.messages, run.answer
+            # The mistake: the whole talk (run.messages) becomes the next message's history, so every look-up is sent again, whole, with every later request.
+            history = run.messages
+
+            # We keep the model's words to this message (run.answer) as the answer.
+            answer = run.answer
 
     # The last request as one text: everything but its answer.
     #   history[:-1]  every message but the last one, the answer

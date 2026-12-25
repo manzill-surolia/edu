@@ -88,15 +88,22 @@ def read_form(client, form: Form) -> list[Value]:
     #   or {}              an empty dict when nothing usable came back
     answer = ask_in_shape(client, READ, form.text, FORM) or {}
 
-    # A short for loop: it makes one Value for each of the four fields.
-    #   Value(form.form_id, ...)  a Value: the form's number, its kind,
-    #                             the field, the value, the confidence
-    #   *usable(...)              lays a pair out as two arguments: the
-    #                             value and the confidence
-    #   usable(field, ...)        makes that pair, checked in code:
-    #                             (6200, 0.95), or (None, 0.0) when the
-    #                             part has the wrong form
-    #   answer.get(field)         the model's part for this field, or
-    #                             None: {"value": 6200, "confidence": 0.95}
-    #   for field in FIELDS       "name", "amount", "income", "since"
-    return [Value(form.form_id, form.kind, field, *usable(field, answer.get(field))) for field in FIELDS]
+    # We start an empty list, values, for one Value per field.
+    values = []
+
+    # We go through the four fields: "name", "amount", "income", "since".
+    for field in FIELDS:
+        # answer.get(field) gives the model's part for this field, {"value": 6200, "confidence": 0.95}, or None when it has none.
+        part = answer.get(field)
+
+        # usable() checks the part in code and gives back a pair; we take it apart into two names.
+        #   value, confidence   two names filled at once from the pair
+        #   usable(field, ...)  (6200, 0.95), or (None, 0.0) when the
+        #                       part has the wrong form
+        value, confidence = usable(field, part)
+
+        # We append one Value: the form's number, its kind, the field, the value, and how sure the model is of it.
+        values.append(Value(form.form_id, form.kind, field, value, confidence))
+
+    # We return the four Values, in the order of FIELDS.
+    return values

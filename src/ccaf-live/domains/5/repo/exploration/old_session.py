@@ -64,13 +64,20 @@ def old_session(client, code: CodeFolder, questions: list[str], marks: list[str]
     #   :,         writes the number with commas: 7,545
     log(f"[1] the last request holds {len(sent):,} characters")
 
-    # We log where the lines that explain the case stand in that request.
-    #   for line in marks  goes through those three lines of code
-    #   if line in sent    only the lines that the request holds
-    #   sent.index(line)   how many characters stand in front of the line
-    #   f'{...:,}'         that number as a text, with commas: 2,616
-    #   ', '.join(...)     puts ", " between the numbers
-    log(f"[1] the lines that explain it stand at character {', '.join(f'{sent.index(line):,}' for line in marks if line in sent)}")
+    # We start an empty list for where the lines that explain the case stand in that request.
+    places = []
+
+    # We go through marks, the three lines of code that explain the case.
+    for line in marks:
+        # If the request holds the line, append() adds its place: sent.index(line) counts the characters in front of it, and :, writes that number with commas: 2,616.
+        if line in sent:
+            places.append(f"{sent.index(line):,}")
+
+    # join() puts ", " between the places, as one text.
+    places_text = ", ".join(places)
+
+    # We log where the lines that explain the case stand in the request.
+    log(f"[1] the lines that explain it stand at character {places_text}")
 
     # We return two things at once: the last answer, and the session.
     return answer, session

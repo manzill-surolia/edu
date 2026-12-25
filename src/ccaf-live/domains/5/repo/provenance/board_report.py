@@ -75,20 +75,24 @@ class BoardReport:
         #   PARTS.items()             pairs: a part's name and what it means
         #   for part, meaning in ...  takes each pair apart into two names
         for part, meaning in PARTS.items():
-            # The questions of this part; part_of(findings) decides each question's part from its findings again, not from the model's draft.
+            # We start an empty list, here, for the questions of this part.
+            here = []
+
+            # We go through each question with its findings.
             #   self.found.items()         pairs: a question, its findings
             #   for question, findings in  takes each pair apart
-            #   if part_of(...) == part    keeps the ones of this part
-            #   [question for ...]         the list gets the question's key
-            here = [question for question, findings in self.found.items() if part_of(findings) == part]
+            for question, findings in self.found.items():
+                # part_of(findings) decides the question's part from its findings again, not from the model's draft; if it is this part, we add the question's key to here.
+                if part_of(findings) == part:
+                    here.append(question)
 
             # If the part has questions, we add its heading in capitals, with what it means.
             #   part.replace('_', ' ')  each _ becomes a space
             #   .upper()                then capitals: "WELL ESTABLISHED"
             #   [f"...: {meaning}"]     a list with that one line
-            #   A if here else []       the line; nothing if here is empty
             #   lines += ...            adds it at the end of lines
-            lines += [f"{part.replace('_', ' ').upper()}: {meaning}"] if here else []
+            if here:
+                lines += [f"{part.replace('_', ' ').upper()}: {meaning}"]
 
             # We go through each question of this part.
             for question in here:
@@ -108,12 +112,13 @@ class BoardReport:
                 #   [f"..." for ...]          a line each, moved in 4 spaces
                 lines += [f"    {cite(f)}" for f in self.found[question]]
 
-                # If the entry says why the figures differ, we add that line too.
-                #   entry.get(...)    the value under "why_they_differ",
-                #                     or None when the entry has none
-                #   [f"..."]          a list with that one line
-                #   A if ... else []  the line, or nothing without a reason
-                lines += [f"    Why they differ: {entry['why_they_differ']}"] if entry.get("why_they_differ") else []
+                # If the entry says why the figures differ, we add that line too; without a reason, we add nothing.
+                #   entry.get(...)  the value under "why_they_differ",
+                #                   or None when the entry has none
+                #   [f"..."]        a list with that one line
+                #   lines += ...    adds it at the end of lines
+                if entry.get("why_they_differ"):
+                    lines += [f"    Why they differ: {entry['why_they_differ']}"]
 
         # We return the lines; every paper that could not be read is named at the end, with why.
         #   self.not_read.items()  pairs: a paper's name, why it wasn't read

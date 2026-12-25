@@ -93,11 +93,14 @@ class Area:
 def write_report(client, areas: list[Area], log=quiet) -> list[dict]:
     # Step 7:
 
-    # A short for loop with a test: only the areas that have findings.
-    #   [area for ...]     what goes into the new list
-    #   for area in areas  goes through all the areas
-    #   if area.findings   keeps an area when it has any findings
-    found = [area for area in areas if area.findings]
+    # We start an empty list for the areas that have findings.
+    found = []
+
+    # We go through all the areas, in their order.
+    for area in areas:
+        # If the area has any findings, we add it to found with append(); an area without findings is left out here.
+        if area.findings:
+            found.append(area)
 
     # The shape that the model's answer must have: one text field for each area with findings.
     #   {area.name: TEXT for ...}  a dict: {"savings": TEXT, "loans": TEXT}
@@ -106,16 +109,25 @@ def write_report(client, areas: list[Area], log=quiet) -> list[dict]:
     #   shape(...)                 an object with exactly these fields
     wanted = shape(**{area.name: TEXT for area in found})
 
-    # One call to the model writes a text for each area with findings; no call, and None, when no area has any.
-    #   ask_in_shape(...)        asks the model for an answer in that shape
-    #   SYNTHESIS                the instructions for writing the report
-    #   [... for area in areas]  a list with one dict for every area
-    #   area.as_result()         its status, findings, calls and errors
-    #   | {"gaps": area.gaps()}  a | b: a new dict, with the gaps added
-    #   json.dumps(...)          writes the list as JSON text: the message
-    #   wanted                   the shape made above
-    #   A if found else None     A when found has areas, None when empty
-    texts = ask_in_shape(client, SYNTHESIS, json.dumps([area.as_result() | {"gaps": area.gaps()} for area in areas]), wanted) if found else None
+    # If no area has findings, the model has nothing to write about: we make no call, and texts is None.
+    if not found:
+        texts = None
+    else:
+        # We start an empty list for the message: it gets one dict for every area.
+        message = []
+
+        # We go through every area, also those without findings, so the model sees the gaps of all of them.
+        for area in areas:
+            # append() adds the area's result with its gaps: a new dict from the two.
+            #   area.as_result()         status, findings, calls, errors
+            #   | {"gaps": area.gaps()}  a | b: a new dict, gaps added
+            message.append(area.as_result() | {"gaps": area.gaps()})
+
+        # json.dumps() writes the list as JSON text, the message the model reads.
+        message_text = json.dumps(message)
+
+        # One call to the model, ask_in_shape(), writes a text for each area with findings, in the shape wanted made above, by the SYNTHESIS instructions.
+        texts = ask_in_shape(client, SYNTHESIS, message_text, wanted)
 
     # We log how many areas there are and how many have findings.
     log(f"[7] the report: {len(areas)} areas, {len(found)} with findings")
