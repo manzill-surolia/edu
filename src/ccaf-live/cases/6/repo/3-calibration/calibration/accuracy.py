@@ -69,14 +69,34 @@ class Score:
 
 #   Bad practice: taking a stated 0.94 to mean 94% right: for one type the model may be right far less often, and those mistakes go through unchecked.
 
-# We define score(): it measures one claim type on its labelled claims and returns a Score (-> Score): how many, how many right, and the confidence stated.
+# score(): measures one claim type on its labelled claims: how many, how many right, and the confidence the model stated.
+#   def score(...)          makes a function with this name; main() in
+#                           calibration/report.py and by_confidence() run it
+#   claims: list[Labelled]  input: one type's labelled claims, each with
+#                           the model's record and what a person read:
+#                           the 50 vehicle claims, VEH-0001 ...
+#   -> Score                returns a Score: Score(50, 39, 0.94), whose
+#                           accuracy is 0.78 and gap 16 points
 def score(claims: list[Labelled]) -> Score:
     # Step 3:
 
-    # We count the claims with no wrong field (sum adds 1 for each True): a claim is right only when all its fields are right.
+    # We count the claims with no wrong field: a claim is right only when all its fields are right.
+    #   wrong_fields(claim)      the fields the model got wrong: [] or
+    #                            ["claimAmount"]
+    #   not ...                  True when that list is empty
+    #   ... for claim in claims  once for each claim (a short for loop)
+    #   sum(...)                 adds 1 for each True: 39 of 50
     right = sum(not wrong_fields(claim) for claim in claims)
 
-    # weakest(record, fields) gives the confidence of the field the model was least sure of, so a sure make can't hide a doubtful amount; we average it (max(..., 1) avoids dividing by 0).
+    # We average, over the claims, the confidence of the field the model was least sure of, so a sure make can't hide a doubtful amount.
+    #   weakest(...)               (confidence, field) of the least sure
+    #                              of the claim's labelled fields:
+    #                              (0.91, "claimAmount")
+    #   [0]                        its first part, the confidence: 0.91
+    #   sum(... for claim in ...)  all of them added up (a short for loop)
+    #   / max(len(claims), 1)      divided by the number of claims, but
+    #                              by at least 1, so that an empty list
+    #                              doesn't divide by 0: 0.94
     stated = sum(weakest(claim.record, claim.truth)[0] for claim in claims) / max(len(claims), 1)
 
     # We return the Score; its gap is then the calibration error: how far the stated confidence is from the share that was right, in points.
@@ -87,12 +107,29 @@ def score(claims: list[Labelled]) -> Score:
 
 #   Bad practice: rewriting the prompt from one accuracy number: you guess at the cause, and the new instructions may not touch the real mistakes.
 
-# We define wrong_per_field(): it counts, for each field, how many claims got it wrong, and returns a Counter (-> Counter).
+# wrong_per_field(): counts, for each field, how many claims got it wrong.
+#   def wrong_per_field(...)  makes a function with this name; mistakes()
+#                             in calibration/report.py runs it
+#   claims: list[Labelled]    input: one type's labelled claims: the 50
+#                             vehicle claims
+#   -> Counter                returns each field with its count:
+#                             Counter({"claimAmount": 5, ...})
 def wrong_per_field(claims: list[Labelled]) -> Counter:
     # Step 4:
 
-    # We go through every claim and every field wrong_fields() finds wrong in it, and Counter counts each field's name (the brackets are a short for loop).
-    return Counter(name for claim in claims for name in wrong_fields(claim))
+    # We start an empty list for the names of the wrong fields, one entry each time a field is wrong.
+    wrong_names = []
+
+    # We go through the claims one at a time.
+    for claim in claims:
+        # We go through each field that wrong_fields() finds wrong in this claim: "claimAmount".
+        for name in wrong_fields(claim):
+            # We add the field's name to the list.
+            wrong_names.append(name)
+
+    # We return a Counter of the list: each field's name with how many times it is in it.
+    return Counter(wrong_names)
+
 
 
 def by_confidence(claims: list[Labelled], edges=((0.90, 0.92), (0.93, 0.95), (0.96, 1.0))) -> dict[tuple, Score]:

@@ -59,9 +59,18 @@ def lines_with(name: str, report: str) -> list[str]:
     return [line.strip() for line in report.splitlines() if LABELS[name].search(line) and amounts(line, 1)]
 
 
-# We define check(): it compares one record with the report it came from and returns what is wrong as Findings (-> Findings).
+# check(): compares one record with the report it came from, and sorts what is wrong into two lists.
+#   def check(...)  makes a function with this name; extract_with_retry()
+#                   and one_try() in extraction/pipeline.py run it
+#   record: dict    input: the call's input, {"totalRevenue": 5000000,
+#                   "totalExpenses": 3000000, "netIncome": 1500000, ...}
+#   report: str     input: the report's text, "Harbor Lane Foods Inc. ..."
+#   -> Findings     returns Findings: fixable (a second look can help) and
+#                   absent (not in the report); both empty: it passed
 def check(record: dict, report: str) -> Findings:
     # schema_errors() lists what the schema refuses (a missing field, or text for a number); those go into fixable.
+    #   Findings(fixable=...)  new Findings, with that list as fixable
+    #   schema_errors(record)  [] when the record fits the schema
     found = Findings(fixable=schema_errors(record))
 
     # With a schema error there is nothing to add up yet, so we return the findings now.
@@ -74,24 +83,56 @@ def check(record: dict, report: str) -> Findings:
 
     # Step 3:
 
-    # unit_of() says what the report's numbers are worth (1, 1,000 or 1,000,000 dollars); last_digit starts at 0.0.
-    unit, last_digit = unit_of(report), 0.0
+    # unit_of() says what the report's numbers are worth: 1, 1,000 or 1,000,000 dollars.
+    unit = unit_of(report)
+
+    # last_digit, the rounding the sum may allow, starts at 0.0.
+    last_digit = 0.0
 
     # We check each of the three FIGURES in turn.
     for name in FIGURES:
-        # We take the record's value, and lines_with(name, report): the lines that name the figure and print an amount.
-        value, lines = record[name], lines_with(name, report)
+        # We take the record's value for this figure: 1500000, or None for null.
+        value = record[name]
 
-        # amounts() reads every amount on those lines (or in the whole report when there are none), in dollars, with what its last digit is worth.
-        printed = amounts("\n".join(lines) or report, unit)
+        # lines_with(name, report) gives the lines that name the figure and print an amount.
+        lines = lines_with(name, report)
 
-        # A figure printed there is fine; last_digit keeps the largest worth of a last printed digit, the rounding the sum may allow (max).
+        # We look on those lines, joined one under another, or in the whole report when there are none.
+        #   "\n".join(lines)  the lines as one text, one under another
+        #   ... or report     the whole report when that text is ""
+        where_to_look = "\n".join(lines) or report
+
+        # amounts() reads every amount there, in dollars, with what its last digit is worth: {5000000.0: 1.0, ...}.
+        printed = amounts(where_to_look, unit)
+
+        # If the value is printed there, the figure is fine.
+        #   value is not None     the record gives a number for it
+        #   round(abs(value), 2)  that number without its sign, to the cent
+        #   ... in printed        True when it is one of the printed amounts
         if value is not None and round(abs(value), 2) in printed:
-            last_digit = max(last_digit, printed[round(abs(value), 2)])
+            # We take the value without its minus sign (abs), since a loss is printed without one.
+            amount = abs(value)
 
-        # No line names the figure with an amount, and its value isn't printed anywhere: it goes to absent, since no second look can find it.
+            # We round it to the cent (round(..., 2)), as amounts() rounds the printed ones.
+            amount_in_cents = round(amount, 2)
+
+            # We look up what the last printed digit of that amount is worth: 1.0 for $5,000,000, 1000.0 for 8,417 in thousands.
+            digit_worth = printed[amount_in_cents]
+
+            # last_digit keeps the largest worth so far (max), the rounding the sum may allow.
+            last_digit = max(last_digit, digit_worth)
+
+        # No line names the figure with an amount, and its value isn't printed anywhere: no second look can find it.
         elif not lines:
-            found.absent.append(f"{name}: " + ("no figure for it" if value is None else f"{money(value)} is not") + " in the report")
+            # If the record has null for it, we say the report gives no figure.
+            if value is None:
+                what_is_missing = "no figure for it"
+            else:
+                # If not, we name the value the model gave, written by money(): "1,500,000 is not".
+                what_is_missing = f"{money(value)} is not"
+
+            # It goes to absent, since asking again can't find it: "netIncome: no figure for it in the report".
+            found.absent.append(f"{name}: " + what_is_missing + " in the report")
 
         # null although a line prints an amount for it: a misread, so it goes to fixable.
         elif value is None:
@@ -101,11 +142,29 @@ def check(record: dict, report: str) -> Findings:
         else:
             found.fixable.append(f"{name}: {money(value)} is not printed on the report's line for it")
 
-    # We take the three figures out of the record, in the order of FIGURES.
-    revenue, expenses, net_income = (record[name] for name in FIGURES)
+    # We take the first of the three FIGURES out of the record: total revenue.
+    revenue = record[FIGURES[0]]
 
-    # Then the sum: with no null, revenue minus expenses must be the net income within last_digit, and the message names the figures, not just "invalid".
-    if None not in (revenue, expenses, net_income) and round(abs(net_income - (revenue - expenses)), 2) > last_digit:
+    # Then the second: total expenses.
+    expenses = record[FIGURES[1]]
+
+    # Then the third: net income.
+    net_income = record[FIGURES[2]]
+
+    # With a null among the three there is no sum to check, so we return the findings now.
+    if None in (revenue, expenses, net_income):
+        return found
+
+    # We work out how far the net income is from revenue minus expenses: 1500000 - 2000000 is -500000.
+    difference = net_income - (revenue - expenses)
+
+    # We take that distance without its sign (abs) and round it to the cent: 500000.0.
+    gap = round(abs(difference), 2)
+
+    # The sum must hold within last_digit; if not, the message names the figures, not just "invalid".
+    #   money(revenue - expenses)  the sum, written "2,000,000"
+    #   money(net_income)          the record's net income, "1,500,000"
+    if gap > last_digit:
         found.fixable.append(f"totalRevenue - totalExpenses = {money(revenue - expenses)}, but netIncome is {money(net_income)}")
 
     # We return the findings: both lists empty means the record passed.

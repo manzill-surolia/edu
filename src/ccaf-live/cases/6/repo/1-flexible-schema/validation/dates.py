@@ -57,17 +57,36 @@ def printed_order(raw: str, lines: list[str]) -> str | None:
     return orders.pop() if len(orders) == 1 else None
 
 
-# We define settle(): it returns a pair (-> tuple): the date that is kept and an empty text, or None and why a person has to look at the form.
+# settle(): decides whether one record's date is kept: the code reads the printed date again and compares it with the model's.
+#   def settle(...)  makes a function with this name; route() in
+#                    validation/routing.py calls it for every record
+#   record: dict     input: the record from the model's tool call, with
+#                    "claimDateRaw": "01/15/2024"
+#   form: str        input: the claim form's text, with "claim_id  CLM-2001"
+#   -> tuple[...]    returns a pair: the date that is kept and "", or
+#                    None and why a person has to look at the form
 def settle(record: dict, form: str) -> tuple[str | None, str]:
-    # We take three fields from the record: the date as printed (raw), the model's ISO date (claude) and how sure it said it was (sure).
-    raw, claude, sure = record["claimDateRaw"], record["claimDateNormalized"], record["dateConfidence"]
+    # We take the date as the form prints it from the record: raw, such as "01/15/2024".
+    raw = record["claimDateRaw"]
+
+    # We take the model's ISO date, such as "2024-01-15": claude.
+    claude = record["claimDateNormalized"]
+
+    # We take how sure the model said it was, such as "certain": sure.
+    sure = record["dateConfidence"]
 
     # If the model copied no date (raw is None), we keep no date and say so.
     if raw is None:
         return None, "Claude found no claim date"
 
-    # We keep the form's lines where printed() finds the raw text as a whole (the brackets are a short for loop).
-    lines = [line for line in form.splitlines() if printed(raw, line)]
+    # We start an empty list for the form's lines that print the raw text.
+    lines = []
+
+    # We go through the form's lines one at a time: splitlines() cuts the text at each line end.
+    for line in form.splitlines():
+        # If printed() finds the raw text in this line as a whole, we keep the line.
+        if printed(raw, line):
+            lines.append(line)
 
     # If no line of the form holds that text, the model didn't copy it from the form, so no date is kept.
     if not lines:
@@ -79,8 +98,11 @@ def settle(record: dict, form: str) -> tuple[str | None, str]:
 
     # Step 5:
 
-    # printed_order() finds the order the form prints beside the date (MM/DD/YYYY or DD/MM/YYYY), and readings() lists every ISO date the text can mean with it.
-    possible = readings(raw, printed_order(raw, lines))
+    # printed_order() finds the order the form prints beside the date: "MM/DD/YYYY", "DD/MM/YYYY", or None when it prints none.
+    order = printed_order(raw, lines)
+
+    # readings() lists every ISO date the raw text can mean in that order: ["2024-01-15"], or two dates when the order is unknown.
+    possible = readings(raw, order)
 
     # Two readings, such as 03/04/2024 with no order printed: nobody can tell the day, so no date is kept and we name both dates.
     if len(possible) == 2:
@@ -90,7 +112,10 @@ def settle(record: dict, form: str) -> tuple[str | None, str]:
     if not possible:
         return None, f'"{raw}" is not a date the code can read'
 
-    # One reading: the model's claimDateNormalized must be that same date, said certain or probable, or it is dropped and we say what each side gave.
+    # One reading: the model's claimDateNormalized must be that same date, said certain or probable; if not, the date is dropped and we say what each side gave.
+    #   claude != possible[0]                the model's date is another day
+    #   sure not in ("certain", "probable")  or it said "unclear" or nothing
+    #   claude or "null"                     its date, or "null" for None
     if claude != possible[0] or sure not in ("certain", "probable"):
         return None, f'"{raw}" reads as {possible[0]}, but Claude gave {claude or "null"} ({sure or "null"})'
 

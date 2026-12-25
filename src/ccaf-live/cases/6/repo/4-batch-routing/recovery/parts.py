@@ -27,19 +27,39 @@ def paragraphs(body: str, room: int):
                 yield from (line[i:i + room] for i in range(0, len(line), room))
 
 
-# We define split(): it returns the parts of a document as a list of texts, or the document itself when it is short enough.
+# split(): cuts a document that is too long into parts, between paragraphs; a short one comes back whole.
+#   def split(...)  makes a function with this name; next_requests() in
+#                   recovery/next_step.py and show_before() in
+#                   routing/day.py call it
+#   text: str       input: the document, such as the 6,482 characters of
+#                   CLM-4103
+#   -> list[str]    returns the parts' texts: three for CLM-4103, one for
+#                   a short claim
 def split(text: str) -> list[str]:
-    # A text of MAX_PART_CHARS (3,000) characters or less is returned whole, as a list of one.
+    # If the text has MAX_PART_CHARS (3,000) characters or less, we return it whole, as a list of one.
     if len(text) <= MAX_PART_CHARS:
         return [text]
 
-    # partition("\n") cuts the text at its first line end: the first line, the line end itself (_), and the rest.
+    # We cut the text at its first line end with partition("\n"): the first line, the line end itself (_), and the rest.
+    #   first, _, rest = ...  fills three names from the three pieces
+    #   _                     the line end itself, which nobody reads
     first, _, rest = text.partition("\n")
 
-    # A first line of 200 characters or less is the title and the rest the body; otherwise the title is "A long document" and the body the whole text.
-    title, body = (first, rest) if len(first) <= 200 else ("A long document", text)
+    # If the first line has 200 characters or less, it is a title: "Claim CLM-4103 · North Quay Cold Storage".
+    if len(first) <= 200:
+        # We take the first line as the title.
+        title = first
 
-    # The room for a part's text: MAX_PART_CHARS minus the title and 40 characters for the line that says which part it is.
+        # We take the rest of the text as the body.
+        body = rest
+    else:
+        # If not, the first line is too long to repeat in every part, so we use a short title of our own.
+        title = "A long document"
+
+        # We take the whole text as the body.
+        body = text
+
+    # We work out the room for a part's text: MAX_PART_CHARS minus the title and 40 characters for the line that says which part it is.
     room = MAX_PART_CHARS - len(title) - 40
 
     #   Good practice: split a document too long for one request between paragraphs, and head each part with its title and "part n of m", because the model reads each part alone.
@@ -51,16 +71,29 @@ def split(text: str) -> list[str]:
     # pieces holds the parts' texts; it starts with one empty part.
     pieces = [""]
 
-    # paragraphs(body, room) yields the paragraphs, and cuts only one that is longer than a whole part, at its line ends.
+    # We go through the paragraphs that paragraphs() yields; it cuts only a paragraph longer than a whole part, at its line ends.
+    #   body.strip()           the body without empty lines at its ends
+    #   paragraphs(..., room)  yields the paragraphs, none longer than room
     for paragraph in paragraphs(body.strip(), room):
-        # A paragraph that would make the current part (pieces[-1], the last one) too long, with the 2 characters of the empty line, starts a new part.
+        # If this paragraph would make the current part too long, with the 2 characters of the empty line, we start a new, empty part.
+        #   pieces[-1]               the current part: the last one
+        #   pieces[-1] and ...       an empty part takes any paragraph
+        #   len(...) + len(...) + 2  the part's length with the paragraph
+        #   > room                   more than a part may hold
         if pieces[-1] and len(pieces[-1]) + len(paragraph) + 2 > room:
             pieces.append("")
 
-        # Then it joins the current part, after an empty line; strip("\n") removes the line ends at the start of a new part.
+        # We add the paragraph to the current part, after an empty line (an f-string).
+        #   f"{pieces[-1]}\n\n{paragraph}"  the part, an empty line, then
+        #                                   the paragraph
+        #   .strip("\n")                    takes off the line ends at the
+        #                                   start of a new, empty part
         pieces[-1] = f"{pieces[-1]}\n\n{paragraph}".strip("\n")
 
-    # Every part starts with the title and "(part n of m)", since the model sees each part on its own; enumerate(pieces, 1) counts from 1.
+    # We return every part headed with the title and "(part n of m)", since the model sees each part on its own (the brackets are a short for loop).
+    #   enumerate(pieces, 1)  each part with its number, counted from 1
+    #   for n, piece in ...   n is the number, piece the part's text
+    #   {len(pieces)}         how many parts there are: 3 for CLM-4103
     return [f"{title}\n(part {n} of {len(pieces)})\n\n{piece}" for n, piece in enumerate(pieces, 1)]
 
 
