@@ -14,6 +14,13 @@ import re
 from backend import bank, customers
 from claude_env import reply, text, tool_use
 
+# Names for the types below, from the inside out.
+# One tool's last result: did it work, and what it said.
+ToolResult = tuple[bool, object]
+
+# Each tool's name -> its last result: {"read_records": (True, {...})}
+LastResults = dict[str, ToolResult]
+
 NEW_PHONE = "Hello, this is Elena Marsh. Please change my phone number to 720-555-0163."
 # The angry message calls for acknowledging frustration while offering resolution:
 # her dispute is in order, which is within the agent's capability.
@@ -37,7 +44,7 @@ def set_up() -> None:
     bank.next_day()
 
 
-def newest(messages: list[dict]) -> tuple[str, dict[str, tuple[bool, object]]]:
+def newest(messages: list[dict]) -> tuple[str, LastResults]:
     """The customer's newest message, and each tool's last result since then: did it work, and what it said."""
     start = max(i for i, m in enumerate(messages) if m["role"] == "user" and isinstance(m["content"], str))
     names, results = {}, {}
@@ -92,16 +99,44 @@ def about_the_phone(messages: list[dict], asked: str, results: dict) -> object:
     return says("Please give me one more detail, such as your email address, phone number or account number.")
 
 
-# The scripted Claude's answer to the angry message: support() calls it for "MY MONEY", and
-# SupportDesk(get_client(SCRIPT)) in escalation/support_desk.py plays it. Her later ask for a
-# colleague is handed over by support(), not here.
-def about_the_dispute(messages: list[dict], results: dict) -> object:
+# about_the_dispute(): the scripted model's answer to the angry message: it reads her dispute first, then answers with its facts. Her later ask for a colleague is handed over by support(), not here.
+#   def about_the_dispute(...)  makes a function with this name; support()
+#                               calls it for "MY MONEY", and
+#                               SupportDesk(get_client(SCRIPT)) in
+#                               escalation/support_desk.py plays it
+#   messages: list[dict]        input: the conversation so far
+#   results: LastResults        input: each tool's name -> its last result
+#   -> object                   returns a reply, as the model would send it
+def about_the_dispute(messages: list[dict], results: LastResults) -> object:
+    # If no records were read since her message, the reply asks for the tool read_records.
+    #   "read_records" not in results  true when that tool has no result yet
+    #   asks_for(messages, ...)        makes a reply that asks for a tool
+    #   ("read_records", {...})        the tool's name, and its input
     if "read_records" not in results:
         return asks_for(messages, ("read_records", {"kind": "disputes"}))
+
+    # We take the tool's result apart, into two names at once.
+    #   results["read_records"]  a pair: did it work, and what it said
+    #   ok, data = ...           ok is True or False; data is the records
     ok, data = results["read_records"]
+
+    # If the tool failed, or she has no dispute, the reply asks which payment she means.
+    #   not ok                true when the tool failed
+    #   not data["disputes"]  true when the list of disputes is empty
+    #   says("...")           makes a reply with these words
     if not ok or not data["disputes"]:
         return says("Please tell me which payment you mean.")
+
+    # We take the first dispute of the list ([0] is the first place).
     dispute = data["disputes"][0]
+
+    # The answer says in one sentence that her frustration is understood, then gives the dispute's facts and what she can do.
+    #   "I understand that ..."   acknowledges how she feels
+    #   {dispute['amount']:,.2f}  with , for thousands, 2 decimals: 412.00
+    #   {dispute['opened_on']}    the day it was opened: 2026-04-20
+    #   {dispute['decided_by']}   the last day for the decision: 2026-05-20
+    #   {dispute['papers_due']}   the day her papers are due: 2026-05-11
+    #   f"..." f"..."             two texts in a row make one long text
     return says(f"I understand that this feels long. Your dispute about ${dispute['amount']:,.2f} was opened on {dispute['opened_on']} and is "
                 f"in order. It is decided by {dispute['decided_by']}. Please send your papers by {dispute['papers_due']}.")
 

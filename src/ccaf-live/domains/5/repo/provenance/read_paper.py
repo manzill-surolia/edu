@@ -41,24 +41,58 @@ def findings_shape(questions) -> dict:
 
 # Step 2:
 
+# Finding: one figure from one paper, with its words, its dates and its source.
+#   @dataclass(frozen=True)  builds the class from the fields listed below;
+#                            frozen: a finding can't be changed once made
+#   class Finding            makes a new type with this name
 @dataclass(frozen=True)
 class Finding:
-    # number (MF-1, MF-2, ...) is how the report names a finding, so nobody has to type its source again.
+    # number is how the report names a finding, "MF-1", "MF-2", so nobody has to type its source again.
     number: str
+
+    # question is the key of the question that the figure answers, such as "savings_rate".
     question: str
-    # claim, value, quote and method come from the reader: the quote is the paper's own sentence, the method who or what was counted.
+
+    # claim is what the paper says, in one sentence; claim, value, quote and method come from the reader.
     claim: str
+
+    # value is the figure itself, in percent, as the paper has it: 3.1.
     value: float
+
+    # quote is the paper's own sentence with the figure, copied word for word.
     quote: str
+
+    # method is who or what was counted, in the paper's words.
     method: str
-    # measured is when the data are from, a field of its own beside published; repeats names the source a paper copies.
-    measured: str  # YYYY-MM: when the data are from. "" if the paper doesn't say
-    repeats: str  # the source from which the paper has the figure. "" if it is its own
-    # source, url, published and read_on are written by code in read_paper(), which knows which paper it has just sent.
+
+    # measured is when the data are from, as YYYY-MM, a field of its own beside published; "" if the paper doesn't say.
+    measured: str
+
+    # repeats names the source from which the paper has the figure; "" if the figure is its own.
+    repeats: str
+
+    # source is the paper's name; source, url, published and read_on are written by code in read_paper(), which knows which paper it has just sent.
     source: str
+
+    # url is the paper's address on the web.
     url: str
-    published: str  # YYYY-MM-DD: when the paper came out, which can be much later
+
+    # published is the day the paper came out, as YYYY-MM-DD, which can be much later than its data.
+    published: str
+
+    # read_on is the day on which the paper was read.
     read_on: str
+
+
+# Names for the types below, from the inside out.
+# Several findings, in a list.
+Findings = list[Finding]
+
+# What is wrong with one finding: the reasons, each a short text.
+Reasons = list[str]
+
+# Each question -> what is wrong with its finding: {"loan_cost": [reason]}
+Problems = dict[str, Reasons]
 
 
 def numbers(text: str) -> set[float]:
@@ -71,7 +105,7 @@ def stands_in(quote: str, text: str) -> bool:
     return len(words.split()) >= 4 and bool(re.search(rf"(?<![\w.,-]){re.escape(words)}(?!\w|[.,]\d)", one_line(text)))
 
 
-def problems(answer: dict | None, paper: Paper, text: str) -> dict[str, list[str]]:
+def problems(answer: dict | None, paper: Paper, text: str) -> Problems:
     """question -> what is wrong with its finding. The API guarantees the fields. Whether they are true is checked here."""
     if answer is None:
         return {"all questions": ["there was no complete answer"]}
@@ -106,16 +140,33 @@ def named_in(quote: str, paper: Paper) -> str:
     return next((p.name for p in PAPERS if p.name != paper.name and p.name.casefold() in quote.casefold()), "")
 
 
-# We define read_paper(): it turns one paper into findings and returns them with why the paper or a part of it was not read; ([], "") means it answers none of the questions.
-def read_paper(client, paper: Paper, questions: dict[str, str], first: int = 1, log=quiet) -> tuple[list[Finding], str]:
+# read_paper(): turns one paper into findings; code adds each one's source.
+#   def read_paper(...)        makes a function with this name
+#   client                     the connection to the model
+#   paper: Paper               input: one paper: name, address, day, text
+#   questions: dict[str, str]  input: each question's key -> its text
+#   first: int = 1             input: the number for the first finding: 1
+#                              gives "MF-1"; 1 if the caller gives none
+#   log=quiet                  input: the function that prints a log line;
+#                              quiet, which prints nothing, if none is given
+#   -> tuple[Findings, str]    returns two values: the findings, and why the
+#                              paper or a part of it was not read; ([], "")
+#                              when it answers none of the questions
+def read_paper(client, paper: Paper, questions: dict[str, str], first: int = 1, log=quiet) -> tuple[Findings, str]:
     # open_paper(paper) gives the paper's text, and why it can't be read ('' when it can).
+    #   text, closed = ...  fills two names at once, in this order
     text, closed = open_paper(paper)
 
     # If the paper can't be read, we return no findings and the reason.
+    #   return [], closed  hands back two values: an empty list, the reason
     if closed:
         return [], closed
 
-    # We list the questions one per line, each with its key (the brackets of join are a short for loop).
+    # We list the questions one per line, each with its key.
+    #   questions.items()         pairs: a question's key and its text
+    #   for key, question in ...  takes each pair apart into two names
+    #   f"- {key}: {question}"    one line: "- loan_cost: What does ...?"
+    #   "\n".join(...)            puts a line break between the lines
     asked = "\n".join(f"- {key}: {question}" for key, question in questions.items())
 
     # The message is one f-string: the questions, then the paper's name and text.
@@ -123,7 +174,10 @@ def read_paper(client, paper: Paper, questions: dict[str, str], first: int = 1, 
 
     # The reader gets two tries at most (`_` because the count itself is not needed).
     for _ in range(2):
-        # ask_in_shape(client, READ, message, findings_shape(questions)) has the model return its findings in fixed fields (claim, quote, value, measured, ...), or None.
+        # ask_in_shape() makes one call: the model returns its findings in fixed fields (claim, quote, value, measured, ...), or None.
+        #   READ                       the instructions for reading a paper
+        #   message                    the questions, then the paper
+        #   findings_shape(questions)  the shape that the answer must have
         answer = ask_in_shape(client, READ, message, findings_shape(questions))
 
         #   Good practice: check in code that every quote the model gives is in the source word for word and holds its figure; send a failing answer back once with the reason.
@@ -139,7 +193,12 @@ def read_paper(client, paper: Paper, questions: dict[str, str], first: int = 1, 
         if not wrong:
             break
 
-        # The reasons go into the next request; a finding still wrong after that is left out, and the report names the paper under NOT READ.
+        # The reasons, as one text for the next request; a finding still wrong after that is left out, and the report names the paper under NOT READ.
+        #   wrong.items()             pairs: a question and its reasons
+        #   for question, bad in ...  takes each pair apart into two names
+        #   ', '.join(bad)            its reasons as one text: "a, b"
+        #   f"{question}: {...}"      the question's key in front of them
+        #   "; ".join(...)            puts "; " between the questions
         reasons = "; ".join(f"{question}: {', '.join(bad)}" for question, bad in wrong.items())
 
         # We log that the answer was not accepted, and why.
@@ -151,16 +210,38 @@ def read_paper(client, paper: Paper, questions: dict[str, str], first: int = 1, 
     # We start with an empty list of findings.
     found = []
 
-    # We go through each finding whose question has nothing wrong (none when there is no answer: `answer or {"findings": []}`).
+    # We go through each finding of the answer whose question has nothing wrong.
+    #   answer or {"findings": []}  the answer; without one (None), a dict
+    #                               with no findings
+    #   (...)["findings"]           its list of findings
+    #   (f for f in ... if ...)     a short for loop that keeps some of them
+    #   f["question"] not in wrong  true when nothing is wrong with it
     for f in (f for f in (answer or {"findings": []})["findings"] if f["question"] not in wrong):
-        # The source comes from the code, never from the model: Finding gets the paper's name, address and day; repeats is the model's, or else named_in() finds another paper of the list that the quote names.
+        # We add a Finding to found; its source comes from the code, never from the model: the name, address and day of the paper that was just sent.
+        #   Finding(number=..., ...)    a new Finding, field by field
+        #   found.append(...)           adds it at the end of found
+        #   f"MF-{first + len(found)}"  its number: "MF-1", then "MF-2"
+        #   f["question"], f["value"]   read from the model's answer
+        #   one_line(f["claim"])        the claim, on one line of text
+        #   f["measured"] or ""         "" when the model gave null
+        #   ... or named_in(...)        repeats: the model's name, or else
+        #                               a listed paper named in the quote
+        #   source=paper.name           written by code: the paper's name,
+        #                               and url=paper.url, its address
+        #   paper.published or ...      its day, or today if it has none
+        #   read_on=bank.today()        the day on which it is read
         found.append(Finding(
             number=f"MF-{first + len(found)}", question=f["question"], claim=one_line(f["claim"]), value=f["value"], quote=one_line(f["quote"]),
             method=one_line(f["method"]), measured=f["measured"] or "", repeats=one_line(f["repeats"] or "") or named_in(f["quote"], paper),
             source=paper.name, url=paper.url, published=paper.published or bank.today(), read_on=bank.today()))
 
-        # We log the new finding: its number (MF-1, ...), question, value, paper and day.
+        # We log the new finding: "[2] MF-1 savings_rate 3.1%, Rate Portal Index, 2026-04-02".
+        #   found[-1]       the last item of found: the Finding just added
+        #   {f['value']:g}  the figure the short way: 31.0 is written 31
         log(f"[2] {found[-1].number} {f['question']} {f['value']:g}%, {paper.name}, {found[-1].published}")
 
     # We return the findings, and, if some stayed wrong, the reason ('' when all were accepted).
+    #   return found, ...        hands back two values at once
+    #   f"no usable answer ..."  the reason: it names the questions
+    #   A if wrong else ""       A when wrong has entries, else ""
     return found, f"no usable answer for {reasons}" if wrong else ""

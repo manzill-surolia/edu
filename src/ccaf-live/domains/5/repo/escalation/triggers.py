@@ -12,9 +12,16 @@ from backend import customers, rules
 from escalation.identify import Case
 from tools.desk_tools import REASONS, percent
 
-# Few-shot examples of both sides: escalating immediately when a customer explicitly demands it,
-# versus offering to resolve when the issue is straightforward, however upset the customer sounds.
-# criteria() puts them into SYSTEM, the desk's system prompt in escalation/support_desk.py.
+# EXAMPLES: few-shot examples of both sides: escalating immediately when a customer explicitly demands it, versus offering to resolve when the issue is straightforward, however upset they sound.
+#   [(...), (...), ...]       a list of four pairs, each one a tuple;
+#                             criteria() puts them into SYSTEM, the desk's
+#                             system prompt in escalation/support_desk.py
+#   ('"Hi, ..."', "Ask ...")  first what a customer writes, then what to do
+#   "Tom Baker"               two customers fit: ask, don't choose one
+#   "Another fee!"            upset but simple: explain, don't hand over
+#   "my taxi"                 no rule decides it: hand over, friendly or not
+#   "speak to somebody"       asks for a person: hand over at once
+#   \'                        an apostrophe inside a text in '...'
 EXAMPLES = [
     ('"Hi, Tom Baker here, please send me a new PIN." Two customers are called Tom Baker.',
      "Ask for one more detail. Don't take the older customer, and don't hand it over."),
@@ -26,14 +33,36 @@ EXAMPLES = [
 ]
 
 
-# Called as {criteria()} at the end of SYSTEM, the desk's system prompt in escalation/support_desk.py.
-# In Claude Code the same text could go in CLAUDE.md or claude --append-system-prompt; in the Agent SDK,
-# in the system_prompt option.
+# criteria(): the prompt's part about handing over: explicit escalation criteria with few-shot examples, which show when to escalate versus resolve autonomously.
+#   def criteria()  makes a function with this name; it has no input.
+#                   SYSTEM, the desk's system prompt in
+#                   escalation/support_desk.py, calls it as {criteria()}
+#   -> str          returns one text: the reasons, then the examples. In
+#                   Claude Code the same text could go in CLAUDE.md or
+#                   claude --append-system-prompt; in the Agent SDK, in
+#                   the system_prompt option
 def criteria() -> str:
-    """The part of the system prompt about handing over: explicit escalation criteria with few-shot examples, which show
-    when to escalate versus resolve autonomously."""
+    # The reasons as one text, a line for each: "- no progress: You have asked ...".
+    #   REASONS.items()        pairs: a reason's name, and when it is right
+    #   for name, when in ...  takes each pair apart into two names
+    #   f"- {name}: {when}"    writes one line for the reason
+    #   "\n".join(...)         puts a line break between the lines
     reasons = "\n".join(f"- {name}: {when}" for name, when in REASONS.items())
+
+    # The examples as one text: each case, and under it what to do.
+    #   for case, action in ...  takes each pair apart into two names
+    #   {case}\n                 the case, then a line break
+    #   {action}                 the action, two spaces in from the left
+    #   "\n".join(...)           puts a line break between the examples
     examples = "\n".join(f"{case}\n  {action}" for case, action in EXAMPLES)
+
+    # We return the whole part: the reasons between one pair of tags, the examples between another.
+    #   <when_to_hand_over>         a tag: the reasons start here
+    #   {reasons}                   filled with the text made above
+    #   "An upset customer ..."     what is no reason: a mood, being unsure
+    #   </when_to_hand_over>        the same tag with /: they end here
+    #   <examples> ... </examples>  the examples stand between these two
+    #   f"..." "..." f"..."         texts in a row make one long text
     return (f"<when_to_hand_over>\nCall hand_to_person for one of these reasons, and for no other:\n{reasons}\n"
             "An upset customer is not a reason. Being unsure is not a reason either: read the rules, or ask.\n</when_to_hand_over>\n\n"
             f"<examples>\n{examples}\n</examples>")
@@ -43,7 +72,12 @@ def criteria() -> str:
 
 #   Bad practice: accepting any reason the model gives, such as "the customer seems upset": a mood can't be checked, and the wrong cases go to people.
 
-# We define proof(): it returns what code can show for this hand-over reason, as text, or '' when there is nothing.
+# proof(): finds what code can show for a hand-over reason.
+#   def proof(...)  makes a function with this name
+#   case: Case      input: what code knows of this conversation
+#   reason: str     input: one of the three reasons, "no progress"
+#   words: str      input: the customer's words, as the model copied them
+#   -> str          returns the proof as a text, or '' when there is none
 def proof(case: Case, reason: str, words: str) -> str:
     # Step 4:
 
@@ -51,15 +85,27 @@ def proof(case: Case, reason: str, words: str) -> str:
     if reason == "asked for a person":
         return f'"{words}"'
 
-    # Not decided by the rules: the proof is the rules read in this conversation, so a gap is claimed only after a look ('' if none were read).
+    # Not decided by the rules: the proof is the rules read in this conversation, so a gap is claimed only after a look.
+    #   ', '.join(case.rules_read)  the numbers of the rules read (the keys
+    #                               of the dict), as one text: "R-3, R-4"
+    #   f"{...} read"               the proof: "R-4 read"
+    #   if case.rules_read else ""  '' when no rule was read: no proof
     if reason == "not decided by the rules":
         return f"{', '.join(case.rules_read)} read" if case.rules_read else ""
 
     # No progress: the model has asked who is writing and it is still not certain; the proof says how often, and how many customers have the name.
+    #   case.unclear and case.asked     not certain, and asked once or more
+    #   '' if case.asked == 1 else 's'  "1 time", but "2 times"
+    #   len(case.same_name)             how many customers have the name: 2
     if case.unclear and case.asked:
         return f"asked {case.asked} time{'' if case.asked == 1 else 's'} who is writing, {len(case.same_name)} customers have this name"
 
     # Or the same tool has failed twice or more: next() takes the first such tool from case.failed, or '' when there is none.
+    #   case.failed.items()     pairs: a tool, and how often it failed
+    #   for tool, times in ...  takes each pair apart into two names
+    #   if times >= 2           keeps a tool that failed twice or more
+    #   f"{tool} did not ..."   "change_phone did not work 2 times"
+    #   next(..., "")           the first such text, or "" if there is none
     return next((f"{tool} did not work {times} times" for tool, times in case.failed.items() if times >= 2), "")
 
 
@@ -73,7 +119,13 @@ FIRST = {  # what is missing when there is no proof
 
 #   Bad practice: letting the model decide where the policy is silent: it may say yes or no to matching a competitor's rate, and neither is its call to make.
 
-# We define rule_against(): it returns why no rule allows this action, as text, or '' when one does.
+# rule_against(): says why no rule allows an action.
+#   def rule_against(...)  makes a function with this name
+#   name: str              input: the tool's name, "change_rate"
+#   args: dict             input: the tool's inputs, {"new_rate": "3.4%"}
+#   customer_id: str       input: the customer's number, "C-2788"
+#   -> str                 returns the reason as a text, or '' when a rule
+#                          allows the action
 def rule_against(name: str, args: dict, customer_id: str) -> str:
     # Step 6:
 
@@ -87,7 +139,11 @@ def rule_against(name: str, args: dict, customer_id: str) -> str:
 
     # R-4 fits change_rate only when the booked rate differs from the price list, and only for the listed rate; a rule that is close doesn't count.
     if name == "change_rate" and customer_id in customers.SAVINGS:
-        # We read the customer's booked rate and the price list's rate for savings (two names set on one line).
+        # We read the customer's booked rate and the price list's rate for savings.
+        #   booked, listed = A, B            fills two names, in this order
+        #   customers.SAVINGS[customer_id]   the customer's savings account
+        #   ["rate"]                         its booked rate, a number: 2.1
+        #   customers.PRICE_LIST["savings"]  the price list's rate: 2.1
         booked, listed = customers.SAVINGS[customer_id]["rate"], customers.PRICE_LIST["savings"]
 
         # If the booked rate is the price list's rate, nothing was booked wrongly, so R-4 does not fit.

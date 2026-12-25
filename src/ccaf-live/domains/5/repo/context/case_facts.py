@@ -41,7 +41,11 @@ def plain(value) -> str:
 
 #   Bad practice: passing whole tool results into the conversation: the unused fields are sent again with every request, use up tokens and push aside what matters.
 
-# We define trim(): it cuts one tool result (a dict) down to the NEEDED fields; LongCase.use_tool calls it after every call (in Claude Code a PostToolUse hook can do the same).
+# trim(): cuts one tool result down to the NEEDED fields; LongCase.use_tool calls it after every call (in Claude Code a PostToolUse hook can do the same).
+#   def trim(...)  makes a function with this name
+#   tool: str      input: the tool's name, "read_payment"
+#   result: dict   input: what the tool gave back, with all of its fields
+#   -> dict        returns a tool result with only the needed fields
 def trim(tool: str, result: dict) -> dict:
     # Step 2:
 
@@ -52,10 +56,17 @@ def trim(tool: str, result: dict) -> dict:
     # read_result(result) turns the tool result's JSON text back into the whole record, a dict with all of its fields.
     record = read_result(result)
 
-    # We keep only the fields NEEDED[tool] names (the braces are a short for loop that builds a dict); the rest stays in the bank, and read_field can fetch it.
+    # A short for loop in braces: a new dict with only the needed fields; the rest stays in the bank, and read_field can fetch it.
+    #   {...}                      braces around name: value make a dict
+    #   for field in NEEDED[tool]  goes through the names this tool keeps
+    #   field: record[field]       the name, and its value from the record
     kept = {field: record[field] for field in NEEDED[tool]}
 
-    # ok() wraps the kept fields as a tool result (`**kept` lays the dict out); fields_left_out counts what was cut, so the model knows there is more.
+    # We return the cut result, with a count of what was left out, so the model knows there is more.
+    #   {**kept, ...}            a new dict: kept's fields, then one more
+    #   "fields_left_out": ...   the name of the added field
+    #   len(record) - len(kept)  all fields minus the kept ones: 40 - 8
+    #   ok(...)                  wraps the dict as a tool result
     return ok({**kept, "fields_left_out": len(record) - len(kept)})
 
 
@@ -72,18 +83,36 @@ class CaseFacts:
 
     #   Bad practice: leaving exact amounts and dates to the model's summaries: each retelling can round or drop them, and later answers quote the blurred version.
 
-    # We define after_tool(): after each tool call it copies the exact facts of the result (tool, args, result) into this CaseFacts, and returns nothing (-> None).
+    # after_tool(): after each tool call, copies the exact facts of its result into this CaseFacts.
+    #   def after_tool(...)  makes a function with this name
+    #   self                 the CaseFacts object it works on
+    #   tool: str            input: the tool's name, "open_dispute"
+    #   args: dict           input: what the tool was called with
+    #   result: dict         input: what the tool gave back
+    #   -> None              returns nothing: it fills self.disputes,
+    #                        self.not_opened and self.customer
     def after_tool(self, tool: str, args: dict, result: dict) -> None:
         # Step 3:
 
         # If open_dispute failed (result["isError"]), the bank said no, and we note which payment and why.
         if tool == "open_dispute" and result["isError"]:
-            # We take the payment number from args with get(), or "no number" if it is missing, and plain() puts it on one safe line.
+            # The payment's number, as one safe line.
+            #   args.get("payment_id")  the number in args, or None
+            #   or "no number"          used when there is no number
+            #   plain(...)              one line, without < and >
             payment = plain(args.get("payment_id") or "no number")
 
-            # The dispute may be open already, so only if none of self.disputes has this payment (the braces are a short for loop that builds a set) do we note it.
+            # The dispute may be open already: we note the payment only if no dispute of the case is about it.
+            #   .values()             the disputes, without their numbers
+            #   for d in ...          goes through them, one by one
+            #   d["payment_id"]       the payment that a dispute is about
+            #   {...}                 the braces make a set of these
+            #   payment not in {...}  true when none of them is this one
             if payment not in {d["payment_id"] for d in self.disputes.values()}:
-                # We store the bank's reason, the text of the error result, in self.not_opened under the payment number.
+                # We store the bank's reason in self.not_opened, under the payment's number.
+                #   result["content"][0]["text"]  the error result's text
+                #   plain(...)                    one line, without < and >
+                #   self.not_opened[payment]      stored under "T-7290"
                 self.not_opened[payment] = plain(result["content"][0]["text"])
 
                 # We write a line to the log that the payment was not opened, and why.
@@ -94,13 +123,22 @@ class CaseFacts:
             # read_result(result) turns the tool result back into the dispute's whole record, a dict.
             record = read_result(result)
 
-            # We copy the NEEDED fields word for word into self.disputes under the dispute number, and also call that dict fact (two names, one dict).
+            # The needed fields, copied word for word, get two names at once.
+            #   {field: ... for ...}       a new dict of the NEEDED fields
+            #   fact = {...}               a short name for that dict
+            #   self.disputes[...] = fact  the same dict, under "D-501"
+            #   record["dispute_id"]       the dispute's number, "D-501"
             self.disputes[record["dispute_id"]] = fact = {field: record[field] for field in NEEDED[tool]}
 
-            # The payment now has a dispute, so pop() takes it out of self.not_opened (None: no error if it was never there).
+            # The payment now has a dispute, so it leaves self.not_opened.
+            #   fact["payment_id"]  the payment of this dispute, "T-7301"
+            #   .pop(..., None)     takes that key out; None: no error if it
+            #                       was never there
             self.not_opened.pop(fact["payment_id"], None)
 
-            # If the dispute was just opened, we log its number, shop, amount (money() writes it as $1,234.00) and papers-due day.
+            # If the dispute was just opened, we log its number, shop, amount and papers-due day.
+            #   plain(fact['merchant'])  the shop's name, on one safe line
+            #   money(fact['amount'])    the amount, written as $412.00
             if tool == "open_dispute":
                 self.log(f"[3] {fact['dispute_id']}: {plain(fact['merchant'])}, {money(fact['amount'])}, papers due {fact['papers_due']}")
 

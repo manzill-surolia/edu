@@ -29,6 +29,14 @@ SUM_UP = """You answer a question about a loan contract of Reedmoor Bank, a smal
 "clause 7 (page 2)", with a few words about it. The program adds what a person has to check below your text."""
 
 
+# Names for the types below, from the inside out.
+# One clause and the page an answer puts it on: (7, 2)
+ClausePage = tuple[int, int]
+
+# Several of them, in a list: [(7, 2), (13, 3)]
+ClausePages = list[ClausePage]
+
+
 def clause_text(page: str, clause: int) -> str:
     """The words of one clause of this page. '' when the clause is not on it."""
     found = re.search(rf"^{clause}\. (.*)$", page, re.MULTILINE)
@@ -43,15 +51,26 @@ class PageNotes:
         self.notes: list[str] = []
         self.longest = 0  # characters in the longest request
 
-    # We define read(): it sends one page of the contract with the notes so far, and adds a note for each clause the answer names; it returns nothing (-> None).
+    # read(): sends one page of the contract with the notes so far, and adds a note for each clause the answer names.
+    #   def read(...)  makes a function with this name
+    #   self           the PageNotes object it works on
+    #   number: int    input: the page's number, 1 to 6
+    #   -> None        returns nothing: it adds to self.notes
     def read(self, number: int) -> None:
         # loan_contract.page(number) gives the text of this page.
         page = loan_contract.page(number)
 
-        # The message is one f-string: the notes so far (self.text()), then this page, then the QUESTION.
+        # The message: the notes so far, then this page, then the question.
+        #   f"..."         a text; each { } is filled with a value
+        #   {self.text()}  the notes so far, one per line, or "(none yet)"
+        #   \n\n           two line breaks: an empty line between the parts
+        #   {page}         the text of this page
+        #   {QUESTION}     the same question with every page
         message = f"NOTES SO FAR\n{self.text()}\n\n{page}\n\n{QUESTION}"
 
         # max() keeps in self.longest the length of the longest request sent so far.
+        #   len(message)            how many characters this request has
+        #   max(self.longest, ...)  the larger of the two numbers
         self.longest = max(self.longest, len(message))
 
         # ask_in_shape(client, READ_PAGE, message, CLAUSES) has the model return the page's clauses in fixed fields, or None if nothing usable came back.
@@ -67,12 +86,22 @@ class PageNotes:
         if answer is None:
             self.notes.append(f"page {number}: NOT READ, a person has to check this page")
 
-        # We go through each clause the model names (none when there is no answer: `if answer else []`).
+        # We go through each clause that the model names on this page.
+        #   answer["clauses"]    the list of clauses in the answer
+        #   A if answer else []  A when there is an answer, else no clauses
+        #   for c in ...         c is each clause in turn, a dict
         for c in answer["clauses"] if answer else []:
-            # We put the quote on one line (split() and " ".join drop extra spaces), and make the summary plain(...) so it can't break the notes.
+            # We fill two names at once: the quote on one line, and the summary made plain so it can't break the notes.
+            #   quote, summary = A, B  A goes to quote, B to summary
+            #   c["quote"].split()     the words of the quote, as a list
+            #   " ".join(...)          puts them together, one space between
+            #   plain(c["summary"])    one line, without < and >
             quote, summary = " ".join(c["quote"].split()), plain(c["summary"])
 
-            # clause_text(page, clause) is that clause's words on this page; a quote of 4 words or more must stand in them (`in` checks it is part of the text).
+            # A quote counts only with 4 words or more, and only if it stands in its clause on this page.
+            #   len(quote.split()) >= 4  the quote has 4 words or more
+            #   clause_text(page, ...)   that clause's words on this page
+            #   quote in ...             true when the quote is part of them
             if len(quote.split()) >= 4 and quote in clause_text(page, c["clause"]):
                 # The page number comes from code, which knows which page it sent; the model gave only the clause.
                 self.notes.append(f"page {number}, clause {c['clause']}: {summary} (\"{quote}\")")
@@ -96,7 +125,7 @@ def read_contract(client, log=quiet) -> tuple[str, PageNotes]:
     return notes.answer(), notes
 
 
-def clauses_in(answer: str) -> list[tuple[int, int]]:
+def clauses_in(answer: str) -> ClausePages:
     """Every (clause, page) that an answer names as "clause 7 (page 2)"."""
     return [(int(c), int(p)) for c, p in re.findall(r"clause (\d+) \(page (\d+)\)", answer, re.IGNORECASE)]
 
