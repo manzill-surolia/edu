@@ -45,31 +45,89 @@ class Outcome:
 
 #   Bad practice: Comparing set-ups that also differ in model, loop or messages: when the score changes, you can't tell whether the new words did it.
 
-# We define try_request(): it runs one labelled request with one set-up's tools and system prompt, and judges the run as an Outcome (-> Outcome).
+# try_request(): runs one labelled request with one set-up's tools and system prompt, and judges the run by what it called and what came back.
+#   def try_request(...)  makes a function with this name; main() calls it
+#                         for every request in every set-up
+#   client                input: the connection to the model
+#   item: dict            input: one labelled request, {"request": "Was
+#                         O-13035 delivered?", "tool": "lookup_order"}
+#   tools: list[dict]     input: the set-up's tool definitions, BEFORE
+#                         or AFTER
+#   system: str           input: the set-up's system prompt
+#   -> Outcome            returns an Outcome: the run, right or not, how
+#                         many orders and characters came back
 def try_request(client, item: dict, tools: list[dict], system: str) -> Outcome:
     # Step 5:
 
     # We send the request's text through run_agent() with this set-up's tools and system prompt; call_tool runs the look-ups.
+    #   item["request"]      the customer's words, "Was O-13035 delivered?"
+    #   system=system        the set-up's system prompt
+    #   tools=tools          the set-up's tool definitions
+    #   call_tool=call_tool  our function that runs one look-up
     run = run_agent(client, item["request"], system=system, tools=tools, call_tool=call_tool)
 
-    # No label means the right move is to call nothing and ask the customer, so we want an empty set (set()); a label gives a set with that one tool.
-    wanted = {item["tool"]} if item["tool"] else set()
+    # If the request has a label, the right move is that one tool: wanted is a set with it.
+    if item["tool"]:
+        wanted = {item["tool"]}
+    else:
+        # No label means the right move is to call nothing and ask the customer, so we want an empty set (set()).
+        wanted = set()
 
-    # We return an Outcome: right means the run ended normally and called the labelled tool and no other; orders adds up orders_in(r) over run.results, and size adds up their characters.
-    return Outcome(run, right=run.finished and set(run.calls) == wanted,
-                   orders=sum(orders_in(r) for r in run.results),
-                   size=sum(len(part["text"]) for r in run.results for part in r["content"]))
+    # The run is right when it ended normally and called the labelled tool and no other.
+    #   run.finished    True when the model ended its turn normally
+    #   and             both sides must be true; the right side is
+    #                   only looked at when the run finished
+    #   set(run.calls)  the tools it called, each once
+    #   == wanted       the same tools as the label: True or False
+    right = run.finished and set(run.calls) == wanted
+
+    # We start an empty list for the number of orders in each tool result.
+    order_counts = []
+
+    # We go through the tool results of the run, in the order they came back.
+    for result in run.results:
+        # orders_in() counts the orders in one result, and we append that number.
+        order_counts.append(orders_in(result))
+
+    # sum() adds up the numbers: all the orders the tools sent back to the model.
+    orders = sum(order_counts)
+
+    # We start an empty list for the length of each piece of text the tools sent back.
+    text_lengths = []
+
+    # We go through the tool results of the run again.
+    for result in run.results:
+        # We go through the parts of one result's content.
+        for part in result["content"]:
+            # len() counts the characters of the part's text, and we append that number.
+            text_lengths.append(len(part["text"]))
+
+    # sum() adds up the lengths: all the characters the model reads again on every later turn.
+    size = sum(text_lengths)
+
+    # We return an Outcome with the run and the three things we worked out.
+    return Outcome(run, right=right, orders=orders, size=size)
 
 
 #   Good practice: Score each set-up over all test requests, counting wrong picks and the size of what the tools sent back, because every result stays in context for later turns.
 
 #   Bad practice: Judging by one request, or by the answer's text: a set-up that always picks one tool can look fine, and a wrong pick raises no error, so only counting shows it.
 
-# We define score(): it sums up one set-up's outcomes in one line of text (-> str): how many were right, how many orders came back and how many characters.
+# score(): sums up one set-up's outcomes in one line of text: how many were right, how many orders came back and how many characters.
+#   def score(...)           makes a function with this name; main() calls
+#                            it once for each set-up
+#   outcomes: list[Outcome]  input: the set-up's outcomes, one per request
+#   -> str                   returns the line, "4 of 5 right, 64 orders,
+#                            6,477 characters"
 def score(outcomes: list[Outcome]) -> str:
     # Step 6:
 
-    # We count the right outcomes (True counts as 1 in sum), add up the orders and the characters (`:,` puts commas in big numbers), and return it all as f-strings.
+    # We count the right outcomes, add up the orders and the characters, and return it all as f-strings.
+    #   sum(o.right for o in ...)   the right ones: True counts as 1
+    #   len(outcomes)               how many requests there were
+    #   sum(o.orders for o in ...)  all the orders that came back
+    #   sum(o.size for o in ...)    all the characters that came back
+    #   :,                          puts commas in big numbers: 6,477
     return (f"{sum(o.right for o in outcomes)} of {len(outcomes)} right, {sum(o.orders for o in outcomes)} orders, "
             f"{sum(o.size for o in outcomes):,} characters")
 

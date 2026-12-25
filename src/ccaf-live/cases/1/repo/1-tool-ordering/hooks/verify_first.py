@@ -32,7 +32,12 @@ class VerifyFirst:
 
     #   Bad practice: Verifying by name and taking the first match: when two customers share a name, the refund goes to the wrong person.
 
-    # We define after_tool(): the PostToolUse hook that reads get_customer's result and keeps the customer it verifies; it returns a dict (-> dict).
+    # after_tool(): the PostToolUse hook that reads get_customer's result and keeps the customer it verifies.
+    #   def after_tool(...)  makes a method with this name; use_tool() in
+    #                        agent/loop.py calls it after get_customer ran
+    #   self                 the VerifyFirst object of this conversation
+    #   event: dict          input: the tool's name, input and tool_response
+    #   -> dict              returns {}: no opinion, the result goes on
     def after_tool(self, event: dict) -> dict:
         # Step 3:
 
@@ -43,8 +48,12 @@ class VerifyFirst:
         matches = found.get("matches", [])
 
         # Only one match, found by email, verifies a customer; a match by name verifies nobody, even when it finds one person.
+        #   found.get("matched_by")  "email" or "name": how it searched
+        #   len(matches) == 1        True when one customer came back
         if found.get("matched_by") == "email" and len(matches) == 1:
             # The verified customer_id is kept in self.verified, which before_tool(event) checks on every later call.
+            #   matches[0]       the first, and only, customer in the list
+            #   ["customer_id"]  their id, "C-102"
             self.verified = matches[0]["customer_id"]
 
             # We log the customer that is now verified.
@@ -56,10 +65,20 @@ class VerifyFirst:
         # {} means the hook has no opinion, so the result goes on to the model unchanged.
         return {}
 
-    # We define before_tool(): the PreToolUse hook; it returns deny(reason) to stop the call, or {} to let it run (-> dict).
+    # before_tool(): the PreToolUse hook that stops a call until a customer is verified, and stops any call for someone else.
+    #   def before_tool(...)  makes a method with this name; use_tool() in
+    #                         agent/loop.py calls it before lookup_order
+    #                         and process_refund run
+    #   self                  the VerifyFirst object of this conversation
+    #   event: dict           input: the tool's full name and its input
+    #   -> dict               returns deny(reason) to stop the call, or {}
+    #                         to let it run
     def before_tool(self, event: dict) -> dict:
-        # We take the tool's short name (removeprefix drops PREFIX, "mcp__support__") and its input, both in one line.
-        name, args = event["tool_name"].removeprefix(PREFIX), event["tool_input"]
+        # We take the tool's short name: removeprefix() drops PREFIX, so "mcp__support__process_refund" becomes "process_refund".
+        name = event["tool_name"].removeprefix(PREFIX)
+
+        # We take the tool's input, a dict such as {"customer_id": "C-102", "order_id": "A-2002", "amount": 64.0}.
+        args = event["tool_input"]
 
         #   Good practice: Enforce a must-happen-first rule in a PreToolUse hook that denies the call, because the model follows a prompt's instructions most of the time, not every time.
 
@@ -85,10 +104,19 @@ class VerifyFirst:
 
         # Step 6:
 
-        # We look up the call's order_id in store.ORDERS with get(); no order_id, or one that doesn't exist, gives None.
-        order = store.ORDERS.get(args.get("order_id"))
+        # We take the call's order_id with get(), "A-2002"; a call with no order_id gives None.
+        order_id = args.get("order_id")
+
+        # We look up that order in store.ORDERS with get(); no order_id, or one that doesn't exist, gives None.
+        order = store.ORDERS.get(order_id)
 
         # Another customer's order, or another customer_id in the call (a call with no customer_id counts as the verified one's), is denied with a reason the model can pass on.
+        #   order and ...                 only when the order exists: is
+        #                                 its owner someone else?
+        #   args.get("customer_id", ...)  the call's customer_id; the
+        #                                 verified one's when it has none
+        #   != self.verified              True when it is someone else
+        #   ... or ...                    either one is enough to deny
         if (order and order["customer_id"] != self.verified) or args.get("customer_id", self.verified) != self.verified:
             # We keep the denied call's name in self.denied.
             self.denied.append(name)

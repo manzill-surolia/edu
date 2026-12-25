@@ -63,12 +63,26 @@ class CaseFacts:
         self.failed: dict[tuple[str, str], str] = {}  # (tool, order): why. Gone once the same call works
         self.log = log
 
-    # We define after_tool(): the PostToolUse and PostToolUseFailure hook; it only reads the result and returns a dict (-> dict), where {} changes nothing about the call.
+    # after_tool(): the PostToolUse and PostToolUseFailure hook; it reads the result and copies what the case needs.
+    #   def after_tool(...)  makes a function with this name; use_tool() in
+    #                        agent/conversation.py calls it after each tool
+    #   self                 the CaseFacts object it works on
+    #   event: dict          input: the hook's event, {"hook_event_name":
+    #                        "PostToolUse", "tool_name": "get_customer"...}
+    #   -> dict              returns {}: it changes nothing about the call
     def after_tool(self, event: dict) -> dict:
-        # We take the tool's short name (split("__")[-1] keeps what follows the last "__") and its input, both in one line.
-        tool, args = event["tool_name"].split("__")[-1], event["tool_input"]
+        # We cut the tool's name at each "__" with split(): "mcp__support__process_refund" gives three parts.
+        name_parts = event["tool_name"].split("__")
 
-        # We name the call by its tool and its order_id ("" when it has none), so the same call working later can clear its failure.
+        # We keep the last part (index -1), the tool's short name: "process_refund"; a name without "__" stays as it is.
+        tool = name_parts[-1]
+
+        # We take the tool's input, a dict: {"customer_id": "C-12345", "order_id": "O-12345"}.
+        args = event["tool_input"]
+
+        # We name the call by its tool and its order_id, so the same call working later can clear its failure.
+        #   (tool, ...)               ("check_billing", "O-12345")
+        #   args.get("order_id", "")  the order's number, or "" if none
         call = (tool, args.get("order_id", ""))
 
         #   Good practice: Record a failed tool call as a visible NOT DONE line in what the model reads, so it can make the call again instead of taking silence as a good result.
@@ -94,19 +108,32 @@ class CaseFacts:
         # We turn the tool's result (event["tool_response"]) into a dict with read_result().
         data = read_result(event["tool_response"])
 
-        # A tool named in KEEP has values to save, so _save() copies them; process_refund and escalate_to_human did something, so _act() records the action.
+        # If the tool is named in KEEP, it has values to save, so _save() copies them.
         if tool in KEEP:
             self._save(tool, data)
+
+        # If it is process_refund or escalate_to_human, it did something, so _act() records the action.
         elif tool in ("process_refund", "escalate_to_human"):
             self._act(tool, data)
 
         # We return {}: the hook changes nothing about the call.
         return {}
 
-    # We define _save(): it copies the KEEP fields of one tool's result into self.facts as Fact values, and returns nothing (-> None).
+    # _save(): copies the KEEP fields of one tool's result into self.facts.
+    #   def _save(...)  makes this function; after_tool() calls it
+    #   self            the CaseFacts object it works on
+    #   tool: str       input: the tool's short name, "lookup_order"
+    #   data: dict      input: its result, {"order_id": "O-12345",
+    #                   "status": "shipped", "total": 299.5, ...}
+    #   -> None         returns nothing: it adds to self.facts
     def _save(self, tool: str, data: dict) -> None:
-        # The facts are about the result's order_id or, when it has none, its customer_id; new starts as an empty list of the facts seen for the first time.
-        about, new = data.get("order_id") or data["customer_id"], []
+        # The facts are about the result's order_id or, when it has none, its customer_id: "O-12345" or "C-12345".
+        #   data.get("order_id")  the order's number, or None
+        #   or data[...]          if that is empty: the customer's
+        about = data.get("order_id") or data["customer_id"]
+
+        # We start new as an empty list, for the facts seen for the first time.
+        new = []
 
         #   Good practice: Copy amounts, dates and statuses out of each tool result in code the moment it returns, so later turns use the exact value, not a rewording of it.
 
@@ -116,8 +143,17 @@ class CaseFacts:
 
         # We go through the fields KEEP lists for this tool, each with the name it gets in the block.
         for field, name in KEEP[tool].items():
-            # None becomes "none", a MONEY field becomes dollars with money(), e.g. "$47.50", and anything else becomes text with str() (two if ... else in one line).
-            value = "none" if data[field] is None else money(data[field]) if field in MONEY else str(data[field])
+            # If the result has no value for the field (None), we write "none".
+            if data[field] is None:
+                value = "none"
+
+            # If it is a MONEY field, we write it in dollars with money(): 47.5 becomes "$47.50".
+            elif field in MONEY:
+                value = money(data[field])
+
+            else:
+                # Any other value becomes text with str(): "shipped", "2026-06-10".
+                value = str(data[field])
 
             # We look up what was saved before under (about, name) with get(); None if nothing was.
             old = self.facts.get((about, name))
@@ -136,9 +172,22 @@ class CaseFacts:
 
             # Step 6:
 
+            # If the field had a value before and it is not the same as the new one, the value has changed mid-case.
             elif old.value != value:
-                # A changed value becomes the new Fact, with the older values in was (filter(None, ...) drops an empty was, and ", ".join puts the rest in a row).
-                self.facts[about, name] = Fact(value, tool, was=", ".join(filter(None, [old.was, old.value])))
+                # We start an empty list for the older values.
+                older = []
+
+                # We go through the values before the new one: old.was (the ones before it, "" when none), then old.value.
+                for earlier in [old.was, old.value]:
+                    # If the value is not empty, we keep it in older; an empty one is left out.
+                    if earlier:
+                        older.append(earlier)
+
+                # We join the older values into one text with ", " between them: "shipped".
+                was = ", ".join(older)
+
+                # The changed value becomes the new Fact under (about, name), with the older values in was.
+                self.facts[about, name] = Fact(value, tool, was=was)
 
                 # We log the change: the old value -> the new value.
                 self.log(f"[6] {name}: {old.value} -> {value}")
@@ -151,15 +200,33 @@ class CaseFacts:
 
     #   Bad practice: Leaving the model to remember what it did: its reply can blur a finished refund with a ticket still waiting for a person, and the user can't tell what is open.
 
-    # We define _act(): it records one action, a refund or a ticket, in self.actions with its reference and who does the work, and returns nothing (-> None).
+    # _act(): records one action, a refund or a ticket, and who does the work.
+    #   def _act(...)  makes this function; after_tool() calls it
+    #   self           the CaseFacts object it works on
+    #   tool: str      input: the tool's short name, "process_refund"
+    #   data: dict     input: its result, {"refund_id": "R-001",
+    #                  "amount": 47.5, "order_id": "O-12345", ...}
+    #   -> None        returns nothing: it adds to self.actions
     def _act(self, tool: str, data: dict) -> None:
         # Step 5:
 
-        # A refund is done by the agent itself, so it is "automated": its Action holds the refund_id, the amount in dollars (money()), the order and the refund's status.
+        # If the tool is process_refund, the agent did the work itself, so the Action is "automated".
+        #   Action(...)              a new Action, with four values in order
+        #   data["refund_id"]        its reference: "R-001"
+        #   f"refund of ..."         what was done: "refund of $47.50 for
+        #                            O-12345, approved"
+        #   {money(data['amount'])}  the amount in dollars: "$47.50"
+        #   "automated"              who does the work: the agent
+        #   tool                     where it came from: "process_refund"
         if tool == "process_refund":
             done = Action(data["refund_id"], f"refund of {money(data['amount'])} for {data['order_id']}, {data['status']}", "automated", tool)
         else:
-            # A ticket from escalate_to_human only passes the work to a team, so it is "escalated": its Action holds the ticket_id, the issue (replace turns "_" into spaces), the order and the team.
+            # If not, the tool was escalate_to_human: a ticket only passes the work to a team, so the Action is "escalated".
+            #   data["ticket_id"]      its reference: "H-001"
+            #   f"{...} of ..."        what: "late delivery of
+            #                          O-12345, for the shipping desk"
+            #   ....replace('_', ' ')  "late_delivery" -> "late delivery"
+            #   "escalated"            who: a person does the work
             done = Action(data["ticket_id"], f"{data['issue'].replace('_', ' ')} of {data['order_id']}, for {data['team']}", "escalated", tool)
 
         # We append the action to self.actions, which block() lists after the facts.
