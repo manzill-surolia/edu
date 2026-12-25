@@ -28,11 +28,26 @@ def ask(document: str) -> str:
 
 #   Bad practice: using "auto" and assuming a tool call always comes back: the model may answer in words, and code that reads the tool input finds nothing.
 
-# We define request_for(): it builds the arguments of one Messages API call, as a dict (-> dict), from the user message (content), the system prompt, the tool and max_tokens.
+# request_for(): builds the arguments of one Messages API call, as a dict.
+#   def request_for(...)  makes a function with this name; extract() calls
+#                         it for each try, batch/submit.py for each paper
+#   content: str          input: the user message, ask(paper["text"]):
+#                         the paper in <document> tags
+#   system: str = SYSTEM  input: the system prompt; left out: SYSTEM
+#   tool: dict = TOOL     input: the tool; left out: record_study
+#   max_tokens: int       input: the reply's upper limit, in tokens
+#   = 16000               when it is left out: 16000
+#   -> dict               returns the arguments that
+#                         client.messages.create(**...) takes
 def request_for(content: str, system: str = SYSTEM, tool: dict = TOOL, max_tokens: int = 16000) -> dict:
     # Step 4:
 
-    # We return MODEL, max_tokens, system and the one tool; "auto" allows a tool call without forcing it, disable_parallel_tool_use keeps it to one record, and content is the one user message.
+    # We return the call's arguments as one dict; "auto" allows a tool call without forcing it, which is why SYSTEM asks for one.
+    #   "model": MODEL                     which model answers
+    #   "tools": [tool]                    one tool: record_study
+    #   "type": "auto"                     a call is allowed, not forced
+    #   "disable_parallel_tool_use": True  at most one call: one record
+    #   "messages": [{...}]                one user message: content
     return {"model": MODEL, "max_tokens": max_tokens, "system": system, "tools": [tool],
             "tool_choice": {"type": "auto", "disable_parallel_tool_use": True},
             "messages": [{"role": "user", "content": content}]}
@@ -42,7 +57,14 @@ def request_for(content: str, system: str = SYSTEM, tool: dict = TOOL, max_token
 
 #   Bad practice: taking the tool input whatever the stop_reason: a reply cut off at max_tokens can put a half-written record in your database.
 
-# We define read_record(): it takes the record out of the model's reply (message), as a dict, or returns None when there is no finished tool call (-> dict | None).
+# read_record(): takes the record out of the model's reply, or None.
+#   def read_record(...)  makes a function with this name; extract() calls
+#                         it on each reply, and so do batch/failures.py
+#                         and batch/pipeline.py on batch results
+#   message               input: the model's reply, with stop_reason and
+#                         its content blocks
+#   -> dict | None        returns the record_study input as a dict, or
+#                         None when there is no finished tool call
 def read_record(message) -> dict | None:
     # Step 5:
 
@@ -50,8 +72,14 @@ def read_record(message) -> dict | None:
     if message.stop_reason != "tool_use":
         return None
 
-    # The record is the input of the first tool_use block in message.content; next() takes the first one, or None if there is none.
-    return next((b.input for b in message.content if b.type == "tool_use"), None)
+    # We go through the blocks of the reply (message.content) one at a time, in their order.
+    for block in message.content:
+        # If the block is a tool call (its type is "tool_use"), its input is the record: we return the first one we meet.
+        if block.type == "tool_use":
+            return block.input
+
+    # If no block was a tool call, there is no record: we return None.
+    return None
 
 
 def extract(client, content: str, **options) -> dict | None:

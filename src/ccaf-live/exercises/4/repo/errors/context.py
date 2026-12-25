@@ -25,15 +25,44 @@ RETRY = (True, "Use partial_results. Retry once with a narrower brief, or go on 
 
 #   Bad practice: a bare message such as "Search failed": the model can't tell what is missing or whether a retry is worth it, so it retries blindly or guesses.
 
-# We define error_context(): it builds the dict the coordinator gets for a failed subagent; `failure_type` is a short name ("timeout", "refusal", "max_tokens" ...), and `detail` says it in words.
+# error_context(): builds the dict the coordinator gets for a failed subagent, in place of its report.
+#   def error_context(...)  makes a function with this name; run_call() in
+#                           coordinator/calls.py and collect() in
+#                           findings/collect.py call it
+#   agent: str              input: the subagent that failed, "web-search"
+#   failure_type: str       input: a short name of the failure, "timeout"
+#                           ("refusal", "max_tokens" ...)
+#   query: str              input: the query or brief that got no answer,
+#                           "fully remote tickets per hour"
+#   partial: list[dict]     input: the sources found before it failed,
+#                           each with "source", "published" and "text"
+#   detail: str = ""        input: the failure in words, "no answer before
+#                           the deadline"; "" when it is left out
+#   -> dict                 returns the error, as a dict
 def error_context(agent: str, failure_type: str, query: str, partial: list[dict], detail: str = "") -> dict:
     # Step 3:
 
     # NEXT.get() looks up the failure type and gives whether a retry is worth it and what to do instead; a type not in NEXT gets the default RETRY.
+    #   NEXT.get(failure_type, RETRY)  the pair for "timeout": RETRY
+    #   retryable, alternatives = ...  fills two names from the pair
     retryable, alternatives = NEXT.get(failure_type, RETRY)
 
-    # We return the error as a dict: what failed and whether a retry helps, the query tried, partial_results (each keeps source, date and text; the braces are a short for loop), and what to do now.
+    # We start an empty list for the partial results the coordinator gets.
+    partial_results = []
+
+    # We go through the sources found before the failure, one at a time, in their order.
+    for found in partial:
+        # We keep only the source, the date and the text of each one (the braces are a short for loop that makes a dict).
+        #   {k: found[k] for k in (...)}  a dict of these three keys only
+        #   partial_results.append(...)   adds it at the end of the list
+        partial_results.append({k: found[k] for k in ("source", "published", "text")})
+
+    # We return the error as a dict: what failed and whether a retry helps, the query tried, partial_results, and what to do now.
+    #   "status": "error"             says this is no report
+    #   "is_retryable": retryable     True when a retry may work
+    #   "attempted_query": query      "fully remote tickets per hour"
+    #   "alternatives": alternatives  what the coordinator can do instead
     return {"status": "error", "failure_type": failure_type, "is_retryable": retryable, "detail": detail,
             "agent": agent, "attempted_query": query,
-            "partial_results": [{k: p[k] for k in ("source", "published", "text")} for p in partial],
+            "partial_results": partial_results,
             "alternatives": alternatives}

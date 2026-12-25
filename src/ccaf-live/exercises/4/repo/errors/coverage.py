@@ -35,6 +35,13 @@ GAPS = listing(obj(
 SOURCES = {"type": "array", "items": STRING, "description": "Addresses or file names only, exactly as reported"}
 REPORT_SCHEMA = obj(statements=listing(obj(text=STRING, sources=SOURCES)), coverage_gaps=GAPS)
 
+# ErrorContext: what the coordinator gets for a failed subagent (errors/context.py).
+ErrorContext = dict
+# ErrorContexts: a list of them, in the order they came.
+ErrorContexts = list[ErrorContext]
+# TeamOutcome: the report, the errors, who reported, and who is still missing.
+TeamOutcome = tuple[dict, ErrorContexts, list[str], set[str]]
+
 
 def update_failed(failed: set[str], calls: list, results: list[dict]) -> None:
     """Keep the set of researchers whose work is still missing. A retry that worked closes its gap. Failures are added
@@ -46,12 +53,34 @@ def update_failed(failed: set[str], calls: list, results: list[dict]) -> None:
     failed |= {name for name, is_error in outcome if is_error}
 
 
-# We define report_with_gaps(): it runs the team and returns (-> tuple) the report, the errors the coordinator received, who did send a report, and whose work is still missing at the end.
-def report_with_gaps(client, question: str, took, log=quiet) -> tuple[dict, list[dict], list[str], set[str]]:
-    # We start three records in one line: errors and came_through as empty lists, failed as an empty set.
-    errors, came_through, failed = [], [], set()
+# report_with_gaps(): runs the team with a deadline on each subagent's tools, and returns the report with what failed.
+#   def report_with_gaps(...)  makes a function with this name; main()
+#                              below runs it
+#   client                     the connection to the model
+#   question: str              input: the research question, "Three
+#                              topics: (1) hybrid work and resignations…"
+#   took                       input: how many seconds a tool call takes,
+#                              demo.SlowSearch(): 6, then 60
+#   log=quiet                  where the log goes; quiet writes it nowhere
+#   -> TeamOutcome             returns the report, the errors the
+#                              coordinator received, who did send a report,
+#                              and whose work is still missing at the end
+def report_with_gaps(client, question: str, took, log=quiet) -> TeamOutcome:
+    # We start errors as an empty list: the errors the coordinator receives.
+    errors = []
 
-    # We define run_one(): it runs one Agent call with a deadline on its tools, and returns its tool_result (-> dict).
+    # We start came_through as an empty list: the subagents whose report did arrive.
+    came_through = []
+
+    # We start failed as an empty set (set()): the researchers whose work is still missing.
+    failed = set()
+
+    # run_one(): runs one Agent call with a deadline on its tools.
+    #   def run_one(...)  makes a function with this name; run_together()
+    #                     calls it once for each Agent call
+    #   call              input: one Agent call of the coordinator, such as
+    #                     subagent_type "web-search"
+    #   -> dict           returns its tool_result
     def run_one(call) -> dict:
         # partial starts empty for this subagent; with_deadline() puts every tool result into it as it arrives.
         partial: list[dict] = []
@@ -62,19 +91,40 @@ def report_with_gaps(client, question: str, took, log=quiet) -> tuple[dict, list
 
         # Step 4:
 
-        # run_call() runs the subagent with run_tool=with_deadline(partial, took, log), its tools with a time limit; a timeout comes back as an error tool_result with partial in it, not as an exception.
+        # run_call() runs the subagent with its tools under a time limit; a timeout comes back as an error tool_result with partial in it, not as an exception.
+        #   with_deadline(...)  the subagent's tools, with a deadline;
+        #                       each result also goes into partial
+        #   run_tool=...        the tools the subagent uses
+        #   run_call(...)       runs the subagent with client, call and
+        #                       partial, and gives its tool_result
         return run_call(client, call, partial, run_tool=with_deadline(partial, took, log))
 
-    # We define run_calls(): talk() calls it with the Agent calls of one response; it runs them, records what happened and returns the results.
+    # run_calls(): runs the Agent calls of one response, records what happened and returns the results.
+    #   def run_calls(...)  makes a function with this name; talk() calls it
+    #                       with the Agent calls of one response
+    #   calls: list         input: the Agent calls of that response
+    #   -> list[dict]       returns one tool_result for each call
     def run_calls(calls: list) -> list[dict]:
         # run_together(calls, run_one) runs the calls of this response, at the same time with --live, and gives their results in order.
         results = run_together(calls, run_one)
 
-        # We read the errors from the messages the coordinator is about to get (json.loads turns each error's text back into a dict), so the checks test what was sent.
-        errors.extend(json.loads(r["content"]) for r in results if r["is_error"])
+        # We go through the results one at a time, in their order, to read the errors the coordinator is about to get.
+        for result in results:
+            # If the result is an error (its "is_error" is True), we keep it.
+            if result["is_error"]:
+                # json.loads() turns the error's text back into a dict, so the checks test what was sent.
+                error = json.loads(result["content"])
 
-        # zip() pairs each call with its result, and we note the name of every subagent whose result is not an error.
-        came_through.extend(c.input["subagent_type"] for c, r in zip(calls, results) if not r["is_error"])
+                # We add the error at the end of errors.
+                errors.append(error)
+
+        # We go through each call with its result: zip() pairs them.
+        #   zip(calls, results)      pairs each call with its result
+        #   for call, result in ...  fills two names from each pair
+        for call, result in zip(calls, results):
+            # If the result is not an error, we note the name of the subagent that sent it: "document-analyst".
+            if not result["is_error"]:
+                came_through.append(call.input["subagent_type"])
 
         # update_failed() changes the set failed: a researcher that reported is taken out, one that failed is added.
         update_failed(failed, calls, results)
@@ -88,10 +138,17 @@ def report_with_gaps(client, question: str, took, log=quiet) -> tuple[dict, list
 
     # Step 5:
 
-    # coordinate() runs the coordinator with this file's PROMPT; output_config=json_format(REPORT_SCHEMA) makes its final reply match REPORT_SCHEMA, with its coverage_gaps field.
+    # coordinate() runs the coordinator with this file's PROMPT, and its final reply must match REPORT_SCHEMA, with its coverage_gaps field.
+    #   coordinate(client, question, ...)  runs the coordinator on question
+    #   run_calls                          runs the Agent calls it makes
+    #   prompt=PROMPT                      the coordinator's instructions
+    #   json_format(REPORT_SCHEMA)         asks for JSON in this shape
+    #   output_config=...                  passes that on with the request
     output = coordinate(client, question, run_calls, prompt=PROMPT, output_config=json_format(REPORT_SCHEMA))
 
     # read_json(output) turns the final reply into the report; errors, came_through and failed are what run_calls(calls) recorded on the way.
+    #   read_json(output)  the report, as a dict
+    #   ..., errors, ...   four values, returned as one tuple
     return read_json(output), errors, came_through, failed
 
 
@@ -99,11 +156,21 @@ def report_with_gaps(client, question: str, took, log=quiet) -> tuple[dict, list
 
 #   Bad practice: trusting the report's own coverage_gaps: a gap left out looks like full coverage, and the reader can't tell.
 
-# We define unnamed_gaps(): it returns the failed subagents that the report's coverage_gaps leave out, as a sorted list (-> list).
+# unnamed_gaps(): gives the failed subagents that the report's coverage_gaps leave out.
+#   def unnamed_gaps(...)  makes a function with this name; main() below
+#                          calls it
+#   failed: set[str]       input: the researchers that failed:
+#                          {"web-search"}
+#   gaps: list[dict]       input: the report's coverage_gaps, each with
+#                          "topic", "agent" and "reason"
+#   -> list[str]           returns those not named, sorted: [] when all are
 def unnamed_gaps(failed: set[str], gaps: list[dict]) -> list[str]:
     # Step 6:
 
     # We make a set of the agents the gaps name (the braces are a short for loop), take them away from failed with -, and sort what is left.
+    #   {gap["agent"] for gap in gaps}  the agents named: {"web-search"}
+    #   failed - {...}                  the failed ones not among them
+    #   sorted(...)                     those, as a list in a-z order
     return sorted(failed - {gap["agent"] for gap in gaps})
 
 

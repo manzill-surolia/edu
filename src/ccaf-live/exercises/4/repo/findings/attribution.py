@@ -28,42 +28,126 @@ def percentages(value: str) -> set[str]:
 
 #   Bad practice: accepting the synthesis draft as written: a statement can keep a number and lose its source, and a whole finding can vanish, with nothing to flag it.
 
-# We define citation_problems(): it returns what is wrong with the links between statements and findings, as a list of texts the subagent can act on (-> list).
+# citation_problems(): says what is wrong with the links between statements and findings, in words the subagent can act on.
+#   def citation_problems(...)  makes a function with this name;
+#                               synthesise() in synthesis/drafts.py runs
+#                               it on each draft
+#   statements: list[dict]      input: the draft's statements, [{"text":
+#                               "...", "finding_ids": ["F1", "F2"]}, ...]
+#   findings: dict              input: the checked findings by id,
+#                               {"F1": {...}, "F2": {...}, "F3": {...}}
+#   -> list[str]                returns the problems, one text each:
+#                               "F3 is not used in any statement"
 def citation_problems(statements: list[dict], findings: dict) -> list[str]:
     # Step 5:
 
-    # cited is the set of every finding id that some statement cites (the braces are a short double for loop).
-    cited = {i for s in statements for i in s["finding_ids"]}
+    # We start cited as an empty set; it will hold every finding id that some statement cites, each once.
+    cited = set()
 
-    # A statement with no finding_ids has no source at all, so it gets a problem line (the brackets are a short for loop).
-    problems = [f"no finding given for: {s['text']}" for s in statements if not s["finding_ids"]]
+    # We go through the statements one by one.
+    for statement in statements:
+        # We add each id the statement cites to cited (a set keeps one copy of an id that two statements cite).
+        for finding_id in statement["finding_ids"]:
+            cited.add(finding_id)
 
-    # An id that is not in findings was made up, or mistyped: cited - set(findings) keeps those ids, sorted.
-    problems += [f"{i} does not exist" for i in sorted(cited - set(findings))]
+    # We start problems as an empty list; it gets one line for every link that is wrong.
+    problems = []
+
+    # We go through the statements again, to find those with no source.
+    for statement in statements:
+        # If a statement has no finding_ids, it has no source at all, so we add a problem line that quotes its text.
+        if not statement["finding_ids"]:
+            problems.append(f"no finding given for: {statement['text']}")
+
+    # We keep the ids that are cited but are not in findings: made up, or mistyped. sorted() puts them in order.
+    #   set(findings)          the ids of the findings: {"F1", "F2", "F3"}
+    #   cited - set(findings)  the cited ids that are not among them
+    #   sorted(...)            those ids as a list, in order: ["F4"]
+    unknown_ids = sorted(cited - set(findings))
+
+    # We add one problem line for each of those ids.
+    for finding_id in unknown_ids:
+        problems.append(f"{finding_id} does not exist")
 
     # A percentage must be in an excerpt that its statement cites: this catches a wrong source, and an average nobody published.
-    for s in statements:
-        # We join the evidence of every real finding the statement cites into one text, excerpts.
-        excerpts = " ".join(findings[i]["content"]["evidence"] for i in s["finding_ids"] if i in findings)
+    for statement in statements:
+        # We start an empty list for the evidence of the findings this statement cites.
+        evidence_texts = []
 
-        # percentages(value) finds the numbers with a % sign; `:=` keeps in stray those of the statement that no excerpt has (other links between words and sources still need a reader).
-        if s["finding_ids"] and (stray := percentages(s["text"]) - percentages(excerpts)):
-            problems.append(f"{', '.join(sorted(stray))} is not in the cited findings: {s['text']}")
+        # We go through the ids the statement cites.
+        for finding_id in statement["finding_ids"]:
+            # If the id is a real finding, we add its evidence; an unknown id was already reported above.
+            if finding_id in findings:
+                evidence_texts.append(findings[finding_id]["content"]["evidence"])
 
-    # Last, a finding that no statement uses is a problem too, since its source would drop out of the report; we return all problems together.
-    return problems + [f"{i} is not used in any statement" for i in findings if i not in cited]
+        # We join those excerpts into one text, excerpts, with a space between them.
+        excerpts = " ".join(evidence_texts)
+
+        # If the statement cites nothing, we go on to the next one: it was reported above, and there are no excerpts to compare with.
+        if not statement["finding_ids"]:
+            continue
+
+        # percentages() finds the numbers with a % sign in the statement's text: {"25%"}.
+        statement_percentages = percentages(statement["text"])
+
+        # We find the percentages of the cited excerpts the same way.
+        cited_percentages = percentages(excerpts)
+
+        # stray keeps the statement's percentages that no cited excerpt has (other links between words and sources still need a reader).
+        stray = statement_percentages - cited_percentages
+
+        # If there are stray percentages, the statement says something its sources don't, so we report it.
+        if stray:
+            # We put the stray percentages in order and join them with commas: "20%, 28%".
+            #   sorted(stray)   the percentages as a list, in order
+            #   ", ".join(...)  one text, a comma between them
+            stray_text = ", ".join(sorted(stray))
+
+            # We add a problem line: the stray percentages, then the statement's text.
+            problems.append(f"{stray_text} is not in the cited findings: {statement['text']}")
+
+    # We start an empty list for the findings that no statement uses: their source would drop out of the report.
+    unused = []
+
+    # We go through the ids of the findings, in their order.
+    for finding_id in findings:
+        # If no statement cites the id, we add a problem line for it.
+        if finding_id not in cited:
+            unused.append(f"{finding_id} is not used in any statement")
+
+    # We return all problems together: the ones found above, then the unused findings (+ makes a new list).
+    return problems + unused
 
 
 #   Good practice: build citations in code from stored metadata and let the model choose only the id, so it can't invent a source or a date.
 
 #   Bad practice: letting the model type the source and date into its text: a wrong date, or a study that doesn't exist, looks exactly like a real citation.
 
-# We define cite(): it writes the citation of one finding from its stored metadata, as text (-> str).
+# cite(): writes the citation of one finding from its stored metadata.
+#   def cite(...)  makes a function with this name; main() below and
+#                  render() in synthesis/report.py call it
+#   finding: dict  input: one checked finding, with its "metadata":
+#                  {"source": "council-staff-survey.pdf",
+#                  "published": "2025-01-20"}
+#   -> str         returns "council-staff-survey.pdf, 2025-01-20"
 def cite(finding: dict) -> str:
     # Step 6:
 
-    # We return the source and the published date from the metadata, or 'no date' when published is empty.
-    return f"{finding['metadata']['source']}, {finding['metadata']['published'] or 'no date'}"
+    # We take the metadata that Research.add() checked and stored with the finding.
+    metadata = finding["metadata"]
+
+    # We read the source: the address or file name, as the tool gave it.
+    source = metadata["source"]
+
+    # We read the published date, which is None when the source states none.
+    published = metadata["published"]
+
+    # If there is no date (None or an empty text), we write "no date" in its place, so a missing date is never made up.
+    if not published:
+        return f"{source}, no date"
+
+    # We return the source and its published date: "council-staff-survey.pdf, 2025-01-20".
+    return f"{source}, {published}"
 
 
 def main() -> None:
