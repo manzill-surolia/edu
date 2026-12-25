@@ -121,7 +121,7 @@
       "why": [
         "Key principle: Refine a report until its gaps are closed or have had a fair search, and then name what stays open."
       ],
-      "source": "live-case-studies3#/5-parallel-searches/coordinator/coverage.py"
+      "source": "live-example3#/coordinator/pipeline.py"
     },
     {
       "id": "a6-d1-11",
@@ -183,7 +183,7 @@
       "why": [
         "Key principle: Record a failed check as failed. If it leaves no trace, it reads like a check that found nothing."
       ],
-      "source": "live-case-studies1#/3-case-facts/facts/case_facts.py"
+      "source": "live-example1#/agent/case_facts.py"
     },
     {
       "id": "a6-d1-13",
@@ -246,7 +246,7 @@
       "why": [
         "Key principle: An integration pass can only find what its request holds, so it needs the files and not the findings about them."
       ],
-      "source": "live-case-studies5#/2-multi-pass-review/review/multi_pass.py"
+      "source": "live-example5#/review/multi_pass.py"
     },
     {
       "id": "a6-d3-01",
@@ -310,7 +310,7 @@
       "why": [
         "Key principle: The project level is shared only through version control. A rule that git leaves out is as private as one in a home folder."
       ],
-      "source": "live-case-studies2#/1-claude-md-hierarchy/audit/standards.py"
+      "source": "live-domain3#/memory/who_gets_what.py"
     },
     {
       "id": "a6-d1-14",
@@ -444,7 +444,7 @@
       "why": [
         "Key principle: Several valid ways and an open decision call for a plan, also in two files. A clear change goes straight to the edit, also in code that everything shares."
       ],
-      "source": "live-case-studies2#/3-plan-mode/demo/requests.json"
+      "source": "live-example2#/workflow/plan_or_direct.py"
     },
     {
       "id": "a6-d2-05",
@@ -565,7 +565,7 @@
       "why": [
         "Key principle: Plan every round of a batch with the full 24 hours. If less time is left before the deadline, the few requests that failed go through the Messages API."
       ],
-      "source": "live-case-studies6#/4-batch-routing/routing/router.py"
+      "source": "live-domain4#/batches/batch_desk.py"
     },
     {
       "id": "a6-d2-02",
@@ -629,7 +629,7 @@
       "why": [
         "Key principle: Every kind of question needs one owner. A description says where its tool's job stops and which tool takes over."
       ],
-      "source": "live-case-studies4#/1-search-tools/mcp_server/tool_descriptions.py"
+      "source": "live-example4#/mcp_server/descriptions.py"
     },
     {
       "id": "a6-d5-08",
@@ -690,7 +690,7 @@
       "why": [
         "Key principle: Confidence says how sure the model is of its reading. Documents that are ambiguous or contradict themselves need a signal of their own, and a person."
       ],
-      "source": "live-case-studies6#/3-calibration/review/routing.py"
+      "source": "live-example6#/review/routing.py"
     },
     {
       "id": "a6-d1-03",
@@ -752,7 +752,7 @@
       "why": [
         "Key principle: Check a decomposition against the whole topic, not against a number of subtasks."
       ],
-      "source": "live-case-studies3#/1-topic-coverage/coordinator/topic_map.py"
+      "source": "live-example3#/coordinator/decompose.py"
     },
     {
       "id": "a6-d5-03",
@@ -884,7 +884,7 @@
       "why": [
         "Key principle: Shared servers belong in the project's .mcp.json. An MCP tool also has to explain itself well enough to be chosen over a built-in tool."
       ],
-      "source": "live-case-studies4#/1-search-tools/.mcp.json"
+      "source": "live-example4#/.mcp.json"
     },
     {
       "id": "a6-d4-06",
@@ -943,7 +943,7 @@
       "why": [
         "Key principle: A schema guarantees the shape of a result, not that its values agree. Where one value follows from others, work it out in code."
       ],
-      "source": "live-case-studies2#/5-ci-findings/.claude/schemas/pr-review-schema.json"
+      "source": "live-example5#/ci/gate.py"
     },
     {
       "id": "a6-d3-10",
@@ -1002,7 +1002,7 @@
       "why": [
         "Key principle: In test-driven iteration the expected results are the fixed point. If the author of the code can change them, a pass proves nothing."
       ],
-      "source": "live-case-studies2#/4-example-driven/.claude/settings.json"
+      "source": "live-domain3#/.claude/settings.json"
     },
     {
       "id": "a6-d5-01",
@@ -1253,7 +1253,7 @@
       "why": [
         "Key principle: Examples teach more than the text around them. If null is a right answer, one of the examples has to give it, with the reason."
       ],
-      "source": "live-case-studies6#/3-calibration/extraction/prompt.py"
+      "source": "live-example6#/extraction/examples.py"
     },
     {
       "id": "a6-d2-01",
@@ -1315,7 +1315,7 @@
       "why": [
         "Key principle: A tool description is a contract. It has to say what really comes back, and it has to change together with the code."
       ],
-      "source": "live-case-studies1#/2-tool-descriptions/mcp_server/order_tools.py"
+      "source": "live-example1#/mcp_server/schemas.py"
     },
     {
       "id": "a6-d2-04",
@@ -1373,7 +1373,7 @@
       "why": [
         "Key principle: An error has to carry what the next decision needs: the kind of failure, partial results, what is missing and a way on."
       ],
-      "source": "live-case-studies3#/3-structured-errors/subagents/search.py"
+      "source": "live-example3#/tools/errors.py"
     },
     {
       "id": "a6-d5-02",
@@ -1498,7 +1498,7 @@
       "why": [
         "Key principle: stop_reason says why a reply ended. Only end_turn is a normal end, so every other value has to be shown as unfinished."
       ],
-      "source": "live-case-studies4#/3-explorer-loop/before/explorer.py"
+      "source": "live-example4#/agent/loop.py"
     },
     {
       "id": "a6-d5-06",
@@ -1563,7 +1563,7 @@
       "why": [
         "Key principle: A subagent keeps its reading out of your context, and your context out of its own. Sum up the last phase and put that into the prompt for the next one."
       ],
-      "source": "live-case-studies2#/2-team-commands/.claude/skills/analyze-codebase/SKILL.md"
+      "source": "live-example2#/.claude/skills/map-legacy/SKILL.md"
     },
     {
       "id": "a6-d1-01",
@@ -1698,7 +1698,7 @@
       "why": [
         "Key principle: A retry helps when a value was misread. Check the answer against the source and not only against the rule that failed, and stop when the same answer comes back."
       ],
-      "source": "live-case-studies6#/2-validation-retry/extraction/pipeline.py"
+      "source": "live-example6#/validation/retry.py"
     },
     {
       "id": "a6-d3-12",
@@ -1761,7 +1761,7 @@
       "why": [
         "Key principle: A schema guarantees the form of the output, not that a value is true. Let code compute what can be computed, and give it to Claude to copy."
       ],
-      "source": "live-case-studies2#/5-ci-findings/ci/diff_lines.py"
+      "source": "live-example5#/review/sources.py"
     },
     {
       "id": "a6-d1-09",
@@ -1943,7 +1943,7 @@
       "why": [
         "Key principle: Glob says which files there are. Grep says which files contain something. Who uses a module is a question about contents."
       ],
-      "source": "live-case-studies4#/3-explorer-loop/agent/tools.py"
+      "source": "live-example4#/agent/coding_tools.py"
     },
     {
       "id": "a6-d4-08",
@@ -2124,7 +2124,7 @@
       "why": [
         "Key principle: A batch request gets one answer, with no one there to run your tools. Work that needs them in between either gets its context up front or goes through the Messages API."
       ],
-      "source": "live-case-studies5#/3-prompt-sample/refine/request.py"
+      "source": "live-example5#/ci/nightly_batch.py"
     },
     {
       "id": "a6-d1-12",
@@ -2367,7 +2367,7 @@
       "why": [
         "Key principle: A subagent knows only what its prompt holds. Repair a gap where the source is still known, not one step later."
       ],
-      "source": "live-case-studies3#/2-claim-sources/coordinator/pipeline.py"
+      "source": "live-example3#/coordinator/pipeline.py"
     },
     {
       "id": "a6-d1-10",
@@ -2437,7 +2437,7 @@
       "why": [
         "Key principle: A hook gives a guarantee only if it runs for the right tool and if its own failure stops the call."
       ],
-      "source": "live-case-studies1#/1-tool-ordering/agent/options.py",
+      "source": "live-example1#/agent/sdk_agent.py",
       "select": 2
     },
     {
@@ -2619,7 +2619,7 @@
       "why": [
         "Key principle: Edit changes one place and leaves the rest of the file alone. Write replaces everything, so whatever was not read is lost."
       ],
-      "source": "live-case-studies4#/3-explorer-loop/agent/normalizer.py"
+      "source": "live-example4#/agent/coding_tools.py"
     },
     {
       "id": "a6-d4-11",
@@ -2802,7 +2802,7 @@
       "why": [
         "Key principle: A failed search and a search that finds nothing are two different answers. Reporting either one as the other misleads everybody who builds on it."
       ],
-      "source": "live-case-studies3#/3-structured-errors/subagents/search.py"
+      "source": "live-example3#/tools/search_web.py"
     },
     {
       "id": "a6-d1-08",
@@ -2927,7 +2927,7 @@
       "why": [
         "Key principle: When words are clear but the results still miss the point, show a good and a bad case side by side, with the reason that separates them."
       ],
-      "source": "live-case-studies5#/3-prompt-sample/.claude/CLAUDE.md"
+      "source": "live-domain4#/examples/prompt.py"
     },
     {
       "id": "a6-d4-01",
@@ -2988,7 +2988,7 @@
       "why": [
         "Key principle: An exception needs a boundary as exact as the rule itself. Say where a pattern is fine and where the same pattern is a bug, and show code for both."
       ],
-      "source": "live-case-studies5#/1-review-criteria/.claude/CLAUDE.md"
+      "source": "live-example5#/prompts/criteria.md"
     },
     {
       "id": "a6-d4-12",
@@ -3107,7 +3107,7 @@
       "why": [
         "Key principle: Move a command into the project, don't copy it. An old copy in a home folder hides the team's version, for its owner only."
       ],
-      "source": "live-case-studies2#/2-team-commands/checks/discovery.py"
+      "source": "live-example2#/checks/commands_and_skills.py"
     },
     {
       "id": "a6-d3-11",
@@ -3293,7 +3293,7 @@
       "why": [
         "Key principle: Check claims against findings in both directions. A claim without a finding is made up, and a finding without a claim is often the other side of a conflict."
       ],
-      "source": "live-case-studies3#/2-claim-sources/provenance/report.py"
+      "source": "live-example3#/provenance/conflicts.py"
     },
     {
       "id": "a6-d3-02",
@@ -3417,7 +3417,7 @@
       "why": [
         "Key principle: A gate has to be certain, and its denial has to say how to get through it."
       ],
-      "source": "live-case-studies1#/1-tool-ordering/hooks/verify_first.py"
+      "source": "live-example1#/hooks/refund_guard.py"
     },
     {
       "id": "a6-d5-07",
@@ -3478,7 +3478,7 @@
       "why": [
         "Key principle: A confidence is worth what labelled data show. Where surer answers aren't right more often, no limit helps, and people check until the extraction is better."
       ],
-      "source": "live-case-studies6#/3-calibration/calibration/thresholds.py"
+      "source": "live-example6#/review/calibration.py"
     },
     {
       "id": "a6-d3-05",
@@ -3541,7 +3541,7 @@
       "why": [
         "Key principle: All rules that match a file load together, and none overrides another. Rules that disagree must not match the same file."
       ],
-      "source": "live-case-studies4#/2-path-rules/checks/coverage.py"
+      "source": "live-domain3#/rules/move_to_rules.py"
     },
     {
       "id": "a6-d1-06",
@@ -3603,7 +3603,7 @@
       "why": [
         "Key principle: Start independent subagents in one reply. A subagent that needs their results starts after them, with the results in its prompt."
       ],
-      "source": "live-case-studies3#/5-parallel-searches/coordinator/spawning.py"
+      "source": "live-example3#/coordinator/decompose.py"
     },
     {
       "id": "a6-d2-03",

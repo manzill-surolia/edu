@@ -1,8 +1,0 @@
-# Read once at start-up. This file is not Python.
-[mail]
-smtp_host = "mail.example.com"
-smtp_timeout = 10
-
-[cache]
-# UserService asks the database again after this many seconds.
-people_seconds = 60

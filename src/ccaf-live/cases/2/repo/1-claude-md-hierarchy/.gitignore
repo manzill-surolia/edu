@@ -1,8 +1,0 @@
-# Your key lives in .env: never commit it.
-.env
-.venv/
-__pycache__/
-
-# Claude Code files that are yours alone, not the team's
-CLAUDE.local.md
-.claude/settings.local.json

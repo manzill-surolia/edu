@@ -1,6 +1,0 @@
-LARKFIELD INSURANCE   claim form, scanned
-claim_id     CLM-2002
-claim_date   03/04/2024
-policy_no    PN-90433
-amount       USD 1,900.00
-details      Fallen tree on the garden wall

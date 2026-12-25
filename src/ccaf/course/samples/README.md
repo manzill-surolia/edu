@@ -18,10 +18,10 @@ samples/<module>/<ref>-<name>.<ext>
 | 2B.03 | `samples/2B/2B.03-server.py`, `samples/2B/2B.03-client.ts` |
 | PX.01 | `samples/PX/PX.01.md` |
 
-Then rebuild:
+Then rebuild from the repo root:
 
 ```powershell
-python build_site.py
+python build.py --strict
 ```
 
 - **Matching:** the build matches files by name only, so the folder just keeps things tidy. Refs are case-insensitive (`1a.01.py` works).

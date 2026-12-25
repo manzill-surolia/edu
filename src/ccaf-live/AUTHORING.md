@@ -1,7 +1,7 @@
 # Writing a live example or exercise
 
-One folder per web page: `scenarios/N/` (6 programs) or `exercises/N/` (5 programs, one per step); `cases/N/` and
-`domains/N/` have a section each further down, and everything before it applies to them too. A "page" below is one
+One folder per web page: `scenarios/N/` (6 programs) or `exercises/N/` (5 programs, one per step); `domains/N/`
+has a section further down, and everything before it applies to them too. A "page" below is one
 program with its key files, an entry in `pages.json`; its id (S1.3) is in `pages.json` only: never on the web page and
 never in the project's files, which read like a real project's code (the build checks this).
 **`scenarios/1/` is the pattern**: read its `pages.json` and its whole `repo/` first.
@@ -32,7 +32,7 @@ other is a slim bar. Nothing else goes in the right pane: no notes, traps or tas
   4. Then the rest, as the project needs: `## How it works` (the diagram and the line to remember), `## Open it in Claude
      Code` (what each Claude Code file does). The build checks the first two headings and that the tree names every
      top-level folder and every file a page lists.
-- **A README in every folder**, in the style of `../ccaf-code/repo`: a small table (file, what it does), a diagram
+- **A README in every folder**: a small table (file, what it does), a diagram
   or table where it helps, and one line to remember. Not inside `.claude/`, where Claude Code would load it as a command,
   rule or agent; the project's README explains those files. A small sub-folder may be explained in the README above it.
 - **`__init__.py`** (one docstring line) in every folder that holds code you run or import.
@@ -46,7 +46,7 @@ other is a slim bar. Nothing else goes in the right pane: no notes, traps or tas
 
 The code is a real project's code. **No exam notes in any file**: no WHAT THE EXAM TESTS, no KEY IDEAS, no Distractor
 lines, no domain line, no page id (C2.3, S1.3, D3.4, E1.2). The exam's own text is in the right pane, and the exam's
-notes are in the cheat sheets and practice assessments: one place each. The build fails on any of them in `repo/`.
+notes are in the practice assessments: one place each. The build fails on any of them in `repo/`.
 
 Every Python file of a page starts with a docstring in lines of at most 76 characters (wider ones wrap in the code pane):
 
@@ -83,8 +83,7 @@ hold a comment: its folder README and the page's program explain it. The build c
 - `moved`: old address -> new file, for every file or folder an earlier version had at another path. Leave out paths that still exist.
 - `say` ties every step to the guide: `{"words of the right pane": step}` (or `[steps]`). Each phrase (two or more
   words, or a name from the code such as `process_refund`) is word for word in the text the right pane shows for the
-  page (the scenario's text, the exercise's step, the case study's sheet but not its questions or options, or the
-  page's task statements in `tasks.json`) and in that step's text in `steps.json`; every step's `action` holds one of its
+  page (the scenario's text, the exercise's step, or the page's task statements in `tasks.json`) and in that step's text in `steps.json`; every step's `action` holds one of its
   phrases. On a domain page a bullet's `words` (below) tie its step, and `say` ties the steps no bullet leads to.
 - `links` (scenarios): a phrase that leads to a page id must be said in a step's text (`steps.json`) of that page (the link lights
   that step); one that leads to a file must be in that file or its folder's README, and names the place that shows
@@ -187,42 +186,6 @@ hold a comment: its folder README and the page's program explain it. The build c
 - **Exercises** end with `PASS ...` / `FAIL ...` lines, one per thing the exercise says to test or verify.
 - `common/` files are copied into every `repo/` with `--sync`; never edit the copies. No `.env`, no real-looking key.
 - `requirements.txt` lists exactly the packages this project imports, `.gitignore` what this project must keep out of git (`.env` always).
-
-## Case studies in code (`cases/N/`)
-
-One web page per scenario, `/CCAF/<scenario>/live-case-studies<N>`: every case study of the scenario
-(the "Case Study k" sections of its sheet in `../ccaf/CCAF Cases.xlsx`) as a project of its own, all in one tree.
-**`cases/1/` is the pattern**: read its `pages.json`, `repo/README.md` and the whole of `repo/1-tool-ordering/`.
-Check with `python build_live.py --only cases/N`.
-
-- **`repo/<k>-<few-words>/`** is one complete project for case study k (`1-tool-ordering`): everything above applies
-  to it on its own. Its own README (title `# Case study k: <the case study's title>`, then the same order), folder
-  READMEs, `tests/`, `requirements.txt`, `.gitignore`, the `common/` files. Nothing is shared between projects: a
-  reader opens one folder and runs it. Run its programs and tests from inside that folder.
-- **One program per project**, id `C<N>.<k>` (C1.2), which shows the case study's problem and then the fix. Where it
-  can, the run shows the problem first (the broken flow, in the scripted replies) and then the same request with the
-  fix in place. Its steps are the case study's implementation steps, in the order they happen in a run; the project's
-  README has a table "The case study's step | Where it is in this project | Steps in the run". The page shows that table
-  as **How the developer fixes it**, one timeline: each row in bold, and under it the program's steps it lists (`3, 4`,
-  or `–` when no step of the run does it). Every row names at least one file or folder of the project in backticks, and
-  every step of the program is listed in a row (the build checks both).
-- **`repo/README.md`** is the page's front page: `# Case studies N: <scenario title>`, one paragraph, `## Set up on
-  your computer` (once, for all projects), `## Project structure` (a tree from `ccaf-live-case-studiesN/`: every
-  project folder, its top-level folders and every file its page lists), then `## The case studies` (a table: case
-  study, the problem, the fix, the command). Nothing else sits beside the project folders.
-- **`pages.json`**: `title` (the scenario's, from `briefs.json`), `intro`, `moved`, and `projects`, one per case study
-  in the sheet's order: `folder`, `case` (its number), `title` (the case study's, as the sheet has it), `problem`,
-  `about` and `page` (`id`, `title`, `tasks`, `files`, and `run` when it isn't the first file).
-  - `problem` is the case study's problem statement **word for word from the sheet** (it is the owner's own text):
-    a list of paragraphs, `{"list": [lines]}` or `{"code": [lines]}`. Stop before the question. The build checks every
-    line against the sheet (`workbook.py`); print a sheet with
-    `python -c "import workbook; [print(l) for l in workbook.case_studies(N)[k-1]['lines'][:20]]"`.
-  - `about` is that project's own "How this project works" without `flow`: the developer steps are the one telling of
-    the run. Its paths are inside the project.
-  - No `links`: the right pane shows the scenario's text, then a section per case study: the problem, the developer steps, how it works.
-  - The page opens on all projects. Once a case study is chosen (its title, its folder, or the buttons above the tree),
-    the tree and the right pane show that project alone.
-- The page shows no questions. Don't copy the sheet's MCQ options or explanations into code, README or `pages.json`.
 
 ## A domain in code (`domains/N/`)
 

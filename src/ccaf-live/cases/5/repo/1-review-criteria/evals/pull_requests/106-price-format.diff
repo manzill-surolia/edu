@@ -1,9 +1,0 @@
-diff --git a/api/format.js b/api/format.js
-new file mode 100644
---- /dev/null
-+++ b/api/format.js
-@@ -0,0 +1,4 @@
-+const path = require('node:path');
-+
-+exports.price = (c) => `$${(c / 100).toFixed(2)}`;
-+exports.total = (items) => items.reduce((s, i) => s + i.price * i.qty, 0);

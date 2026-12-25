@@ -1,6 +1,0 @@
-{
-  "FR-101": {"totalRevenue": 5000000, "totalExpenses": 3000000, "netIncome": 2000000},
-  "FR-102": {"totalRevenue": 8417000, "totalExpenses": 6102000, "netIncome": 2315000},
-  "FR-103": {"totalRevenue": 3640000, "totalExpenses": null, "netIncome": null},
-  "FR-104": {"totalRevenue": 6200000, "totalExpenses": 4700000, "netIncome": 1400000}
-}

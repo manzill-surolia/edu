@@ -1,6 +1,0 @@
-LARKFIELD INSURANCE   claim form, scanned
-claim_id     CLM-2003
-claim_date   (MM/DD/YYYY) 03/04/2024
-policy_no    PN-90458
-amount       USD 315.00
-details      Cracked phone screen

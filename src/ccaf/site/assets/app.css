@@ -13,8 +13,8 @@
  * build_site.SHELL; offline, the stacks fall back to system fonts.
  *
  * Sections: tokens, base, topbar, layout, nav, content, code (incl. notes and
- * walk-through), explainers (problem / solution / flow), tables, pager, AI
- * rail, home, responsive.
+ * walk-through), cheat sheets, mcq cards, tables, pager, AI rail, home,
+ * responsive.
  */
 
 :root {
@@ -35,12 +35,11 @@
   --code-fg: #ffffff;
   --code-comment: #79b8ff;
   --code-border: #000000;
-  /* Explainer: the Problem card and the flow's lines. */
+  /* Warnings (anti-patterns, a card's badge) and the MCQ tracker's lines. */
   --problem-bg: #fff7ed;
   --problem-border: #fed7aa;
   --problem-text: #9a3412;
   --flow-line: #9aa3af;
-  --flow-step: .6s;
   /* MCQ cards: the correct option, and a wrong pick. */
   --correct-bg: #ecfdf3;
   --correct-border: #86d9a6;
@@ -263,8 +262,7 @@ body.drawer-open { overflow: hidden; }
 /* ---------------------------------------------------------------- nav */
 /* The left index: grouped page links; .is-current marks this page and
    .is-hidden is set by the filter in app.js. Titles use --text and labels
-   --nav-label, not the soft greys: the menu has to read at a glance. The
-   project guide copies these rules (../project-workflow/index.html, .cc-rail). */
+   --nav-label, not the soft greys: the menu has to read at a glance. */
 
 .nav-group + .nav-group { margin-top: 22px; }
 .nav-group-title {
@@ -490,8 +488,6 @@ body.drawer-open { overflow: hidden; }
   color: var(--code-comment);
   transition: background-color .4s ease;
 }
-/* "Step n:" ties the note to step n of the page's flow. */
-.code .note-step { font-weight: 700; }
 .code .note--sum {
   margin-bottom: .5em;
   padding-bottom: .5em;
@@ -500,10 +496,6 @@ body.drawer-open { overflow: hidden; }
   font-weight: 600;
 }
 .code.notes-off .note { display: none; }
-/* Anchor a flow step jumps to; zero-size, just before its note. */
-.code .step-at { display: block; height: 0; scroll-margin-top: calc(var(--topbar-h) + 60px); }
-/* After a flow step is clicked: its note and lines glow briefly (app.js). */
-.code .is-flash { background: rgba(121, 184, 255, .2); }
 
 /* Walk-through: one explanation at a time, its lines lit, the rest dimmed. */
 .code.wt-on .ln, .code.wt-on .note { opacity: .28; transition: opacity .2s ease, background-color .2s ease; }
@@ -550,695 +542,9 @@ body.drawer-open { overflow: hidden; }
   .code-label { padding-left: 14px; }
 }
 
-/* ---------------------------------------------------------------- explainers */
-/* <section class="explainer">, ported from the CCAF-2 course guide: a "How it
-   works" title, Problem and "How it's solved" cards, then the flow as lanes of
-   numbered steps (build_site.render_flow). A linked step (.is-linked) jumps to
-   the note that says "Step n:" in the code below. */
-
-.explainer { margin: 22px 0 30px; container-type: inline-size; }
-.explainer-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-  margin: 0 0 12px;
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -.005em;
-  line-height: 1.35;
-}
-.explainer-kicker {
-  padding: 2px 9px;
-  font-size: var(--fs-label);
-  font-weight: 700;
-  letter-spacing: .07em;
-  text-transform: uppercase;
-  color: var(--accent-text);
-  background: var(--accent-soft);
-  border-radius: 99px;
-}
-.ps { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
-.ps-cell { padding: 11px 14px 12px; border: 1px solid; border-radius: var(--radius); }
-.ps-cell h3 { margin: 0 0 4px; font-size: var(--fs-label); font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
-.ps-cell p { margin: 0; font-size: 14.5px; }
-.ps-problem { background: var(--problem-bg); border-color: var(--problem-border); }
-.ps-problem h3 { color: var(--problem-text); }
-.ps-solution { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 28%, transparent); }
-.ps-solution h3 { color: var(--accent-text); }
-
-.flow { margin: 0; padding: 10px 14px 16px; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius); }
-.flow-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-  font-size: var(--fs-label);
-  font-weight: 700;
-  letter-spacing: .07em;
-  text-transform: uppercase;
-  color: var(--text-faint);
-}
-.flow-hint { font-weight: 500; letter-spacing: .02em; text-transform: none; }
-.flow-replay {
-  margin-left: auto;
-  padding: 3px 11px;
-  font: inherit;
-  font-size: var(--fs-meta);
-  letter-spacing: .02em;
-  text-transform: none;
-  color: var(--accent-text);
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  cursor: pointer;
-}
-.flow-replay:hover { border-color: var(--accent); }
-.flow-replay:focus-visible, .flow-go:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-.flow-lanes { display: grid; gap: 14px; }
-.flow.has-labels .flow-lanes { grid-template-columns: max-content minmax(0, 1fr); align-items: center; column-gap: 14px; }
-.flow-lane { display: contents; }
-.flow-label { font-size: var(--fs-meta); font-weight: 650; color: var(--text-soft); }
-.flow-track { position: relative; min-width: 0; }
-.flow-lane.is-loop .flow-track { padding-bottom: 28px; }
-
-.flow-steps { display: flex; gap: 26px; margin: 0; padding: 0; list-style: none; }
-.flow-step {
-  position: relative;
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  padding: 8px 10px;
-  font-size: var(--fs-small);
-  line-height: 1.35;
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-}
-.flow-n {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
-  font-size: var(--fs-tiny);
-  font-weight: 700;
-  color: var(--accent-text);
-  background: var(--accent-soft);
-}
-.flow-text { min-width: 0; overflow-wrap: break-word; }
-/* The whole box of a linked step is the link; the number chip fills in. */
-.flow-go { position: absolute; inset: -1px; border-radius: 8px; }
-.flow-step.is-linked { cursor: pointer; }
-.flow-step.is-linked .flow-n { color: #fff; background: var(--accent); }
-.flow-step.is-linked:hover { border-color: var(--accent); }
-
-/* Arrow to the next step, drawn in the gap; ::after is the dot that travels along it. */
-.flow-arrow { position: absolute; top: 50%; right: -24px; width: 20px; height: 2px; margin-top: -1px; background: var(--flow-line); }
-.flow-arrow::before {
-  content: "";
-  position: absolute;
-  right: -3px;
-  top: -4px;
-  border-left: 7px solid var(--flow-line);
-  border-top: 5px solid transparent;
-  border-bottom: 5px solid transparent;
-}
-.flow-arrow::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: -3px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
-  opacity: 0;
-}
-
-/* Loop: a dashed return path from the last step's centre back up into the first's. */
-.flow-loop {
-  position: absolute;
-  top: calc(100% - 28px);
-  height: 20px;
-  left: calc((100% - (var(--n) - 1) * 26px) / (2 * var(--n)));
-  right: calc((100% - (var(--n) - 1) * 26px) / (2 * var(--n)));
-  border: 2px dashed var(--flow-line);
-  border-top: 0;
-  border-radius: 0 0 10px 10px;
-}
-.flow-loop::before {
-  content: "";
-  position: absolute;
-  left: -7px;
-  top: -2px;
-  border-bottom: 7px solid var(--flow-line);
-  border-left: 5px solid transparent;
-  border-right: 5px solid transparent;
-}
-.flow-loop > span {
-  position: absolute;
-  left: 50%;
-  bottom: -8px;
-  transform: translateX(-50%);
-  padding: 0 6px;
-  font-size: 11px;
-  line-height: 14px;
-  white-space: nowrap;
-  color: var(--text-soft);
-  background: var(--bg-sunken);
-}
-
-/* Animation: app.js adds .is-armed on load and .is-playing once the flow is in view.
-   Without JS (or with reduced motion) the diagram stays static and fully visible. */
-@keyframes flow-step {
-  0% { opacity: .3; transform: translateY(3px); }
-  45% { opacity: 1; transform: none; border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
-  100% { opacity: 1; transform: none; }
-}
-@keyframes flow-dot {
-  0% { opacity: 0; transform: translateX(0); }
-  20%, 80% { opacity: 1; }
-  100% { opacity: 0; transform: translateX(14px); }
-}
-@keyframes flow-dot-down {
-  0% { opacity: 0; transform: translateY(0); }
-  20%, 80% { opacity: 1; }
-  100% { opacity: 0; transform: translateY(10px); }
-}
-@keyframes flow-loop {
-  from { opacity: 0; clip-path: inset(-8px -12px -14px 100%); }
-  to { opacity: 1; clip-path: inset(-8px -12px -14px -12px); }
-}
-@keyframes flow-fade { from { opacity: 0; } to { opacity: 1; } }
-
-.flow.is-armed:not(.is-playing) .flow-step { opacity: .3; }
-.flow.is-armed:not(.is-playing) .flow-loop { opacity: 0; }
-.flow.is-playing .flow-step {
-  animation: flow-step 1s ease both;
-  animation-delay: calc(var(--i) * var(--flow-step));
-}
-.flow.is-playing .flow-arrow::after {
-  animation: flow-dot calc(var(--flow-step) * .9) ease-in-out both;
-  animation-delay: calc((var(--i) + .1) * var(--flow-step));
-}
-.flow.is-playing .flow-loop {
-  animation: flow-loop .7s ease both;
-  animation-delay: calc(var(--i) * var(--flow-step));
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .flow.is-playing .flow-step, .flow.is-playing .flow-loop, .flow.is-playing .flow-arrow::after { animation: none; }
-  .flow.is-armed .flow-step, .flow.is-armed .flow-loop { opacity: 1; }
-  .flow-replay { display: none; }
-  .code.wt-on .ln, .code.wt-on .note, .code .note { transition: none; }
-}
-
-/* Narrow: problem above solution. */
-@container (max-width: 600px) {
-  .ps { grid-template-columns: 1fr; }
-}
-
-/* Stacked flow: each lane runs top to bottom with the loop on its left. app.js
-   adds .is-stacked when a step box would be narrower than ~110px (a phone, or a
-   lane of 5-6 steps in a narrow column); without JS every flow is stacked. */
-.flow-label { justify-self: start; }
-:is(.flow.is-stacked, html:not(.js) .flow) .flow-hint { display: none; }
-:is(.flow.is-stacked, html:not(.js) .flow).has-labels .flow-lanes { grid-template-columns: minmax(0, 1fr); row-gap: 6px; }
-:is(.flow.is-stacked, html:not(.js) .flow) .flow-label { margin-top: 8px; }
-:is(.flow.is-stacked, html:not(.js) .flow) .flow-steps { flex-direction: column; gap: 20px; }
-:is(.flow.is-stacked, html:not(.js) .flow) .flow-step { flex: none; max-width: 460px; }
-:is(.flow.is-stacked, html:not(.js) .flow) .flow-arrow { top: auto; bottom: -19px; right: auto; left: 18px; width: 2px; height: 17px; margin: 0; }
-:is(.flow.is-stacked, html:not(.js) .flow) .flow-arrow::before {
-  right: auto;
-  left: -4px;
-  top: auto;
-  bottom: -3px;
-  border-top: 7px solid var(--flow-line);
-  border-left: 5px solid transparent;
-  border-right: 5px solid transparent;
-  border-bottom: 0;
-}
-:is(.flow.is-stacked, html:not(.js) .flow) .flow-arrow::after { left: -3px; top: 0; }
-.flow.is-stacked.is-playing .flow-arrow::after { animation-name: flow-dot-down; }
-:is(.flow.is-stacked, html:not(.js) .flow) .flow-lane.is-loop .flow-track { padding-bottom: 0; padding-left: 28px; }
-:is(.flow.is-stacked, html:not(.js) .flow) .flow-loop {
-  top: 17px;
-  bottom: 17px;
-  left: 6px;
-  right: auto;
-  width: 22px;
-  height: auto;
-  border: 2px dashed var(--flow-line);
-  border-right: 0;
-  border-radius: 10px 0 0 10px;
-}
-:is(.flow.is-stacked, html:not(.js) .flow) .flow-loop::before {
-  left: auto;
-  right: -4px;
-  top: -6px;
-  border-left: 7px solid var(--flow-line);
-  border-top: 5px solid transparent;
-  border-bottom: 5px solid transparent;
-  border-right: 0;
-}
-:is(.flow.is-stacked, html:not(.js) .flow) .flow-loop > span { left: -2px; bottom: auto; top: 50%; transform: translate(-50%, -50%) rotate(-90deg); }
-.flow.is-stacked.is-playing .flow-loop { animation-name: flow-fade; }
-
-/* ---------------------------------------------------------------- site-wide workflows */
-/* The "Workflows" pages after the practice assessments (build_site.journey_html):
-   a flow whose steps open the pages that teach them (.flow--pages, each step
-   with a page chip and id wf-n), decision cards (.choice), and the "Where this
-   fits" line that content pages carry back to them (.fits). */
-
-.journey-summary { margin: -12px 0 24px; max-width: 72ch; font-size: 16px; line-height: 1.6; color: var(--text-soft); }
-.journey-note { margin: 0 0 6px; max-width: 72ch; font-size: 14.5px; color: var(--text-soft); }
-.journey .explainer-title.doc-h { margin: 0 0 12px; font-size: 16px; font-weight: 700; letter-spacing: -.005em; }
-.journey .explainer-title.doc-h::after { content: none; }
-.journey-pages { margin-top: 8px; }
-
-/* A longer flow plays a little faster, so 20 steps take about 8 seconds. Lane
-   labels sit above their lanes, leaving the steps the full width (app.js fitFlow). */
-.flow--pages { --flow-step: .35s; }
-.flow--pages.has-labels .flow-lanes { grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
-.flow--pages .flow-label { margin-top: 6px; font-size: var(--fs-label); font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--accent-text); }
-.flow--pages .flow-steps { padding-top: 4px; }
-.flow--pages .flow-step { scroll-margin-top: calc(var(--topbar-h) + 90px); }
-/* The page a step opens, as a chip on the box's top edge ("3.1", "S2"). */
-.flow-ref {
-  position: absolute;
-  top: -8px;
-  right: 6px;
-  padding: 0 5px;
-  font: 600 var(--fs-tiny)/14px var(--mono);
-  color: var(--text-faint);
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: 99px;
-  pointer-events: none;
-}
-.flow-step.is-linked:hover .flow-ref { color: var(--accent-text); border-color: var(--accent); }
-/* Arriving from a "Where this fits" link: the step is ringed. */
-.flow-step:target { outline: 2px solid var(--accent); outline-offset: 3px; }
-
-/* "Where this fits", under a content page's source line. */
-.fits {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 5px 16px;
-  margin: -14px 0 24px;
-  padding: 8px 12px;
-  font-size: var(--fs-small);
-  line-height: 1.5;
-  color: var(--text-soft);
-  background: var(--bg-sunken);
-  border: 1px solid var(--border);
-  border-radius: 9px;
-}
-.fits-label { font-size: var(--fs-label); font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--accent-text); }
-.fits a { color: var(--accent-text); }
-.fits a:hover { text-decoration: underline; }
-.fits-item > a:first-child { font-weight: 650; }
-.fits-steps { margin-left: 2px; }
-/* A scenario page's way to its runnable code (src/ccaf-live). */
-
-/* Decision card: question box, a branch line, 2-4 option boxes, then the trap. */
-.choice {
-  --flow-step: .45s;
-  margin: 18px 0 24px;
-  padding: 10px 14px 14px;
-  background: var(--bg-sunken);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  container-type: inline-size;
-  scroll-margin-top: calc(var(--topbar-h) + 16px);
-}
-.choice-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--fs-label);
-  font-weight: 700;
-  letter-spacing: .07em;
-  text-transform: uppercase;
-  color: var(--text-faint);
-}
-.choice-kicker { padding: 2px 9px; color: var(--accent-text); background: var(--accent-soft); border-radius: 99px; }
-/* The question; a .doc-h so the TOC and scroll-spy see it. Its ::after is the stem down to the branch. */
-.choice-q:is(.doc-h, .tree-q) {
-  position: relative;
-  width: fit-content;
-  max-width: 100%;
-  margin: 10px auto 0;
-  padding: 9px 16px;
-  font-size: 15px;
-  font-weight: 650;
-  line-height: 1.35;
-  text-align: center;
-  background: var(--surface);
-  border: 1.5px solid var(--accent);
-  border-radius: 9px;
-  scroll-margin-top: calc(var(--topbar-h) + 60px);
-}
-.choice-q:is(.doc-h, .tree-q)::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  width: 2px;
-  height: 15px;
-  margin: 1px 0 0 -1px;
-  background: var(--flow-line);
-  transform-origin: top;
-}
-.choice-opts {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-  gap: 12px;
-  margin: 16px 0 0;
-  padding: 16px 0 0;
-  list-style: none;
-}
-/* The branch: a bar from the first option's centre to the last one's. */
-.choice-opts::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  height: 2px;
-  left: calc((100% - (var(--n) - 1) * 12px) / (2 * var(--n)));
-  right: calc((100% - (var(--n) - 1) * 12px) / (2 * var(--n)));
-  background: var(--flow-line);
-}
-.choice-opt { position: relative; display: flex; min-width: 0; }
-/* A drop from the bar into each option, ending in an arrowhead. */
-.choice-opt::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: -16px;
-  width: 2px;
-  height: 11px;
-  margin-left: -1px;
-  background: var(--flow-line);
-  transform-origin: top;
-}
-.choice-opt::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: -6px;
-  margin-left: -5px;
-  border-top: 6px solid var(--flow-line);
-  border-left: 5px solid transparent;
-  border-right: 5px solid transparent;
-}
-.choice-link {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 9px 11px 10px;
-  color: inherit;
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  transition: border-color .15s, box-shadow .15s;
-}
-.choice-link:hover { border-color: var(--accent); box-shadow: var(--shadow); }
-.choice-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.choice-name { font-size: 13.4px; font-weight: 650; line-height: 1.3; color: var(--accent-text); overflow-wrap: break-word; }
-.choice-when { font-size: var(--fs-small); line-height: 1.45; color: var(--text); overflow-wrap: break-word; }
-.choice-ref { margin-top: auto; padding-top: 4px; font: var(--fs-meta)/1.3 var(--mono); color: var(--text-faint); }
-.choice-link:hover .choice-ref { color: var(--accent-text); }
-.choice-trap {
-  margin: 12px 0 0;
-  padding: 8px 12px;
-  font-size: var(--fs-small);
-  line-height: 1.5;
-  background: var(--problem-bg);
-  border: 1px solid var(--problem-border);
-  border-radius: 8px;
-}
-.choice-trap b { margin-right: 6px; font-size: var(--fs-label); letter-spacing: .07em; text-transform: uppercase; color: var(--problem-text); }
-.choice-note { margin: 8px 0 0; font-size: var(--fs-small); color: var(--text-soft); }
-
-/* Narrow: the question sits left and the options stack along a vertical branch. */
-@container (max-width: 640px) {
-  .choice-q:is(.doc-h, .tree-q) { margin-left: 0; text-align: left; }
-  .choice-q:is(.doc-h, .tree-q)::after { left: 14px; }
-  .choice-opts { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 4px 0 0 30px; }
-  .choice-opts::before { top: 0; bottom: 24px; left: 13px; right: auto; width: 2px; height: auto; transform-origin: top; }
-  .choice-opt::before { left: -17px; top: 50%; width: 12px; height: 2px; margin: -1px 0 0; transform-origin: left; }
-  .choice-opt::after { left: -5px; top: 50%; margin: -5px 0 0; border: 5px solid transparent; border-left: 6px solid var(--flow-line); border-right: 0; }
-}
-
-/* Animation, like the flows: armed (dim) until in view, then the question lights,
-   the branch draws, each option lights in turn (--i) and the trap comes last. */
-@keyframes choice-grow-x { from { opacity: 1; transform: scaleX(0); } to { opacity: 1; transform: scaleX(1); } }
-@keyframes choice-grow-y { from { opacity: 1; transform: scaleY(0); } to { opacity: 1; transform: scaleY(1); } }
-.choice.is-armed:not(.is-playing) :is(.choice-q, .choice-link, .choice-trap) { opacity: .3; }
-.choice.is-armed:not(.is-playing) .choice-q::after,
-.choice.is-armed:not(.is-playing) .choice-opts::before,
-.choice.is-armed:not(.is-playing) .choice-opt::before,
-.choice.is-armed:not(.is-playing) .choice-opt::after { opacity: 0; }
-.choice.is-playing .choice-q { animation: flow-step 1s ease both; }
-.choice.is-playing .choice-q::after { animation: choice-grow-y .3s ease both; animation-delay: calc(var(--flow-step) * .6); }
-.choice.is-playing .choice-opts::before { animation: choice-grow-x .4s ease both; animation-delay: calc(var(--flow-step) * .6 + .25s); }
-.choice.is-playing .choice-opt::before { animation: choice-grow-y .25s ease both; animation-delay: calc(var(--i) * var(--flow-step) + .2s); }
-.choice.is-playing .choice-opt::after { animation: flow-fade .2s ease both; animation-delay: calc(var(--i) * var(--flow-step) + .4s); }
-.choice.is-playing .choice-link { animation: flow-step 1s ease both; animation-delay: calc(var(--i) * var(--flow-step) + .4s); }
-.choice.is-playing .choice-trap { animation: flow-step 1s ease both; animation-delay: calc(var(--i) * var(--flow-step) + .4s); }
-@container (max-width: 640px) {
-  .choice.is-playing .choice-opts::before { animation-name: choice-grow-y; }
-  .choice.is-playing .choice-opt::before { animation-name: choice-grow-x; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .choice.is-playing *, .choice.is-playing *::before, .choice.is-playing *::after { animation: none !important; }
-  .choice.is-armed :is(.choice-q, .choice-link, .choice-trap) { opacity: 1; }
-}
-
-/* ---------------------------------------------------------------- decision trees */
-/* A decision as a yes/no ladder (build_site.render_tree): the question, then
-   checks asked in order. Yes goes right to that check's answer (when it fits,
-   a code example, the page); No goes down to the next check; the last answer is
-   the fallback. app.js plays it once in view (.is-armed, .is-playing; --i is the
-   rung) and adds "Walk it" (.is-walking): Yes/No on the current check lights
-   one path. Static without JS, under reduced motion and in print. Headings stay
-   .doc-h, and the spy measures from the viewport, so the box may be positioned. */
-.tree {
-  --flow-step: .5s;
-  --rung: calc(var(--flow-step) * 2.2);
-  margin: 18px 0 26px;
-  padding: 10px 14px 14px;
-  background: var(--bg-sunken);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  container-type: inline-size;
-  scroll-margin-top: calc(var(--topbar-h) + 16px);
-}
-.tree:target { outline: 2px solid var(--accent); outline-offset: 3px; }
-.tree .choice-q:is(.doc-h, .tree-q) { margin: 10px 0 0; text-align: left; }
-.tree .choice-q:is(.doc-h, .tree-q)::after { left: 22px; height: 13px; }
-.tree-walk-btn {
-  margin-left: auto;
-  padding: 3px 10px;
-  font: 600 var(--fs-meta)/1.4 var(--sans);
-  letter-spacing: .02em;
-  text-transform: none;
-  color: var(--accent-text);
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: 99px;
-  cursor: pointer;
-}
-.tree-walk-btn:hover, .tree-walk-btn[aria-pressed="true"] { border-color: var(--accent); }
-.tree-walk-btn[aria-pressed="true"] { color: #fff; background: var(--accent); }
-.tree-walk-btn + .flow-replay { margin-left: 0; }
-.tree-rungs { margin: 14px 0 0; padding: 0; list-style: none; }
-.tree-rung {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 46px minmax(0, 2fr);
-  align-items: stretch;
-}
-.tree-left { display: flex; flex-direction: column; min-width: 0; }
-.tree-check {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 9px 12px;
-  font-size: 13.6px;
-  font-weight: 600;
-  line-height: 1.4;
-  background: var(--surface);
-  border: 1.5px solid var(--border-strong);
-  border-radius: 9px;
-}
-.tree-k {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  margin-top: 1px;
-  border-radius: 6px;
-  font-size: 11px;
-  color: var(--accent-text);
-  background: var(--accent-soft);
-}
-.tree-check--else { font-weight: 650; color: var(--text-soft); border-style: dashed; }
-.tree-ask { flex: 1 1 0; min-width: 0; overflow-wrap: break-word; }
-/* No: a line from the check down to the next one, with its label. */
-.tree-no {
-  position: relative;
-  flex: 1;
-  min-height: 34px;
-  padding: 0 0 0 34px;
-  display: flex;
-  align-items: center;
-  font-size: var(--fs-label);
-  font-weight: 700;
-  letter-spacing: .07em;
-  text-transform: uppercase;
-  color: var(--wrong-text);
-}
-.tree-no::before {
-  content: "";
-  position: absolute;
-  left: 21px;
-  top: 0;
-  bottom: 6px;
-  width: 2px;
-  background: var(--flow-line);
-  transform-origin: top;
-}
-.tree-no::after {
-  content: "";
-  position: absolute;
-  left: 17px;
-  bottom: 0;
-  border-top: 6px solid var(--flow-line);
-  border-left: 5px solid transparent;
-  border-right: 5px solid transparent;
-}
-/* Yes: an arrow from the check across to its answer, labelled above the line. */
-.tree-yes {
-  position: relative;
-  align-self: start;
-  height: 2px;
-  margin: 18px 6px 0 0;
-  font-size: 0;
-  background: var(--flow-line);
-  transform-origin: left;
-}
-.tree-yes::before {
-  content: "Yes";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -16px;
-  font-size: var(--fs-label);
-  font-weight: 700;
-  letter-spacing: .07em;
-  text-transform: uppercase;
-  text-align: center;
-  color: var(--correct-text);
-}
-.tree-rung--else .tree-yes::before { content: none; }
-.tree-yes::after {
-  content: "";
-  position: absolute;
-  right: -6px;
-  top: -5px;
-  border-left: 6px solid var(--flow-line);
-  border-top: 6px solid transparent;
-  border-bottom: 6px solid transparent;
-}
-.tree-ans {
-  min-width: 0;
-  margin-bottom: 16px;
-  padding: 9px 12px 10px;
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-left: 3px solid var(--correct-solid);
-  border-radius: 8px;
-}
-.tree-rung:last-child .tree-ans { margin-bottom: 0; }
-.tree-name { display: inline-block; font-size: 14px; font-weight: 700; line-height: 1.3; color: var(--accent-text); }
-.tree-name:hover { text-decoration: underline; }
-.prose .tree-when, .tree-when { margin: 3px 0 0; font-size: var(--fs-small); line-height: 1.5; color: var(--text); }
-.tree-ref { display: inline-block; margin-top: 6px; font: var(--fs-meta)/1.3 var(--mono); color: var(--text-faint); }
-.tree-ref:hover { color: var(--accent-text); }
-.tree .tree-code { margin: 8px 0 0; }
-.tree .tree-code pre { padding: 8px 10px; font-size: 11.5px; }
-.tree .tree-code .code-label { min-height: 0; padding-top: 3px; padding-bottom: 3px; }
-.tree-trap { margin-top: 14px; }
-/* Walk it: Yes/No on the current check. */
-.tree-walk { display: flex; flex-basis: 100%; justify-content: flex-end; gap: 6px; }
-.tree-walk button {
-  padding: 2px 10px;
-  font: 600 var(--fs-meta)/1.5 var(--sans);
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: 99px;
-  cursor: pointer;
-}
-.tree-walk button[data-go="yes"] { color: var(--correct-text); }
-.tree-walk button[data-go="no"] { color: var(--wrong-text); }
-.tree-walk button:hover { border-color: currentColor; }
-.tree.is-walking .tree-rung { transition: opacity .25s; }
-.tree.is-walking .tree-rung.is-later { opacity: .25; }
-.tree.is-walking .tree-rung.is-no .tree-ans,
-.tree.is-walking .tree-rung.is-no .tree-yes { opacity: .25; }
-.tree.is-walking .tree-rung.is-current .tree-check { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
-.tree.is-walking .tree-rung.is-chosen .tree-ans { border-color: var(--correct-border); box-shadow: 0 0 0 3px color-mix(in srgb, var(--correct-solid) 22%, transparent); }
-.tree.is-walking .tree-rung.is-chosen .tree-yes { background: var(--correct-solid); }
-.tree.is-walking .tree-rung.is-chosen .tree-yes::after { border-left-color: var(--correct-solid); }
-.tree.is-walking .tree-rung.is-no .tree-no::before { background: var(--wrong-text); }
-
-/* Narrow: each answer sits under its check, then No runs down. */
-@container (max-width: 640px) {
-  .tree-rung { grid-template-columns: minmax(0, 1fr); grid-template-areas: "check" "yes" "ans" "no"; }
-  .tree-left { display: contents; }
-  .tree-check { grid-area: check; }
-  .tree-no { grid-area: no; }
-  .tree-ans { grid-area: ans; margin: 0 0 0 34px; }
-  .tree-rung:last-child .tree-ans { margin-bottom: 0; }
-  .tree-yes { grid-area: yes; width: 2px; height: 22px; margin: 0 0 6px 21px; transform-origin: top; }
-  .tree-yes::before { left: 12px; right: auto; top: 4px; text-align: left; }
-  .tree-yes::after { right: auto; left: -4px; top: auto; bottom: -6px; border: 5px solid transparent; border-top: 6px solid var(--flow-line); border-bottom: 0; }
-}
-
-/* Animation: each rung in turn, check, then Yes and the answer, then No down. */
-.tree.is-armed:not(.is-playing) :is(.tree-check, .tree-ans, .tree-trap, .choice-q) { opacity: .3; }
-.tree.is-armed:not(.is-playing) :is(.tree-yes, .tree-no) { opacity: 0; }
-.tree.is-armed:not(.is-playing) .choice-q::after { opacity: 0; }
-.tree.is-playing .choice-q { animation: flow-step 1s ease both; }
-.tree.is-playing .choice-q::after { animation: choice-grow-y .3s ease both; animation-delay: .35s; }
-.tree.is-playing .tree-check { animation: flow-step 1s ease both; animation-delay: calc(var(--i) * var(--rung) + .5s); }
-.tree.is-playing .tree-yes { animation: choice-grow-x .3s ease both; animation-delay: calc(var(--i) * var(--rung) + .5s + var(--flow-step) * .7); }
-.tree.is-playing .tree-ans { animation: flow-step 1s ease both; animation-delay: calc(var(--i) * var(--rung) + .5s + var(--flow-step)); }
-.tree.is-playing .tree-no { animation: choice-grow-y .35s ease both; animation-delay: calc(var(--i) * var(--rung) + .5s + var(--flow-step) * 1.6); }
-.tree.is-playing .tree-trap { animation: flow-step 1s ease both; animation-delay: calc(var(--i) * var(--rung) + .5s); }
-@container (max-width: 640px) {
-  .tree.is-playing .tree-yes { animation-name: choice-grow-y; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .tree.is-playing *, .tree.is-playing *::before, .tree.is-playing *::after { animation: none !important; }
-  .tree.is-armed :is(.tree-check, .tree-ans, .tree-trap, .choice-q, .tree-yes, .tree-no) { opacity: 1; }
-}
-
 /* ---------------------------------------------------------------- cheat sheets */
-/* One per domain (build_site.cheat_html): the last-hour review, then per task
-   Know / Use when (the task's decisions as compact yes/no trees, .tree--mini,
-   each ending in its trap) / Anti-pattern → fix / Exact names. Prints on A4. */
+/* The Final Cheat Sheet (final_sheet.py): the last-hour review, then its
+   boxes. Prints on A4. */
 .cs-print {
   margin-left: 10px;
   padding: 2px 10px;
@@ -1337,32 +643,6 @@ body.drawer-open { overflow: hidden; }
 .cs-exact ul { columns: 2 320px; column-gap: 22px; }
 .cs-exact li { break-inside: avoid; }
 .prose .cs-use-how, .cs-use-how { margin: 0 0 2px; font-size: var(--fs-small); color: var(--text-soft); }
-/* compact trees: the same ladder without code; this task's answers are marked */
-.tree--mini { margin: 8px 0 10px; padding: 6px 12px 12px; }
-.tree--mini .choice-top { flex-wrap: wrap; row-gap: 6px; }
-.tree--mini .choice-top > * { white-space: nowrap; }
-.tree--mini:last-child { margin-bottom: 2px; }
-.tree--mini .tree-rungs { margin-top: 10px; }
-.tree--mini .tree-ans { margin-bottom: 12px; padding: 6px 10px 7px; }
-.tree--mini .tree-rung:last-child .tree-ans { margin-bottom: 0; }
-.tree--mini .tree-name { font-size: 13.4px; }
-.tree--mini .tree-when { font-size: var(--fs-small); }
-.tree--mini .tree-ref { margin-top: 3px; }
-.tree--mini .tree-trap { margin-top: 10px; font-size: var(--fs-small); }
-.tree-ans.is-here { border-color: var(--accent); border-left-color: var(--correct-solid); box-shadow: 0 0 0 2px var(--accent-soft); }
-.tree-ans.is-here::before {
-  content: "This task";
-  float: right;
-  margin: 1px 0 2px 8px;
-  padding: 0 7px;
-  font: 600 var(--fs-tiny)/17px var(--sans);
-  color: var(--accent-text);
-  background: var(--accent-soft);
-  border-radius: 99px;
-}
-.tree-full { margin-left: auto; font-size: var(--fs-meta); font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--accent-text); text-decoration: none; }
-.tree-full + .tree-walk-btn { margin-left: 0; }
-.tree-full:hover { text-decoration: underline; }
 @media (max-width: 760px) { .cs-grid { grid-template-columns: minmax(0, 1fr); } }
 .cs-block.is-armed:not(.is-playing) { opacity: .25; transform: translateY(10px); }
 .cs-block.is-armed { transition: opacity .5s ease, transform .5s ease; }
@@ -1473,110 +753,6 @@ body.drawer-open { overflow: hidden; }
   .fc .cs-ref { height: 12px; line-height: 12px; font-size: 6.5pt; }
 }
 
-/* ---------------------------------------------------------------- mindmap */
-/* The whole site as one tree (build_site.mindmap_html): a spine from the root
-   to each domain, a branch to each task card; in each card the page's flow
-   (steps open the code), its concepts and anti-patterns, then chips. Each
-   domain has its own colour (--dc). Cards fade in and their branch draws once
-   in view (.mm-block in app.js players). */
-:root { --dom-1: #4f46e5; --dom-2: #0e7490; --dom-3: #7c3aed; --dom-4: #b45309; --dom-5: #be123c; --dom-s: #15803d; }
-[data-theme="dark"] { --dom-1: #818cf8; --dom-2: #22d3ee; --dom-3: #c4b5fd; --dom-4: #fbbf24; --dom-5: #fb7185; --dom-s: #4ade80; }
-.mm { position: relative; padding: 0 0 10px; }
-.mm::before { content: ""; position: absolute; left: 21px; top: 30px; bottom: 30px; width: 3px; border-radius: 3px; background: var(--border-strong); }
-.mm-root {
-  position: relative;
-  display: inline-flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 4px 0 18px;
-  padding: 10px 18px;
-  color: #fff;
-  background: linear-gradient(135deg, var(--dom-1), var(--dom-3));
-  border-radius: 12px;
-  box-shadow: var(--shadow-lg);
-}
-.mm-root b { font-size: 17px; }
-.mm-root span { font-size: 13.5px; opacity: .9; }
-.mm-dom { position: relative; margin: 0 0 26px; padding-left: 46px; }
-.mm-dom::before { content: ""; position: absolute; left: 22px; top: 22px; width: 24px; height: 3px; background: var(--dc); }
-.mm-dom-h.doc-h {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin: 6px 0 4px;
-  padding: 6px 14px 6px 6px;
-  font-size: 18px;
-  color: var(--text);
-  background: var(--surface);
-  border: 2px solid var(--dc);
-  border-radius: 12px;
-  scroll-margin-top: calc(var(--topbar-h) + 16px);
-}
-.mm-dom-h.doc-h::after { content: none; }
-.mm-dnum { padding: 2px 8px; font: 700 13px/1.5 var(--mono); color: #fff; background: var(--dc); border-radius: 8px; }
-[data-theme="dark"] .mm-dnum { color: #0f1115; }
-.prose .mm-sum, .mm-sum { max-width: 70ch; margin: 4px 0 12px; font-size: 15px; color: var(--text-soft); }
-.mm-tasks { position: relative; margin-left: 14px; padding-left: 26px; border-left: 2px solid color-mix(in srgb, var(--dc) 55%, transparent); }
-.mm-task {
-  position: relative;
-  margin: 0 0 16px;
-  padding: 8px 14px 12px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-top: 3px solid var(--dc);
-  border-radius: var(--radius);
-  scroll-margin-top: calc(var(--topbar-h) + 16px);
-}
-.mm-task::before { content: ""; position: absolute; left: -27px; top: 20px; width: 26px; height: 2px; background: color-mix(in srgb, var(--dc) 55%, transparent); transform-origin: left; }
-.mm-task:target { outline: 2px solid var(--dc); outline-offset: 3px; }
-.mm-task-h.doc-h { margin: 2px 0 8px; font-size: 17px; scroll-margin-top: calc(var(--topbar-h) + 60px); }
-.mm-task-h.doc-h::after { content: none; }
-.mm-task-h a { color: inherit; }
-.mm-task-h a:hover { color: var(--accent-text); }
-.mm-num { display: inline-block; margin-right: 8px; padding: 0 7px; font: 700 13px/1.7 var(--mono); color: var(--dc); background: color-mix(in srgb, var(--dc) 12%, transparent); border-radius: 6px; vertical-align: 1px; }
-.mm-flow { --flow-step: .28s; padding: 8px 10px 12px; }
-.mm-flow .flow-head { font-size: var(--fs-label); }
-.mm-flow.has-labels .flow-lanes { grid-template-columns: minmax(0, 1fr); row-gap: 6px; }
-.mm-flow .flow-label { margin-top: 4px; font-size: var(--fs-label); font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--dc); }
-.mm-flow .flow-step { font-size: var(--fs-small); padding: 7px 10px; }
-.flow-lane--anti .flow-label { color: var(--problem-text); }
-.flow-lane--anti .flow-label::before { content: "✗ "; }
-.flow-lane--anti .flow-step { background: var(--problem-bg); border-color: var(--problem-border); border-style: dashed; }
-.flow-lane--anti .flow-n { color: var(--problem-text); background: color-mix(in srgb, var(--problem-border) 45%, transparent); }
-.mm-branches { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 10px; }
-.mm-br { min-width: 0; padding: 6px 10px 8px; border: 1px solid var(--border); border-radius: 8px; font-size: var(--fs-small); line-height: 1.55; }
-.mm-br--concepts { background: var(--bg-sunken); }
-.mm-br--anti { background: var(--problem-bg); border-color: var(--problem-border); }
-.prose .mm-br h4, .mm-br h4 { margin: 0 0 4px; font-size: var(--fs-label); font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--dc); }
-.mm-br--anti h4 { color: var(--problem-text); }
-.mm-br ul { margin: 0; padding: 0 0 0 14px; }
-.mm-br li { margin: 0 0 4px; }
-.mm-br a { color: inherit; }
-.mm-br a:hover { color: var(--accent-text); }
-.mm-br--concepts li::marker { color: var(--dc); }
-.mm-bad { color: var(--problem-text); }
-.mm-bad::after { content: " → "; color: var(--text-faint); }
-.mm-fix { color: var(--correct-text); }
-.mm-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0; }
-.mm-chips-label { font-size: var(--fs-label); font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--text-faint); }
-.mm-chip { padding: 2px 9px; font-size: var(--fs-meta); color: var(--text-soft); background: var(--bg-sunken); border: 1px solid var(--border-strong); border-radius: 99px; }
-.mm-chip:hover { color: var(--accent-text); border-color: var(--accent); }
-.mm-chip--decide::before { content: "◇ "; color: var(--dc); }
-.mm-chip--sheet::before { content: "▤ "; color: var(--dc); }
-@media (max-width: 760px) {
-  .mm-branches { grid-template-columns: minmax(0, 1fr); }
-  .mm-dom { padding-left: 30px; }
-  .mm::before { left: 9px; }
-  .mm-dom::before { left: 10px; width: 20px; }
-  .mm-tasks { margin-left: 4px; padding-left: 14px; }
-  .mm-task::before { left: -15px; width: 14px; }
-}
-.mm-block.is-armed { transition: opacity .5s ease, transform .5s ease; }
-.mm-block.is-armed:not(.is-playing) { opacity: .2; transform: translateX(12px); }
-.mm-block.is-armed:not(.is-playing)::before { transform: scaleX(0); }
-.mm-block.is-playing::before { transition: transform .4s ease; }
-@media (prefers-reduced-motion: reduce) { .mm-block.is-armed { opacity: 1 !important; transform: none !important; } }
-
 /* ---------------------------------------------------------------- mcq cards */
 
 /* A multiple-choice question as one self-contained card (build_site.render_mcq),
@@ -1633,7 +809,7 @@ body.drawer-open { overflow: hidden; }
 .prose .mcq .mcq-title { margin: 6px 16px 0; font-size: 17.5px; }
 .prose .mcq .mcq-title::after { display: none; }
 
-/* Step tracker: boxes joined by arrows, in the explainer flows' style. */
+/* Step tracker: boxes joined by arrows. */
 .mcq-track { display: flex; gap: 22px; margin: 12px 16px 0; padding: 0; list-style: none; }
 .mcq-step { position: relative; flex: 1 1 0; min-width: 0; }
 .mcq-step:not(:last-child)::after {
@@ -2081,7 +1257,7 @@ tbody tr:hover td { background: var(--bg-sunken); }
 .ai-status { margin: 12px 0 0; font-size: 11.6px; color: var(--text-faint); font-family: var(--mono); }
 
 /* ---------------------------------------------------------------- home */
-/* Index page: hero, one card per page grouped by kind, pipeline explainer. */
+/* Index page: hero, one card per page grouped by kind. */
 
 .home { max-width: 1000px; margin: 0 auto; }
 .hero { padding: 26px 0 42px; border-bottom: 1px solid var(--border); margin-bottom: 38px; }
@@ -2293,19 +1469,16 @@ html:not(.js) .assess-bar, html:not(.js) .assess-result { display: none; }
 }
 
 @media print {
-  .topbar, .rail, .pager, .code-tools, .wt-bar, .flow-replay, .flow-hint, .progress,
+  .topbar, .rail, .pager, .code-tools, .wt-bar, .progress,
   .mcq-hint, .mcq-reveal, .mcq-again, .mcq-verdict, .mcq-submit,
   .assess-bar, .assess-result { display: none !important; }
   .mcq .mcq-result, .mcq .mcq-why, .mcq .mcq-panel--why { display: block !important; }
   .mcq .mcq-correct { display: inline !important; }
   .mcq .mcq-panel, .mcq .mcq-opt { opacity: 1 !important; }
-  .flow-step, .flow-loop, .choice-q, .choice-link, .choice-trap { opacity: 1 !important; animation: none !important; }
-  .choice-q::after, .choice-opts::before, .choice-opt::before, .choice-opt::after { opacity: 1 !important; animation: none !important; }
-  .tree-check, .tree-ans, .tree-yes, .tree-no, .tree-trap, .tree .choice-q, .cs-block, .mm-block { opacity: 1 !important; animation: none !important; transform: none !important; }
-  .tree-walk, .tree-walk-btn, .cs-print, .toc, .fits, .ai-panel { display: none !important; }
-  .tree, .mm-task, .cs-box, .cs-last { break-inside: avoid; }
+  .cs-block { opacity: 1 !important; animation: none !important; transform: none !important; }
+  .cs-print, .toc, .ai-panel { display: none !important; }
+  .cs-box, .cs-last { break-inside: avoid; }
   .cheat .doc-title { font-size: 20px; }
-  .cheat .journey-summary { margin: 0 0 8px; font-size: 11pt; }
   .cheat-body { font-size: 9pt; }
   .cs-task { margin-bottom: 10px; break-inside: auto; }
   .cs-h.doc-h { margin: 6px 0 4px; font-size: 12pt; break-after: avoid; }
@@ -2322,13 +1495,7 @@ html:not(.js) .assess-bar, html:not(.js) .assess-result { display: none; }
   .cs-box td { padding: 2px 6px 2px 0; }
   .cs-box th { padding: 1px 6px 2px 0; font-size: 7.5pt; }
   .cs-know li, .cs-exact li { margin: 0 0 2px; }
-  .tree--mini { margin: 4px 0; padding: 3px 8px 6px; break-inside: avoid; }
-  .tree--mini .tree-rungs { margin-top: 4px; }
-  .tree--mini .tree-ans { margin-bottom: 5px; padding: 2px 6px 3px; }
-  .tree--mini .tree-check { padding-top: 2px; padding-bottom: 2px; }
-  .tree--mini .tree-name, .tree--mini .tree-when, .tree--mini .tree-ask, .tree--mini .tree-trap { font-size: 8pt; line-height: 1.3; }
-  .tree--mini .tree-ref, .tree--mini .choice-top, .tree-full, .cs-use-how { display: none; }
-  .tree--mini .choice-q { font-size: 9pt; }
+  .cs-use-how { display: none; }
   .cs-ref { height: 13px; line-height: 13px; font-size: 7pt; }
   .cs-exact span, .cs-bad small { font-size: 8pt; }
   .cs-exact code { font-size: 8pt; padding: 0 4px; }
@@ -2339,41 +1506,10 @@ html:not(.js) .assess-bar, html:not(.js) .assess-result { display: none; }
   .code pre { box-shadow: none; }
 }
 
-/* ---------------------------------------------------------------- course guide (merged)
- * "From the course" on a task page: lectures from the course guide (course/,
- * formerly the CCAF-2 site) drawn by course_merge.render_course(). Scoped to
- * .course-part so nothing here touches the workbook's own blocks. */
-.course-part { margin-top: 44px; padding-top: 6px; border-top: 1px solid var(--border); }
-.course-part .course-h { margin-top: 18px; }
-.course-lead { color: var(--text-soft); }
-.course-part p { margin: 0 0 12px; }
-.course-part .lecture-h {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
-  margin: 34px 0 4px; font-size: 18px;
-}
-.course-part .lecture-h::after { flex-basis: 100%; margin-top: 5px; }
-.course-part .lecture-ref {
-  padding: 2px 9px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent-text);
-  font-size: var(--fs-small); font-weight: 650; letter-spacing: 0; font-variant-numeric: tabular-nums;
-}
-.course-part .lecture-title { flex: 1; min-width: 0; }
-.course-part .lecture-dur { font-family: var(--mono); font-size: var(--fs-meta); font-weight: 500; letter-spacing: 0; color: var(--text-faint); }
-.course-part .lecture-src { margin: 0 0 12px; font-size: var(--fs-small); color: var(--text-faint); }
-.course-part .is-empty { color: var(--text-faint); font-style: italic; }
-.course-part .course-note { font-size: var(--fs-small); font-style: italic; color: var(--text-faint); }
-.course-part .doc-list { padding-left: 20px; }
-.course-part .doc-list li + li { margin-top: 3px; }
-.course-part .explainer { margin: 16px 0 14px; }
-.course-part .course-flow-title { font-size: 15px; }
-.course-part.is-standalone { margin-top: 0; padding-top: 0; border-top: 0; }
-.syllabus-go { margin: 8px 0 0; font-size: 13px; }
-.syllabus-go a, .glance a, .lecture-table a { color: var(--accent-text); }
-.syllabus-go a:hover, .glance a:hover, .lecture-table a:hover { text-decoration: underline; }
-.lecture-table td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
-
 /* "Exam at a glance" on the home page (course_merge.exam_box). */
 .glance { margin-top: 26px; padding: 16px 18px; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius); }
+.glance a { color: var(--accent-text); }
+.glance a:hover { text-decoration: underline; }
 .glance-title { margin: 0 0 4px; font-size: 15px; font-weight: 700; }
 .glance-format { margin: 0 0 10px; color: var(--text-soft); }
 .glance-list { display: grid; gap: 6px; margin: 0 0 10px; padding: 0; list-style: none; }

@@ -1,13 +1,13 @@
 {
- "about": "Where each course-guide lecture goes in the merged CCAF library: `to` is the page, `use` the parts shown there ([] = left out, the page covers it). Read by course_merge.py; reasons in course-merge-review.md.",
+ "about": "Where each course-guide lecture goes in the merged CCAF library: `to` is the task page whose code page shows it, `use` the parts shown there ([] = left out, the page covers it; `to` \"\" = it fits no task statement and is not shown). Read by course_merge.py; reasons in course-merge-review.md.",
  "lectures": {
   "0.01": {
-   "to": "lectures",
+   "to": "",
    "use": [],
    "why": "No study content in the course guide (title only, no sample); the library's practice assessments cover the exams."
   },
   "0.02": {
-   "to": "lectures",
+   "to": "",
    "use": [],
    "why": "No study content in the course guide (title only, no sample); the library's practice assessments cover the exams."
   },
@@ -550,12 +550,8 @@
    "why": "A task-3-1 and task-3-3 treat subdirectory CLAUDE.md files mainly as the wrong tool for conventions tied to a file type. 3B.03 explains the positive use: lazy loading on the first read under a folder, the file then kept for the whole session, and claudeMdExcludes for monorepos. Its root/api/web sample files complement A's MCQs."
   },
   "3B.04": {
-   "to": "course-extras",
-   "use": [
-    "description",
-    "explainer",
-    "code"
-   ],
+   "to": "",
+   "use": [],
    "why": "Read deny rules, the missing .claudeignore, deny-wins-across-scopes and sandbox filesystem.denyRead are not covered by any A task statement. task-3-1 is about CLAUDE.md content, and task-2-3 is about API tool scoping per agent. The material is valuable but fits no task; task-3-1 is the nearest home if extras must be attached."
   },
   "3B.05": {
@@ -714,30 +710,18 @@
    "why": "Extends 4.1's explicit-criteria idea into a structured Spec: goal, ordered steps, scope in and out, and format/length/tone/perspective constraints each with a reason. A check() verifies the constraints code can test. A has only the report/skip list and nothing on scope or ordered steps, so B adds the general method."
   },
   "4A.03": {
-   "to": "course-extras",
-   "use": [
-    "description",
-    "explainer",
-    "code"
-   ],
+   "to": "",
+   "use": [],
    "why": "Covers system prompt anatomy, keeping it a stable cached block, putting per-request data in the user turn, and mid-session system messages. No site A task statement covers system prompt structure or caching. Task 4.1 is about review criteria and 5.1 about case-fact blocks, so neither is a real fit."
   },
   "4A.04": {
-   "to": "course-extras",
-   "use": [
-    "description",
-    "explainer",
-    "code"
-   ],
+   "to": "",
+   "use": [],
    "why": "Covers persona design (identity, knowledge, voice, boundaries), injecting the customer record in tags, and a consistency test that includes an injection attempt. No site A task covers role or persona prompting."
   },
   "4A.05": {
-   "to": "course-extras",
-   "use": [
-    "description",
-    "explainer",
-    "code"
-   ],
+   "to": "",
+   "use": [],
    "why": "Covers XML-tagged prompt sections, escaping an untrusted ticket against tag injection, and parsing tagged output with a missing-tag check. No site A task statement addresses prompt structuring with XML. 4.1 and 4.3 touch output shape but not this."
   },
   "4A.06": {
@@ -768,21 +752,13 @@
    "why": "A asserts that 2-4 examples with reasoning are enough but never covers example-set quality. B's offline linter does: label coverage and balance, near-duplicates, consistent format, an edge case, and test-set leakage. This is new, practical material for 4.2."
   },
   "4B.03": {
-   "to": "course-extras",
-   "use": [
-    "description",
-    "explainer",
-    "code"
-   ],
+   "to": "",
+   "use": [],
    "why": "Covers configured summarized thinking for an audit log, a structured justification written before the decision, and handling of the reasoning_extraction refusal. No site A task covers chain-of-thought or thinking configuration."
   },
   "4B.04": {
-   "to": "course-extras",
-   "use": [
-    "description",
-    "explainer",
-    "code"
-   ],
+   "to": "",
+   "use": [],
    "why": "Covers an effort sweep with token and time cost, a rule of thumb for choosing effort, and passing thinking blocks back unchanged in a tool loop. No site A task statement addresses thinking or effort."
   },
   "4B.05": {
@@ -795,12 +771,8 @@
    "why": "The structured-output part (JSON schema with an enum, a strict tool with tool_choice auto, and code checking that the call happened) is the current-model answer to A 4.3's forced tool_choice pattern. A mentions the Opus 5.5 400 only in a caveat. B also covers prefill returning 400 and the mid-conversation system message, which A lacks."
   },
   "4B.06": {
-   "to": "course-extras",
-   "use": [
-    "description",
-    "explainer",
-    "code"
-   ],
+   "to": "",
+   "use": [],
    "why": "Covers sampling knobs on a toy distribution, why current models reject them, and steering with the prompt and effort instead. No site A task covers sampling parameters."
   },
   "4B.07": {
@@ -1138,22 +1110,22 @@
    "why": "A's MCQ 1.2 and conflict-handling code already teach keeping both values with attribution. B formalises it: a resolution enum (unresolved, prefer_newer, prefer_authoritative) with a required reason, [Cn] markers, and a validator that rejects fake conflicts, unsourced claims and hidden conflicts. The course outline gives no description, so drop that part."
   },
   "PX.01": {
-   "to": "lectures",
+   "to": "",
    "use": [],
    "why": "No study content in the course guide (title only, no sample); the library's practice assessments cover the exams."
   },
   "PX.02": {
-   "to": "lectures",
+   "to": "",
    "use": [],
    "why": "No study content in the course guide (title only, no sample); the library's practice assessments cover the exams."
   },
   "PX.03": {
-   "to": "lectures",
+   "to": "",
    "use": [],
    "why": "No study content in the course guide (title only, no sample); the library's practice assessments cover the exams."
   },
   "PX.04": {
-   "to": "lectures",
+   "to": "",
    "use": [],
    "why": "No study content in the course guide (title only, no sample); the library's practice assessments cover the exams."
   }

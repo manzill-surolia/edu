@@ -1,7 +1,0 @@
-Harbor Lane Foods Inc.
-Quarterly summary, in US dollars
-
-                               Q4 2025       Q4 2024
-Total Revenue:              $5,000,000    $4,200,000
-Less: Operating Expenses:   $3,000,000    $2,700,000
-Net Income:                 $2,000,000    $1,500,000

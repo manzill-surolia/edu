@@ -1,1 +1,0 @@
-Nice work on the sign-in! The customer look-up seems open to SQL injection. In the bookings route I would also think about a booking that doesn't exist, and loading the bikes one by one could get slow. Overall this looks good to merge after some tweaks.

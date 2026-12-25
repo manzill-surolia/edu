@@ -16,7 +16,6 @@ published addresses follow the pattern
                      (the name drops "Domain N: "; cheatsheet-0, the foundations sheet -> foundations/cheat-sheetf0)
     assessment-N  -> <name>/assessment<N>          hub-spoke-hybrid-private-paas-virtual-wan-troubleshooting/assessment4
                      (the name drops "Practice exam · case studies ": AZ-305 -> s1-and-s2/assessment1)
-    course-extras -> course/extras, syllabus -> course/topics, lectures -> course/lectures
     mindmap       -> mindmap
     final-cheat-sheet -> final-cheat-sheet (CCAF)
 
@@ -26,7 +25,8 @@ AZ-305 domain / case-study, AZ-700 skill / case-study, CCAF task / scenario.
 The page name is the page's title in lowercase, `&` read as "and", and every run
 of other characters turned into one hyphen (`name_slug`). <domain> is domain X's
 name written the same way; Site takes the names from the cheat sheets
-("Domain 3: Application delivery services") unless the builder passes `domains`.
+("Domain 3: Application delivery services") unless the builder passes `domains`
+(CCAF has no cheat sheets, so it does).
 
 Internal links have no .html, so the address bar shows the clean address (GitHub
 Pages serves azure-front-door/skill3c.html for it; serve.py does the same
@@ -48,9 +48,6 @@ TASK = re.compile(r"^task-(\d+)-(\d+)$")
 FOUNDATION = re.compile(r"^found-(\d+)$")
 NUMBERED = re.compile(r"^(scenario|assessment|workflow|cheatsheet)-(\d+)$")
 FIXED = {  # pages with no number: published as they are
-    "course-extras": "course/extras",
-    "syllabus": "course/topics",
-    "lectures": "course/lectures",
     "mindmap": "mindmap",
     "final-cheat-sheet": "final-cheat-sheet",
 }
@@ -60,7 +57,7 @@ ASSESSMENT_PREFIX = re.compile(r"^Practice exam\s*[:·-]\s*(?:case stud(?:y|ies)
 
 # Top-level folders a page name may not take: the library's own folders and files,
 # and the folders of earlier addresses that hold redirect pages.
-RESERVED = {"assets", "data", "index", "pages", "course", "mindmap", "task", "skill", "domain", "foundation",
+RESERVED = {"assets", "data", "index", "pages", "mindmap", "task", "skill", "domain", "foundation",
             "case-study", "assessment", "workflow", "cheat-sheet", "practice-exam", "final-cheat-sheet"}
 
 
@@ -127,7 +124,7 @@ def flat_slug(slug: str) -> str:
 
 def aliases(slug: str, title: str, legacy_task_dir: str, item: str) -> list[str]:
     """Every address this page was published at before (all on 12 Dec 2026):
-    1. flat, beside index.html: task-3c, scenario-1, found-5, assessment-1, syllabus, ...
+    1. flat, beside index.html: task-3c, scenario-1, found-5, assessment-1, ...
     2. section folders: task/3c (skill/3c, domain/3c by library), foundation/5,
        case-study/1, assessment/1, workflow/1, cheat-sheet/1, cheat-sheet/f;
     3. <name>/d<X>/<X><letter> and <name>/foundations/f<N> for domain items and foundations;
@@ -160,7 +157,7 @@ class Site:
 
     def __init__(self, root: Path, titles: dict[str, str], item: str, case: str, legacy_task_dir: str,
                  domains: dict[int, str] | None = None, earlier: dict[str, list[str]] | None = None,
-                 moved: dict[str, str] | None = None, moved_anchors: dict[tuple[str, str], str] | None = None):
+                 moved: dict[str, str] | None = None):
         """titles: every page's internal slug -> its title. item / case: what the
         exam calls its domain items and case studies (URLS.md). legacy_task_dir:
         the folder this library's domain items had earlier (task, skill or domain).
@@ -170,8 +167,8 @@ class Site:
         moved: slug -> the address, inside the library, of a page of another builder that took this page's place
         (live-domain5#/context/long_case.py). The page itself isn't published: links to it lead there, and all its
         addresses redirect there. The address may be the page's own (a CCAF task page, which build_live writes there):
-        then only its old addresses redirect. moved_anchors: (slug, "#anchor" without the #) -> a more exact address."""
-        self.moved, self.moved_anchors = moved or {}, moved_anchors or {}
+        then only its old addresses redirect."""
+        self.moved = moved or {}
         if domains is None:
             domains = {int(s.split("-")[1]): DOMAIN_PREFIX.sub("", t) for s, t in titles.items()
                        if re.fullmatch(r"cheatsheet-[1-9]\d*", s)}
@@ -205,8 +202,8 @@ class Site:
 
     def _link(self, slug: str, anchor: str) -> str:
         """Where a link to a page, or to an #anchor on it, leads."""
-        if slug in self.moved:  # its anchors stayed behind, except those that have an address of their own
-            return self.moved_anchors.get((slug, anchor[1:]), self.moved[slug])
+        if slug in self.moved:  # its anchors stayed behind with the page
+            return self.moved[slug]
         return self.paths[slug] + anchor
 
     def file(self, slug: str) -> Path:
@@ -248,7 +245,11 @@ class Site:
                 if not f.exists():
                     self.write(f, redirect_page("../" * old.count("/") + new))
                     n += 1
-        for d in sorted(p for p in self.root.rglob("*") if p.is_dir()):
+        # A page another builder writes later (a CCAF task page) leaves no folder here yet, so its folders are
+        # added from its address: without them, a domain folder holding only such pages would have no index.
+        folders = {p for p in self.root.rglob("*") if p.is_dir()}
+        folders |= {self.root / parent for s in self.paths for parent in Path(self.path(s).split("#")[0]).parents}
+        for d in sorted(folders - {self.root}):
             rel = d.relative_to(self.root)
             if rel.parts[0] in ("assets", "data") or (d / "index.html").exists():
                 continue
