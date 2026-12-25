@@ -48,14 +48,19 @@ def claims_in(text: str) -> list[str]:
 #   question: str         input: what the coordinator wants to know
 #   -> str                returns the brief as one text
 def write_brief(case: Case, subagent: str, question: str) -> str:
-    # A question that names another claim is refused, before any brief is built.
-    #   others := [...]        makes a list and names it, inside the if
-    #   claims_in(question)    the claims that the question names
-    #   if c != case.claim_id  keeps those that are not this claim
-    #   if (a list)            true when the list has anything in it
+    # We start an empty list for the other claims that the question names.
+    others = []
+
+    # We go through the claims that claims_in(question) finds in the question, each once.
+    for claim in claims_in(question):
+        # If a claim is not this one (case.claim_id), we append it to others.
+        if claim != case.claim_id:
+            others.append(claim)
+
+    # If others has anything in it, we refuse the question with a ValueError, before any brief is built: a brief must carry this one claim alone.
     #   raise ValueError(...)  stops here with an error
     #   ', '.join(others)      the other claims as one text: "CL-303"
-    if others := [c for c in claims_in(question) if c != case.claim_id]:
+    if others:
         raise ValueError(f"the question names {', '.join(others)}. Ask about {case.claim_id} only.")
 
     #   Good practice: build each subagent's brief in code from the current task's facts only, because the model treats whatever is in its context as possible evidence.
@@ -106,32 +111,48 @@ def made_from(case: Case) -> str:
     # We keep a dict from each research subagent's name to the short word the note uses for it.
     names = {"policy-analysis": "policy", "incident-search": "incidents"}
 
-    # The words of the subagents that sent findings: "policy and incidents".
-    #   names.items()             pairs: a subagent's name and its word
-    #   for name, word in ...     takes each pair apart into two names
-    #   if name in case.findings  keeps it only when it sent findings
-    #   " and ".join(...)         puts " and " between the words
-    have = " and ".join(word for name, word in names.items() if name in case.findings)
+    # We start an empty list for the words of the subagents that sent findings.
+    found_words = []
 
-    # The start of the note. A single word gets " only", so "policy only" can't be read as the whole picture.
-    #   f"{...}{...}"           a text made of two values, side by side
-    #   have or 'no findings'   'no findings' when have is empty
-    #   ' only' if ... else ''  " only" when the test is true, else nothing
-    #   have in names.values()  true when have is "policy" or "incidents"
-    text = f"{have or 'no findings'}{' only' if have in names.values() else ''}"
+    # We go through names.items(): each pair is a subagent's name and its word.
+    #   for name, word in ...  takes each pair apart into two names
+    for name, word in names.items():
+        # If the subagent sent findings (its name is in case.findings), we append its word to found_words.
+        if name in case.findings:
+            found_words.append(word)
 
-    # A subagent that failed is named in the note: "policy only (incident-search failed)".
-    #   failed := [...]           makes a list and names it, inside the if
-    #   for name in names         goes through the two subagents' names
-    #   if name in case.failures  keeps one whose error is still kept
-    #   if (a list)               true when the list has anything in it
-    #   ' and '.join(failed)      the failed ones as one text
-    if failed := [name for name in names if name in case.failures]:
+    # We put " and " between the words with " and ".join(): "policy and incidents".
+    have = " and ".join(found_words)
+
+    # If have is a single word ("policy" or "incidents" in names.values()), we set only to " only", so "policy only" can't be read as the whole picture.
+    if have in names.values():
+        only = " only"
+    else:
+        # If not (two words, or none), we set only to "", so nothing goes behind them.
+        only = ""
+
+    # We start the note with an f-string: the words, or "no findings" when there are none, then only.
+    #   have or 'no findings'  'no findings' when have is empty
+    text = f"{have or 'no findings'}{only}"
+
+    # We start an empty list for the subagents that failed.
+    failed = []
+
+    # We go through the two subagents' names in names.
+    for name in names:
+        # If its error is still kept in case.failures, we append its name to failed.
+        if name in case.failures:
+            failed.append(name)
+
+    # If a subagent failed, we name it in the note and return the note: "policy only (incident-search failed)".
+    #   ' and '.join(failed)  the failed ones as one text
+    if failed:
         return f"{text} ({' and '.join(failed)} failed)"
 
-    # Without findings from the incident search, the note says why: "policy only (routine claim, no search)".
-    #   A if ... else B            A, the text alone, when the test is true
-    #   "incident-search" in ...   true when the search sent findings
-    #   f"{text} (... no search)"  B: the text, then why nobody searched
-    #   {case.kind}                "routine" or "unusual"
-    return text if "incident-search" in case.findings else f"{text} ({case.kind} claim, no search)"
+    # If the incident search sent findings, the note needs nothing more, so we return the text as it is.
+    if "incident-search" in case.findings:
+        return text
+
+    # Without findings from the incident search, we return the note with why nobody searched: "policy only (routine claim, no search)".
+    #   {case.kind}  "routine" or "unusual"
+    return f"{text} ({case.kind} claim, no search)"

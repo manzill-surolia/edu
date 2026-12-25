@@ -68,13 +68,11 @@ class HookedTools:
         if result["isError"]:
             return result
 
-        # We find this tool's PostToolUse hooks, and what is sent so far.
-        #   hooks, sent = A, B  fills two names at once, in this order
-        #   self.matching(...)  the PostToolUse hooks whose matcher names
-        #                       this tool
-        #   result["content"]   the tool's own answer: it is what is sent
-        #                       when no hook changes it
-        hooks, sent = self.matching("PostToolUse", name), result["content"]
+        # We find this tool's PostToolUse hooks with matching(): the ones whose matcher names this tool.
+        hooks = self.matching("PostToolUse", name)
+
+        # We start sent with the tool's own answer, result["content"]: it goes to the model when no hook changes it.
+        sent = result["content"]
 
         #   Good practice: fix ambiguous output of your own tools before the model reads it, in the tool or a PostToolUse hook, because the model reasons from a result exactly as it is given.
 
@@ -82,24 +80,29 @@ class HookedTools:
 
         # Step 2:
 
-        # If this tool has hooks, we log that our code has the result first.
-        #   if hooks       true when the list has any hook in it
-        #   f"..."         a text; each { } is filled with a value
-        #   args.values()  the values of the tool's input, without the keys
-        #   iter(...)      lets us take them one at a time
-        #   next(..., '')  takes the first one, "CL-310"; '' if none
+        # If this tool has hooks (the list is not empty), we log that our code has the result first.
         if hooks:
-            self.log(f"[2] {name} {next(iter(args.values()), '')} ran, and our code has the result first")
+            # We get the values of the tool's input, args, one at a time.
+            #   args.values()  the values of the input, without the keys
+            #   iter(...)      lets us take them one at a time
+            input_values = iter(args.values())
 
-        # Each hook gets the tool's own result, and may replace what is sent.
-        #   for hook in hooks     goes through this tool's hooks
-        #   event | {...}         a new dict: the event plus one more key
-        #   "tool_response": ...  that key: the tool's own answer
-        #   self.ask(hook, ...)   runs the hook and gives back what it says
-        #   .get(..., sent)       reads "updatedToolOutput" from it; a hook
-        #                         that returned none leaves sent as it was
+            # We take the first value, "CL-310", with next(); '' when the input has none.
+            first_value = next(input_values, '')
+
+            # We log the tool's name and its first input value: the result comes to our code before the model sees it.
+            self.log(f"[2] {name} {first_value} ran, and our code has the result first")
+
+        # We go through this tool's hooks, one hook at a time.
         for hook in hooks:
-            sent = self.ask(hook, event | {"tool_response": result["content"]}).get("updatedToolOutput", sent)
+            # We give the hook the tool's own result, never another hook's, and keep what it says in said.
+            #   event | {...}         a new dict: the event plus one key
+            #   "tool_response": ...  that key: the tool's own answer
+            #   self.ask(hook, ...)   runs the hook; gives back what it says
+            said = self.ask(hook, event | {"tool_response": result["content"]})
+
+            # The hook's "updatedToolOutput" replaces what is sent; a hook that returned none leaves sent as it was (.get() with a default).
+            sent = said.get("updatedToolOutput", sent)
 
         # We return what the hooks made of the result, never the raw one they replaced, as a tool result that worked.
         return {"content": sent, "isError": False}

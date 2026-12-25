@@ -85,13 +85,18 @@ class EmailDesk:
         # We run the calls one after the other with one_by_one(call_tool, calls): the gate has to know the result of one before it judges the next.
         results = one_by_one(call_tool, calls)
 
-        # The look-ups of this reply that worked, by name.
-        #   zip(calls, results)          pairs each call with its result
-        #   for c, r in ...              takes each pair apart: c and r
-        #   c.name                       kept on the list: "read_damage"
-        #   c.name in LOOK_UPS.values()  keeps only the look-up tools
-        #   not r["isError"]             and only the ones that worked
-        read = [c.name for c, r in zip(calls, results) if c.name in LOOK_UPS.values() and not r["isError"]]
+        # We start an empty list for the look-ups of this reply that worked, by name.
+        read = []
+
+        # We go through each call together with its result.
+        #   zip(calls, results)  pairs each call with its result
+        #   for c, r in ...      takes each pair apart: c and r
+        for c, r in zip(calls, results):
+            # If the call is a look-up tool and it worked, we keep its name: "read_damage".
+            #   c.name in LOOK_UPS.values()  true only for the look-up tools
+            #   not r["isError"]             true when it worked
+            if c.name in LOOK_UPS.values() and not r["isError"]:
+                read.append(c.name)
 
         # If any look-up worked, we log them and what each concern's look-up found to pay.
         if read:

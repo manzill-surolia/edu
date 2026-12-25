@@ -57,11 +57,14 @@ def run_tools(response, call_tool, log=quiet, run_calls=one_by_one) -> list[dict
     # We start an empty list of tool_results.
     results = []
 
-    # A short for loop with a test: only the calls the model asked for.
-    #   [b for ...]                what goes into the new list: the block
-    #   for b in response.content  goes through the blocks of the reply
-    #   if b.type == "tool_use"    keeps only the blocks that ask for a tool
-    calls = [b for b in response.content if b.type == "tool_use"]
+    # We start an empty list for the calls the model asked for.
+    calls = []
+
+    # We go through the blocks of the reply (response.content) one at a time, in their order.
+    for block in response.content:
+        # If the block asks for a tool (its type is "tool_use"), we add it to calls; any other block, such as text, is left out.
+        if block.type == "tool_use":
+            calls.append(block)
 
     #   Good practice: run every tool_use the model asks for and answer each with a tool_result carrying its id, failures marked is_error, so the model can match and react to each one.
 
@@ -89,11 +92,18 @@ def run_tools(response, call_tool, log=quiet, run_calls=one_by_one) -> list[dict
         #   " ".join(...)         one text of them: "P-21 water 1840.0"
         given = " ".join(str(v) for v in block.input.values())
 
+        # If the tool failed (result["isError"] is True), we set status to "error" for the log.
+        if result["isError"]:
+            status = "error"
+        else:
+            # If not, we set status to "ok".
+            status = "ok"
+
         # We log the tool, the start of its input, and whether it worked: "read_claim CL-301 -> ok".
-        #   f"..."                    a text with a value in each { }
-        #   {given[:60]}              the first 60 characters of given
-        #   'error' if ... else 'ok'  'error' when the tool failed
-        log(f"[3]   {block.name} {given[:60]} -> {'error' if result['isError'] else 'ok'}")
+        #   f"..."        a text with a value in each { }
+        #   {given[:60]}  the first 60 characters of given
+        #   {status}      "error" or "ok"
+        log(f"[3]   {block.name} {given[:60]} -> {status}")
 
     # We return one tool_result for each call.
     return results
@@ -152,29 +162,38 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
 
         # Step 2:
 
-        # We note the round's number and its stop_reason in the run.
-        #   run.rounds, run.stopped_by = A, B  fills both, in this order
-        #   round_no                           A: this round's number
-        #   response.stop_reason               B: why the reply ended
-        run.rounds, run.stopped_by = round_no, response.stop_reason
+        # We note this round's number in run.rounds.
+        run.rounds = round_no
 
-        # We log the stop_reason; words(response) is used only to note that the reply had text too, and decides nothing.
-        #   f"..."                        a text with a value in each { }
-        #   words(response)               the reply's text; "" when none
-        #   ', with text' if ... else ''  added only when there is text
-        log(f"[2] round {round_no}: {response.stop_reason}{', with text' if words(response) else ''}")
+        # We note why the reply ended, its stop_reason, in run.stopped_by.
+        run.stopped_by = response.stop_reason
+
+        # If the reply has text too (words(response) is not ""), we set text_note to ", with text"; the text only feeds the log and decides nothing.
+        if words(response):
+            text_note = ", with text"
+        else:
+            # If not, we set text_note to "", so the log adds nothing after the stop_reason.
+            text_note = ""
+
+        # We log the round's number, its stop_reason and the note: "[2] round 3: tool_use, with text".
+        log(f"[2] round {round_no}: {response.stop_reason}{text_note}")
 
         # If stop_reason is "tool_use", the model waits for tool results: we run the tools and send the results back.
         if response.stop_reason == "tool_use":
             # We run every tool the reply asks for with run_tools(response, call_tool, log, run_calls).
             results = run_tools(response, call_tool, log, run_calls)
 
-            # We add the names of the tools asked for to run.calls.
-            #   [b.name for ...]           a new list: each block's name
-            #   for b in response.content  goes through the reply's blocks
-            #   if b.type == "tool_use"    only blocks that ask for a tool
-            #   run.calls += ...           adds that list to run.calls
-            run.calls += [b.name for b in response.content if b.type == "tool_use"]
+            # We start an empty list for the names of the tools asked for in this reply.
+            tool_names = []
+
+            # We go through the blocks of the reply (response.content) one at a time, in their order.
+            for block in response.content:
+                # If the block asks for a tool (its type is "tool_use"), we add the tool's name to tool_names.
+                if block.type == "tool_use":
+                    tool_names.append(block.name)
+
+            # We add those names at the end of run.calls (+= extends the list), so the run keeps every call in order.
+            run.calls += tool_names
 
             #   Good practice: after each tool round, append the model's reply unchanged, then one user message with all its tool_results, before you call the API again.
 
@@ -205,11 +224,12 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
         #   run.finished = ...                  keeps that True or False
         run.finished = response.stop_reason == "end_turn"
 
-        # The answer is the reply's text only when the run finished; any other reply gets a note: "[stopped early: max_tokens]".
-        #   words(response)           the text of the reply
-        #   A if run.finished else B  A when the run finished, B when not
-        #   f"[stopped early: ...]"   B: a note with the stop_reason
-        run.answer = words(response) if run.finished else f"[stopped early: {response.stop_reason}]"
+        # If the run finished, we keep the reply's text, words(response), as the answer.
+        if run.finished:
+            run.answer = words(response)
+        else:
+            # If not, the reply's text is no decision, so we keep a note with the stop_reason as the answer: "[stopped early: max_tokens]".
+            run.answer = f"[stopped early: {response.stop_reason}]"
 
         # If the run finished with content, we append the reply to the history as well, so a later run that goes on from here sees it.
         if run.finished and response.content:

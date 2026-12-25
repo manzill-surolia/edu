@@ -110,18 +110,24 @@ class NoteDesk:
     #   calls: list         input: the tool calls of one reply
     #   -> list[dict]       returns one result per call, in their order
     def run_calls(self, call_tool, calls: list) -> list[dict]:
-        # The subagents that this reply asks for, as a list of names.
-        #   for call in calls                goes through the reply's calls
-        #   if call.name == "Agent"          keeps only the Agent calls
-        #   call.input.get("subagent_type")  the subagent that a call names
-        #   str(...)                         as a text, even when it is None
-        names = [str(call.input.get("subagent_type")) for call in calls if call.name == "Agent"]
+        # We start an empty list, names, for the subagents that this reply asks for.
+        names = []
 
-        # We note the names in self.replies, if the reply asked for any.
-        #   [names]               the list inside a list: one new entry
-        #   ... if names else []  no entry when no subagent was asked for
-        #   +=                    adds the entry at the end of self.replies
-        self.replies += [names] if names else []
+        # We go through the reply's calls, one at a time.
+        for call in calls:
+            # A call to any other tool starts no subagent, so we skip it.
+            if call.name != "Agent":
+                continue
+
+            # We read the subagent that the Agent call names: "incident-search".
+            subagent = call.input.get("subagent_type")
+
+            # We add it to names as a text; str() writes a missing name as "None".
+            names.append(str(subagent))
+
+        # If the reply asked for any subagent, we append its names to self.replies, as one new entry.
+        if names:
+            self.replies.append(names)
 
         #   Good practice: ask the coordinator in its prompt to start independent subagents in the same reply, and have your code run those calls at the same time.
 
@@ -143,22 +149,21 @@ class NoteDesk:
         if len(calls) > 1:
             self.log(f"[3] {len(results)} results go back, in one message")
 
-        # We go through the results that worked, one at a time.
-        #   (r for r in results ...)  a short for loop over the results
-        #   if not r["isError"]       keeps only the results that worked
-        for result in (r for r in results if not r["isError"]):
+        # We go through the results, one at a time.
+        for result in results:
+            # A result that failed holds no findings, so we skip it.
+            if result["isError"]:
+                continue
+
             # We read the findings out of the result.
             #   result["content"]  what the result holds: JSON, as text
             #   read_result(...)   reads that JSON into a dict
             #   .get("findings")   its findings, or None when it has none
             found = read_result(result["content"]).get("findings")
 
-            # We add them to self.findings, but only when they are a list.
-            #   isinstance(found, list)  true when found is a list
-            #   found if ... else []     found then; else an empty list, as
-            #                            for the sentences of old_team.py
-            #   +=                       adds them to self.findings
-            self.findings += found if isinstance(found, list) else []
+            # If found is a list, we add its findings at the end of self.findings; the sentences of old_team.py are not a list, so they add nothing.
+            if isinstance(found, list):
+                self.findings += found
 
         # We return the results, in the order of the calls.
         return results
@@ -216,24 +221,28 @@ class NoteDesk:
 
             # Step 6:
 
-            # Which findings the prompt leaves out, and how many came back.
-            #   missing, so_far = A, B  fills two names at once, in order
-            #   left_out(..., prompt)   A: the findings not in the prompt,
-            #                           word for word
-            #   len(self.findings)      B: how many findings are back
-            missing, so_far = left_out(self.findings, prompt), len(self.findings)
+            # We ask left_out() for the findings that the prompt does not hold word for word.
+            missing = left_out(self.findings, prompt)
+
+            # We count how many findings are back so far, with len().
+            so_far = len(self.findings)
 
             # We log how many findings there are and how many the prompt holds.
             self.log(f"[6] findings so far: {so_far}, in the prompt for {name}: {so_far - len(missing)}")
 
-            # With a finding left out, or none back yet, we refuse the start.
-            #   missing or not so_far      true in either of the two cases
-            #   fail(f"...")               an error for the coordinator
-            #   json.dumps(missing)        the missing findings as JSON text
-            #   ... if missing else '...'  or, with none back: "all, ..."
+            # With a finding left out, or none back yet, we refuse the start: the writer would work without the facts.
+            #   missing or not so_far  true in either of the two cases
             if missing or not so_far:
+                # If findings are left out, the error names them, as JSON text from json.dumps().
+                if missing:
+                    missing_text = json.dumps(missing)
+                else:
+                    # If not, none are back yet, and the error says so.
+                    missing_text = "all, because no findings are back yet"
+
+                # We return fail(): an error for the coordinator that says what the prompt must hold, and what is missing.
                 return fail(f"{name} did not start. Its prompt must hold every finding of the researchers, unchanged. "
-                            f"Missing: {json.dumps(missing) if missing else 'all, because no findings are back yet'}")
+                            f"Missing: {missing_text}")
 
         #   Good practice: write into each subagent's prompt everything it needs, the case's facts, the goal and what a good answer looks like, because that one message is all it starts with.
 
@@ -267,12 +276,18 @@ class NoteDesk:
         if name == "note-writer" and (self.claim_id in store.NOTES or not result["isError"]):
             return self.filed()
 
-        # An error goes back as it is; a researcher's answer is checked.
-        #   result if result["isError"]   the result itself, for an error
-        #   read_result(...)["findings"]  the subagent's last message
-        #   else self.as_fields(...)      otherwise: checks that message
-        #                                 and turns it into data
-        return result if result["isError"] else self.as_fields(name, read_result(result["content"])["findings"])
+        # If the subagent failed, the error goes back to the coordinator as it is.
+        if result["isError"]:
+            return result
+
+        # We read the subagent's last message out of the result.
+        #   result["content"]  what the result holds: JSON, as text
+        #   read_result(...)   reads that JSON into a dict
+        #   ["findings"]       the subagent's last message, as text
+        last_message = read_result(result["content"])["findings"]
+
+        # We return self.as_fields(): it checks the researcher's last message and turns it into data.
+        return self.as_fields(name, last_message)
 
     def as_fields(self, name: str, last_message: str) -> dict:
         """A researcher's last message, checked and turned into data for the coordinator."""

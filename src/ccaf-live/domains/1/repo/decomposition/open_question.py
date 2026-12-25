@@ -125,12 +125,18 @@ class Investigation:
     #   because: str   input: the model's reason for this plan
     #   -> dict        returns the plan's number and what is still to do
     def plan(self, steps: Plan, because: str) -> dict:
-        # Every step must be a look-up that exists.
-        #   unknown := [...]       makes a list and names it, inside the if
-        #   s[0] and s[1]          a step's kind of damage, and its look-up
-        #   not in ... or ...      keeps a step when one of them is unknown
-        #   raise ValueError(...)  stops here with an error
-        if unknown := [s for s in steps if s[0] not in audit_files.MONTHS or s[1] not in audit_files.LOOK_UPS]:
+        # unknown is an empty list: it will hold the steps that are not a look-up that exists.
+        unknown = []
+
+        # We go through the steps of the plan, s for each one.
+        for s in steps:
+            # s[0] is the kind of damage and s[1] what to compare; if either one is not known, append() adds the step to unknown.
+            #   not in ... or ...  true when one of the two is unknown
+            if s[0] not in audit_files.MONTHS or s[1] not in audit_files.LOOK_UPS:
+                unknown.append(s)
+
+        # Every step must be a look-up that exists: if unknown has anything in it, we raise a ValueError that names the first one.
+        if unknown:
             raise ValueError(f"no look-up called {unknown[0]}")
 
         # strip() takes the spaces off both ends. If nothing is left, there is no reason, and we stop with an error.
@@ -143,29 +149,55 @@ class Investigation:
 
         # Step 6:
 
-        # All steps of the earlier plans, to see which ones are new.
-        #   {... for ... for ...}   makes a set: nothing in it repeats
-        #   for plan in self.plans  goes through the earlier plans
-        #   for step in plan        then through the steps of each one
-        #   if self.plans else ...  the first plan has only its own steps
-        known = {step for plan in self.plans for step in plan} if self.plans else set(steps)
+        # If there are earlier plans, known holds all their steps, so we can see which ones are new; the first plan has none, so known is its own steps and none is marked new.
+        if self.plans:
+            # known is an empty set: a step goes in it once, however many plans had it.
+            known = set()
+
+            # We go through the earlier plans, in the order they were written.
+            for plan in self.plans:
+                # For each step of the plan, add() puts it in known.
+                for step in plan:
+                    known.add(step)
+        else:
+            # set(steps) makes a set of this plan's own steps.
+            known = set(steps)
 
         # append() adds the new plan at the end of the list, so every version is kept.
         self.plans.append(steps)
 
-        # The steps of this plan that are still to do.
-        #   dict.fromkeys(steps)       drops repeats and keeps the order
-        #   if step not in self.found  leaves out the look-ups already done
-        self.open = [step for step in dict.fromkeys(steps) if step not in self.found]
+        # self.open becomes an empty list: it will hold the steps of this plan that are still to do.
+        self.open = []
 
-        # One text for the log: "water invoices (new), storm claims".
-        #   step_name(step)          a step in words: "water invoices"
-        #   " (new)" if ... else ""  marks a step that no earlier plan had
-        #   ", ".join(...)           puts ", " between them
-        listed = ", ".join(step_name(step) + (" (new)" if step not in known else "") for step in self.open)
+        # We go through the steps without repeats: dict.fromkeys(steps) drops a step that comes twice and keeps the order.
+        for step in dict.fromkeys(steps):
+            # If the look-up is not done yet (not in self.found), append() adds it to self.open.
+            if step not in self.found:
+                self.open.append(step)
 
-        # A if test else B gives A when the test is true, and B when not: [5] for the first plan, [6] for a later one.
-        number = "[5]" if len(self.plans) == 1 else "[6]"
+        # step_labels is an empty list: it will hold each open step in words.
+        step_labels = []
+
+        # We go through the steps that are still to do.
+        for step in self.open:
+            # step_name() writes the step in words: "water invoices".
+            label = step_name(step)
+
+            # If no earlier plan had this step (not in known), += puts " (new)" behind it.
+            if step not in known:
+                label += " (new)"
+
+            # append() adds the words to step_labels.
+            step_labels.append(label)
+
+        # ", ".join() makes one text for the log, with ", " between the steps: "water invoices (new), storm claims".
+        listed = ", ".join(step_labels)
+
+        # The first plan is logged under [5], where the model plans from the map; every later one under [6], where it plans again.
+        if len(self.plans) == 1:
+            number = "[5]"
+        else:
+            number = "[6]"
 
         # We log the plan's number and its open steps ("or" gives 'nothing left' when listed is empty).
         self.log(f"{number} plan {len(self.plans)}: {listed or 'nothing left'}")
@@ -224,11 +256,13 @@ class Investigation:
         # The goal is reached, so we log the share explained and the share that is enough.
         self.log(f"[7] {share:.0%} is explained, {ENOUGH:.0%} is enough")
 
-        # We log the steps on the plan that are no longer needed.
+        # We write the open steps in words, as one text with ", " between them: "storm claims, water invoices".
         #   map(step_name, self.open)  runs step_name on each open step
-        #   ', '.join(...)             puts ", " between the names
-        #   or 'nothing'               when no step is left
-        self.log(f"[7] still on the plan, not needed: {', '.join(map(step_name, self.open)) or 'nothing'}")
+        #   ", ".join(...)             puts ", " between the names
+        not_needed = ", ".join(map(step_name, self.open))
+
+        # We log the steps on the plan that are no longer needed ("or" gives 'nothing' when not_needed is empty).
+        self.log(f"[7] still on the plan, not needed: {not_needed or 'nothing'}")
 
         # We call file(cause): it stores the cause, with the look-ups' own results as its evidence.
         self.file(cause)

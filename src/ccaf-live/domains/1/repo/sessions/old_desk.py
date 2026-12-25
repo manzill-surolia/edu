@@ -49,11 +49,11 @@ def wednesday(client, message: str) -> str:
     # We send the next message into the old conversation, and it names no document that was replaced.
     desk.run(session, message)
 
-    # Two versions of the quote: the one this session read, and the one in the folder now.
-    #   used, now = A, B               fills two names, in this order
-    #   session.versions["QUOTE"]      the version this session has read: 1
-    #   claim_folder.version("QUOTE")  the version in the folder now: 2
-    used, now = session.versions["QUOTE"], claim_folder.version("QUOTE")
+    # We look up the version of the quote that this session has read, in session.versions: 1.
+    used = session.versions["QUOTE"]
+
+    # We ask claim_folder.version() for the version of the quote in the folder now: 2.
+    now = claim_folder.version("QUOTE")
 
     # We return one text: what was read again, and the two versions of the quote.
     #   desk.read             the documents read in the last run: none

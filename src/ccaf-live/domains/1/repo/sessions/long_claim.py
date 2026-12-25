@@ -120,13 +120,23 @@ class LongClaim:
         # We let way_on(session, compare) choose in code how to go on, from the documents replaced since.
         way = way_on(session, compare)
 
-        # A piece of text for the log: ", 4 of 6 findings rest on them".
-        #   f", {...} of {...} ..."       a text; each { } gets a value
-        #   len(way.shaky)                how many findings rest on them: 4
-        #   len(session.findings)         how many findings there are: 6
-        #   'it' if ... == 1 else 'them'  "it" for one replaced document
-        #   if way.replaced else ""       no text when none was replaced
-        rest = f", {len(way.shaky)} of {len(session.findings)} findings rest on {'it' if len(way.replaced) == 1 else 'them'}" if way.replaced else ""
+        # If any document was replaced, we write a piece of text for the log about the findings that rest on them.
+        if way.replaced:
+            # If only one document was replaced, we call it "it" in the text.
+            if len(way.replaced) == 1:
+                it_or_them = "it"
+            else:
+                # Else more than one was replaced, and we call them "them".
+                it_or_them = "them"
+
+            # We write the piece of text with an f-string: ", 4 of 6 findings rest on them".
+            #   len(way.shaky)         how many findings rest on them: 4
+            #   len(session.findings)  how many findings there are: 6
+            #   {it_or_them}           "them", or "it" for one document
+            rest = f", {len(way.shaky)} of {len(session.findings)} findings rest on {it_or_them}"
+        else:
+            # No document was replaced, so we leave the piece of text empty.
+            rest = ""
 
         # We log how many documents were replaced, the findings that rest on them, and the way chosen.
         self.log(f"[2] {len(way.replaced)} of {len(session.versions)} documents replaced{rest}: {way.way}")
@@ -196,14 +206,13 @@ class LongClaim:
             if was != now:
                 self.log(f"      {about}: {was} -> {now}")
 
-        # A last check in code: the model's word that it read them again would not count.
-        #   replaced_since(session)  the documents it still knows in an
-        #                            older version
-        #   left := ...              names that list left, inside the if
-        #   if (a list)              true when the list has anything in it
-        #   raise Unfinished(...)    stops here, so a person goes on
-        #   ', '.join(left)          their names as one text
-        if left := replaced_since(session):
+        # A last check in code, because the model's word that it read them again would not count: with replaced_since(session) we list the documents it still knows in an older version.
+        left = replaced_since(session)
+
+        # If that list has anything in it, we raise Unfinished, so a person goes on.
+        #   raise Unfinished(...)  stops here, with the reason
+        #   ', '.join(left)        the documents' names as one text
+        if left:
             raise Unfinished(f"{', '.join(left)} not read again")
 
         # We return the session, now up to date.
@@ -252,12 +261,11 @@ class LongClaim:
     #   -> list[dict]     returns what was filed: one settlement for each of
     #                     the divergent approaches, repair and replace
     def compare(self, name: str) -> list[dict]:
-        # We get the session from up_to_date(), which looks at the replaced documents first, and start an empty list.
-        #   session, filed = A, B  fills two names, in this order
-        #   self.up_to_date(...)   A: the saved session, up to date
-        #   compare=True           says that forks will compare the ways
-        #   []                     B: an empty list, for what is filed
-        session, filed = self.up_to_date(name, compare=True), []
+        # We get the session from up_to_date(), which looks at the replaced documents first; compare=True says that forks will compare the ways.
+        session = self.up_to_date(name, compare=True)
+
+        # We start an empty list, for the settlements that are filed.
+        filed = []
 
         # We go through the ways to settle the claim in WAYS: "repair", then "replace".
         for way in WAYS:
@@ -274,12 +282,17 @@ class LongClaim:
             # We send one message into this fork only: settle(way) writes "Work out one settlement: repair. Leave other ways out of it."
             self.run(branch, settle(way))
 
-            # The settlements that this fork has filed for this way.
-            #   [p for p in ... if ...]   a short for loop: it makes a list
-            #   store.PROPOSALS           the list of every settlement filed
-            #   (p["session"], p["way"])  who filed it, and for which way
-            #   == (branch.name, way)     keeps it when both are this fork's
-            found = [p for p in store.PROPOSALS if (p["session"], p["way"]) == (branch.name, way)]
+            # We start an empty list, for the settlements that this fork has filed for this way.
+            found = []
+
+            # We go through store.PROPOSALS, the list of every settlement filed.
+            for proposal in store.PROPOSALS:
+                # If this fork filed it, for this way, we add it to found.
+                #   proposal["session"]    the fork that filed it
+                #   proposal["way"]        the way it is for
+                #   == (branch.name, way)  True when both are this fork's
+                if (proposal["session"], proposal["way"]) == (branch.name, way):
+                    found.append(proposal)
 
             # If the fork has filed none, we raise Unfinished, so a person goes on.
             if not found:
@@ -291,8 +304,11 @@ class LongClaim:
             # We log how its total is made up: the machine, and the days at the policy's dollars for a day of standstill.
             self.log(f"      ${found[-1]['machine']:,.2f} + {found[-1]['days']} days x ${claim_folder.STANDSTILL:,.2f} = ${found[-1]['total']:,.2f}")
 
-        # We load the saved session once more and log how many messages it has: no fork has added one to it.
-        self.log(f"[6] {session.name} still has {len(self.saved.load(session.name).messages)} messages")
+        # We load the saved session once more with self.saved.load(), to show that no fork has added a message to it.
+        baseline = self.saved.load(session.name)
+
+        # We log how many messages it has.
+        self.log(f"[6] {session.name} still has {len(baseline.messages)} messages")
 
         # We return the settlements, one for each way.
         return filed

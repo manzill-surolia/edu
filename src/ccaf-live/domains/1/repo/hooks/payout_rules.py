@@ -48,12 +48,11 @@ class PayoutCap:
     #   -> dict            returns a deny with its reason, or {} for
     #                      "no objection"
     def __call__(self, event: dict) -> dict:
-        # We take the claim and the amount from the call's input.
-        #   claim_id, amount = A, B  fills two names at once, in this order
-        #   event["tool_input"]      the input of the call, a dict
-        #   ["claim_id"]             the claim in it: "CL-311"
-        #   ["amount"]               the dollars in it: 4200.0
-        claim_id, amount = event["tool_input"]["claim_id"], event["tool_input"]["amount"]
+        # We take the claim's number from the call's input, event["tool_input"]: "CL-311".
+        claim_id = event["tool_input"]["claim_id"]
+
+        # We take the dollars this call wants to pay from the same input: 4200.0.
+        amount = event["tool_input"]["amount"]
 
         #   Good practice: enforce hard limits, such as a payment cap, in a PreToolUse hook that runs before the tool, because a rule in a prompt is followed most of the time, not always.
 
@@ -61,12 +60,17 @@ class PayoutCap:
 
         # Step 5:
 
-        # We add up what was already paid on this claim.
-        #   for p in store.PAYMENTS       goes through every payout so far
-        #   if p["claim_id"] == claim_id  keeps only this claim's payouts
-        #   p["amount"]                   the dollars of each of them
-        #   sum(...)                      adds them up; 0 if there are none
-        paid = sum(p["amount"] for p in store.PAYMENTS if p["claim_id"] == claim_id)
+        # We start an empty list, amounts_paid, for the dollars already paid on this claim.
+        amounts_paid = []
+
+        # We go through every payout so far, in store.PAYMENTS, one payment at a time.
+        for payment in store.PAYMENTS:
+            # If the payment is for this claim, we add its dollars, payment["amount"], to amounts_paid.
+            if payment["claim_id"] == claim_id:
+                amounts_paid.append(payment["amount"])
+
+        # We add up what was already paid on this claim with sum(): 0 if there is nothing.
+        paid = sum(amounts_paid)
 
         # The larger of two numbers, so a part payment can't slip under.
         #   store.claim(claim_id)  finds the claim by its number, as a dict
@@ -115,12 +119,11 @@ class ReasonCheck:
     #                      under "tool_input"
     #   -> dict            returns {}: the result stays as it is
     def __call__(self, event: dict) -> dict:
-        # We take the claim and the reason from the call's input.
-        #   claim_id, reason = A, B  fills two names at once, in this order
-        #   event["tool_input"]      the input of the call, a dict
-        #   ["claim_id"]             the claim in it: "CL-309"
-        #   ["reason"]               the reason the model wrote: "Approved."
-        claim_id, reason = event["tool_input"]["claim_id"], event["tool_input"]["reason"]
+        # We take the claim's number from the call's input, event["tool_input"]: "CL-309".
+        claim_id = event["tool_input"]["claim_id"]
+
+        # We take the reason the model wrote from the same input: "Approved."
+        reason = event["tool_input"]["reason"]
 
         #   Good practice: leave fuzzy quality rules, like "give a clear reason", to the prompt, and send the misses to a person for review instead of blocking the work.
 
@@ -138,12 +141,17 @@ class ReasonCheck:
         if vague:
             store.review(claim_id, f"the reason only says \"{reason}\"")
 
-        # We log the payout, its reason, and whether a person reads it again.
-        #   f"..."                  a text; each { } is filled with a value
-        #   \"{reason}\"            the reason as written, in quote marks
-        #   A if vague else 'fine'  A, 'paid, and on the review list', when
-        #                           the reason is vague
-        self.log(f"[7] pay_out {claim_id}, reason \"{reason}\": {'paid, and on the review list' if vague else 'fine'}")
+        # If the reason is vague, the end of the log line, outcome, says that a person reads it again: the claim is paid and on the review list.
+        if vague:
+            outcome = "paid, and on the review list"
+        else:
+            # Otherwise we set outcome to "fine": the payout stands as it is.
+            outcome = "fine"
+
+        # We log the payout, its reason, and the outcome.
+        #   f"..."        a text; each { } is filled with a value
+        #   \"{reason}\"  the reason as written, in quote marks
+        self.log(f"[7] pay_out {claim_id}, reason \"{reason}\": {outcome}")
 
         # We return {}, which changes nothing: the result goes on to the model as it is.
         return {}

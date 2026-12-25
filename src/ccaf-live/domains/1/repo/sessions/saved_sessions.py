@@ -89,14 +89,11 @@ class SavedSessions:
         # We load a new copy of the saved session with load(name).
         branch = self.load(name)
 
-        # The copy gets a name of its own, and notes where it came from.
-        #   ..., ... = A, B           fills two fields at once, in order
-        #   branch.name               the copy's name
-        #   branch.parent             the session it was forked from
-        #   self.free_name(new_name)  A: new_name, with a number behind it
-        #                             when a session has that name already
-        #   name                      B: the name of the saved session
-        branch.name, branch.parent = self.free_name(new_name), name
+        # We give the copy a name of its own with free_name(new_name): new_name, with a number behind it when a session has that name already, so a fork never replaces a saved session.
+        branch.name = self.free_name(new_name)
+
+        # We note where the copy came from: branch.parent gets the name of the saved session it was forked from.
+        branch.parent = name
 
         # save(session) stores the fork as a session of its own, which can be resumed by its name.
         self.save(branch)

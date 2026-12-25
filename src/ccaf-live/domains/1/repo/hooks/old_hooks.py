@@ -41,16 +41,21 @@ def dates_in_the_prompt(client, claim_id: str) -> str:
 #   -> str                      returns a line saying what it did: no code
 #                               looked at the amount before it went out
 def cap_in_the_prompt(client, claim_id: str) -> str:
+    # We start an empty list, hooks_without_cap, for the hooks this old version keeps.
+    hooks_without_cap = []
+
+    # We go through today's five hooks, as desk_hooks() gives them, one hook at a time.
+    for hook in desk_hooks():
+        # The mistake: if a hook's matcher is not "pay_out", we append it to hooks_without_cap, so both pay_out hooks, the PreToolUse cap among them, are left out.
+        if hook.matcher != "pay_out":
+            hooks_without_cap.append(hook)
+
     # We run the claim with the cap in the prompt and no hook for the cap.
-    #   handle(...)                takes one claim from start to end
-    #   system=JOB + RULES         the prompt: the job, then the text with
-    #                              "NEVER pay more than $2,500.00"
-    #   hooks=[...]                the hooks to use: a short for loop with
-    #                              a test
-    #   for h in desk_hooks()      goes through today's five hooks
-    #   if h.matcher != "pay_out"  keeps a hook only when it is not for
-    #                              pay_out: the PreToolUse cap is left out
-    run = handle(client, claim_id, system=JOB + RULES, hooks=[h for h in desk_hooks() if h.matcher != "pay_out"])
+    #   handle(...)              takes one claim from start to end
+    #   system=JOB + RULES       the prompt: the job, then the text with
+    #                            "NEVER pay more than $2,500.00"
+    #   hooks=hooks_without_cap  the three hooks kept above
+    run = handle(client, claim_id, system=JOB + RULES, hooks=hooks_without_cap)
 
     # We return one line that names the last tool the model asked for.
     #   f"..."     a text; each { } is filled with a value

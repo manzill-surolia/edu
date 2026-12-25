@@ -45,13 +45,17 @@ def way_on(session: Session, compare: bool = False) -> Way:
     # We list the documents this session knows in an older version, with replaced_since(session).
     replaced = replaced_since(session)
 
-    # The subjects of the findings that rest on a replaced document: "damage", "repair", ...
-    #   [about for ...]              a short for loop: a list of subjects
-    #   for about, f in ....items()  each pair: a subject and its finding
-    #   set(f["documents"])          the documents that the finding rests on
-    #   & set(replaced)              keeps those that were replaced too
-    #   if (a set)                   true when the set has anything in it
-    shaky = [about for about, f in session.findings.items() if set(f["documents"]) & set(replaced)]
+    # We start an empty list, for the subjects of the findings that rest on a replaced document: "damage", "repair", ...
+    shaky = []
+
+    # We go through the session's findings: each subject, and its finding (.items() gives both).
+    for about, finding in session.findings.items():
+        # If the finding rests on a document that was replaced, we add its subject to shaky.
+        #   set(finding["documents"])  the documents the finding rests on
+        #   & set(replaced)            keeps those that were replaced too
+        #   if (a set)                 true when the set has anything in it
+        if set(finding["documents"]) & set(replaced):
+            shaky.append(about)
 
     # If documents were replaced, we choose between starting fresh and resuming with their names.
     if replaced:
@@ -60,16 +64,19 @@ def way_on(session: Session, compare: bool = False) -> Way:
         #   >= len(session.findings)  True: 8 is at least the 6 findings
         most = 2 * len(shaky) >= len(session.findings)
 
-        # We return the choice as a Way, with the replaced documents and the subjects in doubt.
-        #   Way(..., replaced, shaky)        an object with three fields
-        #   FRESH if most else NAME_CHANGES  FRESH when most is True; else
-        #                                    resume and name the documents
-        return Way(FRESH if most else NAME_CHANGES, replaced, shaky)
+        # If most findings are in doubt, we return FRESH, as a Way with the replaced documents and the subjects in doubt: a summary is better than a history full of old numbers.
+        if most:
+            return Way(FRESH, replaced, shaky)
 
-    # Nothing was replaced, so all that the session read still holds: resume it, or fork it.
-    #   FORK if compare else RESUME  FORK when compare is True, else RESUME
-    #   [], []                       empty lists: no document, no subject
-    return Way(FORK if compare else RESUME, [], [])
+        # Only a few are in doubt, so we return NAME_CHANGES: resume, and name the replaced documents, because the rest of what it read still holds.
+        return Way(NAME_CHANGES, replaced, shaky)
+
+    # Nothing was replaced, so all that the session read still holds. If the answers must not influence each other (compare), we return FORK, with empty lists: no document, no subject.
+    if compare:
+        return Way(FORK, [], [])
+
+    # Else we return RESUME, with empty lists: the session goes on, and every detail it read comes back.
+    return Way(RESUME, [], [])
 
 
 def in_claude_code(way: Way, name: str) -> str:
