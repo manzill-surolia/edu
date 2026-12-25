@@ -10,7 +10,8 @@ Check your work with `python build_live.py --only scenarios/N`; it must print no
 On the web page the left pane is the project's tree (the top-level folders start open, one level deep), the middle pane
 shows the project's README until a file is opened, and the right pane is the exam's own text, word for word, one numbered
 point per sentence, then "How this project works" (`about` in `pages.json`, below); or the terminal: one is open, the
-other is a slim bar. Nothing else goes in the right pane: no notes, traps or task statements.
+other is a slim bar. Nothing else goes in the right pane: no notes, traps or task
+statements (a domain page's bullets are the exception, below).
 
 ## One complete project, in folders
 
@@ -253,16 +254,24 @@ domain, in the exam guide's order (`tasks.json`). Check with `python build_live.
   own words, word for word, that the step's text in `steps.json` (or the file's header or folder README) says too.
   The bullet becomes a link that opens it (a step lights up), with "Step 2 · agent_loop.py" after it.
   The build fails on a bullet with none, a step the program doesn't have, or a file that isn't there.
-- **Every bullet explains itself**, to someone who has never opened the code. `explain` is `{"rule", "how", "parts",
-  "together"}` (task 1.6 in `domains/1/pages.json` is the example; pages with only `rule` and `how` move to it):
-  - `rule`: what the exam's bullet means and why it matters (at most 260 characters).
-  - `how`: the story: what the thing being worked on is, and which class or file does the work (at most 340). It ends with
-    a colon, because the list follows.
-  - `parts`: 2 to 5 pairs `["links()", "what it does"]`, in the order they run: what goes in, what it does, what comes out,
-    in plain words (at most 240 each). A class has no brackets.
-  - `together`: the same functions at work on one real example with its real values, naming the bullet's step (at most 340).
-  - "The model" for the model, and "in the scripted run" for a result that only the scripted replies show. The build fails
-    on a function named in `how` or `together` that `parts` doesn't describe.
+- **Every bullet explains itself**, to someone who wants to answer an exam question on it and use it at work (the owner's
+  choice, 2026-12-25). `explain` is `{"rule", "how", "stages", "asked", "use"}` (task 1.6 in `domains/1/pages.json` is the
+  example; pages with only `rule` and `how` move to it):
+  - `rule`: what the exam's bullet means, in the exam's own terms (at most 260 characters).
+  - `how`: what is being worked on, and what the code calls the exam's terms ("chain" is the fixed pipeline; at most 340).
+  - `stages`: where the bullet is established in the code, in the order it happens, so that every part of the exam's line
+    is shown, in another file where needed. A stage is `{"title", "rows"}`; its rows are in the lines the bullet lights, in
+    their order. With `"file"` (and `"at"`, as above) they are somewhere else.
+  - A row is `{"code", "does", "feeds"}`: a line of the code word for word (`…` for what is left out), what it does in plain
+    English with a real value, and who uses its result next and for what. Every `def`, `if` and loop that is lit has a row, and
+    each line that makes a value the next ones use; lines that only log or count need none. A function or class is
+    explained in the sentence that names it, or in a row above.
+  - `asked` ("In a question", 1-3): the words that point to the answer, and what looks right but isn't. No questions or
+    options: those are in the practice assessments. `use` ("In your work", 1-3): how to apply it to the reader's own job.
+    This is the one place in the right pane with such notes.
+  - "The model" for the model, and "in the scripted run (replies written in advance)" for a result that only the scripted
+    replies show, the first time in each bullet. "Feeds" names what really reads that value: trace it. The build fails
+    when a row's code isn't in the file, a lit `def`, `if` or loop has no row, or the bullet's `words` aren't said.
 
   A click on the bullet opens it under the bullet (the one open before closes), with a generated "Where:"
   line (folder › file · lines · step); "Expand all" / "Collapse all" open or close them all. A backticked path must be
