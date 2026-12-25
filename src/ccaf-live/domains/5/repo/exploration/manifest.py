@@ -23,6 +23,13 @@ from tools.code_tools import CodeFolder
 LONGEST_ANSWER = 400  # characters that an explorer's answer may add to the notes
 KEYS = ("questions", "findings", "changed", "files_there")
 
+# Names for the types below, from the inside out.
+# The names of files, in a list: ["orders/double.py"]
+Files = list[str]
+
+# What drop_changed() gives back: the changed files, then two counts.
+Dropped = tuple[Files, int, int]
+
 
 def write(path: Path, text: str) -> None:
     """Write a second file, then rename it. A crash can't leave half a file behind."""
@@ -35,9 +42,17 @@ def write(path: Path, text: str) -> None:
 class Manifest:
     """The notes of one exploration."""
 
-    # We define __init__(): it sets up the notes of one exploration, kept in manifest.json in folder, about the code in code; if the file is there, it loads it.
+    # __init__(): sets up the notes of one exploration, and loads manifest.json if it is there.
+    #   def __init__(...)  runs when Manifest(folder, code) makes the object
+    #   self               the new Manifest object
+    #   folder: Path       input: the folder where the two files go
+    #   code: CodeFolder   input: the code base that the notes are about
     def __init__(self, folder: Path, code: CodeFolder):
-        # We keep the path of manifest.json and the code folder (two names set on one line).
+        # We keep the path of manifest.json, and the code base.
+        #   self.path, self.code = A, B     fills two names at once
+        #   Path(folder) / "manifest.json"  A: the file's path in the folder
+        #                                   (/ joins the parts of a path)
+        #   code                            B: the code base, as it came in
         self.path, self.code = Path(folder) / "manifest.json", code
 
         # Each question is a dict: its number, the question, the files read (name -> version as it was read), and its answer ('' = not yet).
@@ -62,20 +77,45 @@ class Manifest:
         if self.path.is_file():
             # We read it inside try, because the file may be broken.
             try:
-                # json.loads() turns the file's text back into a dict.
+                # We read the file, and turn its text back into a dict.
+                #   self.path.read_text(...)  the whole file as one text
+                #   encoding="utf-8"          how its letters are stored
+                #   json.loads(...)           reads the JSON text: a dict
                 state = json.loads(self.path.read_text(encoding="utf-8"))
 
-                # Every question with its answer, every finding (also of an explorer that never finished) and the files seen come back, by KEYS (the brackets are a short for loop).
+                # Every question with its answer, every finding (also of an explorer that never finished) and the files seen come back.
+                #   for key in KEYS     goes through the four names in KEYS:
+                #                       "questions", "findings", ...
+                #   state[key]          what the file has under that name
+                #   A, B, C, D = (...)  fills four names, in the same order
                 self.questions, self.findings, self.changed, self.files_there = (state[key] for key in KEYS)
-            # A file that can't be read stops the run with a clear message (raise ValueError; `from None` hides the first error), rather than going on from half the notes.
+
+            # A file that can't be read stops the run with a clear message, rather than going on from half the notes.
+            #   except (...) as problem  catches three kinds of error,
+            #                            and names the one that came problem
+            #   raise ValueError(...)    stops with an error of our own
+            #   from None                hides the first error
             except (KeyError, TypeError, ValueError) as problem:
                 raise ValueError(f"{self.path} can't be read ({problem}). Delete it to start again") from None
 
-    # Writes the scratchpad files manifest.json and findings.md. start, opened, add, answer,
-    # drop_changed and finish all call self.save(), so the notes on disk are never behind.
-    # In Claude Code, a line @exploration-state/findings.md in CLAUDE.md loads such notes.
+    # save(): writes the scratchpad files manifest.json and findings.md; start, opened, add, answer, drop_changed and finish all call it, so the notes on disk are never behind.
+    #   def save(self)  a function whose only input is the object
+    #   -> None         returns nothing: it writes the two files
     def save(self) -> None:
+        # We write the state to manifest.json, as JSON text.
+        #   for key in KEYS            goes through the four names in KEYS
+        #   getattr(self, key)         reads self.questions and the others
+        #   {key: ... for ...}         a dict: each name -> its value
+        #   json.dumps(..., indent=1)  writes it as JSON text, a line for
+        #                              each entry
+        #   write(self.path, ...)      puts the text in the file; a crash
+        #                              can't leave half a file behind
         write(self.path, json.dumps({key: getattr(self, key) for key in KEYS}, indent=1))
+
+        # We write the same notes as a text to findings.md (in Claude Code, a line @exploration-state/findings.md in CLAUDE.md loads such notes).
+        #   self.path.with_name("findings.md")  the same folder, this name
+        #   self.text()                         the notes as one text
+        #   + "\n"                              adds a line break at the end
         write(self.path.with_name("findings.md"), self.text() + "\n")
 
     # --- what the explorers bring
@@ -112,34 +152,71 @@ class Manifest:
 
     #   Bad practice: reusing yesterday's notes after the code changed: an answer built on them describes a version of orders/double.py that no longer exists.
 
-    # We define drop_changed(): it drops what rests on files that changed, and returns those files, how many findings and how many answers no longer count.
-    def drop_changed(self) -> tuple[list[str], int, int]:
+    # drop_changed(): drops what rests on files that have changed since.
+    #   def drop_changed(self)  a function whose only input is the object
+    #   -> Dropped              returns three values: the changed files,
+    #                           then how many findings and answers went
+    def drop_changed(self) -> Dropped:
         # Step 7:
 
-        # We collect every (file, version) pair that was used: those of the findings, and those of the files each question read (`|` joins two sets).
+        # We collect every pair (file, version) that the notes rest on: a version is a fingerprint of the file's text.
+        #   {(f["file"], f["version"]) ...}   a set of pairs, one for each
+        #                                     finding: file and version
+        #   A | B                             one set with the pairs of both
+        #   {pair for q in ... for pair ...}  goes through the questions,
+        #                                     then the files of each one
+        #   q["files"].items()                pairs: a file, and its version
+        #                                     when the question read it
         read = {(f["file"], f["version"]) for f in self.findings} | {pair for q in self.questions for pair in q["files"].items()}
 
-        # self.code.version(file) is a fingerprint of the file's text today; a pair with another version is old.
+        # The pairs that are old: the file is different today.
+        #   for file, version in read  splits each pair into two names
+        #   self.code.version(file)    the file's fingerprint today
+        #   if ... != version          keeps a pair when the two differ
+        #   {(file, version) for ...}  the old pairs, as a new set
         old = {(file, version) for file, version in read if self.code.version(file) != version}
 
-        # The changed files, each once (a set), in order (sorted()).
+        # The changed files, each one once, in order.
+        #   for file, _ in old  splits each pair; _ is the version,
+        #                       which is not needed here
+        #   {file for ...}      a set of the file names: each one once
+        #   sorted(...)         a list of them, in alphabetical order
         changed = sorted({file for file, _ in old})
 
         # The findings on an old version are taken out: we keep only the others.
+        #   [f for f in self.findings ...]  a new list of findings
+        #   (f["file"], f["version"])       the pair of one finding
+        #   if ... not in old               keeps it if its pair is not old
         findings = [f for f in self.findings if (f["file"], f["version"]) not in old]
 
-        # The answers whose files have changed no longer count (`&` keeps what the two sets share).
+        # The questions whose answer no longer counts: a file they read has changed.
+        #   [q for q in self.questions ...]  a new list of questions
+        #   if q["answer"]                   only those with an answer
+        #   set(q["files"].items())          the pairs the question read
+        #   old & ...                        the pairs that both sets have;
+        #                                    one or more: the answer is old
         answers = [q for q in self.questions if q["answer"] and old & set(q["files"].items())]
 
         # We go through every question's entry.
         for entry in self.questions:
-            # An answer that no longer counts is emptied (''), so the question is open again.
+            # An answer that no longer counts is emptied, so the question is open again.
+            #   "" if entry in answers  an empty text for such a question
+            #   else entry["answer"]    for the others, the answer as it is
             entry["answer"] = "" if entry in answers else entry["answer"]
 
-            # Its old file versions are taken out of its files (the braces are a short for loop that builds a dict), so they no longer count as read.
+            # Its old file versions are taken out of its files, so they no longer count as read.
+            #   entry["files"].items()    pairs: each file and its version
+            #   for file, version in ...  splits each pair into two names
+            #   if ... not in old         keeps a pair that is not old
+            #   {file: version for ...}   the dict again, from the rest
             entry["files"] = {file: version for file, version in entry["files"].items() if (file, version) not in old}
 
-        # We count the dropped findings, keep the rest, and add the files to self.changed, which puts them in the notes as CHANGED (three names set on one line).
+        # We count the dropped findings, keep the rest, and add the files to self.changed, which puts them in the notes as CHANGED.
+        #   gone, ..., self.changed = A, B, C   fills three names at once
+        #   len(self.findings) - len(findings)  A: how many were dropped
+        #   findings                            B: the findings we keep
+        #   {*changed, *self.changed}           a set: files of both lists
+        #   sorted(...)                         C: the set as a sorted list
         gone, self.findings, self.changed = len(self.findings) - len(findings), findings, sorted({*changed, *self.changed})
 
         # self.save() writes both files.

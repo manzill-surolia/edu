@@ -20,14 +20,39 @@ AMOUNT = re.compile(r"\$\s?\d+(?:,\d{3})*(?:\.\d+)?|\b\d[\d,.]*\s?(?:dollars?|US
 
 #   Bad practice: asking the model to retell the case for the person taking over: exact amounts and dates get rounded or lost, and they must call the customer back.
 
-# We define write_note(): it writes the hand-over note for the person who takes over, as a dict of fields, from what code knows of the case.
+# write_note(): writes the note for the person who takes over.
+#   def write_note(...)   makes a function with this name
+#   case: Case            input: what code knows of this conversation
+#   reason: str           input: the reason, "asked for a person"
+#   shown: str            input: the proof that code found for it
+#   words: str = ""       input: the customer's words; "" if not given
+#   request: str = ""     input: the model's sentence on what is wanted
+#   suggestion: str = ""  input: the model's sentence on what to do
+#   -> dict               returns the note: its fields that are not empty
 def write_note(case: Case, reason: str, shown: str, words: str = "", request: str = "", suggestion: str = "") -> dict:
     # Step 5:
 
-    # We copy the dispute lines word for word from the facts block (the lines that start with "D-" or "NOT OPENED"; the brackets are a short for loop).
+    # We copy the dispute lines word for word from the facts block.
+    #   case.facts.block()         the facts of the case, as one text
+    #   .splitlines()              cuts the text into a list of its lines
+    #   for line in ...            goes through the lines
+    #   if line.startswith((...))  keeps a line that starts with "D-" or
+    #                              "NOT OPENED": "D-501: Harbor Travel, ..."
     facts = [line for line in case.facts.block().splitlines() if line.startswith(("D-", "NOT OPENED"))]
 
     # Code fills in every field: date, reason and proof, customer (or NOT CERTAIN), facts, rules read, done, stopped, the customer's words (not twice); the model's words go under its own name.
+    #   "date"             bank.today(): today's day, "2026-04-22"
+    #   "why"              the reason, then its proof, on one line
+    #   "customer"         the name and number; "or" takes what is behind
+    #                      it when they are empty: "NOT CERTAIN", and
+    #                      ", may be C-1187 or C-2041" (case.same_name)
+    #   "facts"            the dispute lines; + [case.savings] adds the
+    #                      savings line when there is one
+    #   "rules"            each rule read, as "R-4: If the bank ..."
+    #   "done", "stopped"  what was changed, and what a rule stopped
+    #   "customer wrote"   "" when the proof has the words already; else
+    #                      the words, or the last message: case.said[-1]
+    #   plain(f"...")      the model's two sentences, on one line
     note = {
         "date": bank.today(),
         "why": f"{reason}, {plain(shown)}",
@@ -40,7 +65,11 @@ def write_note(case: Case, reason: str, shown: str, words: str = "", request: st
         "Claude": plain(f"{request} {suggestion}"),
     }
 
-    # Empty fields are left out, so the person reads only what there is (the braces are a short for loop that builds a dict).
+    # Empty fields are left out, so the person reads only what there is.
+    #   {name: value for ...}   a short for loop that makes a dict
+    #   note.items()            pairs: a field's name and its value
+    #   for name, value in ...  takes each pair apart into two names
+    #   if value                keeps a field only when it is not empty
     return {name: value for name, value in note.items() if value}
 
 

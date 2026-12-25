@@ -51,12 +51,28 @@ class MarketReport:
                      "task and the area's question")
         self.tools = [choose(choose(start, "subagent", [*TEAM]), "area", [*questions])]
 
-    # We define call_tool(): it runs the coordinator's one tool, start_subagent, for one area, and returns the area's result as a tool result dict.
+    # call_tool(): runs the coordinator's one tool, start_subagent.
+    #   def call_tool(...)  makes a function with this name
+    #   self                the MarketReport object it works on
+    #   name: str           input: the tool's name, "start_subagent"
+    #   args: dict          input: the subagent, the area and the task
+    #   -> dict             returns the area's result, as a tool result
     def call_tool(self, name: str, args: dict) -> dict:
-        # We read the three inputs with get(), so a missing one is None (the brackets are a short for loop, unpacked into three names).
+        # We read the three inputs, each into a name of its own.
+        #   who, where, task = ...  fills three names at once, in this order
+        #   args.get(field)         a key's value; None when it is missing
+        #   for field in (...)      a short for loop over the three keys
         who, where, task = (args.get(field) for field in ("subagent", "area", "task"))
 
-        # If it is not start_subagent, the task is no text or empty, or the subagent or area is unknown, we return fail() with what a right call looks like.
+        # A call that can't be run gets an error that says what a right call looks like.
+        #   name != "start_subagent"      another tool was asked for
+        #   not isinstance(task, str)     the task is no text
+        #   not task.strip()              the task is empty, or only spaces
+        #   str(who) not in TEAM          no subagent has this name
+        #   str(where) not in self.areas  the question has no such area
+        #   A or B or ...                 true when one of the five is true
+        #   ' or '.join(TEAM)             the names, " or " between them
+        #   fail(...)                     wraps the text as an error
         if name != "start_subagent" or not isinstance(task, str) or not task.strip() or str(who) not in TEAM or str(where) not in self.areas:
             return fail(f"Use start_subagent with a task, subagent {' or '.join(TEAM)}, and area {' or '.join(self.areas)}.")
 
@@ -70,14 +86,24 @@ class MarketReport:
 
         # Step 6:
 
-        # We take the Area object for this area, and add 1 to its count of subagents in self.starts (two names set on one line).
+        # We take the area's record, and count one more subagent for the area.
+        #   area, self.starts[where] = ...  fills two names at once
+        #   self.areas[where]               the Area object for "loans"
+        #   self.starts[where] + 1          its count of subagents, plus one
         area, self.starts[where] = self.areas[where], self.starts[where] + 1
 
         # If this is not the first subagent for the area, we log that the coordinator tries it again, and with what task.
         if self.starts[where] > 1:
             self.log(f"[6] coordinator, again {where}: {task}")
 
-        # run_subagent(client, who, task, area, given_up, log, wait) does the coordinator's task; for a text that was too long, the task can name only the chapters the error listed.
+        # run_subagent() gives the coordinator's task to the subagent; its results and errors are written into area.
+        #   self.client    the connection to the model
+        #   who            the subagent's name: "document-analysis"
+        #   task           what to look up: "Read chapters 2, 3, 4 ..."
+        #   area           the record that gets the results and the errors
+        #   self.given_up  the calls that no subagent makes again
+        #   self.log       where the log goes
+        #   self.wait      the function that waits before a call is repeated
         run_subagent(self.client, who, task, area, self.given_up, self.log, self.wait)
 
         # tell_a_person(area) hands each error that needs a person to one, in code (Step 5).
@@ -92,25 +118,50 @@ class MarketReport:
         # area.as_result() puts the area's status, findings, answered calls, errors and repaired calls in one dict.
         result = area.as_result()
 
-        # We log the area's status, and for each error a person has, its note number (the brackets of join are a short for loop).
+        # We log the area's status, and the note's number for each error that a person has.
+        #   area.status                "answered", "partial", "failed", ...
+        #   for e in result["errors"]  goes through the area's errors
+        #   if "person" in e           keeps only those that a person has
+        #   f", {e['person']} is ..."  ", H-4 is with a person"
+        #   "".join(...)               joins these texts, nothing between
         self.log(f"[4] result for {where}: {area.status}" + "".join(f", {e['person']} is with a person" for e in result["errors"] if "person" in e))
 
-        # The log shows what each error gives the coordinator: what was attempted, its category, is_retryable, partial results and alternatives.
+        # We go through the area's errors: the log shows what each one gives the coordinator.
+        #   area.errors.items()     pairs: a call and its error
+        #   for call, error in ...  takes each pair apart into two names
         for call, error in area.errors.items():
-            # An error that a person has is left out; for the others we log the fields, one per line (json.dumps writes True as true).
+            # An error that a person has is left out; for the others we log the fields, one on each line.
+            #   "person" not in error  true when no person has this error
+            #   {error['attempts']}x   how often it was attempted: "3x"
+            #   \n                     a line break: one field on each line
+            #   json.dumps(...)        writes False as false, as JSON does
+            #   ', '.join(...)         the partial results, as one text
+            #   or 'none'              this word when there are none
             if "person" not in error:
                 self.log(f"    attempted: {call}, {error['attempts']}x\n"
                          f"    category: {error['category']}, is_retryable: {json.dumps(error['is_retryable'])}\n"
                          f"    partial_results: {', '.join(error['partial_results']) or 'none'}\n    alternatives: {error['alternatives']}")
 
         # One tool result for the whole area; "isError" is True only when the whole area failed, so one failed call never hides the rest.
+        #   json.dumps(result)       writes the area's result as JSON text
+        #   {"type": "text", ...}    the block that carries the text
+        #   area.status == "failed"  True or False: did the whole area fail?
         return {"content": [{"type": "text", "text": json.dumps(result)}], "isError": area.status == "failed"}
 
-    # We define tell_a_person(): it gives every error of the area that needs a person to one, at once, and returns nothing (-> None).
+    # tell_a_person(): gives each error that needs a person to one, at once.
+    #   def tell_a_person(...)  makes a function with this name
+    #   self                    the MarketReport object it works on
+    #   area: Area              input: the area whose errors are looked at
+    #   -> None                 returns nothing: it writes into the errors
     def tell_a_person(self, area: Area) -> None:
         # We go through each call of the area that ended in an error.
+        #   area.errors.items()     pairs: a call and its error
+        #   for call, error in ...  takes each pair apart into two names
         for call, error in area.errors.items():
-            # CATEGORIES says for the error's category whether only a person can solve it (needs_person).
+            # CATEGORIES says for the error's category whether only a person can solve it.
+            #   error["category"]  the error's category: "permission"
+            #   CATEGORIES[...]    finds what this category means
+            #   .needs_person      True when nobody in the team can solve it
             if CATEGORIES[error["category"]].needs_person:
                 #   Good practice: send errors no retry can fix (no right to read, a reply nobody understands) to a person in code at once, instead of letting the model retry or guess.
 
@@ -120,7 +171,13 @@ class MarketReport:
 
                 # If no person has a note for this call yet, we write one.
                 if call not in self.notes:
-                    # customers.hand_over({...}) gives the note to a person: the date, the reason, the call, what it is needed for and what to do; it returns the note's number.
+                    # hand_over() gives the note to a person and returns the note's number, "H-4".
+                    #   self.notes[call] = ...  keeps the note's number
+                    #   "date": bank.today()    today's date: "2026-04-23"
+                    #   "why": f"..."           the category and raw error
+                    #   "call": call            the call that got no answer
+                    #   "needed for": ...       the area's question
+                    #   "please": ...           what the person can do
                     self.notes[call] = customers.hand_over({
                         "date": bank.today(), "why": f"{error['category']}: {error['raw_error']}", "call": call,
                         "needed for": area.question, "please": error["alternatives"]})

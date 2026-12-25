@@ -69,12 +69,34 @@ def usable(field: str, part) -> tuple[str | int | None, float]:
 
 #   Bad practice: asking for one confidence per form: either the whole form goes to a person for one unsure field, or a wrong field goes on unchecked.
 
-# We define read_form(): it reads one loan form with the model and returns one Value for each field: the value and how sure the model is.
+# read_form(): has the model read one loan form, field by field.
+#   def read_form(...)  makes a function with this name
+#   client              the connection to the model
+#   form: Form          input: one loan form: its number, kind and text
+#   -> list[Value]      returns one Value for each of the four fields:
+#                       the value, and how sure the model is of it
 def read_form(client, form: Form) -> list[Value]:
     # Step 2:
 
-    # ask_in_shape(client, READ, form.text, FORM) has the model return each field with a value and a confidence; `or {}` gives an empty dict when nothing usable came back.
+    # One call to the model: its answer as a dict, or an empty dict.
+    #   ask_in_shape(...)  sends the form; gives the answer, or None
+    #   client             the connection to the model
+    #   READ               the instructions: a confidence for each field
+    #   form.text          the text of the form, all that the model gets
+    #   FORM               the shape of the answer: for each field a
+    #                      value and a confidence
+    #   or {}              an empty dict when nothing usable came back
     answer = ask_in_shape(client, READ, form.text, FORM) or {}
 
-    # usable(field, part) turns a value in the wrong form, or a confidence outside 0 to 1, into (None, 0.0): not read, so a person checks it (`*` lays the pair out as two arguments).
+    # A short for loop: it makes one Value for each of the four fields.
+    #   Value(form.form_id, ...)  a Value: the form's number, its kind,
+    #                             the field, the value, the confidence
+    #   *usable(...)              lays a pair out as two arguments: the
+    #                             value and the confidence
+    #   usable(field, ...)        makes that pair, checked in code:
+    #                             (6200, 0.95), or (None, 0.0) when the
+    #                             part has the wrong form
+    #   answer.get(field)         the model's part for this field, or
+    #                             None: {"value": 6200, "confidence": 0.95}
+    #   for field in FIELDS       "name", "amount", "income", "since"
     return [Value(form.form_id, form.kind, field, *usable(field, answer.get(field))) for field in FIELDS]
