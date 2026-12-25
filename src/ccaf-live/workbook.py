@@ -14,7 +14,7 @@ from functools import lru_cache
 from pathlib import Path
 
 CCAF = Path(__file__).resolve().parent.parent / "ccaf"
-BOOKS = {"Task": "CCAF Tasks.xlsx"}
+TASKS_BOOK = "CCAF Tasks.xlsx"
 
 
 def clean(text: str) -> str:
@@ -46,7 +46,7 @@ def _lines(block) -> list[str]:
 
 def task_headings(task: str) -> list[str]:
     """Every heading of a task statement's sheet: its case studies, questions and steps, as the task page shows them."""
-    blocks = _sheets(BOOKS["Task"]).get(f"Task {task}", [])
+    blocks = _sheets(TASKS_BOOK).get(f"Task {task}", [])
     return [clean(b.lines[0]) for b in blocks if b.kind == "heading"]
 
 
@@ -60,7 +60,7 @@ def main() -> None:
     """Print a sheet as an author needs it:  python workbook.py task 1.5"""
     what, *rest = sys.argv[1:] or [""]
     if what == "task" and len(rest) == 1:
-        for b in _sheets(BOOKS["Task"]).get(f"Task {rest[0]}", []):
+        for b in _sheets(TASKS_BOOK).get(f"Task {rest[0]}", []):
             print(*([f"\n## {x}" for x in _lines(b)] if b.kind == "heading" else _lines(b)), sep="\n")
     else:
         print(main.__doc__)

@@ -209,19 +209,11 @@ def attach_samples(page: dict, samples: dict[str, list[Path]], report: dict) -> 
 # ---------------------------------------------------------------- collect
 
 
-def collect() -> tuple[dict, list[dict], dict]:
-    guide = parse(HERE / DOC)
+def collect() -> list[dict]:
+    """The course guide's pages, each lecture followed by its samples."""
+    pages = parse(HERE / DOC)["pages"]
     samples, _ = find_samples()
-    pages = guide["pages"]
     report: dict[str, list[str]] = {"explained": [], "missing": [], "warnings": []}
-    for i, p in enumerate(pages, 1):
-        p["index"] = i
+    for p in pages:
         attach_samples(p, samples, report)
-        lectures = [b for b in p["blocks"] if b["kind"] == "lecture"]
-        p["lectures"] = len(lectures)
-        p["sampled"] = sum(1 for b in lectures if b["ref"].upper() in samples)
-        # The nav filter also matches lecture titles, not just the module name.
-        p["search"] = " ".join(
-            [p["serial"], p["title"]] + [f'{b["ref"]} {b["title"]}' for b in lectures]
-        ).lower()
-    return guide, pages, report
+    return pages

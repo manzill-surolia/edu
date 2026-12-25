@@ -37,16 +37,6 @@
   "80%+ first-contact resolution": "evals/score.py#TARGET",
   "knowing when to escalate": "S1.4"
  },
- "moved": {
-  "01_agent_loop.py": "agent/loop.py",
-  "02_mcp_server.py": "mcp_server/server.py",
-  "03_refund_hook.py": "hooks/refund_guard.py",
-  "04_escalate.py": "policies/escalation.py",
-  "05_case_facts.py": "agent/case_facts.py",
-  "06_full_agent.py": "agent/support_agent.py",
-  "backend.py": "backend/store.py",
-  "support_agent.py": "agent/loop.py"
- },
  "pages": [
   {
    "id": "S1.1",

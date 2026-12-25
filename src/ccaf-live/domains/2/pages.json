@@ -27,7 +27,6 @@
    "tests/": "One test file per task and one for the loop; python -m unittest runs them all offline."
   }
  },
- "moved": {},
  "pages": [
   {
    "id": "D2.1",

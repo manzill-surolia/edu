@@ -1,4 +1,4 @@
-"""The course guide (course/, formerly the CCAF-2 site) merged into the task library.
+"""The course guide (course/) merged into the task library.
 
 The course is built from course/CCA-F_Course_Content_Guide.docx and its samples/
 by course/build_site.py's `collect()`; this module only decides where each piece
@@ -45,8 +45,7 @@ def _course_module():
 
 def load() -> dict:
     """Parse the course and group each lecture's blocks, keyed by lecture ref."""
-    mod = _course_module()
-    guide, pages, report = mod.collect()
+    pages = _course_module().collect()
     lectures: dict[str, dict] = {}
     other: dict[str, dict] = {}
     for p in pages:
@@ -62,7 +61,7 @@ def load() -> dict:
                 current["blocks"].append(b)
         if not any(b["kind"] == "lecture" for b in p["blocks"]):
             other[p["slug"]] = p
-    return {"mod": mod, "guide": guide, "pages": pages, "lectures": lectures, "other": other, "report": report}
+    return {"lectures": lectures, "other": other}
 
 
 def load_map() -> dict:

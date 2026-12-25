@@ -117,10 +117,6 @@ def is_content(p: dict) -> bool:
     return p["group"] not in (ASSESS_GROUP, JOURNEY_GROUP, CHEAT_GROUP, MINDMAP_GROUP)
 
 
-def is_task(p: dict) -> bool:
-    return is_content(p) and p["slug"].startswith("task-")
-
-
 def page_ref(slug: str) -> str:
     """The short chip for a page: task-3-1 -> "3.1", scenario-2 -> "S2", found-4 -> "F.4"."""
     return slug_id(slug)

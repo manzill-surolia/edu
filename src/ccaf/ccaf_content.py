@@ -32,9 +32,6 @@ CONTENT = HERE / "content"  # hand-written teaching content, committed with the 
 # A line made only of brackets, quotes and punctuation (`});`, `"""`, `---`).
 TRIVIAL = re.compile(r"""^[\s()\[\]{},;:'"`\-=_*#/<>|.!?+~^&%$@\\]*$""")
 
-# A note that marks where a flow step happens: "Step 3: …" or "Steps 3-4: …".
-STEP_MARK = re.compile(r"^Steps? (\d+)(?:\s*[–-]\s*(\d+))?:\s")
-
 # Flow limits, as in CCAF-2: short steps in at most 4 lanes of 2-6 steps.
 MAX_LANES, MAX_STEPS, MAX_STEP_CHARS, MAX_LABEL = 4, 6, 42, 24
 
@@ -112,16 +109,6 @@ def code_label(lines: list[str]) -> tuple[str | None, str | None]:
     if any(PY_STRONG.search(ln) for ln in lines) and not any(JS_HINT.search(ln) for ln in lines):
         return None, "Python"
     return None, None
-
-
-def note_steps(text: str) -> list[int]:
-    """The flow steps a note marks ("Step 3: …" -> [3], "Steps 3-5: …" -> [3, 4, 5])."""
-    m = STEP_MARK.match(text)
-    if not m:
-        return []
-    a = int(m.group(1))
-    z = int(m.group(2) or a)
-    return list(range(a, z + 1)) if a <= z else []
 
 
 def load_annotations(slug: str) -> dict[str, dict]:

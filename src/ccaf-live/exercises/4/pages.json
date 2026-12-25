@@ -25,15 +25,6 @@
    "tests/": "One test file per exam page and one for the whole pipeline; python -m unittest runs them offline."
   }
  },
- "moved": {
-  "step1_coordinator.py": "coordinator/delegate.py",
-  "step1_agent_sdk.py": "coordinator/agent_sdk.py",
-  "step2_parallel.py": "coordinator/parallel.py",
-  "step3_findings.py": "findings/attribution.py",
-  "step4_errors.py": "errors/coverage.py",
-  "step5_conflicts.py": "synthesis/conflicts.py",
-  "sources.py": "sources/library.py"
- },
  "pages": [
   {
    "id": "E4.1",

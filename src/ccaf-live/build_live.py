@@ -6,7 +6,7 @@ each domain (domains/).
     python build_live.py --sync               copy common/ into every project first
 
 Reads, for each scenarios/N/, exercises/N/ and domains/N/:
-    pages.json    title, intro, moved, about (how the project works, shown under the exam's text) and per page
+    pages.json    title, intro, about (how the project works, shown under the exam's text) and per page
                     (one program): id, title, files, run, tasks, live; scenarios also links, domains also covers
     repo/         the example project (real files in real folders; also the download)
   and briefs.json the exam guide's own text of every scenario and exercise, shown word for word, one point per sentence
@@ -144,8 +144,8 @@ def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list
     (the comment above the def when the step opens a function) to its last line: up to the next step, or to the end of
     its block (for a step at the top of a Python file, up to the next def or class). In Markdown and YAML the code under
     the step goes up to the first empty line. What the right pane says about the step (its action, what it means, the
-    fix, how) is in steps.json (step_texts). "good" and "bad" stay empty: the Good and Bad practice lines are gone
-    from the code (the owner, 2026-12-25), and exam_text() fails a file that has one."""
+    fix, how) is in steps.json (step_texts). The code has no Good or Bad practice lines: exam_text() fails a file
+    that has one."""
     steps: dict[int, dict] = {}
     problems = []
     told = step_texts().get(page["id"], {})
@@ -190,7 +190,7 @@ def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list
                 problems.append(f"{page['id']}: steps.json has no step {n} for this page: what the right pane says about it")
             action, means, fix, how = say.get("action", ""), say.get("means", ""), say.get("fix", ""), list(say.get("how", []))
             steps[n] = {"file": rel, "from": first + 1, "to": j, "action": action, "means": means, "fix": fix, "how": how,
-                        "good": "", "bad": "", "notes": notes, "comment": " ".join([action, means, fix, *how]),
+                        "notes": notes, "comment": " ".join([action, means, fix, *how]),
                         "text": action + (" " + SENTENCE.split(means)[0] if means else "")}
     for n in told:
         if int(n) not in steps:
@@ -360,12 +360,6 @@ def check_step(pid: str, n: int, step: dict, files: dict[str, str] | None = None
         problems.append(f"{where}: steps.json: \"how\" says how the code does it, a line for each part of it")
     elif files is not None and not names_code(" ".join([step["fix"], *step["how"]]), step["file"], files):
         problems.append(f"{where}: steps.json: \"fix\" and \"how\" name no function (with its parameters), class or file of the project")
-    for side in ("good", "bad"):
-        rule = step[side]
-        if rule and len(rule) > 220:
-            problems.append(f"{where}: the '{side.title()} practice:' line is at most 220 characters ({len(rule)})")
-        if re.search(r"\bClaude\b(?! Code)", rule):
-            problems.append(f"{where}: the '{side.title()} practice:' line says \"the model\", not \"Claude\" (the product name Claude Code may stay)")
     problems += [f"{where}: a comment in the code is one line of at most 200 characters: {x[:50]!r}"
                  for x in step.pop("notes") if len(x) > 200][:1]
     return problems
@@ -421,7 +415,7 @@ def exam_text(files: dict[str, str]) -> list[str]:
             problems.append(f"repo/{rel}:{line}: exam text or a page id in the code ({m[0].strip()!r}); the code says only what it does")
         if m := PRACTICE.search(text):
             line = text.count("\n", 0, m.start()) + 1
-            problems.append(f"repo/{rel}:{line}: no '{m[1]} practice:' lines in the code (the owner, 2026-12-25: the comments say it)")
+            problems.append(f"repo/{rel}:{line}: no '{m[1]} practice:' lines in the code (the comments say it)")
         if rel.endswith(".md") and not rel.startswith("course/") and (m := EXAM_NOTE.search(text)):
             line = text.count("\n", 0, m.start()) + 1
             problems.append(f"repo/{rel}:{line}: '{m[0]}' in a README: where the exam's answer differs from today, "
@@ -823,7 +817,7 @@ def statement_links(page: dict, task: dict, files: dict, problems: list[str]) ->
     on the task's page, {"k1": {"step": 2}, "s3": {"file": "loop/old_loops.py"}} (k: knowledge, s: skills, from 1).
     Every bullet needs one, as every step of an exercise has its code: a step of the task's own program (its file and
     [n] light up), or a file of the project with "at" (its lines light up). Nothing is written under a bullet: the code
-    it lights explains itself, in its comments (the owner's choice)."""
+    it lights explains itself, in its comments."""
     guide, out, tied = page.get("guide") or {}, {}, page.setdefault("tied", {})
     for key, letter in (("knowledge", "k"), ("skills", "s")):
         out[key] = []
@@ -831,7 +825,7 @@ def statement_links(page: dict, task: dict, files: dict, problems: list[str]) ->
             g, at = guide.get(f"{letter}{i}") or {}, f"{page.get('id')}: guide {letter}{i}"
             words = g.get("words") if isinstance(g.get("words"), list) else []
             if "explain" in g or "why" in g:
-                problems.append(f"{at}: \"explain\" is gone (the owner's choice): the bullet lights its code, and the code's comments explain it")
+                problems.append(f"{at}: \"explain\" is not allowed: the bullet lights its code, and the code's comments explain it")
             if not words:
                 problems.append(f"{at}: \"words\": the bullet's own words that the code's comment says too, word for word "
                                 f"(one or more of {text[:60]!r}…)")
@@ -945,7 +939,7 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, briefs: dict
                                  "page": pages.index(page), "program": page["run"],
                                  "statement": statement_links(page, tasks[t], files, problems),
                                  **said_of(page, tasks, problems),
-                                 "lectures": [{"id": x["id"], "files": course_merge.sample_paths(x)} for x in lectures[t]],
+                                 "lectures": [{"files": course_merge.sample_paths(x)} for x in lectures[t]],
                                  "uses": imported_folders(page["files"][0].split("/")[0], files)})
         named = {m.split("/")[0] for step in (data.get("about") or {}).get("flow") or [] for m in re.findall(r"`([^`]+)`", step)}
         problems += [f"{where}: about.flow: no step names a file or folder of {tags[top]} ({top}/); each task's tag on the page comes from there"
@@ -976,8 +970,6 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, briefs: dict
         label = f"{spec['word']} {n}"
     if data.get("title") != title:
         problems.append(f"{where}: title is not the exam's: {title}")
-    problems += [f"{where}: moved: {old!r} leads to {new!r}, which is not in repo/" for old, new in data.setdefault("moved", {}).items() if new not in files]
-    problems += [f"{where}: moved: {old!r} still exists in repo/, so its address works as it is" for old in data["moved"] if (repo / old).exists()]
     if problems:
         return problems, ""
 
@@ -987,7 +979,7 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, briefs: dict
     shown_pages = [page_out(p) for p in pages]
     live = [p["run"] for p in shown_pages if p.get("live", True) is not False]
     zip_path = f"/CCAF/{name}/{leaf}.zip"
-    shared = {"kind": kind, "title": data["title"], "label": label, "root": f"ccaf-{leaf}", "files": files, "moved": data["moved"], "brief": shown,
+    shared = {"kind": kind, "title": data["title"], "label": label, "root": f"ccaf-{leaf}", "files": files, "brief": shown,
               "about": data.get("about"),
               "livePrograms": f"Programs that do call Claude: {', '.join(live)}." if live else "",
               "pages": shown_pages}
@@ -1004,7 +996,7 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, briefs: dict
         html = html.replace(key, value)
     (folder / f"{leaf}.html").write_text(html, encoding="utf-8")
     tasks_note = ""
-    if kind == "domains":  # one page per task statement, at the task's own address (owner's choice, 24 Dec 2026)
+    if kind == "domains":  # one page per task statement, at the task's own address
         tasks_note = task_pages(template, shared, sections, spec, data, f"/CCAF/{name}/{leaf}", zip_path, n)
     if kind == "exercises":  # the folder on its own leads to its page, as in the libraries
         (folder / "index.html").write_text(redirect_page(leaf), encoding="utf-8")

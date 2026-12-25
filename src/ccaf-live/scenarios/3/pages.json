@@ -37,16 +37,6 @@
   "comprehensive": "S3.2",
   "cited reports": "S3.4"
  },
- "moved": {
-  "01_coordinator.py": "coordinator/loop.py",
-  "02_plan_and_spawn.py": "coordinator/decompose.py",
-  "03_scoped_tools.py": "tools/scoped.py",
-  "04_claims_and_conflicts.py": "provenance/claims.py",
-  "05_timeout_vs_empty.py": "tools/errors.py",
-  "06_full_pipeline.py": "coordinator/pipeline.py",
-  "agent_sdk_team.py": "coordinator/sdk_team.py",
-  "team.py": "subagents/team.py"
- },
  "pages": [
   {
    "id": "S3.1",

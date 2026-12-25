@@ -36,18 +36,6 @@
   "handle edge cases gracefully": "S6.2",
   "integrate with downstream systems": "downstream/ledger.py#Ledger"
  },
- "moved": {
-  "01_tool_with_schema.py": "extraction/extract.py",
-  "02_missing_values.py": "extraction/missing_values.py",
-  "03_few_shot.py": "extraction/few_shot.py",
-  "04_validate_retry.py": "validation/retry.py",
-  "05_batch.py": "batch/nightly.py",
-  "06_review_routing.py": "review/routing.py",
-  "documents.py": "documents/reader.py",
-  "extractor.py": "extraction/extract.py",
-  "review_log.csv": "review/review_log.csv",
-  "scripted_batches.py": "demo/batch_results.py"
- },
  "pages": [
   {
    "id": "S6.1",

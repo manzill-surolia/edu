@@ -1,5 +1,5 @@
 {
- "about": "Where each course-guide lecture goes in the merged CCAF library: `to` is the task page whose code page shows it, `use` the parts shown there ([] = left out, the page covers it; `to` \"\" = it fits no task statement and is not shown). Read by course_merge.py; reasons in course-merge-review.md.",
+ "about": "Where each course-guide lecture goes in the merged CCAF library: `to` is the task page whose code page shows it, `use` the parts shown there ([] = left out, the page covers it; `to` \"\" = it fits no task statement and is not shown). Read by course_merge.py.",
  "lectures": {
   "0.01": {
    "to": "",

@@ -33,8 +33,9 @@ Pages serves azure-front-door/skill3c.html for it; serve.py does the same
 locally). Links are relative, so a page one folder down reaches assets and other
 pages through ../.
 
-Every address a page was published at before is one of its `aliases` and gets a
-redirect page, so old bookmarks still land on the page.
+In the AZ libraries every address a page was published at before is one of its
+`aliases` and gets a redirect page, so old bookmarks still land on the page. CCAF
+keeps no earlier addresses: each page has only its current one.
 """
 from __future__ import annotations
 
@@ -123,7 +124,7 @@ def flat_slug(slug: str) -> str:
 
 
 def aliases(slug: str, title: str, legacy_task_dir: str, item: str) -> list[str]:
-    """Every address this page was published at before (all on 12 Dec 2026):
+    """Every address this page was published at before (AZ libraries):
     1. flat, beside index.html: task-3c, scenario-1, found-5, assessment-1, ...
     2. section folders: task/3c (skill/3c, domain/3c by library), foundation/5,
        case-study/1, assessment/1, workflow/1, cheat-sheet/1, cheat-sheet/f;
@@ -155,20 +156,18 @@ def aliases(slug: str, title: str, legacy_task_dir: str, item: str) -> list[str]
 class Site:
     """One library's output folder (site/) and the URL rules for its pages."""
 
-    def __init__(self, root: Path, titles: dict[str, str], item: str, case: str, legacy_task_dir: str,
-                 domains: dict[int, str] | None = None, earlier: dict[str, list[str]] | None = None,
-                 moved: dict[str, str] | None = None):
+    def __init__(self, root: Path, titles: dict[str, str], item: str, case: str, legacy_task_dir: str | None = None,
+                 domains: dict[int, str] | None = None, moved: dict[str, str] | None = None):
         """titles: every page's internal slug -> its title. item / case: what the
         exam calls its domain items and case studies (URLS.md). legacy_task_dir:
-        the folder this library's domain items had earlier (task, skill or domain).
+        the folder this library's domain items had earlier (task, skill or domain);
+        None: the library keeps no earlier addresses, so no alias gets a redirect.
         domains: domain number -> name; by default taken from the cheat sheet titles.
-        earlier: slug -> addresses the page had under a title it no longer has,
-        which aliases() can't work out; they get redirect pages too.
-        moved: slug -> the address, inside the library, of a page of another builder that took this page's place
-        (live-domain5#/context/long_case.py). The page itself isn't published: links to it lead there, and all its
-        addresses redirect there. The address may be the page's own (a CCAF task page, which build_live writes there):
-        then only its old addresses redirect."""
+        moved: slug -> the address, inside the library, of a page another builder writes
+        (a CCAF scenario's live-example1, or a task's own address). The page itself isn't
+        published here: links to it lead there."""
         self.moved = moved or {}
+        self.legacy = legacy_task_dir is not None
         if domains is None:
             domains = {int(s.split("-")[1]): DOMAIN_PREFIX.sub("", t) for s, t in titles.items()
                        if re.fullmatch(r"cheatsheet-[1-9]\d*", s)}
@@ -179,9 +178,8 @@ class Site:
         self.paths = {s: published(s, t, item, case, domains) for s, t in titles.items()}
         if len(set(self.paths.values())) != len(self.paths):
             raise SystemExit("sitekit: two pages publish to the same address")
-        earlier = earlier or {}
-        self.old = {s: [a for a in dict.fromkeys(aliases(s, t, legacy_task_dir, item) + earlier.get(s, []))
-                        if a != self.paths[s]]
+        self.old = {s: [a for a in dict.fromkeys(aliases(s, t, legacy_task_dir, item)) if a != self.paths[s]]
+                       if self.legacy else []
                     for s, t in titles.items()}
         taken = set(self.paths.values())
         for s, old in self.old.items():
@@ -197,7 +195,7 @@ class Site:
         return self.moved.get(slug, self.paths[slug])
 
     def aliases(self, slug: str) -> list[str]:
-        own = slug in self.moved and self.moved[slug].split("#")[0] != self.paths[slug]  # its own address left behind
+        own = self.legacy and slug in self.moved and self.moved[slug].split("#")[0] != self.paths[slug]  # its own address left behind
         return self.old[slug] + ([self.paths[slug]] if own else [])
 
     def _link(self, slug: str, anchor: str) -> str:
@@ -232,7 +230,7 @@ class Site:
         path.write_text(text, encoding="utf-8")
 
     def write_redirects(self) -> int:
-        """Redirect pages for every alias (task-3c, skill/3c, azure-front-door/d3/3c ->
+        """Redirect pages for every alias (AZ: task-3c, skill/3c, azure-front-door/d3/3c ->
         application-delivery-services/azure-front-door/skill3c) and for each folder on its own:
         a folder holding one page, now or at an earlier address (azure-front-door/), leads
         to it; any other folder (case-study/, a domain folder) to the library home.
@@ -254,8 +252,8 @@ class Site:
             if rel.parts[0] in ("assets", "data") or (d / "index.html").exists():
                 continue
             # the pages published, now or earlier, under this folder
-            inside = {s for s, new in self.paths.items()
-                      if any(a.startswith(rel.as_posix() + "/") for a in [new, *self.old[s]])}
+            inside = {s for s in self.paths
+                      if any(a.startswith(rel.as_posix() + "/") for a in [self.path(s).split("#")[0], *self.old[s]])}
             up = "../" * len(rel.parts)
             self.write(d / "index.html", redirect_page(up + self.path(inside.pop()) if len(inside) == 1 else up))
             n += 1

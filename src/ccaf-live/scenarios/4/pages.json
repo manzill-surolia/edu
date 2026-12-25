@@ -34,30 +34,6 @@
   "built-in tools (Read, Write, Bash, Grep, Glob)": "S4.1",
   "integrates with Model Context Protocol (MCP) servers": "S4.3"
  },
- "moved": {
-  "01_choosing_tools.py": "agent/fix_bug.py",
-  "02_explore_codebase.py": "agent/explore.py",
-  "03_mcp_config": "mcp_server/which_servers.py",
-  "03_mcp_config/run.py": "mcp_server/which_servers.py",
-  "03_mcp_config/.mcp.json": ".mcp.json",
-  "03_mcp_config/home-example": "home-example/.claude.json",
-  "04_tool_descriptions.py": "mcp_server/tool_descriptions.py",
-  "05_legacy_plan_and_sessions.py": "agent/legacy_session.py",
-  "06_boilerplate_agent.py": "agent/boilerplate.py",
-  "code_index.py": "mcp_server/code_index.py",
-  "codetools.py": "agent/coding_tools.py",
-  "legacy/README.txt": "legacy/depot/README.md",
-  "legacy/run.py": "legacy/depot/run.py",
-  "legacy/tests.py": "legacy/depot/tests.py",
-  "legacy/shop/__init__.py": "legacy/depot/shop/__init__.py",
-  "legacy/shop/compat.py": "legacy/depot/shop/compat.py",
-  "legacy/shop/invoice.py": "legacy/depot/shop/invoice.py",
-  "legacy/shop/labels.py": "legacy/depot/shop/labels.py",
-  "legacy/shop/nightly.py": "legacy/depot/shop/nightly.py",
-  "legacy/shop/pricing.py": "legacy/depot/shop/pricing.py",
-  "legacy/shop/tax.py": "legacy/depot/shop/tax.py",
-  "legacy/shop": "legacy/depot/shop/__init__.py"
- },
  "pages": [
   {
    "id": "S4.1",

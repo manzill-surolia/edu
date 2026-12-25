@@ -17,10 +17,10 @@ Layout of _site/:
 
 Each library's builder writes its own src/<lib>/site/ (index.html, a folder
 per page such as custom-slash-commands-and-skills/task3b.html (see URLS.md),
-data/, assets/, and redirect pages at earlier addresses such as task-3b.html
-and task/3b.html); this script copies those folders
+data/, assets/; the AZ libraries also write redirect pages at earlier addresses
+such as task-3b.html and task/3b.html); this script copies those folders
 into place, then checks the result: every internal link and #anchor resolves,
-no link still uses pages/, .html or an old flat address, and no page has an
+no link uses pages/, .html or an old flat address, and no page has an
 API key baked in.
 """
 from __future__ import annotations
@@ -46,6 +46,8 @@ LIBRARIES = [
     ("AZ-700", ROOT / "src" / "az-700", []),
 ]
 HOME_FILES = ["index.html", "CNAME", ".nojekyll"]
+# Libraries whose earlier addresses still lead to their pages (redirect pages, and the 404 map); CCAF keeps none.
+KEEPS_OLD_ADDRESSES = {"AZ-305", "AZ-700"}
 # Runnable code for the CCAF scenarios and exercises, published inside /CCAF/.
 CCAF_LIVE = ROOT / "src" / "ccaf-live"
 # The ids a builder uses for a baked-in AI key; none may reach the public site.
@@ -53,8 +55,8 @@ KEY_IDS = ("ccaf-config", "az-config", "az700-config")
 # Builder report lines that mean something needs fixing.
 WARNING = re.compile(r"warning:|Traceback")
 
-# Addresses used before section folders (task-3b, scenario-1, ...): only the
-# redirect pages may still exist there, and nothing may link to them.
+# The flat address forms (task-3b, scenario-1, ...): no page lives there now,
+# so nothing may link to one.
 OLD_ADDRESS = re.compile(
     r"(?:^|\.\./|^/[^/]+/)(?:task-\d+(?:-\d+|[a-z])|scenario-\d+|found-\d+|assessment-\d+|workflow-\d+"
     r"|cheatsheet-\d+)$"
@@ -89,20 +91,20 @@ def assemble() -> None:
             shutil.copy2(ROOT / f, OUT / f)
     for name, src, _ in LIBRARIES:
         shutil.copytree(src / "site", OUT / name)
-    # The code pages share folders with the library's redirect pages (a scenario's old address sits beside its live example).
+    # The code pages share folders with the library's pages and folder indexes.
     shutil.copytree(CCAF_LIVE / "site", OUT / "CCAF", dirs_exist_ok=True)
 
 
-NOT_FOUND = """<!DOCTYPE html>
+NOT_FOUND = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Page not found · AI Education</title><meta name="robots" content="noindex">
 <script>
 // GitHub Pages serves this page for any address it can't find. Send the reader on
-// when the address names a page the libraries publish: an old or mistyped form
-// (task-3-2, pages/task-3-2.html, task-3b, task/3b, a trailing slash, other
-// letter case, an out-of-date page name before /skill3c) goes to its current
-// address, keeping the #anchor.
+// when the address names a page the libraries publish: a mistyped form (a
+// trailing slash, .html, other letter case) goes to its current address, keeping
+// the #anchor. In the AZ libraries old forms do too (task-3-2, pages/task-3-2.html,
+// task-3b, task/3b, an out-of-date page name before /skill3c).
 (function () {
   var MAP = __MAP__;
   var path = location.pathname, parts = path.replace(/^\/+/, "").split("/");
@@ -148,28 +150,33 @@ NOT_FOUND = """<!DOCTYPE html>
 OLD_TOPIC = re.compile(r"/(?:d\d+|foundations)/([^/]+)$")  # <name>/d3/3c, <name>/foundations/f5
 
 
+def old_names(p: dict) -> dict[str, str]:
+    """An AZ page's earlier names (slug, flat address, aliases, its last part) -> its address."""
+    m = {old.lower(): p["href"] for old in (p["slug"], flat_slug(p["slug"]), *p.get("aliases", []))}
+    # <page name>/skill3c: found by its last part even if the name part is out of date
+    if "/" in p["href"]:
+        m["id:" + p["href"].split("/")[-1]] = p["href"]
+    for old in p.get("aliases", []):
+        topic = OLD_TOPIC.search(old)
+        if topic:
+            m["id:" + topic.group(1)] = p["href"]
+    return m
+
+
 def write_not_found() -> None:
-    """_site/404.html, with every page's current address under its older names."""
+    """_site/404.html, with every page's current address under its lowercase form (and, for AZ, its older names)."""
     names: dict[str, dict[str, str]] = {}
     for name, _, _ in LIBRARIES:
         index = json.loads((OUT / name / "data" / "index.json").read_text(encoding="utf-8"))
         m = names[name] = {}
         for p in index:
-            for old in (p["slug"], flat_slug(p["slug"]), p["href"], *p.get("aliases", [])):
-                m[old.lower()] = p["href"]
-            # <page name>/skill3c: found by its last part even if the name part is out of date
-            if "/" in p["href"]:
-                m["id:" + p["href"].split("/")[-1]] = p["href"]
-            for old in p.get("aliases", []):
-                if "/live-" in p["href"] and "/" in old:  # a page that a code page replaced: also by its last part (task5a)
-                    m["id:" + old.split("/")[-1].lower()] = p["href"]
-                topic = OLD_TOPIC.search(old)
-                if topic:
-                    m["id:" + topic.group(1)] = p["href"]
+            if name in KEEPS_OLD_ADDRESSES:
+                m |= old_names(p)
+            m[p["href"].lower()] = p["href"]
     for f in (CCAF_LIVE / "site").rglob("*.html"):
         if f.name != "index.html":
             href = f.relative_to(CCAF_LIVE / "site").with_suffix("").as_posix()
-            names["CCAF"][href.lower()] = names["CCAF"]["id:" + f.stem.lower()] = href
+            names["CCAF"][href.lower()] = href
     (OUT / "404.html").write_text(
         NOT_FOUND.replace("__MAP__", json.dumps(names, separators=(",", ":"), sort_keys=True)), encoding="utf-8"
     )
