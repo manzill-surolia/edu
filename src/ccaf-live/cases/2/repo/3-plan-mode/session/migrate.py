@@ -35,7 +35,15 @@ class Review:
     def __init__(self, shop: dict[str, str], answers: str, say=print):
         self.shop, self.before, self.answers, self.say, self.plans = shop, dict(shop), answers, say, 0
 
-    # We define __call__(): Python runs it when the session calls the Review object with a plan; it returns (approved?, the answer that goes back).
+    # __call__(): reviews one plan, as the developer at the approval prompt does, and says whether it is approved and what goes back.
+    #   def __call__(...)    makes the method Python runs when the Review is
+    #                        called: self.review(block.input) in
+    #                        session/loop.py
+    #   self                 the Review: the shop, the answers, plans so far
+    #   plan: dict           input: the plan from present_plan, such as
+    #                        demo/plan-1.json
+    #   -> tuple[bool, str]  returns (approved?, the answer that goes
+    #                        back): (False, "Not approved yet. ...")
     def __call__(self, plan: dict) -> tuple[bool, str]:
         # We count this plan.
         self.plans += 1
@@ -46,8 +54,23 @@ class Review:
         # We show the plan in one line, from in_short(plan).
         self.say(f"[4] plan {self.plans}: {in_short(plan)}")
 
-        # We show each finding on a line of its own, or, when the list is empty (`or`), that the check finds nothing wrong.
-        self.say("\n".join(f"[4]   - {finding}" for finding in findings) or "[4]   the check finds nothing wrong")
+        # We start an empty list for the lines that show the findings.
+        finding_lines = []
+
+        # We go through the findings.
+        for finding in findings:
+            # We add one line for this finding.
+            finding_lines.append(f"[4]   - {finding}")
+
+        # We put the lines one under another with "\n".join; with no findings the text is "".
+        shown = "\n".join(finding_lines)
+
+        # If there are no findings, we say so instead, so the developer sees that the check ran.
+        if not shown:
+            shown = "[4]   the check finds nothing wrong"
+
+        # We show the findings, or that there are none.
+        self.say(shown)
 
         #   Good practice: correct the model's plan at the approval step, while no file has changed yet: one sentence now replaces fixing many files later.
 
@@ -57,23 +80,52 @@ class Review:
 
         # A plan with findings is not approved, and neither is the first plan, which always gets the developer's answers.
         if findings or self.plans == 1:
-            # We show how many findings go back, and the 3 answers for the first plan.
-            self.say(f"[5] not approved: {count(len(findings), 'finding')} back to Claude" + (", and 3 answers" if self.plans == 1 else ""))
+            # We count the findings.
+            finding_count = len(findings)
 
-            # The reply starts with "Not approved yet.", and for the first plan the developer's answers (self.answers).
-            parts = ["Not approved yet."] + ([self.answers] if self.plans == 1 else [])
+            # count() writes the number with its word: "5 findings".
+            how_many = count(finding_count, "finding")
+
+            # The first plan also gets the developer's 3 answers, so we say so on the same line.
+            if self.plans == 1:
+                # We note the answers.
+                with_answers = ", and 3 answers"
+            else:
+                # Later plans get no answers, so we add nothing.
+                with_answers = ""
+
+            # We show how many findings go back, and the answers for the first plan.
+            self.say(f"[5] not approved: {how_many} back to Claude" + with_answers)
+
+            # The reply starts with "Not approved yet.".
+            parts = ["Not approved yet."]
+
+            # The first plan also gets the developer's answers (self.answers).
+            if self.plans == 1:
+                parts.append(self.answers)
 
             # The findings of check_plan(plan, shop) follow, one per line, if there are any.
-            parts += ["A check of the plan found:\n- " + "\n- ".join(findings)] if findings else []
+            if findings:
+                parts.append("A check of the plan found:\n- " + "\n- ".join(findings))
 
-            # Last comes a request for a better plan, or to stop after MAX_PLANS plans.
-            parts += ["Stop here and end your turn." if self.plans >= MAX_PLANS else "Present a better plan."]
+            # After MAX_PLANS plans a person has to talk to the model, so we ask it to stop.
+            if self.plans >= MAX_PLANS:
+                parts.append("Stop here and end your turn.")
+            else:
+                # Otherwise we ask for a better plan.
+                parts.append("Present a better plan.")
 
             # We return False (not approved) and the parts joined with empty lines; it goes back to the model as the result of its call.
             return False, "\n\n".join(parts)
 
-        # We list the files that differ from the shop as it was before (self.before): none should have changed while planning.
-        changed = [name for name in self.shop if self.shop[name] != self.before.get(name)]
+        # We start an empty list for the files that differ from the shop as it was before (self.before).
+        changed = []
+
+        # We go through every file of the shop.
+        for name in self.shop:
+            # No file should change while planning; one that differs from before is noted.
+            if self.shop[name] != self.before.get(name):
+                changed.append(name)
 
         # We show that the plan is approved, how many files changed so far, and the plan's reason (plan['why']).
         self.say(f"[5] plan {self.plans} is approved. Files changed so far: {len(changed)}\n[5]   {plan['why']}")

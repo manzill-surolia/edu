@@ -57,26 +57,52 @@ def used_by_app(app: str, file: str) -> str:
     return {"register": "fastify", "use": "express"}[call[1]] if call else "nothing"
 
 
-# We define read_routes(): it returns a dict {"GET /orders": Route} for every route file in src/api/: who may call each route and who answers its errors.
+# read_routes(): reads every route file of the shop and says, for each route, who may call it and who answers its errors.
+#   def read_routes(...)  makes a function with this name; check_phase(),
+#                         session/migrate.py and plan_file.py run it
+#   shop: dict[str, str]  input: each file's path -> its text,
+#                         "src/api/orders.js" -> "const express = ..."
+#   -> dict[str, Route]   returns each route's name -> its Route,
+#                         "GET /orders" -> Route("GET /orders", ...)
 def read_routes(shop: dict[str, str]) -> dict[str, Route]:
-    # We keep app.js without its comments (code_of) in app, and start an empty dict, routes.
-    app, routes = code_of(shop.get(APP, "")), {}
+    # We take the text of app.js from the shop, or "" when the shop has no app.js.
+    app_text = shop.get(APP, "")
+
+    # code_of() leaves out the comments: a line that is commented out guards nothing.
+    app = code_of(app_text)
+
+    # We start an empty dict, routes: each route's name will lead to its Route.
+    routes = {}
 
     # names_for() gives a pattern for the names app.js uses for middleware/error-handler.js.
     handler = names_for(app, "src/middleware/error-handler.js")
 
-    # For each framework we search app.js for the line that hands errors to that handler: .use(...) on Express, .setErrorHandler(...) on Fastify.
+    # For each framework we search app.js for the line that hands errors to that handler; re.search gives a match, or None when there is none.
+    #   "express": re.search(...)  .use(errorHandler) on Express
+    #   "fastify": re.search(...)  .setErrorHandler(errorHandler) on Fastify
     shared = {"express": re.search(rf"\.use\(\s*(?:{handler})", app), "fastify": re.search(rf"\.setErrorHandler\(\s*(?:{handler})", app)}
 
-    # We go through every route file of the shop in name order (filter keeps the names is_route_file() accepts).
+    # We go through every route file of the shop in name order.
+    #   filter(is_route_file, shop)  the paths is_route_file() accepts:
+    #                                "src/api/auth.js", not a .test.js
+    #   sorted(...)                  in name order: auth.js, cart.js, ...
     for file in sorted(filter(is_route_file, shop)):
-        # We keep the file's code without comments, and the framework app.js brings it in with, from used_by_app().
-        code, framework = code_of(shop[file]), used_by_app(app, file)
+        # We keep the file's code without its comments, with code_of().
+        code = code_of(shop[file])
 
-        # We join every addHook(...) call of the file into one text: such a hook guards all routes of the file.
+        # used_by_app() says which framework app.js brings the file in with: "express", "fastify", or "nothing".
+        framework = used_by_app(app, file)
+
+        # We join every addHook(...) call of the file into one text, with re.findall and "".join: such a hook guards all routes of the file.
+        #   re.findall(...)  each addHook(...); call of the file, as a list
+        #   "".join(...)     those calls in one text
         everywhere = "".join(re.findall(r"addHook\([^;]*;", code))
 
-        # We find where each route starts, in the short form (server.get("/orders")) or the long one (method:, url:), sorted by their place in the code.
+        # We find where each route starts, in the short form or the long one, sorted by their place in the code.
+        #   SHORT.finditer(code)  server.get("/orders", ...
+        #   LONG.finditer(code)   method: "GET", url: "/orders"
+        #   [*..., *...]          one list with the matches of both
+        #   key=lambda m: ...     sorts by m.start(), where a match starts
         starts = sorted([*SHORT.finditer(code), *LONG.finditer(code)], key=lambda m: m.start())
 
         #   Good practice: before the model changes code, write down from the current code what each part must keep doing, so every phase can be checked against it.
@@ -85,27 +111,59 @@ def read_routes(shop: dict[str, str]) -> dict[str, Route]:
 
         # Step 6:
 
-        # zip pairs each route's start with where the next route starts (or len(code) for the last), so each route gets its own piece of the file.
+        # We pair each route's start with where the next route starts (len(code) for the last), so each route gets its own piece of the file.
+        #   [m.start() for m in starts[1:]]  where the 2nd, 3rd, ... start
+        #   + [len(code)]                    and the end of the file
+        #   zip(starts, ...)                 pairs each start with its end
         for start, end in zip(starts, [m.start() for m in starts[1:]] + [len(code)]):
             # We cut that piece out: from just after the route's address to the next route.
             block = code[start.end():end]
 
-            # HANDLER.search finds where the route's own code starts (async, function or (req ...).
+            # HANDLER.search finds where the route's own code starts (async, function or (req ...), or gives None.
             own_code = HANDLER.search(block)
 
-            # The guards are the file's hooks plus everything between the address and the route's own code (the whole piece if none is found).
-            guards = everywhere + block[:own_code.start() if own_code else len(block)]
+            # If the route's own code is found, the guards end where it starts.
+            if own_code:
+                # We keep the place where the route's own code starts.
+                guards_end = own_code.start()
+            else:
+                # The route's own code wasn't found, so the whole piece counts: a guard we can't place is still looked at.
+                guards_end = len(block)
 
-            # The guards before the route's own code say who may call it: authenticate for signed-in customers, requireAdmin as well for staff.
-            who = "anyone" if "authenticate" not in guards else "staff" if "requireAdmin" in guards else "signed-in customers"
+            # The guards are the file's hooks plus the piece between the address and guards_end.
+            guards = everywhere + block[:guards_end]
 
-            # ANSWERS_ITSELF looks for an error answer of the route's own in its piece, or in a helper above the file's first route.
+            # The guards say who may call the route; with no authenticate in them, anyone may.
+            if "authenticate" not in guards:
+                # We note "anyone".
+                who = "anyone"
+            elif "requireAdmin" in guards:
+                # authenticate and requireAdmin: only staff may call it.
+                who = "staff"
+            else:
+                # authenticate alone: signed-in customers may call it.
+                who = "signed-in customers"
+
+            # We look for an error answer of the route's own, in its piece, or else in a helper above the file's first route.
+            #   ANSWERS_ITSELF.search(block)  an answer in the route's piece
+            #   or                            if none, we look further:
+            #   code[:starts[0].start()]      the code above the first route
             itself = ANSWERS_ITSELF.search(block) or ANSWERS_ITSELF.search(code[:starts[0].start()])
 
-            # A route that writes an error answer itself has its own; otherwise the shared handler answers if app.js hands errors to it, else the framework does.
-            errors = "own" if itself else "shared" if shared.get(framework) else "default"
+            # A route that writes an error answer itself answers its own errors.
+            if itself:
+                # We note "own".
+                errors = "own"
+            elif shared.get(framework):
+                # app.js hands this framework's errors to the shared handler, so it answers them.
+                errors = "shared"
+            else:
+                # Nobody else answers them, so the framework does, in its own words.
+                errors = "default"
 
             # The route's name is its method in capitals and its address, e.g. "GET /orders".
+            #   start[1].upper()  the method: "get" becomes "GET"
+            #   start[2]          the address: "/orders"
             name = f"{start[1].upper()} {start[2]}"
 
             # We keep a Route with all we found under that name.
@@ -146,21 +204,64 @@ def packages_missing(shop: dict[str, str]) -> list[str]:
 
 #   Bad practice: moving on as soon as the model reports a phase finished: a stray file change or a broken route turns up phases later, mixed in with new edits.
 
-# We define check_phase(): it returns what is wrong after one phase; an empty list is the only way on to the next phase. With a wrapper, `moves` is False: the routes stay on Express.
+# check_phase(): lists what is wrong after one phase; an empty list is the only way on to the next phase.
+#   def check_phase(...)  makes a function with this name; migrate() in
+#                         session/migrate.py runs it after phase 1
+#   old: dict[str, str]   input: the shop's files before the phase
+#   new: dict[str, str]   input: the same files after it
+#   phase: dict           input: the plan's phase, {"name": "Sign-in and
+#                         profiles, ...", "files": [...], "tests": [...]}
+#   moves: bool = True    input: True when the plan replaces Express;
+#                         with a wrapper, False: the routes stay on it
+#   -> list[str]          returns the findings, "src/lib/db.js: changed,
+#                         but it isn't in this phase"
 def check_phase(old: dict[str, str], new: dict[str, str], phase: dict, moves: bool = True) -> list[str]:
     # Step 8:
 
-    # We list every file whose text is not the same before and after (`|` joins the two sets of names, so added and removed files count too).
-    changed = sorted(name for name in old.keys() | new.keys() if old.get(name) != new.get(name))
+    # We take every file name from before and after (`|` joins the two sets of names), so added and removed files count too.
+    all_names = old.keys() | new.keys()
 
-    # Each changed file that is not in the phase's "files" is a finding.
-    found = [f"{name}: changed, but it isn't in this phase" for name in changed if name not in phase["files"]]
+    # We start an empty list for the files whose text is not the same before and after.
+    differing = []
+
+    # We go through every name.
+    for name in all_names:
+        # If the text before differs from the text after (.get gives None for a file that isn't there), the file changed.
+        if old.get(name) != new.get(name):
+            # We add its name to differing.
+            differing.append(name)
+
+    # We put the changed files in name order, with sorted().
+    changed = sorted(differing)
+
+    # We start the findings with an empty list.
+    found = []
+
+    # We go through the changed files.
+    for name in changed:
+        # The mistake we catch: the model changed a file the phase doesn't list. Only the phase's "files" may change.
+        if name not in phase["files"]:
+            # We add a finding for that file.
+            found.append(f"{name}: changed, but it isn't in this phase")
 
     # We read the routes of the shop as it is after the phase, with read_routes(new).
     routes = read_routes(new)
 
-    # With a replacement (moves is True), every route of the phase's files must be on Fastify now; one still on Express is a finding.
-    found += [f"{r.name}: still on Express" for r in routes.values() if moves and r.file in phase["files"] and r.framework == "express"]
+    # We go through every route after the phase.
+    for route in routes.values():
+        # With a replacement (moves is True), a route of the phase's files that is still on Express didn't move.
+        if moves and route.file in phase["files"] and route.framework == "express":
+            # We add a finding for that route.
+            found.append(f"{route.name}: still on Express")
 
-    # broken_promises(read_routes(old), routes) compares each route with its promise from before; packages_missing(new) finds a package the code needs that package.json lacks.
-    return found + broken_promises(read_routes(old), routes) + packages_missing(new)
+    # We read the routes as they were before the phase, with read_routes(old): those are the promises.
+    routes_before = read_routes(old)
+
+    # broken_promises() compares each route with its promise from before and lists what a caller would notice.
+    broken = broken_promises(routes_before, routes)
+
+    # packages_missing(new) finds a package the code needs that package.json lacks.
+    missing = packages_missing(new)
+
+    # We return all findings in one list: the phase's own, the broken promises, the missing packages.
+    return found + broken + missing

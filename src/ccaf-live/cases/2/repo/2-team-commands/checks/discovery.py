@@ -48,43 +48,84 @@ class Command:
 
 #   Bad practice: renaming a team command's file without telling the team: the command's name changes with it, and the old /name quietly stops working for everyone.
 
-# We define names_of(): it returns two names for a command or skill file (-> tuple[str, str]): its name and its second name.
+# names_of(): the two names of a command or skill file: the name you type after the /, and its second name.
+#   def names_of(...)   makes a function with this name; add() in
+#                       commands_on() runs it for each file
+#   file: Path          input: the file, ".../commands/review.md"
+#   base: Path          input: the .claude folder it is in
+#   fields: dict        input: the file's fields, {"name": ...}
+#   -> tuple[str, str]  returns the two names: ("review", "review")
 def names_of(file: Path, base: Path, fields: dict) -> tuple[str, str]:
     # Step 2:
 
-    # A skill (a file named SKILL.md) is named after its folder (file.parent.name); its `name` field, if it has one, is the second name.
+    # If the file is named SKILL.md, it is a skill, and we return its two names here.
     if file.name == "SKILL.md":
+        # A skill is named after its folder; its `name` field, if it has one, is the second name.
+        #   file.parent.name         the folder's name: "analyze-codebase"
+        #   fields.get("name")       the `name` field, or None
+        #   ... or file.parent.name  the folder's name if it is empty
+        #   str(...)                 the second name as text
         return file.parent.name, str(fields.get("name") or file.parent.name)
 
-    # A command's path below commands/, without .md (with_suffix("")), is its name, with a colon (":".join) for each sub-folder in between.
-    name = ":".join(file.relative_to(base / "commands").with_suffix("").parts)
+    # We work out the commands folder inside this .claude folder (the / operator joins paths).
+    commands_folder = base / "commands"
+
+    # relative_to() gives the file's path below commands/, such as "test/missing.md".
+    below_commands = file.relative_to(commands_folder)
+
+    # with_suffix("") takes the .md off the end: "test/missing".
+    without_md = below_commands.with_suffix("")
+
+    # The command's name is that path with a colon (":".join) between its parts (.parts): "test:missing".
+    name = ":".join(without_md.parts)
 
     # A command has no second name, so we return its name twice.
     return name, name
 
 
-# We define commands_on(): it returns every command and skill file this person has, as a list of Command, personal ones first.
+# commands_on(): every command and skill file this person has, personal ones first.
+#   def commands_on(...)  makes a function with this name; menu() runs
+#                         it, and so do the tests
+#   laptop: Laptop        input: one person's laptop, Ben's or Dana's
+#   -> list[Command]      returns one Command for each file found
 def commands_on(laptop: Laptop) -> list[Command]:
     # We start with an empty list, found, that add() fills.
     found: list[Command] = []
 
-    # We define add(): it appends every skill and command file below one .claude folder (base) that this person has (has(place) is True).
+    # add(): appends every skill and command file below one .claude folder that this person has.
+    #   def add(...)  a function inside commands_on()
+    #   level: str    input: "personal" or "project"
+    #   base: Path    input: the .claude folder, "laptops/dana/.claude"
+    #   shown: str    input: what goes before the path: "~/" or ""
+    #   has           input: a function that says True for a file they have
+    #   -> None       returns nothing: it appends to found
     def add(level: str, base: Path, shown: str, has) -> None:
-        # We go through every skills/<name>/SKILL.md, then every .md file anywhere below commands/ (rglob), each list sorted (`*` lays a list out item by item).
+        # We go through every skills/<name>/SKILL.md, then every .md file anywhere below commands/, each list sorted.
+        #   (base / "skills").glob("*/SKILL.md")  every skill's SKILL.md
+        #   (base / "commands").rglob("*.md")     every .md below commands/
+        #   sorted(...)                           the files in order of path
+        #   [*A, *B]                              A's files, then B's
         for file in [*sorted((base / "skills").glob("*/SKILL.md")), *sorted((base / "commands").rglob("*.md"))]:
-            # We write the file's place as it is inside .claude/, e.g. ".claude/commands/review.md" (as_posix() uses / between folders).
+            # We write the file's place as it is inside .claude/, e.g. ".claude/commands/review.md".
+            #   file.relative_to(base)  the path below .claude/
+            #   .as_posix()             written with / between folders
+            #   f".claude/{...}"        with ".claude/" in front
             place = f".claude/{file.relative_to(base).as_posix()}"
 
             # If this person has the file (the has function says True), we read it and add it.
             if has(place):
-                # config_files.read(file) splits the file into its fields (between the --- lines) and the text below them.
+                # config_files.read(file) splits the file into its fields (between the --- lines) and the text below them; we fill two names at once.
                 fields, text = config_files.read(file)
 
-                # names_of() gives the name you type after the / and the second name.
+                # names_of() gives the name you type after the / and the second name; we fill two names at once.
                 name, also = names_of(file, base, fields)
 
-                # A file named SKILL.md is a skill; any other .md file is a command (`if ... else`).
-                kind = "skill" if file.name == "SKILL.md" else "command"
+                # If the file is named SKILL.md, it is a skill.
+                if file.name == "SKILL.md":
+                    kind = "skill"
+                else:
+                    # Any other .md file is a command.
+                    kind = "command"
 
                 # We append one Command; its path is shown + place, e.g. "~/" + ".claude/commands/review.md" for a personal file.
                 found.append(Command(name, also, level, kind, shown + place, fields, text))
@@ -95,7 +136,10 @@ def commands_on(laptop: Laptop) -> list[Command]:
 
     # Step 1:
 
-    # add() reads the person's own ~/.claude/ (laptop.home) first, as "personal"; every file there counts (the lambda always answers True).
+    # add() reads the person's own ~/.claude/ (laptop.home) first, as "personal"; every file there counts.
+    #   laptop.home / ".claude"  the home's .claude: "laptops/dana/.claude"
+    #   "~/"                     goes before the path: "~/.claude/..."
+    #   lambda place: True       a small function that always says True
     add("personal", laptop.home / ".claude", "~/", lambda place: True)
 
     #   Good practice: commit shared commands to the project's .claude/commands/ and keep that folder out of .gitignore, so every git pull gives everyone the same command.
@@ -104,14 +148,25 @@ def commands_on(laptop: Laptop) -> list[Command]:
 
     # Step 3:
 
-    # Then add() reads the project's .claude/, as "project"; a file counts only if config_files.hidden_by() says .gitignore (laptop.left_out) doesn't leave it out.
+    # Then add() reads the project's .claude/, as "project"; a file counts only if .gitignore doesn't leave it out.
+    #   laptop.project / ".claude"  the repository's .claude folder
+    #   ""                          nothing goes before the path
+    #   lambda place: ...           True for a file they have
+    #   hidden_by(...)              True when a line of laptop.left_out
+    #                               (the .gitignore lines) matches place
+    #   not ...                     False for a hidden file: it is left out
     add("project", laptop.project / ".claude", "", lambda place: not config_files.hidden_by(laptop.left_out, place))
 
     # We return every file found, personal ones first.
     return found
 
 
-# We define menu(): it returns a dict {name: the file that runs}; one name can be in two places, and only one of them runs.
+# menu(): the file that runs for each name; one name can be in two places, and only one of them runs.
+#   def menu(...)          makes a function with this name; runs() and
+#                          team_commands.py run it, and so do the tests
+#   laptop: Laptop         input: one person's laptop, Ben's or Dana's
+#   -> dict[str, Command]  returns {name: the file that runs},
+#                          {"review": <.claude/commands/review.md>, ...}
 def menu(laptop: Laptop) -> dict[str, Command]:
     # commands_on(laptop) gives every command and skill file this person has.
     found = commands_on(laptop)
@@ -122,13 +177,16 @@ def menu(laptop: Laptop) -> dict[str, Command]:
 
     # Step 4:
 
-    # We sort skills before commands, and within each, personal files before project ones (False sorts before True in the key).
+    # We sort skills before commands, and within each, personal files before project ones.
+    #   key=lambda one: (...)    sorts by two values, the first one first
+    #   one.kind != "skill"      False for a skill, so skills go first
+    #   one.level != "personal"  False for a personal file: it goes first
     found.sort(key=lambda one: (one.kind != "skill", one.level != "personal"))
 
     # We start an empty dict, first, for the file that runs under each name.
     first: dict[str, Command] = {}
 
-    # setdefault(one.name, one) keeps the first file for each name, so a later file with the same name never runs.
+    # The decision: setdefault(one.name, one) keeps the first file for each name, so a later file with the same name never runs.
     for one in found:
         first.setdefault(one.name, one)
 

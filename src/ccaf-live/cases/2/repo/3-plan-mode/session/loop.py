@@ -32,14 +32,30 @@ class Session:
 
     #   Bad practice: writing 'don't change anything yet' in the prompt instead: that is a request the model can lose track of, while plan mode actually stops the edit.
 
-    # We define use(): it runs one tool call and returns (what goes back to the model, is it an error?); `mode` is the one the model's message started in.
+    # use(): runs one tool call of the model, and says what goes back to the model and whether that is an error.
+    #   def use(...)         makes a method with this name; send() runs it
+    #                        for every tool call of a reply
+    #   self                 the Session it works in
+    #   block                input: the model's tool call: its name,
+    #                        "Write", and its input,
+    #                        {"file_path": "src/api/users.js", ...}
+    #   mode: str            input: the mode the model's message started in,
+    #                        "plan" or "acceptEdits"
+    #   -> tuple[str, bool]  returns what goes back and whether it is an
+    #                        error: ("Not written: ...", True)
     def use(self, block, mode: str) -> tuple[str, bool]:
         # Step 3:
 
-        # In plan mode, a tool that changes a file (a name in CHANGES, here Write) is stopped before it runs.
+        # In plan mode, a tool that changes a file (a name in CHANGES, here Write) is stopped before it runs: the mode decides, not the prompt.
         if mode == "plan" and block.name in CHANGES:
-            # We keep the call's file_path in self.blocked (`or {}` stands in when the call has no input).
-            self.blocked.append(str((block.input or {}).get("file_path")))
+            # We take the call's input (`or {}` stands in when the call has no input).
+            call_input = block.input or {}
+
+            # We read the file it wanted to write; .get gives None when the input has no file_path.
+            file_path = call_input.get("file_path")
+
+            # We keep the path, as text (str), in self.blocked.
+            self.blocked.append(str(file_path))
 
             # The model gets an error (True) that says what to do instead: show the plan with present_plan.
             return "Not written: this session is in plan mode. Look at the code, then show your plan with present_plan.", True
@@ -52,7 +68,9 @@ class Session:
         if mode != "plan" or self.plan or self.review is None:
             return "There is no plan to approve now. Do the work you were asked for.", True
 
-        # self.review(block.input) shows the plan to the reviewer, who returns (approved?, answer).
+        # self.review(block.input) shows the plan to the reviewer, who returns two values; we fill two names with them.
+        #   approved  True when the reviewer approves the plan
+        #   answer    the reviewer's words, which go back to the model
         approved, answer = self.review(block.input)
 
         # A plan that is not approved goes back with the reviewer's answer as an error, and the mode stays plan.
@@ -65,8 +83,11 @@ class Session:
 
         # Step 7:
 
-        # We keep the approved plan in self.plan and switch the same session to "acceptEdits", so the next Write goes through.
-        self.plan, self.mode = block.input, "acceptEdits"
+        # We keep the approved plan in self.plan.
+        self.plan = block.input
+
+        # We switch the same session to "acceptEdits", so the next Write goes through and the model keeps all it read.
+        self.mode = "acceptEdits"
 
         # We return the reviewer's answer, the order to start phase 1, as a result that is no error (False).
         return answer, False

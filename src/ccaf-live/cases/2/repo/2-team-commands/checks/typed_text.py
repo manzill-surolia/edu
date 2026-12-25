@@ -34,26 +34,48 @@ def words_of(typed: str) -> list[str]:
         return typed.split()
 
 
-# We define prompt_for(): it returns the text of the command file with the typed words put in place of its placeholders.
+# prompt_for(): the text of a command file, with the typed words put in place of its placeholders.
+#   def prompt_for(...)  makes a function with this name; run_skill() in
+#                        forked_skill.py runs it, and show_typed() too
+#   command: Command     input: the command's file, /test:missing
+#   typed: str           input: what was typed after the command's
+#                        name, "src/lib/due-date.ts dueDate"
+#   -> str               returns the prompt: "File: src/lib/due-date.ts,
+#                        function: dueDate ..."
 def prompt_for(command: Command, typed: str) -> str:
-    # words_of(typed) splits the typed text into words as a shell does; received stays False until a placeholder takes the words.
-    words, received = words_of(typed), False
+    # words_of(typed) splits the typed text into words as a shell does: ["src/lib/due-date.ts", "dueDate"].
+    words = words_of(typed)
+
+    # We set the flag received to False; it stays False until a placeholder takes the words.
+    received = False
 
     # We take the names of the command's arguments from its `arguments` field, or an empty list if it has none.
+    #   command.fields.get("arguments")  the field: ["ticket"], or None
+    #   ... or []                        an empty list when it is empty
     names = command.fields.get("arguments") or []
 
-    # A field written as one text, such as "file focus", is split into its words; a list stays as it is.
-    names = names.split() if isinstance(names, str) else names
+    # A field written as one text, such as "file focus", is split into its words (split()); a list stays as it is.
+    if isinstance(names, str):
+        names = names.split()
 
-    # We define fill(): re.sub calls it for each placeholder found, and the text it returns takes the placeholder's place.
+    # fill(): re.sub calls it for each placeholder found, and the text it returns takes the placeholder's place.
+    #   def fill(...)    a function inside prompt_for(); it can use words
+    #   found: re.Match  input: one placeholder found, such as "$0"
+    #   -> str           returns the text that goes in its place
     def fill(found: re.Match) -> str:
         # `nonlocal received` lets fill change the received flag of prompt_for.
         nonlocal received
 
-        # found.groups() gives the backslashes in front of the $ and the placeholder's name after it.
+        # found.groups() gives the backslashes in front of the $ and the placeholder's name after it; we fill two names at once.
+        #   backslashes  "" for "$0", one \ for "\$0"
+        #   token        what follows the $: "0", "ARGUMENTS" or "ticket"
         backslashes, token = found.groups()
 
-        # A $word that is not a number, not ARGUMENTS and not one of this command's names, such as $HOME, is no argument: we return it as it is (found[0]).
+        # A $word that is not a number, not ARGUMENTS and not one of this command's names, such as $HOME, is no argument: we return it as it is.
+        #   not token[0].isdigit()     its first character is no digit
+        #   not token.startswith(...)  it doesn't start with ARGUMENTS
+        #   token not in names         it isn't one of the names
+        #   found[0]                   the whole text found: "$HOME"
         if not token[0].isdigit() and not token.startswith("ARGUMENTS") and token not in names:
             return found[0]
 
@@ -61,7 +83,11 @@ def prompt_for(command: Command, typed: str) -> str:
         if backslashes == "\\":
             return f"${token}"
 
-        # A number followed by a letter or by .digits (NO_PLACE.match right after it), such as the price $1.00, is no placeholder, so it stays as it is.
+        # A number followed by a letter or by .digits, such as the price $1.00, is no placeholder, so it stays as it is.
+        #   token.isdigit()      True for "1", the number in "$1"
+        #   NO_PLACE.match(...)  finds a letter or .digits right after it
+        #   found.string         the whole text of the command
+        #   found.end()          where the placeholder ends in that text
         if token.isdigit() and NO_PLACE.match(found.string, found.end()):
             return found[0]
 
@@ -73,18 +99,31 @@ def prompt_for(command: Command, typed: str) -> str:
             # We return the backslashes, if any, followed by the whole typed text.
             return backslashes + typed
 
-        # A named argument's place is its index in names; otherwise it is the number in $1 or $ARGUMENTS[1] (strip removes the letters and brackets).
-        place = names.index(token) if token in names else int(token.strip("ARGUMENTS[]"))
+        # If the token is one of this command's names, such as "ticket", its place is its index in names.
+        if token in names:
+            place = names.index(token)
+        else:
+            # If not, strip() takes the letters and brackets off the ends of the token ("1", or "ARGUMENTS[1]" for $ARGUMENTS[1]), and leaves the number: "1".
+            number = token.strip("ARGUMENTS[]")
+
+            # int() turns that text into a number: 1.
+            place = int(number)
 
         # No word there: a number stays as it is; a name goes on below, becomes empty and still counts as filled in.
+        #   place >= len(words)  nothing was typed at that place
+        #   token not in names   the token is a number, not a name
         if place >= len(words) and token not in names:
             return found[0]
 
         # We note that the words were received.
         received = True
 
-        # We return the word at that place (counting from 0), or an empty text when nothing was typed there.
-        return backslashes + (words[place] if place < len(words) else "")
+        # If a word was typed at that place, we return it (counting from 0), with the backslashes in front.
+        if place < len(words):
+            return backslashes + words[place]
+
+        # Nothing was typed there, so we return only the backslashes: the name's placeholder becomes empty.
+        return backslashes
 
     #   Good practice: turn a prompt you keep retyping into a command file with $ARGUMENTS where the file name goes; then /review path/to/file asks the same way every time.
 
@@ -96,6 +135,9 @@ def prompt_for(command: Command, typed: str) -> str:
     prompt = PLACEHOLDER.sub(fill, command.text)
 
     # When no placeholder took the words, they go at the end after ARGUMENTS:, as Ivy's /plain-words shows.
+    #   typed          something was typed: "due dates"
+    #   not received   no placeholder took it
+    #   prompt += ...  adds the text at the end of prompt
     if typed and not received:
         prompt += f"\n\nARGUMENTS: {typed}"
 

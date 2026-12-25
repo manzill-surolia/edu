@@ -92,7 +92,13 @@ def visible(path: Path) -> str:
     return re.sub(r"(^```.*?^```)|^<!--.*?-->\n?", lambda m: m[1] or "", text, flags=re.S | re.M)
 
 
-# We define load(): it returns one memory file and every file it imports, as a list of Loaded; a file this machine doesn't have loads nothing.
+# load(): reads one memory file and every file it imports; a file this machine doesn't have loads nothing.
+#   def load(...)     makes a function with this name; at_launch(),
+#                     on_open() and audit/who_gets_it.py run it
+#   machine: Machine  input: one person's laptop, "hugo"
+#   path: Path        input: the file, CLAUDE.md in the project's folder
+#   hops: int = 0     input: how many imports deep this file is; 0 at first
+#   -> list[Loaded]   returns this file, then each file it imports
 def load(machine: Machine, path: Path, hops: int = 0) -> list[Loaded]:
     # We ask name_on() for the file's name as this person sees it; it gives None when this machine doesn't have the file.
     name = name_on(machine, path)
@@ -102,23 +108,41 @@ def load(machine: Machine, path: Path, hops: int = 0) -> list[Loaded]:
         return []
 
     # We start the list with this file: its name and its text as the model gets it, from visible(path).
+    #   Loaded(name, ...)  one loaded file: "CLAUDE.md" and its text
+    #   [...]              a list with that one file in it
     found = [Loaded(name, visible(path))]
 
     # We use re.sub to cut out code blocks and `inline code` from the text, because inside code an @path is only text, not an import.
+    #   re.sub(pattern, "", ...)  replaces every match with nothing
+    #   ^```.*?^```               a code block, from ``` to ```
+    #   `[^`\n]*`                 `inline code` on one line
+    #   found[0].text             the text of this file
+    #   flags=re.S | re.M         . matches new lines too; ^ starts a line
     prose = re.sub(r"^```.*?^```|`[^`\n]*`", "", found[0].text, flags=re.S | re.M)
 
-    # We go through every @path that IMPORT.findall finds in the text; once hops reaches MAX_HOPS we go through none (`if ... else []`).
-    for target in IMPORT.findall(prose) if hops < MAX_HOPS else []:
+    # If this file is already MAX_HOPS imports deep, we return it as it is: we don't follow its imports any further.
+    if hops >= MAX_HOPS:
+        return found
+
+    # We go through every @path that IMPORT.findall() finds in the text, such as "~/.claude/CLAUDE.md".
+    for target in IMPORT.findall(prose):
         #   Good practice: in a shared CLAUDE.md, import team standards only from files in the repository; an @~/ path reads each reader's own home, so keep it for personal notes.
 
         #   Bad practice: sharing standards with @~/.claude/CLAUDE.md in the project file: on a teammate's laptop it points at their own home, where the standards are not.
 
         # Step 3:
 
-        # A path that starts with ~/ points into this person's own home (machine.home); any other path is read from the importing file's folder (path.parent).
-        source = machine.home / target[2:] if target.startswith("~/") else path.parent / target
+        # If the path starts with ~/, it points into this person's own home: we read it from machine.home, without the "~/" (target[2:]).
+        if target.startswith("~/"):
+            source = machine.home / target[2:]
+        else:
+            # If not, we read the path from the importing file's folder (path.parent).
+            source = path.parent / target
 
         # load(machine, source.resolve(), hops + 1) reads the imported file, which may import again up to MAX_HOPS deep; a file this laptop lacks adds nothing.
+        #   source.resolve()  the full path, with any ".." worked out
+        #   hops + 1          one import deeper than this file
+        #   found += ...      adds those files at the end of found
         found += load(machine, source.resolve(), hops + 1)
 
     # We return this file followed by everything it imported.
@@ -166,13 +190,23 @@ def once(found: list[Loaded]) -> list[Loaded]:
     return list({one.name: one for one in found}.values())
 
 
-# We define at_launch(): it returns what is in the conversation before the first message, in order; the files add up and none replaces another.
+# at_launch(): what is in the conversation before the first message, in order; the files add up and none replaces another.
+#   def at_launch(...)  makes a function with this name; standards.py and
+#                       audit/who_gets_it.py run it
+#   machine: Machine    input: one person's laptop, "lead"
+#   -> list[Loaded]     returns the files that load at the start, each once
 def at_launch(machine: Machine) -> list[Loaded]:
     # We keep the project's folder in root, as a short name for machine.repo.root.
     root = machine.repo.root
 
-    # From rules(machine) we keep only the rules without paths (the brackets are a short for loop): such a rule loads at the start, like a CLAUDE.md.
-    always = [rule for paths, rule in rules(machine) if not paths]
+    # We start an empty list for the rules without paths.
+    always = []
+
+    # We go through every rule file this machine has, from rules(machine): its paths and the file itself.
+    for paths, rule in rules(machine):
+        # If the rule has no paths, we keep it: such a rule loads at the start, like a CLAUDE.md.
+        if not paths:
+            always.append(rule)
 
     #   Good practice: put only your own preferences in ~/.claude/CLAUDE.md: it lives on your machine alone, so a teammate's Claude Code never reads a line of it.
 
@@ -183,8 +217,11 @@ def at_launch(machine: Machine) -> list[Loaded]:
     # The person's own ~/.claude/CLAUDE.md comes first: load() reads it from machine.home with all it imports, or nothing if this machine has none.
     found = load(machine, machine.home / ".claude" / "CLAUDE.md")
 
-    # A rule in ~/.claude/rules/ without paths (its name starts with "~/") loads at the start too, and it is just as private to this one machine.
-    found += [rule for rule in always if rule.name.startswith("~/")]
+    # We go through the rules without paths, in their order.
+    for rule in always:
+        # A rule in ~/.claude/rules/ (its name starts with "~/") loads at the start too, and it is just as private to this one machine: we add it.
+        if rule.name.startswith("~/"):
+            found.append(rule)
 
     #   Good practice: after moving instructions into the repository, check them from a teammate's fresh clone, not from your machine, which still loads your home files.
 
@@ -196,8 +233,11 @@ def at_launch(machine: Machine) -> list[Loaded]:
     for name in ("CLAUDE.md", ".claude/CLAUDE.md"):
         found += load(machine, root / name)
 
-    # The project's rules without paths come next (their names don't start with "~/").
-    found += [rule for rule in always if not rule.name.startswith("~/")]
+    # We go through the rules without paths again, for the project's own.
+    for rule in always:
+        # A rule of the project (its name doesn't start with "~/") comes next: we add it.
+        if not rule.name.startswith("~/"):
+            found.append(rule)
 
     # Then CLAUDE.local.md, a person's own notes for this project that .gitignore should list; load() adds nothing if this copy lacks it.
     found += load(machine, root / "CLAUDE.local.md")
