@@ -92,17 +92,17 @@ def read_by_page(client, document: str) -> ByPage:
     known = "\n".join(f"{i}: {d['what']}, for {d['shop']}, delivered on {d['delivered_on']}, {d['amount']:.2f}"
                       for i, d in deliveries.items())
 
-    # Page 2 alone, read with that list, so each credit can name the id of its delivery.
-    #   ASK_CREDITS.format(known=known)  the question, with the list
-    #                                    where {known} stands in it
-    #   page_request(...)                the request: the text of page 2,
-    #                                    the tool CREDITS, the question
-    #   partial(check_credits, ...)      the check for this page, with
-    #                                    its text and the deliveries
-    #   checked_record(...)              sends it and checks the record:
-    #                                    an unknown id goes back as an error
-    page2 = checked_record(client, page_request(document, second, CREDITS, ASK_CREDITS.format(known=known)),
-                           partial(check_credits, text=second, deliveries=deliveries))
+    # We put that list into the question for page 2, so each credit can name the id of its delivery: ASK_CREDITS.format() fills it in where {known} stands.
+    question = ASK_CREDITS.format(known=known)
+
+    # page_request() builds the request for page 2 alone: the text of page 2, the tool CREDITS, and the question.
+    request = page_request(document, second, CREDITS, question)
+
+    # partial() makes the check for this page: check_credits() with the page's text and the deliveries filled in already.
+    check_page2 = partial(check_credits, text=second, deliveries=deliveries)
+
+    # checked_record() sends the request and checks the record with check_page2: a credit with an unknown id goes back as an error.
+    page2 = checked_record(client, request, check_page2)
 
     # We return the deliveries by id, the credits of page 2, and the checked record of each page.
     #   page2.record["credits"]  the credits that the model recorded

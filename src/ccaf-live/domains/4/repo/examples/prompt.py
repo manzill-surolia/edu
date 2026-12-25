@@ -73,15 +73,16 @@ def with_examples(system: str, path: Path) -> str:
     # without_notes(path) reads the example file and takes out the <!-- notes for people -->.
     text = without_notes(path)
 
-    # If gaps(text) finds an example without its reason or answer, SystemExit stops the run and names what is missing.
-    #   gaps(text)             what is missing: ["example 2 has no why"]
-    #   missing := ...         names that list, inside the if
-    #   if (a list)            true when the list has anything in it
-    #   raise SystemExit(...)  ends the program with this message
-    #   {path.name}            the file's name: invoices.md
-    #   '; '.join(missing)     the gaps as one text, "; " between them
-    if missing := gaps(text):
-        raise SystemExit(f"{path.name} is not complete: {'; '.join(missing)}")
+    # gaps(text) lists what is missing in the examples: an example without its reason or answer gives ["example 2 has no why"].
+    missing = gaps(text)
+
+    # If the list has anything in it, we can't send the examples: one without its reason teaches nothing that fits another case.
+    if missing:
+        # We put the gaps together into one text with "; ".join(), "; " between them: "example 1 has no why; example 2 has no answer".
+        missing_as_text = "; ".join(missing)
+
+        # We stop the run with SystemExit, and its message names the file (path.name, "invoices.md") and what is missing (an f-string).
+        raise SystemExit(f"{path.name} is not complete: {missing_as_text}")
 
     # We return the instruction as it was, an empty line, then the examples (an f-string).
     #   f"..."    a text; each { } is filled with a value

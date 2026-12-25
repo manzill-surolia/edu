@@ -79,31 +79,30 @@ def tool_request(document: str, tools: list[dict], ask: str = ASK) -> dict:
 def read_call(response) -> tuple:
     # Step 2:
 
-    # If the reply didn't stop for a tool call, there is no call to read.
-    #   response.stop_reason       why the model stopped, a text
-    #   != "tool_use"              true when it didn't stop to call a tool
-    #   return None, ...           gives back two things: no call, and why
-    #   "no tool call" if ...      the reason for an answer in words:
-    #                              the reply ended by itself ("end_turn")
-    #   else response.stop_reason  else the reason itself: "max_tokens"
+    # If the reply didn't stop for a tool call (response.stop_reason is not "tool_use"), there is no call to read: we never file a cut-off reply.
     if response.stop_reason != "tool_use":
-        return None, "no tool call" if response.stop_reason == "end_turn" else response.stop_reason
+        # If the reply ended by itself ("end_turn"), the model answered in words: we return no call and "no tool call".
+        if response.stop_reason == "end_turn":
+            return None, "no tool call"
 
-    # A short for loop in brackets: the tool calls of the reply, as a list.
-    #   response.content             the blocks of the reply
-    #   for block in ...             goes through the blocks
-    #   if block.type == "tool_use"  keeps a block only when it is a call
-    #   [block for ...]              the new list of calls; the input of
-    #                                a call is the record
-    calls = [block for block in response.content if block.type == "tool_use"]
+        # Otherwise we return no call and the stop_reason itself, such as "max_tokens".
+        return None, response.stop_reason
 
-    # One document must give exactly one call: we return it, or None and how many came.
-    #   A if ... else B  A when the test holds, else B
-    #   len(calls) == 1  the test: exactly one call came
-    #   (calls[0], "")   the first call of the list, and no reason
-    #   (None, f"...")   no call, and the reason as a text:
-    #                    "2 tool calls for one document"
-    return (calls[0], "") if len(calls) == 1 else (None, f"{len(calls)} tool calls for one document")
+    # We start an empty list for the tool calls of the reply.
+    calls = []
+
+    # We go through the blocks of the reply (response.content), one at a time.
+    for block in response.content:
+        # If the block is a tool call (block.type is "tool_use"), we append it to calls; the input of a call is the record.
+        if block.type == "tool_use":
+            calls.append(block)
+
+    # One document must give exactly one call: if exactly one came (len(calls) == 1), we return it and "" for no reason.
+    if len(calls) == 1:
+        return calls[0], ""
+
+    # Otherwise we return no call and how many came, as an f-string: "2 tool calls for one document".
+    return None, f"{len(calls)} tool calls for one document"
 
 
 def record_of(client, document: str, tools: list[dict]) -> Recorded:
@@ -142,14 +141,17 @@ def choice_for(model: str, tools: list[dict]) -> dict:
     if model.startswith(NO_FORCING):
         return {"type": "auto"} | one
 
-    # We return a choice that forces a call: the one tool by its name, or any of several.
-    #   A if ... else B        A when the test holds, else B
-    #   len(tools) == 1        the test: the request has one tool
+    # If the request has one tool (len(tools) == 1), we return a choice that forces that tool by its name.
     #   {"type": "tool", ...}  the model must call the tool named here
     #   tools[0]["name"]       the first tool's name: "extract_metadata"
-    #   {"type": "any"}        the model must call a tool; it picks which
-    #   (...) | one            adds the one-call rule to that dict
-    return ({"type": "tool", "name": tools[0]["name"]} if len(tools) == 1 else {"type": "any"}) | one
+    #   ... | one              adds the one-call rule to that dict
+    if len(tools) == 1:
+        return {"type": "tool", "name": tools[0]["name"]} | one
+
+    # Otherwise we return a choice that forces a call to any of the tools; the model picks which.
+    #   {"type": "any"}  the model must call a tool
+    #   ... | one        adds the one-call rule to that dict
+    return {"type": "any"} | one
 
 
 def metadata_request(document: str, model: str = FIRST_MODEL) -> dict:

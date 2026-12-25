@@ -83,14 +83,18 @@ def with_sum(record: dict) -> dict:
     #   [...]            the new list: [192.0, 188.0, 32.0]
     amounts = [line["amount"] for line in record["lines"]]
 
-    # We return the record with calculated_total added: None with no lines or a line without an amount, so a total is never checked against half of its lines.
-    #   record | {...}           a new dict with the keys of both
-    #   sum(amounts)             adds the amounts up: 412.0
-    #   round(..., 2)            rounds the sum to cents
-    #   A if ... else None       the sum when the test holds, else None
-    #   amounts                  the test's first half: there are lines
-    #   and None not in amounts  its second half: no amount is missing
-    return record | {"calculated_total": round(sum(amounts), 2) if amounts and None not in amounts else None}
+    # If there are lines (amounts is not empty) and no amount is missing (None not in amounts), we add them up and round to cents.
+    #   sum(amounts)   adds the amounts up: 412.0
+    #   round(..., 2)  rounds the sum to cents
+    if amounts and None not in amounts:
+        calculated_total = round(sum(amounts), 2)
+    else:
+        # Otherwise (no lines, or a line without an amount) we set calculated_total to None, so a total is never checked against half of its lines.
+        calculated_total = None
+
+    # We return the record with calculated_total added.
+    #   record | {...}  a new dict with the keys of both
+    return record | {"calculated_total": calculated_total}
 
 
 def disagrees(record: dict) -> str:

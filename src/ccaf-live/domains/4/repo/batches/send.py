@@ -48,13 +48,16 @@ def review_now(client, pr: str) -> bool:
 
     # We try the review as an ordinary call; an error inside it jumps to the except lines below.
     try:
-        # We run the review with a time limit of its own, and post what it found.
-        #   client.with_options(...)  the same client with other settings
-        #   timeout=ONE_TRY           a try may take 140 seconds
-        #   max_retries=1             one more try after one that failed
-        #   review(..., pr)           asks the model; returns its findings
-        #   store.post(pr, ...)       posts them as comments on the change
-        store.post(pr, review(client.with_options(timeout=ONE_TRY, max_retries=1), pr))
+        # We make the same client with a time limit of its own, client.with_options(), so people waiting get a review, or an error, in less than five minutes.
+        #   timeout=ONE_TRY  a try may take 140 seconds
+        #   max_retries=1    one more try after one that failed
+        timed_client = client.with_options(timeout=ONE_TRY, max_retries=1)
+
+        # review() asks the model about the change pr and returns its findings.
+        findings = review(timed_client, pr)
+
+        # store.post() posts the findings as comments on the change.
+        store.post(pr, findings)
 
         # The review is posted, so we return True.
         return True
@@ -108,15 +111,16 @@ def run_batch(client, requests: dict[str, dict], sleep: Callable[[float], None],
     # The batch's id is logged: if this program stops, the batch goes on, and its results can still be read.
     log(f"{batch.id}, {len(requests)} requests")
 
-    # We look at the batch again and again until it has ended, and wait 60 seconds between two looks.
-    #   while ...:             runs the line below while the test is true
-    #   ...retrieve(batch.id)  fetches the batch as it is now
-    #   batch := ...           names it batch again, inside the test
-    #   .processing_status     where it stands: "in_progress", then "ended"
-    #   != "ended"             true while it still runs. "ended" says all
-    #                          requests are finished, not that all worked
-    #   sleep(LOOK_EVERY)      waits 60 seconds
-    while (batch := client.messages.batches.retrieve(batch.id)).processing_status != "ended":
+    # We look at the batch again and again until it has ended, and wait 60 seconds between two looks (while True runs until a break).
+    while True:
+        # client.messages.batches.retrieve() fetches the batch as it is now, and we keep it under the name batch.
+        batch = client.messages.batches.retrieve(batch.id)
+
+        # If its processing_status is "ended", we leave the loop with break. "ended" says all requests are finished, not that all worked.
+        if batch.processing_status == "ended":
+            break
+
+        # It still runs, so sleep() waits LOOK_EVERY (60) seconds before the next look.
         sleep(LOOK_EVERY)
 
     # We return the batch and its results, in the order they came, which may not be the order they were sent in.

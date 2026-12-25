@@ -75,15 +75,16 @@ def run_night(client, documents: list[str], needed_in: timedelta, sleep, log=lam
     # check_names(documents) makes sure every name can be a custom_id; if one can't, it raises ValueError before anything is sent.
     check_names(documents)
 
-    # We start a Night for these documents, and keep the time left in left.
-    #   night, left = A, B          fills two names at once, in this order
+    # We start a Night for these documents: its made_of leads from each name to a list with that name (the braces are a short for loop that makes a dict).
     #   {document: [document] ...}  what the dict gets for each document:
     #                               its name -> a list with that name
     #   for document in documents   goes through the documents' names
     #   Night({...})                a new Night; the dict is its made_of,
     #                               {"BF-61": ["BF-61"], ...}
-    #   needed_in                   the time left: it goes into left
-    night, left = Night({document: [document] for document in documents}), needed_in
+    night = Night({document: [document] for document in documents})
+
+    # We keep the time left in left: 26 hours at the start, and each round takes its time off.
+    left = needed_in
 
     # We build one request for each document, under the document's name.
     #   {document: ... for ...}     a short for loop that makes a dict
@@ -99,13 +100,15 @@ def run_night(client, documents: list[str], needed_in: timedelta, sleep, log=lam
 
         # Step 6:
 
-        # We pick the way for this round from the time left, and the start of its log lines.
-        #   go, begin = A, B     fills two names at once, in this order
-        #   way(left)            "now" or "batch": a batch needs 25 hours
-        #   "[4]" if tries == 1  the first round's lines start with "[4]"
-        #   else f"[6] ..."      the later ones: "[6] 25.4 hours left:"
-        #   {hours(left)}        puts the time left in, as hours: 25.4
-        go, begin = way(left), "[4]" if tries == 1 else f"[6] {hours(left)} hours left:"
+        # way() picks the way for this round from the time left: "batch" when 25 hours or more are left for a batch and its repairs, else "now".
+        go = way(left)
+
+        # If this is the first round (tries == 1), its log lines start with "[4]": the first send.
+        if tries == 1:
+            begin = "[4]"
+        else:
+            # If not, they start with "[6]" and the time left in hours (hours(left) in an f-string): "[6] 25.4 hours left:", the repair rounds.
+            begin = f"[6] {hours(left)} hours left:"
 
         # send() sends only what waits, the way that go says; after the first round, only what failed still waits.
         #   waiting                 the requests to send, by custom_id

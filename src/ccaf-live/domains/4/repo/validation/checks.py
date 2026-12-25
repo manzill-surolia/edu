@@ -59,20 +59,29 @@ def check(record: dict, text: str) -> list[Found]:
 
     # Step 3:
 
-    # An empty field is "overlooked" when a value should be there: always for a needed field, else only with a sign in the document.
-    #   [Found(...) for ...]        a short for loop: it makes a new list
-    #   for field in empty(record)  goes through the fields without a value
-    #   evidence(...)               why a value should be there: "every
-    #                               invoice has one", or what the document
-    #                               says; "" when it shows nothing
-    #   if (why := ...)             keeps that text in why; with "" the
-    #                               field is left out: empty is right
-    #   Found("overlooked", ...)    one finding: pattern, field, sentence
-    #   'empty' if ... else 'null'  "empty" for lines, "null" for the rest
-    #   f"... but {why}"            "lines is empty, but the document also
-    #                               has 85.00, 36.00, 12.00"
-    found = [Found("overlooked", field, f"{field} is {'empty' if field == 'lines' else 'null'}, but {why}")
-             for field in empty(record) if (why := evidence(field, record, text))]
+    # We start an empty list for the findings. An empty field is "overlooked" when a value should be there: always for a needed field, else only with a sign in the document.
+    found = []
+
+    # We go through the fields without a value, which empty(record) lists: "po_number", "lines".
+    for field in empty(record):
+        # evidence() says why a value should be there: "every invoice has one", or what the document says; "" when the document shows nothing.
+        why = evidence(field, record, text)
+
+        # If why is "", the document shows no value, so the empty field is right: we go on to the next field (continue).
+        if not why:
+            continue
+
+        # If the field is lines, a list, we call it "empty" in the sentence.
+        if field == "lines":
+            missing = "empty"
+        else:
+            # If not, the field holds one value, and we call it "null".
+            missing = "null"
+
+        # We append an "overlooked" finding: the pattern, the field, and an f-string: "lines is empty, but the document also has 85.00, 36.00, 12.00".
+        #   Found("overlooked", ...)  one finding: pattern, field, sentence
+        #   found.append(...)         adds it to the list
+        found.append(Found("overlooked", field, f"{field} is {missing}, but {why}"))
 
     # The other way round: a value that the document doesn't have was misread or made up.
     #   unprinted(record, text)     pairs: a field, and a value of it that
@@ -89,36 +98,42 @@ def check(record: dict, text: str) -> list[Found]:
 
     # Step 2:
 
-    # An invoice can't be due before the day it was written.
-    #   dates_disagree(record)    both dates as a text, or "" when nothing
-    #                             is wrong with them
-    #   if why := ...             keeps the text in why, and runs the next
-    #                             line only when there is one
+    # An invoice can't be due before the day it was written: dates_disagree() gives both dates as a text, or "" when nothing is wrong with them.
+    why = dates_disagree(record)
+
+    # If there is such a text, we append a "date_order" finding that names both dates.
     #   found.append(Found(...))  adds a "date_order" finding to the list
     #   f"...: {why}"             the sentence ends with "written
     #                             2026-04-03, due 2026-03-18"
-    if why := dates_disagree(record):
+    if why:
         found.append(Found("date_order", "invoice_date", f"invoice_date and due_date can't both be right: {why}"))
 
-    # The total must be the sum of the lines.
-    #   sums_disagree(record)  why the amounts can't all be right, or "":
-    #                          "total $421.00, lines $412.00"
-    #   if why := ...          keeps the text in why, and runs the lines
-    #                          under it only when there is one
-    if why := sums_disagree(record):
-        # unread(record, text) finds the amounts the document prints and the record left out.
-        rest = unread(record, text)
+    # The total must be the sum of the lines: sums_disagree() says why the amounts can't all be right ("total $421.00, lines $412.00"), or "".
+    why = sums_disagree(record)
 
-        # We add a "sum_differs" finding that names both sums.
-        #   found.append(Found(...))  adds the finding to the list
-        #   f"...: {why}"             the sentence, ending with both sums
-        #   + (... if rest else "")   one more sentence, only when rest
-        #                             has amounts in it
-        #   listed(rest)              the amounts as text: "85.00, 36.00"
-        found.append(Found("sum_differs", "stated_total", f"the amounts can't all be right: {why}"
-                           + (f". Not in the record: {listed(rest)}" if rest else "")))
+    # If the sums agree, there is nothing more to find, so we return every finding now; an empty list means the record passed.
+    if not why:
+        return found
 
-    # We return every finding; an empty list means the record passed.
+    # unread(record, text) finds the amounts the document prints and the record left out.
+    rest = unread(record, text)
+
+    # We start the sentence with an f-string that ends with both sums: "the amounts can't all be right: total $421.00, lines $412.00".
+    says = f"the amounts can't all be right: {why}"
+
+    # If rest has amounts in it, we name them in not_in_record with an f-string; listed(rest) gives them as one text: ". Not in the record: 85.00, 36.00".
+    if rest:
+        not_in_record = f". Not in the record: {listed(rest)}"
+    else:
+        # If not, there is nothing more to say, and not_in_record is an empty text.
+        not_in_record = ""
+
+    # We append a "sum_differs" finding: its sentence is says, and after it (+) not_in_record.
+    #   Found("sum_differs", ...)  one finding: pattern, field, sentence
+    #   found.append(...)          adds it to the list
+    found.append(Found("sum_differs", "stated_total", says + not_in_record))
+
+    # We return every finding.
     return found
 
 

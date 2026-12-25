@@ -88,13 +88,12 @@ class Conversation:
         #   "\n".join(...)  puts a line break between the lines
         errors = "\n".join(f"- {f.says}" for f in found)
 
-        # The words that go back: what failed, and what to do now.
-        #   NOT_FILED.format(errors=errors)    the text NOT_FILED, with the
-        #                                      errors where {errors} stands
-        #   "conflict_detected" in call.input  true when the record has this
-        #                                      field, as PAPER's records do
-        #   + (KEEP_BOTH if ... else "")       adds KEEP_BOTH only then
-        words = NOT_FILED.format(errors=errors) + (KEEP_BOTH if "conflict_detected" in call.input else "")
+        # The words that go back say what failed and what to do now: NOT_FILED.format() puts the errors where {errors} stands.
+        words = NOT_FILED.format(errors=errors)
+
+        # If the record has the field conflict_detected, as PAPER's records do, we add KEEP_BOTH: how to report a document that disagrees with itself.
+        if "conflict_detected" in call.input:
+            words = words + KEEP_BOTH
 
         # The words go back as the result of that call, marked as an error, in a new message at the end.
         #   self.add("user", [...])  adds a user message at the end

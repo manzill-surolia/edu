@@ -114,37 +114,40 @@ def dismissed_by_pattern(reviews: Reviews) -> Counts:
     for pr, findings in reviews.items():
         # We go through the findings of this pull request one by one.
         for finding in findings:
-            # We count a finding only when the team has decided about it.
-            #   decision_for(pr, finding)  the team's decision on the lines
-            #                              of this finding, or None
-            #   if decision := ...         keeps it in decision; a finding
-            #                              without one is not counted
-            if decision := decision_for(pr, finding):
-                # We read the pattern's two numbers so far.
-                #   finding["detected_pattern"]  the pattern: "naming"
-                #   counts.get(..., (0, 0))      its pair so far, or
-                #                                (0, 0) the first time
-                #   posted, dismissed = ...      fills two names at once
-                posted, dismissed = counts.get(finding["detected_pattern"], (0, 0))
+            # decision_for(pr, finding) gives the team's decision on the lines of this finding, or None when the team never decided about them.
+            decision = decision_for(pr, finding)
 
-                # We store the pair again, with this finding counted.
-                #   posted + 1               one more finding
-                #   decision["problem"]      what the problem is, or
-                #                            None when the team said
-                #                            there is none
-                #   not decision["problem"]  True when it was dismissed
-                #   dismissed + (not ...)    True adds 1, False adds 0
-                counts[finding["detected_pattern"]] = (posted + 1, dismissed + (not decision["problem"]))
+            # If there is no decision, the finding is not counted: we go on to the next finding (continue).
+            if not decision:
+                continue
 
-    # We return the counts in order: the most dismissed first, then the most posted.
-    #   counts.items()        pairs: a pattern and its two numbers
-    #   sorted(..., key=...)  sorts the pairs by what key gives for each
-    #   lambda item: (...)    a small function without a name: gets one
-    #                         pair, gives the two numbers to sort by
-    #   -item[1][1]           minus the number dismissed, so high is first
-    #   -item[1][0]           minus the number posted, for equal ones
-    #   dict(...)             turns the sorted pairs back into a dict
-    return dict(sorted(counts.items(), key=lambda item: (-item[1][1], -item[1][0])))
+            # We read the pattern's two numbers so far.
+            #   finding["detected_pattern"]  the pattern: "naming"
+            #   counts.get(..., (0, 0))      its pair so far, or (0, 0)
+            #                                the first time
+            #   posted, dismissed = ...      fills two names at once
+            posted, dismissed = counts.get(finding["detected_pattern"], (0, 0))
+
+            # We store the pair again, with this finding counted.
+            #   posted + 1               one more finding
+            #   decision["problem"]      what the problem is, or None when
+            #                            the team said there is none
+            #   not decision["problem"]  True when it was dismissed
+            #   dismissed + (not ...)    True adds 1, False adds 0
+            counts[finding["detected_pattern"]] = (posted + 1, dismissed + (not decision["problem"]))
+
+    # We take the pairs from counts.items(): a pattern and its two numbers, ("naming", (3, 3)).
+    pairs = counts.items()
+
+    # We sort the pairs with sorted(): the most dismissed first, then the most posted.
+    #   key=lambda item: (...)  a small function without a name: gets one
+    #                           pair, gives the two numbers to sort by
+    #   -item[1][1]             minus the number dismissed, so high is first
+    #   -item[1][0]             minus the number posted, for equal ones
+    in_order = sorted(pairs, key=lambda item: (-item[1][1], -item[1][0]))
+
+    # We return the sorted pairs as a dict, made by dict(), which keeps their order.
+    return dict(in_order)
 
 
 def fix_first(counts: Counts) -> str:

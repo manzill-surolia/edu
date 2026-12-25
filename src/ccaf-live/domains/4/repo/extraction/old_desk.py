@@ -41,14 +41,17 @@ ReadReply = tuple[InvoiceRecord | None, str]
 def read_by_words(client, document: str) -> ReadReply:
     # Step 1:
 
-    # The request for one document, without the part that enforces JSON.
-    #   record_request(...)      builds the request's body, a dict
-    #   IN_WORDS                 the instructions, which ask for JSON
-    #   .items()                 the dict's pairs: a key and its value
-    #   for k, v in ...          takes each pair apart into two names
-    #   if k != "output_config"  leaves out the key that holds the schema
-    #   {k: v for ...}           a new dict of the pairs that are kept
-    request = {k: v for k, v in record_request(document, IN_WORDS).items() if k != "output_config"}
+    # We build the whole body of the request for one document, a dict, with record_request(); IN_WORDS are its system instructions, which ask for JSON.
+    full_request = record_request(document, IN_WORDS)
+
+    # We start an empty dict for the request without the part that enforces JSON.
+    request = {}
+
+    # We go through the pairs of the body (.items() gives each key with its value).
+    for key, value in full_request.items():
+        # The mistake: we keep every pair except "output_config", the key that holds the schema, so only the words ask for JSON; record_request() itself keeps it, and the API enforces it.
+        if key != "output_config":
+            request[key] = value
 
     # We send the request to the model and keep its reply in response.
     #   client.messages.create(...)  makes one call to the model
@@ -62,14 +65,20 @@ def read_by_words(client, document: str) -> ReadReply:
 
     # We try to read the reply's text as JSON; nothing has made sure that it is.
     try:
-        # json.loads() fails on a sentence before the JSON or on a missing comma: these are the syntax errors.
-        #   response.content         the blocks of the reply
-        #   for block in ...         goes through the blocks
-        #   if block.type == "text"  keeps only the blocks that hold text
-        #   block.text               the text of one block
-        #   "".join(...)             joins the texts, with nothing between
-        #   json.loads(...)          reads that text as JSON: here, a dict
-        record = json.loads("".join(block.text for block in response.content if block.type == "text"))
+        # We start an empty list for the texts of the reply.
+        texts = []
+
+        # We go through the blocks of the reply (response.content), one at a time.
+        for block in response.content:
+            # If the block holds text (block.type is "text"), we append its text to texts.
+            if block.type == "text":
+                texts.append(block.text)
+
+        # We join the texts into one with "".join(), with nothing between them.
+        reply_text = "".join(texts)
+
+        # We read that text as JSON with json.loads(), here a dict; it fails on a sentence before the JSON or on a missing comma: these are the syntax errors.
+        record = json.loads(reply_text)
 
     # If json.loads() fails (json.JSONDecodeError, named error here), we return no record and what broke where: "Expecting value, character 0".
     except json.JSONDecodeError as error:
@@ -78,11 +87,12 @@ def read_by_words(client, document: str) -> ReadReply:
     # Even valid JSON can have the wrong shape: misfits(RECORD, record) finds a total written as text.
     wrong = misfits(RECORD, record)
 
-    # We return one of two pairs: no record and why, or the record.
-    #   A if wrong else B  A when wrong has anything in it, else B
-    #   (None, wrong[0])   no record, and the first thing that is wrong
-    #   (record, "")       the record, and no reason
-    return (None, wrong[0]) if wrong else (record, "")
+    # If misfits() found anything wrong, we return no record and the first thing that is wrong: the record can't be used.
+    if wrong:
+        return None, wrong[0]
+
+    # Otherwise we return the record, and "" for no reason.
+    return record, ""
 
 
 #   Good practice: leave room in a strict schema for the truth (null for "not there", "other" for a new kind), since the model's answer must fit it even when nothing true does.
