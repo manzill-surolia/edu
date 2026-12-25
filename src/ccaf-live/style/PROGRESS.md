@@ -14,7 +14,7 @@ Two passes over the Python code of every project, each merged as its own pull re
 | Domain 5 | done | done |
 | Scenarios 1–6 | done | done |
 | Exercises 1–4 | done | done |
-| Case studies 1–6 (24 projects, `cases/N/repo/<k>-<name>`) | done: 4, 5, 6 | done: 4, 5, 6 |
+| Case studies 1–6 (24 projects, `cases/N/repo/<k>-<name>`) | done: 1, 4, 5, 6 | done: 1, 4, 5, 6 |
 
 ## How to do a project
 

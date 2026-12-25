@@ -53,7 +53,13 @@ def shared(a: dict, b: dict) -> tuple[int, int]:
 
 #   Bad practice: Rewriting descriptions by feel, with no written list of what is missing: the new words can still read alike, and the model keeps picking the wrong tool.
 
-# We define audit(): it returns every finding, in words, as a list (-> list[str]); an empty list means the descriptions passed.
+# audit(): lists every finding about the tool descriptions, in words; an empty list means the descriptions passed.
+#   def audit(...)     makes a function with this name; main() here and
+#                      main() in evals/compare.py call it
+#   tools: list[dict]  input: the tool definitions, BEFORE or AFTER from
+#                      mcp_server/order_tools.py
+#   -> list[str]       returns the findings, "lookup_order lacks: input,
+#                      result, ..."
 def audit(tools: list[dict]) -> list[str]:
     # Step 1:
 
@@ -62,16 +68,36 @@ def audit(tools: list[dict]) -> list[str]:
 
     # We check the description of each tool in turn.
     for tool in tools:
-        # The names of the other tools: a good description says when one of them is right instead (the brackets are a short for loop; `is not` skips this tool).
-        others = [t["name"] for t in tools if t is not tool]
+        # We start an empty list for the names of the other tools: a good description says when one of them is right instead.
+        others = []
 
-        # Each check in PARTS gets (tool, others); the walrus operator `:=` keeps the parts not there in missing, and if any are missing we append one finding naming them.
-        if missing := [part for part, is_there in PARTS.items() if not is_there(tool, others)]:
-            findings.append(f"{tool['name']} lacks: {', '.join(missing)}")
+        # We go through all the tools once more, to find the other ones.
+        for other_tool in tools:
+            # If it is not the tool we are checking (`is not` compares the objects themselves), we append its name.
+            if other_tool is not tool:
+                others.append(other_tool["name"])
+
+        # We start an empty list for the parts this description lacks.
+        missing = []
+
+        # We go through PARTS: each part's name and the check that sees whether the description has it.
+        for part, is_there in PARTS.items():
+            # The check gets (tool, others); if it says the part is not there, we append the part's name.
+            if not is_there(tool, others):
+                missing.append(part)
+
+        # If any parts are missing, we write one finding that names them.
+        if missing:
+            # join() puts the missing parts in one text with commas: "input, result".
+            missing_text = ", ".join(missing)
+
+            # We append the finding, with the tool's name and the missing parts, as an f-string.
+            findings.append(f"{tool['name']} lacks: {missing_text}")
 
     # We compare every pair of tools once: combinations(tools, 2) gives each pair (a, b).
     for a, b in combinations(tools, 2):
         # shared(a, b) counts the words the two descriptions have in common (same) and all the different words they use together (total).
+        #   same, total = ...  fills two names from the two numbers it gives
         same, total = shared(a, b)
 
         # ALIKE (0.4) of all their words is too many: then we append a finding that says how many words they share.

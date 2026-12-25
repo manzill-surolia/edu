@@ -50,7 +50,18 @@ def use_tool(block, call_tool, hooks: dict) -> tuple[dict, bool]:
     return result, False
 
 
-# We define run_agent(): it loops until the model ends its turn and returns a Run (-> Run); `hooks` is the table agent/options.py builds, and None means no hook at all.
+# run_agent(): asks the model, runs the tools it asks for through the hooks, and goes round until it ends its turn.
+#   def run_agent(...)  makes a function with this name; main() runs it
+#   client              the connection to the model, or scripted replies
+#   request: str        input: the customer's message, "Hi, John ..."
+#   *                   the inputs after it are given by name
+#   system: str         input: the system prompt, SYSTEM
+#   tools: list[dict]   input: the tools the model may ask for, TOOLS
+#   call_tool           input: the function that runs one tool
+#   hooks: dict | None  input: the table that hooks_for() builds
+#   = None              when it is left out: no hook at all
+#   log=quiet           where the log goes; quiet writes it nowhere
+#   -> Run              returns a Run: answer, calls, blocked calls
 def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool, hooks: dict | None = None, log=quiet) -> Run:
     # We start the messages list with one user message: the customer's request.
     messages = [{"role": "user", "content": request}]
@@ -61,6 +72,12 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
     # We go round at most MAX_ROUNDS (10) times; round_no counts 1, 2, 3 ... (range(1, MAX_ROUNDS + 1)).
     for round_no in range(1, MAX_ROUNDS + 1):
         # We send the system prompt, the tools and all the messages so far to the model with client.messages.create().
+        #   client.messages.create(...)  sends it and waits for the reply
+        #   model=MODEL                  which model answers
+        #   max_tokens=16000             the reply's upper limit, in tokens
+        #   system=system                the system prompt
+        #   tools=tools                  the tools it may ask for
+        #   messages=messages            the whole history, in every round
         response = client.messages.create(model=MODEL, max_tokens=16000, system=system, tools=tools, messages=messages)
 
         # We append the model's reply (response.content) to messages as an assistant turn, so the next request carries it.
@@ -80,12 +97,24 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
             # One reply can ask for several tools, so we collect their results in the list results and send them back together.
             results = []
 
-            # We go through the reply's tool_use blocks only (the round brackets make a generator that leaves out all other blocks, such as text).
-            for block in (b for b in response.content if b.type == "tool_use"):
+            # We start an empty list for the reply's tool_use blocks.
+            tool_blocks = []
+
+            # We go through the blocks of the reply (response.content) one at a time, in their order.
+            for reply_block in response.content:
+                # If the block asks for a tool (its type is "tool_use"), we add it to tool_blocks; other blocks, such as text, are left out.
+                if reply_block.type == "tool_use":
+                    tool_blocks.append(reply_block)
+
+            # We go through the tool_use blocks one at a time, in the order the model asked for them.
+            for block in tool_blocks:
                 # We log the tool the model asks for, with its input written as JSON by json.dumps().
                 log(f"    Claude asks for {block.name}({json.dumps(block.input)})")
 
-                # use_tool() runs the PreToolUse hooks, the tool, then, if it worked, the PostToolUse hooks, and returns the result and whether a hook blocked it; with no hooks (hooks or {}) nothing is checked.
+                # use_tool() runs the PreToolUse hooks, the tool, then the PostToolUse hooks; it gives back the result and whether a hook blocked the call.
+                #   use_tool(...)          runs this one call
+                #   hooks or {}            the table; {} when it is None
+                #   result, blocked = ...  fills two names
                 result, blocked = use_tool(block, call_tool, hooks or {})
 
                 # We append the tool's name to run.calls, the list of every call the model asked for, in order.
@@ -97,7 +126,11 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
 
                 # Step 5:
 
-                # We append a tool_result with the same tool_use_id, the content and is_error, for a denied call as well as for one that ran.
+                # We append a tool_result for this call, for a denied call as well as for one that ran.
+                #   "type": "tool_result"    says what the dict is
+                #   "tool_use_id": block.id  the call it answers
+                #   "content": ...           the tool's text, or the reason
+                #   "is_error": ...          True: failed or denied
                 results.append({"type": "tool_result", "tool_use_id": block.id,
                                 "content": result["content"], "is_error": result["isError"]})
 
@@ -124,9 +157,22 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
         # The run is finished only when stop_reason is "end_turn"; we keep that True or False in run.finished.
         run.finished = response.stop_reason == "end_turn"
 
-        # A finished turn's text is the answer ("".join glues the reply's text blocks); otherwise (if ... else) the answer says why the loop stopped.
-        run.answer = ("".join(b.text for b in response.content if b.type == "text") if run.finished
-                      else f"[stopped early: {response.stop_reason}]")
+        # If the turn finished, its text is the answer: we gather the reply's text blocks.
+        if run.finished:
+            # We start an empty list for the texts of the reply.
+            texts = []
+
+            # We go through the blocks of the reply (response.content) one at a time, in their order.
+            for reply_block in response.content:
+                # If the block is text (its type is "text"), we add its text to texts.
+                if reply_block.type == "text":
+                    texts.append(reply_block.text)
+
+            # We glue the texts together with nothing between them ("".join) and keep that as run.answer.
+            run.answer = "".join(texts)
+        else:
+            # If not, the reply stopped for another reason (max_tokens, refusal) and is no answer, so the answer says why the loop stopped.
+            run.answer = f"[stopped early: {response.stop_reason}]"
 
         # We return the Run, with its answer, its calls and its blocked calls.
         return run

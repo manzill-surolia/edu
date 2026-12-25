@@ -41,12 +41,20 @@ class Conversation:
         self.sent_block = ""  # the newest facts block in self.messages
         self.last_request = ""  # everything the newest request held, as text
 
-    # We define new_facts(): it returns the facts block as a one-item list of content blocks, or an empty list when there is nothing new to send (-> list[dict]).
+    # new_facts(): the facts block for the next request, or nothing when it hasn't changed.
+    #   def new_facts(...)  makes a function with this name; send() calls it
+    #                       for each new message and after each tool round
+    #   self                the Conversation it works on
+    #   -> list[dict]       returns one text block, {"type": "text", "text":
+    #                       "<case_facts>..."}, in a list; or [] if not new
     def new_facts(self) -> list[dict]:
         # We get the current facts as text from self.facts.block(); it is '' while there are none.
         block = self.facts.block()
 
         # When the facts are not sent (send_facts=False, the agent before the fix) or this same block was sent last, we return an empty list.
+        #   not self.send_facts       True for the agent before the fix
+        #   block == self.sent_block  True when this block was sent last
+        #   or                        either one is enough
         if not self.send_facts or block == self.sent_block:
             return []
 
@@ -59,8 +67,17 @@ class Conversation:
         # We remember this block in self.sent_block, so the same block is not sent again while nothing changes.
         self.sent_block = block
 
-        # We log how many fact lines go with the request (splitlines() minus the two <case_facts> tag lines) and the block's length in characters.
-        self.log(f"[3] facts sent with the request: {len(block.splitlines()) - 2} line(s), {len(block)} characters")
+        # We cut the block into its lines with splitlines(): "<case_facts>", one line per fact, "</case_facts>".
+        block_lines = block.splitlines()
+
+        # The fact lines are all the lines but the two <case_facts> tag lines, so we take 2 from the count (len()).
+        fact_lines = len(block_lines) - 2
+
+        # We log how many fact lines go with the request and the block's length in characters: "[3] ... 7 line(s), 401 characters".
+        #   f"..."        a text with a value in each { }
+        #   {fact_lines}  the number of fact lines: 7
+        #   {len(block)}  the block's length in characters: 401
+        self.log(f"[3] facts sent with the request: {fact_lines} line(s), {len(block)} characters")
 
         # We return the block as one text content block, made by text_block(), for the newest user turn.
         return [text_block(block)]

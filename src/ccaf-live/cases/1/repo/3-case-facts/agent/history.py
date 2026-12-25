@@ -33,7 +33,14 @@ def as_text(messages: list[dict], facts: bool = True) -> str:
     return "\n".join(lines)
 
 
-# We define condense(): it returns a recap of the whole history, as text (-> str), once it is longer than LIMIT; '' means: keep the history as it is.
+# condense(): a recap of the whole history, once it is longer than LIMIT.
+#   def condense(...)     makes a function with this name; send() in
+#                         agent/conversation.py calls it for each message
+#   client                the connection to the model
+#   messages: list[dict]  input: the history so far, [{"role": "user", ...}]
+#   log                   where the log goes; say() in main() prints it
+#   -> str                returns the recap, "The customer had two issues.
+#                         ...", or "" to keep the history as it is
 def condense(client, messages: list[dict], log) -> str:
     # We write the messages as plain text with as_text(); facts=False leaves out the <case_facts> blocks: the facts travel on their own, so the recap doesn't need them.
     old = as_text(messages, facts=False)
@@ -49,16 +56,31 @@ def condense(client, messages: list[dict], log) -> str:
     # Step 1:
 
     # We send the old history as one user message to the model with client.messages.create(), with the RECAP prompt as the system prompt.
+    #   model=MODEL       which model answers
+    #   max_tokens=16000  the reply's upper limit, in tokens
+    #   system=RECAP      the prompt that asks for a recap
+    #   messages=[{...}]  one user message: the whole history as text
     answer = client.messages.create(model=MODEL, max_tokens=16000, system=RECAP, messages=[{"role": "user", "content": old}])
 
-    # We join the reply's text blocks into one recap ("".join) and strip() the spaces and line breaks at both ends.
-    recap = "".join(b.text for b in answer.content if b.type == "text").strip()
+    # We start an empty list for the texts of the reply.
+    texts = []
 
-    # Cut off or refused (stop_reason is not "end_turn"), or empty: the complete history is better than half a recap, so "" keeps it as it is.
+    # We go through the blocks of the reply (answer.content) one at a time, in their order.
+    for block in answer.content:
+        # If the block is text (its type is "text"), we add its text to texts.
+        if block.type == "text":
+            texts.append(block.text)
+
+    # We join the texts into one recap ("".join) and strip() the spaces and line breaks at both ends.
+    recap = "".join(texts).strip()
+
+    # If the reply was cut off or refused (stop_reason is not "end_turn"), or is empty, we return "": the complete history is better than half a recap.
     if answer.stop_reason != "end_turn" or not recap:
         return ""
 
-    # The run prints the recap, so you can see which exact values it dropped (`:,` writes the length with commas).
+    # We log the recap, so the run shows which exact values it dropped: "[1] 1,442 characters of history -> ...".
+    #   {len(old):,}  the history's length; `:,` writes it with commas
+    #   {recap}       the recap, between quote marks
     log(f'[1] {len(old):,} characters of history -> "{recap}"')
 
     # We return the recap; send() puts it in place of the old messages.
