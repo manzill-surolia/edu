@@ -107,14 +107,9 @@ hold a comment: its folder README and the page's program explain it. The build c
 - **Tied by step number.** The page's `files` have the comments `# Step 1:`, `# Step 2:` and so on, each number
   once and nothing after the colon (`<!-- Step 2: -->` in Markdown), and the run prints at least one line starting `[n]`
   for each. Put a step on the application's code, not on demo data.
-- **A step in the code is three lines** (the owner's layout; `domains/3/repo/refine/next_message.py` `one_message()` is
-  the example): `Good practice:`, an empty line, `Bad practice:`, an empty line, right above where the step starts,
-  then `# Step N:` alone with an empty line after it. When the step opens a function, the two practice lines go above
-  the function's comment line and its `def`; otherwise right above `# Step N:`:
-
-      #   Good practice: send related bugs in one detailed message so the first fix fits them all, and independent bugs one at a time so each change is clear.
-
-      #   Bad practice: sending related bugs one per message, or every bug at once: the first fix may break the next, or you can't tell which change moved which result.
+- **A step in the code is one line** (the owner's layout; `domains/3/repo/refine/next_message.py` `one_message()` is
+  the example): `# Step N:` alone with an empty line after it. No `Good practice:` / `Bad practice:` lines (the owner,
+  2026-12-25: the comments explain the code themselves); the build fails on one:
 
       # We define one_message(): it builds one repair request, as text (-> str), for a group of bugs in the same file.
       def one_message(path: str, bugs: list[str], shared: list[str], reports: dict[str, dict]) -> str:
@@ -123,13 +118,9 @@ hold a comment: its folder README and the page's program explain it. The build c
           # For each bug in bugs, an f-string writes one line: what the customer saw ('seen') and the rule it breaks ('rule'); "\n".join puts the lines one under another.
           text = "\n".join(f"- {bug}: {reports[bug]['seen']} The rule: {reports[bug]['rule']}" for bug in bugs)
 
-  - `Good practice:` one instruction a learner can reuse on their own project, starting with a verb; `Bad practice:` the
-    wrong way and what goes wrong (naming the `old_*` file or "before" run that shows it, if there is one). Plain English,
-    no project ids, at most 220 characters each, true of the code and of the current docs. Not the word "Claude" (say
-    "the model"; the product name Claude Code may stay). The right pane shows both first, in the step.
-  - In Markdown, which programs read as data, the three are comment lines one under the other, with no empty lines:
-    `<!-- Good practice: ... -->`, `<!-- Bad practice: ... -->`, `<!-- Step 2: -->`.
-  - **A click on the step lights** from Good practice to the step's last line: up to the next step, or to the end of
+  - In Markdown, which programs read as data, the step is the comment line `<!-- Step 2: -->`.
+  - **A click on the step lights** from the step's first line (the comment above its `def` when the step opens a
+    function, else `# Step N:`) to its last line: up to the next step, or to the end of
     its block (a step at the top of a file: up to the next `def` or `class`). In Markdown and YAML: up to the first
     empty line under the step.
   - **What the right pane says about the step** is in `steps.json` beside `pages.json`, by page id and step number:
@@ -267,7 +258,7 @@ domain, in the exam guide's order (`tasks.json`). Check with `python build_live.
   The build fails on a bullet with none, a step the program doesn't have, or a file that isn't there.
 - **Nothing is written under a bullet** (the owner's choice, 2026-12-25: "the code themselves are self-explanatory").
   A click on a bullet lights its code and opens nothing: no rule, no line-by-line text, no proof, no "Expand all".
-  What the reader needs is in the code: the Good and Bad practice lines, the breakdown above the `def`, and the comment
+  What the reader needs is in the code: the breakdown above the `def`, and the comment
   above each line. So a bullet must light the code that shows the exam's line: **if the lit code can't show it, move
   the bullet** (`step`, or `file` and `at`) to the code that can. The build fails on a bullet with `explain`.
 - **One page per task** is written beside the domain's, at the task's own address from the CCAF library's
