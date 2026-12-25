@@ -13,6 +13,12 @@ from choose.survey import affected, files_with
 
 MANY = 5  # files that change together. This team's number, not a rule of Claude Code
 
+# Why a request gets its mode: ["47 files change together", ...].
+Reasons = list[str]
+
+# The mode and its reasons: ("plan", Reasons).
+Choice = tuple[str, Reasons]
+
 
 def size_of(request: dict, shop: dict[str, str]) -> int:
     """How many files the request touches, counted in the code."""
@@ -23,18 +29,35 @@ def size_of(request: dict, shop: dict[str, str]) -> int:
 
 #   Bad practice: letting the model edit a large migration directly (demo/direct/): it picks an approach on its own, and a missing user now gets a 500 instead of a 404.
 
-# We define choose(): it returns ("plan" or "direct", the reasons) for one request, from its number of files and its undecided questions.
-def choose(request: dict, files: int) -> tuple[str, list[str]]:
+# choose(): says "plan" or "direct" for one request, with the reasons, from its number of files and its undecided questions.
+#   def choose(...)  makes a function with this name; agreement() and
+#                    main() in session/migrate.py run it
+#   request: dict    input: one request of demo/requests.json,
+#                    {"id": "SHOP-140", "undecided": [...], ...}
+#   files: int       input: how many files it touches, 47
+#   -> Choice        returns the mode and the reasons, ("plan",
+#                    ["47 files change together", ...])
+def choose(request: dict, files: int) -> Choice:
     # Step 2:
 
-    # If MANY files (5) or more change together, that is a reason to plan; otherwise we start with no reasons.
-    reasons = [f"{files} files change together"] if files >= MANY else []
+    # We start with no reasons.
+    reasons = []
 
-    # Every question in the request's undecided list is a choice between valid approaches that a person still has to make.
-    reasons += [f"undecided: {question}" for question in request["undecided"]]
+    # If MANY files (5) or more change together, a wrong start costs a lot of work, so that is a reason to plan.
+    if files >= MANY:
+        reasons.append(f"{files} files change together")
 
-    # With any reason we return "plan" and the reasons; with none, the way is known, so we return "direct" (direct execution: edit at once and run the tests).
-    return ("plan", reasons) if reasons else ("direct", ["few files, nothing to decide"])
+    # We go through the request's undecided questions: each is a choice between valid approaches that a person still has to make.
+    for question in request["undecided"]:
+        # We add it as a reason to plan.
+        reasons.append(f"undecided: {question}")
+
+    # With any reason, we return "plan" and the reasons.
+    if reasons:
+        return "plan", reasons
+
+    # With none, the way is known, so we return "direct" (direct execution: edit at once and run the tests).
+    return "direct", ["few files, nothing to decide"]
 
 
 def what_to_type(request: dict, mode: str) -> str:

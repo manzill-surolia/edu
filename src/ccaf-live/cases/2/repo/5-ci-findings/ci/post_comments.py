@@ -25,6 +25,12 @@ from ci.read_result import read_result
 LEVELS = ("CRITICAL", "HIGH", "MEDIUM", "LOW")  # the most serious first
 SERIOUS = {"CRITICAL", "HIGH"}
 
+# A line the diff shows: a file's path and a line number, ("src/api/auth.js", 10).
+DiffLine = tuple[str, int]
+
+# Every line the diff shows, where GitHub takes an inline comment.
+ShownLines = set[DiffLine]
+
 
 @dataclass
 class Posted:
@@ -49,11 +55,20 @@ def comment_text(issue: dict) -> str:
 
 #   Bad practice: posting every finding as an inline comment: GitHub refuses a line outside the diff, and that finding is lost unless it goes in the summary.
 
-# We define takes_comment(): it answers True when the issue's file and line are in the diff, the only places GitHub takes an inline comment.
-def takes_comment(issue: dict, shown: set[tuple[str, int]]) -> bool:
+# takes_comment(): True when the issue's file and line are in the diff,
+# the only places GitHub takes an inline comment.
+#   def takes_comment(...)  makes a function with this name; post() and
+#                           review_pr.py run it
+#   issue: dict             input: one issue, with "path" "src/api/auth.js"
+#                           and "line" 10
+#   shown: ShownLines       input: the lines the diff shows
+#   -> bool                 returns True when the issue can go on its line
+def takes_comment(issue: dict, shown: ShownLines) -> bool:
     # Step 5:
 
-    # We look the pair (path, line) up in shown, the set of lines the diff shows.
+    # We look the pair (path, line) up in shown, the set of lines the diff shows, and return the answer.
+    #   (issue["path"], issue["line"])  the pair: ("src/api/auth.js", 10)
+    #   ... in shown                    True when shown holds that pair
     return (issue["path"], issue["line"]) in shown
 
 
@@ -61,26 +76,63 @@ def takes_comment(issue: dict, shown: set[tuple[str, int]]) -> bool:
 
 #   Bad practice: posting every finding again after each push: the same SQL injection gets a new comment every time, and comparing comment text won't catch it.
 
-# We define has_comment(): it answers True when a comment from an earlier push is on the same file, line and category as this issue.
+# has_comment(): True when a comment from an earlier push is on the same
+# file, line and category as this issue.
+#   def has_comment(...)  makes a function with this name; post() runs it
+#   issue: dict           input: one issue, with "path" "src/api/auth.js",
+#                         "line" 10 and "category" "security"
+#   comments: list[dict]  input: the comments the pull request has already
+#   -> bool               returns True when one of them is this issue's
 def has_comment(issue: dict, comments: list[dict]) -> bool:
     # Step 7:
 
-    # re.escape makes the category safe to put in a pattern: a sign such as "." or "(" in it is then taken as itself.
+    # We make the category safe to put in a pattern with re.escape: a sign such as "." or "(" in it is then taken as itself.
     category = re.escape(issue["category"])
 
-    # A comment matches when its path and line are the issue's and its body starts with "[LEVEL] category: " (re.match); GitHub moves or drops a comment whose line changed, and then a new one is due.
-    return any((c.get("path"), c.get("line")) == (issue["path"], issue["line"])
-               and re.match(rf"\[[A-Z]+\] {category}: ", c.get("body") or "") for c in comments)
+    # We go through the comments the pull request has already, one at a time.
+    for comment in comments:
+        # We take the comment's file and line as a pair; a comment without them gives None (dict.get).
+        place = (comment.get("path"), comment.get("line"))
+
+        # If the comment is on another file or line, we go on to the next one (continue); GitHub moves or drops a comment whose line changed, and then a new one is due.
+        if place != (issue["path"], issue["line"]):
+            continue
+
+        # We write the pattern the comment's text must start with: "[HIGH] security: " (an rf-string: \[ is a real bracket).
+        #   rf"..."     a raw f-string: the backslashes stay as they are
+        #   \[[A-Z]+\]  any level in brackets, such as "[HIGH]"
+        #   {category}  the issue's category, made safe: "security"
+        pattern = rf"\[[A-Z]+\] {category}: "
+
+        # We take the comment's text; a comment with no text gives "" (the `or` gives the value after it when the first is empty).
+        body = comment.get("body") or ""
+
+        # If the text starts with the pattern (re.match), this issue has its comment already, and we return True.
+        if re.match(pattern, body):
+            return True
+
+    # No comment matched: we return False, and a new comment is due. We match on the category, not the wording, which changes from run to run.
+    return False
 
 
-# We define post(): it posts what is new and returns a Posted that says what went where: on a line, already there, or in the summary.
-def post(review: dict, shown: set[tuple[str, int]], github: GitHub) -> Posted:
-    # We start an empty Posted, and github.comments() gives the comments the pull request has already.
-    done, there = Posted(), github.comments()
+# post(): posts what is new, then returns a Posted that says what went
+# where: on a line, already there, or in the summary.
+#   def post(...)      makes a function with this name; main() and
+#                      review_pr.py run it
+#   review: dict       input: the review, with its "files" and "summary"
+#   shown: ShownLines  input: the lines the diff shows
+#   github: GitHub     input: the connection to the pull request
+#   -> Posted          returns what went where
+def post(review: dict, shown: ShownLines, github: GitHub) -> Posted:
+    # We start an empty Posted, to note what goes where.
+    done = Posted()
+
+    # We ask GitHub for the comments the pull request has already (github.comments()).
+    there = github.comments()
 
     # We go through every issue, the most serious first (issues_of sorts them by level).
     for issue in issues_of(review):
-        # If the issue's line is not in the diff (takes_comment() says False), it goes in the summary.
+        # If the issue's line is not in the diff (takes_comment() says False), we put it in the summary.
         if not takes_comment(issue, shown):
             done.in_summary.append(issue)
 
@@ -94,18 +146,20 @@ def post(review: dict, shown: set[tuple[str, int]], github: GitHub) -> Posted:
 
         # Step 6:
 
-        # Otherwise github.comment_on_line() posts comment_text(issue) on its file and line; when GitHub takes it (True), we note it in done.on_line.
+        # Otherwise we post comment_text(issue) on its file and line (github.comment_on_line); when GitHub takes it (True), we note it in done.on_line.
+        #   issue["path"], issue["line"]  its place: "src/api/auth.js", 10
+        #   comment_text(issue)           "[CRITICAL] security: ..."
         elif github.comment_on_line(issue["path"], issue["line"], comment_text(issue)):
             done.on_line.append(issue)
 
-        # A refused line puts the issue in the summary, so no issue gets lost on the way.
+        # If GitHub refuses the line (False), we put the issue in the summary, so no issue gets lost on the way.
         else:
             done.in_summary.append(issue)
 
-    # summary_text(review, done) counts the levels and lists what is not on a line.
+    # We write the summary with summary_text(review, done): it counts the levels and lists what is not on a line.
     done.summary = summary_text(review, done)
 
-    # github.comment(done.summary) posts the summary once, as a comment on the pull request.
+    # We post the summary once, as a comment on the pull request (github.comment).
     github.comment(done.summary)
 
     # We return what went where.
@@ -113,7 +167,7 @@ def post(review: dict, shown: set[tuple[str, int]], github: GitHub) -> Posted:
 
 
 def overall(review: dict) -> str:
-    """Claude's status, unless its own issues say something else: a serious issue is never "APPROVED"."""
+    """The model's status, unless its own issues say something else: a serious issue is never "APPROVED"."""
     status = review["overall_status"]
     serious = any(issue["severity"] in SERIOUS for issue in issues_of(review))
     return "CHANGES_REQUESTED" if status == "APPROVED" and serious else status

@@ -141,20 +141,31 @@ def compare(got: object, want: dict) -> list[str]:
 
 #   Bad practice: testing only the case you just asked the model to fix: an earlier case that now fails goes unnoticed until real data hits it.
 
-# We define run_cases(): it runs one version of the function on every case and returns one Result per case, in order.
+# run_cases(): runs one version of the function on every case and gives back one Result per case, in order.
+#   def run_cases(...)  makes a function with this name; with_cases() in
+#                       refine/loop.py and main() here call it
+#   function            input: one version of transform_user_data
+#   cases: list[dict]   input: the cases of examples/cases.json, such as
+#                       "a bad address: no email, and an error"
+#   -> list[Result]     returns one Result per case, in the cases' order
 def run_cases(function, cases: list[dict]) -> list[Result]:
     # Step 4:
 
     # We start an empty list, results.
     results = []
 
-    # We go through every case, numbered from 1 (enumerate(cases, 1)): the ones that passed before too.
+    # We go through every case with its number, the ones that passed before too.
+    #   enumerate(cases, 1)      each case with its number: 1, 2, 3, 4
+    #   for number, case in ...  fills two names from each pair
     for number, case in enumerate(cases, 1):
-        # call(function, case["input"]) runs the version on a copy of the case's input, and gives back the exception if it stops.
+        # call() runs the version on a copy of the case's input, and gives back the exception if it stops.
         got = call(function, case["input"])
 
-        # compare(got, case["output"]) lists every key whose value differs from the expected one, is missing, or should not be there; we append a Result with that list.
-        results.append(Result(number, case, got, compare(got, case["output"])))
+        # compare() lists every key whose value differs from case["output"], is missing, or should not be there; an empty list means the case passes.
+        differs = compare(got, case["output"])
+
+        # We append a Result for this case: its number, the case, what came back and the differences.
+        results.append(Result(number, case, got, differs))
 
     # We return the results of all cases.
     return results

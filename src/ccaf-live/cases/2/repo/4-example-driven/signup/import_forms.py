@@ -20,6 +20,9 @@ from checks.run_code import call, plain
 FIELDS = ("dateOfBirth", "email", "name")
 FORMS_FILE = Path(__file__).with_name("forms.json")
 
+# Each outcome ("clean", "ask again", "wrong") -> the lines of its people.
+Outcomes = dict[str, list[str]]
+
 
 def load_forms() -> list[dict]:
     return json.loads(FORMS_FILE.read_text(encoding="utf-8"))
@@ -67,20 +70,42 @@ def doubts(form: dict, record: object) -> list[str]:
 
 #   Bad practice: trusting the code because the few examples pass: real input such as 31/02/2010 was never tested, and the same bug can come back in a later version.
 
-# We define import_forms(): it runs the function over the club's real forms and returns a dict that sorts each person into "clean", "ask again" or "wrong".
-def import_forms(function, forms: list[dict]) -> dict[str, list[str]]:
+# import_forms(): runs the function over the club's real forms and sorts each person into "clean", "ask again" or "wrong".
+#   def import_forms(...)  makes a function with this name; main() in
+#                          refine/loop.py calls it: BEFORE, then AFTER
+#   function               input: a version of transform_user_data
+#   forms: list[dict]      input: the forms of signup/forms.json, such as
+#                          {"dateOfBirth": "31/02/2010", ...}
+#   -> Outcomes            returns each outcome -> its lines: {"clean":
+#                          ["Mia Berg", ...], "ask again": [...], ...}
+def import_forms(function, forms: list[dict]) -> Outcomes:
     # Step 7:
 
     # We start a dict with three empty lists, one per outcome.
-    done: dict[str, list[str]] = {"clean": [], "ask again": [], "wrong": []}
+    #   done: Outcomes      the name, and the type of what it holds
+    #   {"clean": [], ...}  each outcome with an empty list of its own
+    done: Outcomes = {"clean": [], "ask again": [], "wrong": []}
 
     # We go through every real form.
     for form in forms:
-        # call(function, form) runs the function on one form; we also keep the name that was typed, without spaces around it ("" if there is none).
-        record, name = call(function, form), str(form.get("name") or "").strip()
+        # call(function, form) runs the function on one form, and gives back the exception if it stops.
+        record = call(function, form)
 
-        # doubts(form, record) finds what can't be right in the result; a doubt makes the form wrong, with the doubts joined by "; ".
-        if wrong := doubts(form, record):
+        # We read the name that was typed; None when the form has none.
+        typed_name = form.get("name")
+
+        # If no name was typed (None or ""), we use an empty text.
+        if not typed_name:
+            typed_name = ""
+
+        # We keep the name as text without the spaces around it: " Jan de Vries" becomes "Jan de Vries".
+        name = str(typed_name).strip()
+
+        # doubts(form, record) finds what can't be right in the result: "lena.fischer@example was saved as a good address".
+        wrong = doubts(form, record)
+
+        # A doubt makes the form wrong, with the doubts joined by "; ": the club must not import a result that can't be right.
+        if wrong:
             done["wrong"].append(f"{name}: {'; '.join(wrong)}")
 
         # An error that the function gave itself means the club asks that person again.

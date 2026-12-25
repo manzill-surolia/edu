@@ -36,7 +36,13 @@ def load_shop() -> dict[str, str]:
 
 #   Bad practice: judging the size from the title: 'migrate to Fastify' sounds like one job, and the model starts editing a 47-file change directly.
 
-# We define affected(): it returns a dict {path: kind} for every file of the shop that Express touches.
+# affected(): finds every file of the shop that Express touches, and what kind of file it is.
+#   def affected(...)     makes a function with this name; check_plan(),
+#                         size_of() and session/migrate.py run it
+#   shop: dict[str, str]  input: each file's path -> its text,
+#                         "src/api/orders.js" -> "const express = ..."
+#   -> dict[str, str]     returns each touched file -> its kind,
+#                         "src/api/orders.js" -> "route files"
 def affected(shop: dict[str, str]) -> dict[str, str]:
     # Step 1:
 
@@ -45,8 +51,21 @@ def affected(shop: dict[str, str]) -> dict[str, str]:
 
     # We go through every file of the shop: its name and its text.
     for name, text in shop.items():
-        # code_of(text) leaves out the comments; next() gives the kind of the first pattern of EXPRESS that matches (tests, set-up, route files or shared handlers), or None.
-        kind = next((kind for kind, pattern in EXPRESS if re.search(pattern, code_of(text))), None)
+        # We start with no kind: a file that matches no pattern keeps None.
+        kind = None
+
+        # We go through the patterns of EXPRESS in their order: tests, set-up, route files, shared handlers.
+        for kind_of_file, pattern in EXPRESS:
+            # code_of(text) leaves out the comments, so a line that is commented out ties nothing to Express.
+            code = code_of(text)
+
+            # The first pattern that matches gives the kind; a file can match several, so we stop at the first with break.
+            if re.search(pattern, code):
+                # We keep that kind.
+                kind = kind_of_file
+
+                # break leaves the loop over the patterns.
+                break
 
         # A file that matches no pattern has nothing of Express in it, so the migration leaves it alone; any other file is kept with its kind.
         if kind:

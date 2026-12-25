@@ -19,6 +19,9 @@ from audit.memory_loader import Loaded, Machine, Repo, at_launch, on_open, rules
 
 PERSONAL = "Only for me"  # the heading people use for their own taste; everything else is for the team
 
+# The team's standards: each topic (a heading) -> its bullet lines.
+Standards = dict[str, list[str]]
+
 
 def by_topic(text: str) -> dict[str, list[str]]:
     """{heading: its bullet lines}. A bullet that goes on over an indented line is joined to one line."""
@@ -53,21 +56,43 @@ class Reach:
     brought_by: list[str]  # the files of src/ that bring it in; empty when everybody has it from the start
 
 
-# We define who_gets(): for each topic of the team's standards it returns a Reach: who gets every line of it, and which files of src/ bring it in.
-def who_gets(standards: dict[str, list[str]], machines: list[Machine]) -> list[Reach]:
+# who_gets(): for each topic of the team's standards, who gets every line of it, and which files of src/ bring it in.
+#   def who_gets(...)        makes a function with this name; main() in
+#                            audit/who_gets_it.py runs it
+#   standards: Standards     input: the lead's standards by topic,
+#                            "Tests" -> its lines
+#   machines: list[Machine]  input: the team's eight laptops, "lead" first
+#   -> list[Reach]           returns one Reach per topic
+def who_gets(standards: Standards, machines: list[Machine]) -> list[Reach]:
     # We make one empty Reach per topic (the brackets are a short for loop): no people and no files yet.
     reached = [Reach(topic, [], []) for topic in standards]
 
     # We go through every person's machine, one by one.
     for machine in machines:
         # bullets(at_launch(machine)) gives the set of standard lines this person has at the start of a session.
+        #   at_launch(machine)  the files that load at the start
+        #   bullets(...)        the set of bullet lines in those files
         start = bullets(at_launch(machine))
 
-        # We list the code files in this person's copy of src/, leaving out Markdown files (we keep only the names that don't end in ".md").
-        code = [name for name in machine.repo.files("src") if not name.endswith(".md")]
+        # We start an empty list for the code files in this person's copy of src/.
+        code = []
 
-        # For each code file we keep the start lines plus the lines on_open() adds when it is opened (`|` joins two sets; the braces are a short for loop that builds a dict).
-        opened = {name: start | bullets(on_open(machine, name)) for name in code}
+        # We go through every file in this person's copy of src/, from machine.repo.files("src").
+        for name in machine.repo.files("src"):
+            # If the file is not a Markdown file (its name doesn't end in ".md"), we keep it as a code file.
+            if not name.endswith(".md"):
+                code.append(name)
+
+        # We start an empty dict: each code file -> the lines this person has once it is opened.
+        opened = {}
+
+        # We go through the code files, one by one.
+        for name in code:
+            # We keep the start lines plus the lines on_open() adds when this file is opened (`|` joins two sets).
+            #   on_open(machine, name)  the files that join on opening it
+            #   bullets(...)            the set of bullet lines in them
+            #   start | ...             the start lines and those, one set
+            opened[name] = start | bullets(on_open(machine, name))
 
         # We go through every topic's Reach.
         for one in reached:
@@ -80,10 +105,18 @@ def who_gets(standards: dict[str, list[str]], machines: list[Machine]) -> list[R
             # We keep the topic's lines as a set in want, so we can test whether all of them are present.
             want = set(standards[one.topic])
 
-            # We keep the code files whose opening brings in every line of the topic (`want <= lines` means all of want is in lines).
-            files = [name for name, lines in opened.items() if want <= lines]
+            # We start an empty list for the code files whose opening brings in every line of the topic.
+            files = []
+
+            # We go through each code file with its lines, from opened.items().
+            for name, lines in opened.items():
+                # If all of want is in the file's lines (`want <= lines`), we keep the file.
+                if want <= lines:
+                    files.append(name)
 
             # A person counts when the lines are there at the start, from at_launch(machine), or once the model opens one of those files; we append their name to one.people.
+            #   want <= start  True when all the topic is there at start
+            #   or files       or when some file brings all of it in
             if want <= start or files:
                 one.people.append(machine.name)
 
