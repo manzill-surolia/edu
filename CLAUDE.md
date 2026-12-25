@@ -61,7 +61,7 @@ and deployed by `.github/workflows/pages.yml`. See README.md.
   right pane shows Good and Bad first. What the right pane says about a step (its action, meaning, fix, how) is in
   `steps.json` beside `pages.json`; `say` / `words` in `pages.json` are checked against it.
 - **The comment above a `def`, or above a line with a Python shortcut, breaks the syntax down** (owner's choice, 2026-12-25;
-  `domains/1/repo/decomposition/file_review.py` is the example, the other files follow): one line saying what it does,
+  **the owner's example for all code comments in this repo is `src/ccaf-live/style/GOOD_COMMENTS.md`: read it first**): one line saying what it does,
   then `#   piece  what it is`, a line per piece. **Nested types get names** at the top of the file (`LinkedFacts`, not
   `dict[str, list[dict]]`).
 - **One line does one thing** (owner's choice, 2026-12-25): in a step's function, a line that does several things at once is

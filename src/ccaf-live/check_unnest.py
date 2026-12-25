@@ -117,7 +117,7 @@ for p in sorted(repo.rglob("*")):
         for n, l in enumerate(lines, 1):
             if l in olds or not l.strip().startswith("#"): continue
             if re.search(r"\bClaude\b(?! Code| Agent SDK| API)", l): bad.append(f"{rel}:{n}: say 'the model', not 'Claude'")
-            if re.match(r"\s*#   (?!Good practice|Bad practice)", l) and len(l) > 76: bad.append(f"{rel}:{n}: a breakdown row is {len(l)} characters (76 at most; run align.py, or shorten)")
+            if re.match(r"\s*#   (?!Good practice|Bad practice)", l) and len(l) > 76: bad.append(f"{rel}:{n}: a breakdown row is {len(l)} characters (76 at most; run style/align.py, or shorten)")
             if not re.match(r"\s*#   ", l) and len(l.strip()) > 202: bad.append(f"{rel}:{n}: a comment line of {len(l.strip())} characters (200 at most)")
         if old_t.split('"""')[1:2] != new_t.split('"""')[1:2]: bad.append(f"{rel}: the docstring at the top of the file changed (leave it)")
 for o in sorted((base / "repo").rglob("*.py")):
