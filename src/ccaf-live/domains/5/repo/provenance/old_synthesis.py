@@ -44,23 +44,23 @@ def old_report(client, papers: list[Paper], questions: dict[str, str], log) -> d
         if closed:
             continue
 
-        # json.dumps() writes the dict of questions as JSON text.
+        # We write the dict of questions as JSON text with json.dumps().
         questions_as_json = json.dumps(questions)
 
-        # The message is one f-string: the questions, an empty line, then the paper's text.
+        # We build the message with one f-string: the questions, an empty line, then the paper's text.
         message = f"{questions_as_json}\n\n{text}"
 
-        # The shape of one claim: an object with the claim and FIGURE's fields.
+        # We make claim_shape, the shape of one claim: an object with the claim and FIGURE's fields.
         #   claim=TEXT  the claim, as a text
         #   **FIGURE    adds FIGURE's two fields: value, question
         claim_shape = shape(claim=TEXT, **FIGURE)
 
-        # The answer's shape: one field, findings, a list of such claims.
+        # We make answer_shape, the answer's shape: one field, findings, a list of such claims.
         #   list_of(claim_shape)  a list of claims, each with these fields
         #   shape(findings=...)   an object with that one field
         answer_shape = shape(findings=list_of(claim_shape))
 
-        # One call to the model for this paper: its claims in a fixed shape, or None.
+        # We make one call to the model for this paper with ask_in_shape(): its claims in a fixed shape, or None.
         #   OLD_READ  the instructions: a claim and its figure
         answer = ask_in_shape(client, OLD_READ, message, answer_shape)
 
@@ -94,10 +94,11 @@ def old_report(client, papers: list[Paper], questions: dict[str, str], log) -> d
         #   ... or 'nothing'    'nothing' when the question has no figure
         log(f"[1] {question}: {', '.join(figures) or 'nothing'}")
 
-    # The shape of one figure: ** passes FIGURE's two fields, value and question.
+    # We make figure_shape, the shape of one figure.
+    #   **FIGURE  passes FIGURE's two fields: value, question
     figure_shape = shape(**FIGURE)
 
-    # The shape of the report: a text, and the figures for the planning table.
+    # We make report, the shape of the report: a text, and the figures for the planning table.
     #   shape(text=TEXT, figures=...)  an object with these two fields
     #   list_of(figure_shape)          a list of figures of that shape
     report = shape(text=TEXT, figures=list_of(figure_shape))

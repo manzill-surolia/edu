@@ -11,7 +11,7 @@ Two passes over the Python code of every project, each merged as its own pull re
 | Domain 2 | done | done |
 | Domain 3 | done | done |
 | Domain 4 | done | done |
-| Domain 5 | done | to do (100) |
+| Domain 5 | done | done |
 | Scenarios 1–6 | to do | to do (25, 20, 32, 34, 15, 27) |
 | Exercises 1–4 | to do | to do (17, 33, 28, 44) |
 | Case studies 1–6 (24 projects, `cases/N/repo/<k>-<name>`) | to do | to do (345 in all) |

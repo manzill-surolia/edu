@@ -62,17 +62,17 @@ def part_of(findings: list[Finding]) -> str:
     #   {f.value for f in ...}  a set of the figures: equal ones count once
     #   len({...}) == 1         true when all findings have the same figure
     if len({f.value for f in findings}) == 1:
-        # With two or more sources that have the figure on their own, it is well established.
+        # If two or more sources have the figure on their own, we return well_established.
         #   origins(findings)  the sources with a figure of their own:
         #                      a paper that repeats another isn't one
         #   len(...) > 1       true with two or more such sources
         if len(origins(findings)) > 1:
             return "well_established"
 
-        # With only one such source, the question is in one_source.
+        # Otherwise there is only one such source, so we return one_source.
         return "one_source"
 
-    # same_time will be True when two different figures are less than SAME_TIME (12) months apart; we start with False.
+    # We start same_time at False; it becomes True when two different figures are less than SAME_TIME (12) months apart.
     same_time = False
 
     # We go through every pair of findings, each pair once.
@@ -83,12 +83,12 @@ def part_of(findings: list[Finding]) -> str:
         if a.value == b.value:
             continue
 
-        # months_apart is the distance between the data of the two findings, in months.
+        # We work out months_apart: how many months lie between the data of the two findings.
         #   months(a) - months(b)  the months between the data of the two
         #   abs(...)               that distance without its sign
         months_apart = abs(months(a) - months(b))
 
-        # If they are less than SAME_TIME (12) months apart, the two different figures are about the same time.
+        # If the two different figures are less than SAME_TIME (12) months apart, they are about the same time.
         if months_apart < SAME_TIME:
             # We set same_time to True.
             same_time = True
@@ -96,9 +96,9 @@ def part_of(findings: list[Finding]) -> str:
             # One such pair is enough, so we leave the for loop (break).
             break
 
-    # Figures for the same time are contested.
+    # If same_time is True, two figures for the same time disagree, so we return contested.
     if same_time:
         return "contested"
 
-    # Otherwise they changed over time.
+    # Otherwise the figures changed over time, and we return changed_over_time.
     return "changed_over_time"

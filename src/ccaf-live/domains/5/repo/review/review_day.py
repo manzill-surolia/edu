@@ -137,8 +137,7 @@ class FormDesk:
         # We start an empty sample.
         sampled: FormIds = []
 
-        # For each kind of form, we add some of its forms to the sample.
-        #   kinds.values()  the form numbers, a list for each kind
+        # For each kind of form, we add some of its forms to the sample: kinds.values() gives the form numbers, a list for each kind.
         for form_ids in kinds.values():
             # We count the forms on this kind's list with len().
             on_list = len(form_ids)

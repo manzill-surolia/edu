@@ -82,7 +82,7 @@ class BoardReport:
             #   self.found.items()         pairs: a question, its findings
             #   for question, findings in  takes each pair apart
             for question, findings in self.found.items():
-                # part_of(findings) decides the question's part from its findings again, not from the model's draft; if it is this part, we add the question's key to here.
+                # If part_of(findings), which decides the part again from the findings and not from the model's draft, gives this part, we add the question's key to here.
                 if part_of(findings) == part:
                     here.append(question)
 

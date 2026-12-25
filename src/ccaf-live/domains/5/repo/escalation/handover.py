@@ -49,7 +49,7 @@ def write_note(case: Case, reason: str, shown: str, words: str = "", request: st
         # We write NOT CERTAIN in place of the customer.
         customer = "NOT CERTAIN"
 
-        # If several customers have the name (case.same_name), the note names them all.
+        # If code found customers with the name (case.same_name holds their numbers), the note lists them all.
         if case.same_name:
             # We put their numbers into one text with " or " between them: "C-1187 or C-2041".
             may_be = " or ".join(case.same_name)
@@ -57,11 +57,11 @@ def write_note(case: Case, reason: str, shown: str, words: str = "", request: st
             # We add them behind NOT CERTAIN with an f-string: "NOT CERTAIN, may be C-1187 or C-2041".
             customer += f", may be {may_be}"
 
-    # If code has read a savings account (case.savings is not empty), its line goes under the dispute lines.
+    # If code has read a savings account (case.savings is not empty), we append its line under the dispute lines.
     if case.savings:
         facts.append(case.savings)
 
-    # If the proof holds the customer's words already, the field stays empty, so the person doesn't read them twice.
+    # If the proof holds the customer's words already, we leave the field empty, so the person doesn't read them twice.
     if words and words in shown:
         customer_wrote = ""
     else:
