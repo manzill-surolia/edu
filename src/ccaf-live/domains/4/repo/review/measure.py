@@ -66,16 +66,20 @@ def limit(rows: list[Rows], target: float, enough: int = ENOUGH) -> float | None
 def limits(values: KindCounts, target: float) -> Rule:
     # Step 6:
 
-    # We return a dict with a limit of its own for every kind of document and every field in it (two short for loops in braces).
-    #   {key: value for ...}     makes a dict, an entry for each field
-    #   (kind, field)            the key: ("mail", "date")
-    #   limit(rows, target)      the value: the lowest confidence from
-    #                            which on the target is met, or None
-    #   for kind, fields in ...  takes each kind with its fields
-    #   values.items()           the pairs: "mail" and its fields
-    #   for field, rows in ...   then each field with its counts
-    #   fields.items()           the pairs: "date" and its rows
-    return {(kind, field): limit(rows, target) for kind, fields in values.items() for field, rows in fields.items()}
+    # The rule starts as an empty dict: it will get a limit of its own for every kind of document and every field in it.
+    rule = {}
+
+    # We go through each kind of document with its fields: values.items() gives the pairs, "mail" and its fields.
+    #   for kind, fields in ...  takes each pair apart into two names
+    for kind, fields in values.items():
+        # Then we go through each field of this kind with its counts: "date" and its rows.
+        #   for field, rows in ...  takes each pair apart into two names
+        for field, rows in fields.items():
+            # Under the key (kind, field), ("mail", "date"), we put what limit(rows, target) gives: the lowest confidence from which on the target is met, or None.
+            rule[(kind, field)] = limit(rows, target)
+
+    # We return the rule: {("mail", "date"): 0.9, ...}.
+    return rule
 
 
 def unread(values: KindCounts, rule: Rule) -> tuple[int, int]:
@@ -115,21 +119,33 @@ def as_share(confidence: object) -> float:
 def alarms(samples: Samples) -> list[Segment]:
     # Step 7:
 
-    # We return the segments whose last month is far above the months before (a short for loop with a test, in brackets).
-    #   [segment for ...]          goes into the list: the kind and field
+    # jumped starts as an empty list: it will get each kind and field whose errors jumped.
+    jumped = []
+
+    # We go through each kind and field with its wrong counts: samples.items() gives the pairs, ("mail", "supplier") and (2, 1, 6).
     #   for segment, wrong in ...  takes each pair apart into two names
-    #   samples.items()            pairs: ("mail", "supplier") and (2, 1, 6)
-    #   if ... and ...             keeps it only when both tests are true
-    #   wrong[-1]                  the last month's count: 6
-    #   >= AT_LEAST                at least 3 wrong: one mistake is no alarm
-    #   wrong[:-1]                 all months but the last: (2, 1)
-    #   sum(wrong[:-1])            adds them up: 3
-    #   len(wrong) - 1             how many months came before: 2
-    #   max(..., 1)                at least 1, so we never divide by 0
-    #   JUMP * ... / ...           3 times the average of those months: 4.5
-    #   wrong[-1] > ...            6 is above 4.5, so this one is an alarm
-    return [segment for segment, wrong in samples.items()
-            if wrong[-1] >= AT_LEAST and wrong[-1] > JUMP * sum(wrong[:-1]) / max(len(wrong) - 1, 1)]
+    for segment, wrong in samples.items():
+        # wrong[-1] is the last month's count: 6.
+        last_month = wrong[-1]
+
+        # If the last month has fewer than AT_LEAST (3) wrong values, we go on with the next segment (continue): a single mistake is no alarm.
+        if last_month < AT_LEAST:
+            continue
+
+        # sum() adds up the counts of all months but the last (wrong[:-1], the slice (2, 1)): 3.
+        before = sum(wrong[:-1])
+
+        # We count the months before the last one, and max() makes it at least 1, so we never divide by 0: 2.
+        #   len(wrong) - 1  how many months came before the last: 2
+        #   max(..., 1)     at least 1: a sample of one month gives 1
+        months_before = max(len(wrong) - 1, 1)
+
+        # If the last month is above JUMP (3) times the average of the months before (3 * 3 / 2 = 4.5), we append the segment to jumped: 6 is above 4.5, so it is an alarm.
+        if last_month > JUMP * before / months_before:
+            jumped.append(segment)
+
+    # We return the kinds and fields that jumped: [("mail", "supplier")].
+    return jumped
 
 
 def stopped(rule: Rule, found: list[Segment]) -> Rule:

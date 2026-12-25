@@ -101,15 +101,20 @@ def score(reviews: Reviews) -> Score:
                 # A false positive: the team said it is no problem, and why.
                 total.no_problem.append((finding, decision["why"]))
 
-        # The problems the team knows of that no finding named count as missed, so a quiet review can't look good.
-        #   total.missed += [...]      adds the new list to the missed ones
-        #   [... for d in ... if ...]  a short for loop with a test
-        #   DECISIONS.get(pr, [])      the decisions on this pull request;
-        #                              [] when the team made none
-        #   d["problem"]               goes in the list: the problem's name
-        #   if d["problem"]            skips a dismissed line: it has None
-        #   not in total.found         true when no finding hit it
-        total.missed += [d["problem"] for d in DECISIONS.get(pr, []) if d["problem"] and d["problem"] not in total.found]
+        # We go through the team's decisions on this pull request, to find the problems that no finding named.
+        #   DECISIONS.get(pr, [])  the decisions on this pull request;
+        #                          [] when the team made none
+        for team_decision in DECISIONS.get(pr, []):
+            # If the decision dismissed the line (its problem is None), there is nothing to miss, so we go on to the next decision (continue).
+            if not team_decision["problem"]:
+                continue
+
+            # If a finding already hit this problem, it is in total.found and isn't missed, so we go on to the next decision (continue).
+            if team_decision["problem"] in total.found:
+                continue
+
+            # No finding named this problem, so it counts as missed and a quiet review can't look good: we append its name to total.missed.
+            total.missed.append(team_decision["problem"])
 
     # We return the Score of all the reviews together.
     return total

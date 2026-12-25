@@ -108,16 +108,17 @@ def instead(custom_id: str, params: dict, got: Answer, document: str) -> tuple[s
     if got.why in SAME_AGAIN:
         return "the same again", {custom_id: params}
 
-    # Too long for one request: the document goes out again as one request for each page; a page isn't cut again.
-    #   got.why in MAYBE_TOO_LONG    the kind of error a long document gives
-    #   custom_id == document        the request was the whole document,
-    #                                not one of its pages
-    #   pages := page_requests(...)  makes one request for each page and
-    #                                names them pages, inside the if; {}
-    #                                for a document of one page: not true
-    #   f"{len(pages)} pages"        the words for the log: "3 pages"
-    if got.why in MAYBE_TOO_LONG and custom_id == document and (pages := page_requests(document)):
-        return f"{len(pages)} pages", pages
+    # Too long for one request: if the error is the kind a long document gives, and the request was the whole document, we try it page by page; a page isn't cut again.
+    #   got.why in MAYBE_TOO_LONG  the kind of error a long document gives
+    #   custom_id == document      the request was the whole document,
+    #                              not one of its pages
+    if got.why in MAYBE_TOO_LONG and custom_id == document:
+        # page_requests() makes one request for each page of the document, by custom_id; a document of one page gives {}.
+        pages = page_requests(document)
+
+        # If there are pages, we return the words for the log ("3 pages", from len(pages) in an f-string) and the page requests; with none, we go on to the tests below.
+        if pages:
+            return f"{len(pages)} pages", pages
 
     # Cut off by max_tokens: the same request goes out again, with more room for the answer.
     #   got.why == "max_tokens"           the answer stopped at its limit

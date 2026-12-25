@@ -73,13 +73,11 @@ def read_post(client, system: str) -> Records:
 def file_record(document: str, record: dict) -> None:
     # Step 2:
 
-    # If gap(record) gives a reason why the record can't go on the list, store.hand_over() gives the document to a person.
-    #   gap(record)           the reason as a text: "no date", or ""
-    #   reason := ...         names that text, inside the if
-    #   if (a text)           true when the text is not empty
-    #   store.hand_over(...)  adds the document and the reason to the
-    #                         work for a person
-    if reason := gap(record):
+    # We ask gap(record) why the record can't go on the pay list: it gives the reason as a text ("no date"), or "" when nothing is wrong.
+    reason = gap(record)
+
+    # If reason is not empty, store.hand_over() gives the document and the reason to a person: a guessed value would look real.
+    if reason:
         store.hand_over(document, reason)
 
     # Without a gap, store.put_on_list() adds the invoice; if it answers "differs", a person must settle which value is right.
@@ -151,21 +149,54 @@ def wrong_fields(records: Records) -> WrongFields:
 def compare(before: Records, after: Records) -> Comparison:
     # Step 5:
 
-    # wrong_fields() lists the wrong (document, field) pairs of each run: `old` without the examples, `new` with them.
-    #   old, new = A, B       fills two names at once, in this order
-    #   wrong_fields(before)  the pairs that are wrong without examples
-    #   wrong_fields(after)   the pairs that are wrong with the examples
-    old, new = wrong_fields(before), wrong_fields(after)
+    # We list with wrong_fields() the wrong (document, field) pairs of the run without the examples, and call them old.
+    old = wrong_fields(before)
 
-    # For each document of TODAY that both runs read, we return its layout and its own wrong fields from each run (the brackets are short for loops).
-    #   for d in TODAY                 goes through today's documents
-    #   if d in before and d in after  keeps d only if both runs read it
-    #   (d, ..., [...], [...])         the entry made for d: four values
-    #   INVOICES[d]["layout"]          the document's layout: "scan"
-    #   [f for x, f in old if x == d]  its wrong fields before: of each
-    #                                  pair (x, f) in old, f when x is d
-    #   [f for x, f in new if x == d]  the same from new, with examples
-    return [(d, INVOICES[d]["layout"], [f for x, f in old if x == d], [f for x, f in new if x == d]) for d in TODAY if d in before and d in after]
+    # We list with wrong_fields() the wrong (document, field) pairs of the run with the examples, and call them new.
+    new = wrong_fields(after)
+
+    # We start with an empty list: one entry will go in for each document that both runs read.
+    comparison = []
+
+    # We go through today's documents (TODAY), in their order.
+    for document in TODAY:
+        # If either run didn't read the document (a person took it), we skip it with continue: there is nothing to compare.
+        if document not in before or document not in after:
+            continue
+
+        # We look up what we know of this document in INVOICES.
+        known = INVOICES[document]
+
+        # We take its layout from what we know: "labels", "scan", "mail", "dots" or "slip".
+        layout = known["layout"]
+
+        # We start with an empty list of this document's wrong fields without the examples.
+        wrong_before = []
+
+        # We go through each wrong (document, field) pair of the run without the examples.
+        #   for wrong_document, field  takes each pair apart into two names
+        #   old                        the pairs: [("QC-77", "total")]
+        for wrong_document, field in old:
+            # If the pair is about this document, we append its field to wrong_before.
+            if wrong_document == document:
+                wrong_before.append(field)
+
+        # We start with an empty list of this document's wrong fields with the examples.
+        wrong_after = []
+
+        # We go through each wrong (document, field) pair of the run with the examples.
+        #   for wrong_document, field  takes each pair apart into two names
+        #   new                        the pairs, read with the examples
+        for wrong_document, field in new:
+            # If the pair is about this document, we append its field to wrong_after.
+            if wrong_document == document:
+                wrong_after.append(field)
+
+        # We append the document's entry: its name, its layout, and its wrong fields before and after (a tuple of four values).
+        comparison.append((document, layout, wrong_before, wrong_after))
+
+    # We return the entries, in the order of TODAY.
+    return comparison
 
 
 def review_change(client, system: str) -> list[dict] | None:

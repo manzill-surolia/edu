@@ -42,42 +42,46 @@ BlindReads = dict[str, BlindRead]
 def read_blind(client, document: str) -> BlindRead:
     # Step 1:
 
-    # We start with no record and no error.
-    #   record, why = None, ""  fills two names at once, in this order
-    record, why = None, ""
+    # We start with no record: record is None until a tool call brings one.
+    record = None
+
+    # We start with no error: why is an empty text.
+    why = ""
 
     # Up to TRIES (3) requests, each a new one that knows nothing of the one before.
     #   range(1, TRIES + 1)  the numbers 1, 2, 3
     #   for tries in ...     tries counts the requests
     for tries in range(1, TRIES + 1):
-        # One request, and the tool call read from its answer.
-        #   ASK + AGAIN * (tries - 1)  the question, then AGAIN 0, 1 or 2
-        #                              times: not on the first request.
-        #                              It says a check failed, not which
-        #   tool_request(...)          the request as a dict: the
-        #                              document, the tool, the question
-        #   **tool_request(...)        passes its keys as named arguments
-        #   client.messages.create     sends the request to the model
-        #   read_call(...)             gives two values: the tool call
-        #                              or None, and why there is none
-        #   call, why = ...            fills two names at once
-        call, why = read_call(client.messages.create(**tool_request(document, [PAPER], ASK + AGAIN * (tries - 1))))
+        # The mistake: the question is ASK, then AGAIN once for each request before this one; AGAIN says a check failed, not which.
+        #   AGAIN * (tries - 1)  AGAIN 0, 1 or 2 times: not on the first
+        #                        request
+        question = ASK + AGAIN * (tries - 1)
+
+        # tool_request() builds the request as a dict: the document, the tool PAPER, and the question.
+        request = tool_request(document, [PAPER], question)
+
+        # client.messages.create() sends the request to the model (**request passes its keys as named arguments).
+        response = client.messages.create(**request)
+
+        # read_call() reads the answer: the tool call or None, and why there is none.
+        #   call, why = ...  fills two names at once
+        call, why = read_call(response)
 
         # Only a tool call brings a record that can be checked.
         if call:
             # call.input is the record that the model filled in.
             record = call.input
 
-            # We check the dates, then the sums; what the check finds never goes back to the model.
+            # We check the dates, then the sums, and keep what is wrong in why; what the check finds never goes back to the model.
             #   dates_disagree(record)  the two dates when they are in the
             #                           wrong order, or ""
             #   with_sum(record)        the record, and its lines added up
             #   disagrees(...)          why the sums don't fit, or ""
             #   A or B                  A when it has a text, else B
-            #   why := ...              keeps that text in why
-            #   if not (...): break     with "" nothing is wrong, and we
-            #                           leave the loop
-            if not (why := dates_disagree(record) or disagrees(with_sum(record))):
+            why = dates_disagree(record) or disagrees(with_sum(record))
+
+            # If why is "", nothing is wrong, and we leave the loop (break).
+            if not why:
                 break
 
     # We return three values at once: the last record, its error ("" when it passed) and the number of requests.

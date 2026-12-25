@@ -73,15 +73,26 @@ def review_all(client, reviewer=review) -> tuple[Reviews, Handovers]:
 def switch_off(reviews: Reviews) -> list[str]:
     # Step 3:
 
-    # A new list: the categories whose comments were mostly dismissed.
-    #   [category for ... if ...]  a short for loop with a test
-    #   by_category(reviews)       each category -> (posted, no problem)
-    #   .items()                   gives each category with its two counts
+    # by_category() counts each category's comments: how many were posted, and how many were no problem.
+    counts = by_category(reviews)
+
+    # We start an empty list for the categories to switch off.
+    noisy = []
+
+    # We go through each category with its two counts.
+    #   counts.items()             each category with its two counts
     #   category, (posted, noise)  fills three names: "comments", 3, 2
-    #   posted >= MIN_JUDGED       true when it has 3 comments or more
-    #   noise * 2 > posted         true when over half were no problem
-    #   and                        both must be true to keep the category
-    return [category for category, (posted, noise) in by_category(reviews).items() if posted >= MIN_JUDGED and noise * 2 > posted]
+    for category, (posted, noise) in counts.items():
+        # One dismissed finding is no reason to switch a category off: with fewer than MIN_JUDGED (3) comments, we go on to the next category (continue).
+        if posted < MIN_JUDGED:
+            continue
+
+        # If over half of its comments were no problem (noise * 2 > posted, true for 2 of 3), we add the category to the list.
+        if noise * 2 > posted:
+            noisy.append(category)
+
+    # We return the names of the categories to switch off: ["style", "comments"].
+    return noisy
 
 
 #   Good practice: test a prompt change on the same inputs, scored the same way, before and after, and leave out anything one of the runs didn't finish.
@@ -97,14 +108,26 @@ def switch_off(reviews: Reviews) -> list[str]:
 def compare(before: Reviews, after: Reviews) -> list[Comparison]:
     # Step 7:
 
-    # A new list: each pull request's name, its score before and its score after.
-    #   [(...) for pr in QUEUE if ...]   a short for loop with a test
-    #   for pr in QUEUE                  "PR-61" to "PR-66", in that order
-    #   if pr in before and pr in after  skips one that a run didn't finish
-    #   {pr: before[pr]}                 a dict with this pull request alone
-    #   score({...})                     counts it: gives back one Score
-    #   (pr, score(...), score(...))     the three together, as a tuple
-    return [(pr, score({pr: before[pr]}), score({pr: after[pr]})) for pr in QUEUE if pr in before and pr in after]
+    # We start an empty list for the comparisons.
+    pairs = []
+
+    # We go through the queue in its order: "PR-61" to "PR-66".
+    for pr in QUEUE:
+        # If one of the runs didn't finish this pull request, there is nothing to compare it with, so we skip it and go on to the next (continue).
+        if pr not in before or pr not in after:
+            continue
+
+        # score() counts this pull request alone ({pr: ...} is a dict with one key), as the vague prompt reviewed it.
+        score_before = score({pr: before[pr]})
+
+        # score() counts the same pull request as the rules reviewed it.
+        score_after = score({pr: after[pr]})
+
+        # We append the three together, as a tuple: ("PR-61", Score before, Score after).
+        pairs.append((pr, score_before, score_after))
+
+    # We return the comparisons, in the queue's order.
+    return pairs
 
 
 def in_words(s: Score) -> str:

@@ -47,11 +47,24 @@ def review(client, pr: str) -> list[dict]:
 def cut_off(reviews: Reviews, least: float) -> Reviews:
     # Step 2:
 
-    # A new dict: every pull request, with only the findings sure enough to stay.
-    #   {pr: [...] for ...}           a short for loop that makes a dict
-    #   for pr, findings in ...       fills two names on each round
-    #   reviews.items()               each pull request with its findings
-    #   pr: [...]                     the key stays, even with an empty list
-    #   [f for f in findings if ...]  a new list: only what passes the test
-    #   f["confidence"] >= least      true for 0.95 and 0.8, false for 0.6
-    return {pr: [f for f in findings if f["confidence"] >= least] for pr, findings in reviews.items()}
+    # We start an empty dict for the pull requests and the findings that stay.
+    kept = {}
+
+    # We go through each pull request with its findings.
+    #   reviews.items()  each pull request with its findings
+    #   pr, findings     fills two names: "PR-61" and its list of findings
+    for pr, findings in reviews.items():
+        # We start an empty list for this pull request's findings that the model was sure enough of.
+        sure = []
+
+        # We go through the findings of this pull request one by one.
+        for finding in findings:
+            # The mistake: a finding stays when its confidence is least (0.8) or more, so 0.95 stays and 0.6 goes, though confidence says nothing about what the team wants.
+            if finding["confidence"] >= least:
+                sure.append(finding)
+
+        # We store the list in kept under the pull request's key (kept[pr]), even when it is empty, so no pull request is lost.
+        kept[pr] = sure
+
+    # We return the same pull requests, with the findings left.
+    return kept

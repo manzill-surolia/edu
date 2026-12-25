@@ -42,15 +42,18 @@ GAPS = (24, 12, 8, 6, 4, 3, 2, 1)  # hours between two batches, so that they lea
 def way(needed_in: timedelta, own_tools: bool = False) -> str:
     # Step 2:
 
-    # If the work calls our own tools, or needs its result in less than 25 hours, we return NOW ("now"); else BATCH ("batch").
-    #   NOW if ... else BATCH  NOW when the test is true, BATCH when not
-    #   own_tools              true when the model calls our tools on the
-    #                          way: a batch request gets one answer, so
-    #                          no tool of ours can run in the middle
-    #   or                     one true side is enough
-    #   needed_in < ...        true when the result is needed sooner than
-    #   BATCH_LIMIT + REPAIR   24 hours plus 1 hour for repairs: 25 hours
-    return NOW if own_tools or needed_in < BATCH_LIMIT + REPAIR else BATCH
+    # If the work calls our own tools, or needs its result in less than 25 hours, we return NOW ("now"): a batch can't wait for our tools, and it may take 24 hours.
+    #   own_tools             true when the model calls our tools on the
+    #                         way: a batch request gets one answer, so
+    #                         no tool of ours can run in the middle
+    #   or                    one true side is enough
+    #   needed_in < ...       true when the result is needed sooner than
+    #   BATCH_LIMIT + REPAIR  24 hours plus 1 hour for repairs: 25 hours
+    if own_tools or needed_in < BATCH_LIMIT + REPAIR:
+        return NOW
+
+    # Otherwise the work can wait for a batch at half the price, so we return BATCH ("batch").
+    return BATCH
 
 
 def cost(work: Work, go: str) -> float:
