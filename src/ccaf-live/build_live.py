@@ -407,7 +407,7 @@ EXAM_NOTE = re.compile(r"\b(?:the )?exam(?:'s| guide| says| answer| names| uses)
 
 def exam_text(files: dict[str, str]) -> list[str]:
     """The code is a real project's code: no exam notes, no distractors, no page ids. The exam's text is in the right
-    pane, the cheat sheets and the practice assessments, once."""
+    pane, the Final Cheat Sheet and the practice assessments, once."""
     problems = []
     for rel, text in files.items():
         if m := EXAM_TEXT.search(text):

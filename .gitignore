@@ -14,3 +14,6 @@ src/ccaf-live/site/
 __pycache__/
 .backup/
 ~$*
+
+# xlsx_to_pdf.py output (the parser audit); never commit or publish a PDF
+src/ccaf/*.pdf

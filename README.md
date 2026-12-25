@@ -26,22 +26,18 @@ all lowercase after the exam code, with no `.html`.
 | --- | --- |
 | Domain item | `/AZ-700/application-delivery-services/azure-front-door/skill3c`, `/AZ-305/business-continuity/backup-and-disaster-recovery/domain3a`, `/CCAF/agentic-architecture-and-orchestration/agentic-loop-implementation/task1a` |
 | Foundations (AZ-305) | `/AZ-305/foundations/microsoft-cloud-adoption-framework/foundation5` |
-| Case study | `/AZ-700/adventure-works-global-branches-with-virtual-wan/case-study5`, `/CCAF/customer-support-resolution-agent/scenario1` |
-| Workflow, cheat sheet, assessment | `/AZ-700/build-a-hub-spoke-network/workflow1`, `/AZ-700/core-networking-infrastructure/cheat-sheet1`, `/AZ-700/hub-spoke-hybrid-private-paas-virtual-wan-troubleshooting/assessment4` |
-| Mindmap (AZ libraries) | `/AZ-700/mindmap` |
+| Case study | `/AZ-700/adventure-works-global-branches-with-virtual-wan/case-study5`; a CCAF scenario opens its code page, `/CCAF/customer-support-resolution-agent/live-example1` |
+| Workflow, cheat sheet, assessment | `/AZ-700/build-a-hub-spoke-network/workflow1`, `/AZ-700/core-networking-infrastructure/cheat-sheet1`, `/CCAF/full-syllabus/assessment1` |
+| Mindmap (AZ libraries), Final Cheat Sheet (CCAF) | `/AZ-700/mindmap`, `/CCAF/final-cheat-sheet` |
 
-The rules are code in `src/sitekit.py`. Every earlier address (`/CCAF/task-3b`, `/CCAF/task/3b`,
-`/AZ-700/skill/1a`, `/AZ-700/azure-front-door/d3/3c`, `/AZ-305/foundation/5`, `/AZ-700/case-study/5`, `/AZ-700/practice-exam/assessment4`, `/AZ-305/logging-and-monitoring/domain1a`,
-the github.io form `/CCAF/pages/task-3-2.html`) still lands on the page, keeping any `#anchor`.
-
-The libraries were moved here from the `CCAF`, `CCAF-2`, `AZ-305` and `AZ-700` repositories
-(snapshot of 2026-12-12). Those repositories and their github.io sites were left unchanged.
+The rules are code in `src/sitekit.py`. A CCAF page has only its current address. The AZ libraries keep their earlier
+addresses (`/AZ-700/skill/1a`, `/AZ-700/azure-front-door/d3/3c`, `/AZ-305/foundation/5`, …) as redirect pages.
 
 ### CCAF: tasks + course in one library
 
-- Scenarios and task statements have no text page of their own (owner's choice, 2026-12-24: no duplicates). Their old
-  addresses lead to their code pages: each task's `…/task<X><letter>` is its own page (its domain's project showing only
-  that task, written by `src/ccaf-live/build_live.py`), and `…/scenario<N>` leads to `live-example<N>`.
+- Scenarios and task statements have no text page of their own: each task's `…/task<X><letter>` is its own code page
+  (its domain's project showing only that task, written by `src/ccaf-live/build_live.py`), and a scenario's menu entry
+  opens `live-example<N>`.
 - On a domain's code page, each task's section has **From the course**: the course-guide lectures on the same topic, with
   their description, problem, solution, flow and sample code. The samples are the project's `course/` folder.
 - `src/ccaf/content/course-map.json` decides, per lecture, which task it goes under and which
@@ -51,7 +47,6 @@ The libraries were moved here from the `CCAF`, `CCAF-2`, `AZ-305` and `AZ-700` r
   course guide's overview.
 - The CCAF menu is Scenarios, the task statements by domain, Exercises, Practice Assessments, then the Final Cheat
   Sheet; nothing else.
-- `src/ccaf/content/course-merge-review.md` lists the decisions and the issues the review found.
 
 ## Build and preview
 
@@ -65,7 +60,7 @@ python serve.py            # preview at http://localhost:8000/ (serves extension
 ```
 
 `build.py` runs each library's `build_site.py`, copies the results into `_site/`, then checks
-that every internal link and `#anchor` resolves, no link still uses `pages/`, `.html` or an old flat address, and no
+that every internal link and `#anchor` resolves, no link uses `pages/`, `.html` or an old flat address, and no
 page has an AI key baked in. Each library's own notes are in its `CLAUDE.md`.
 
 ## Live examples and exercises

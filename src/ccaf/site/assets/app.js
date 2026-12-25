@@ -402,7 +402,7 @@
     players.forEach(function (f) { f.classList.add("is-armed"); seen.observe(f); });
   }
 
-  // Cheat sheets: print (or save as PDF) straight from the page.
+  // The Final Cheat Sheet: print (or save as PDF) straight from the page.
   document.addEventListener("click", function (e) {
     if (e.target.closest(".cs-print")) window.print();
   });

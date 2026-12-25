@@ -1476,7 +1476,7 @@ html:not(.js) .assess-bar, html:not(.js) .assess-result { display: none; }
   .mcq .mcq-correct { display: inline !important; }
   .mcq .mcq-panel, .mcq .mcq-opt { opacity: 1 !important; }
   .cs-block { opacity: 1 !important; animation: none !important; transform: none !important; }
-  .cs-print, .toc, .ai-panel { display: none !important; }
+  .cs-print, .toc { display: none !important; }
   .cs-box, .cs-last { break-inside: avoid; }
   .cheat .doc-title { font-size: 20px; }
   .cheat-body { font-size: 9pt; }
@@ -1517,4 +1517,3 @@ html:not(.js) .assess-bar, html:not(.js) .assess-result { display: none; }
 .glance-n { font-weight: 700; color: var(--accent-text); font-variant-numeric: tabular-nums; }
 .glance-w { font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; }
 .glance-link { font-size: var(--fs-small); }
-.glance-more { margin: 0; font-size: 13px; color: var(--text-soft); }
