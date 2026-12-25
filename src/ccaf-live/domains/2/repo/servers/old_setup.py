@@ -58,13 +58,17 @@ def find_issue(words: str) -> dict:
     # issue_tracker.words_of() makes a set of the words asked for, in small letters; words of up to three letters are left out.
     asked = issue_tracker.words_of(words)
 
-    # issue_tracker.page(1) is only the 30 newest entries, pull requests among them, so an older issue on page 2, such as #7, is never searched.
-    #   for entry in issue_tracker.page(1)  goes through page 1, no further
-    #   if asked and ...                    false when asked has no words
-    #   asked <= ...words_of(...)           on sets, <= is true when every
-    #                                       word asked for is in the title
-    #   [entry for ...]                     a new list: the entries kept
-    matches = [entry for entry in issue_tracker.page(1) if asked and asked <= issue_tracker.words_of(entry["title"])]  # WRONG on purpose
+    # We start an empty list for the entries that match.
+    matches = []
+
+    # The mistake: we go through issue_tracker.page(1) only, the 30 newest entries, pull requests among them, so an older issue on page 2, such as #7, is never searched.
+    for entry in issue_tracker.page(1):
+        # If words were asked for and every one of them is in the entry's title, we append the entry to matches.
+        #   asked and ...              false when asked has no words
+        #   asked <= ...words_of(...)  on sets, <= is true when every word
+        #                              asked for is in the title
+        if asked and asked <= issue_tracker.words_of(entry["title"]):
+            matches.append(entry)
 
     # We return the words asked for, the matches, and their number (len counts them).
     return {"words": words, "matches": matches, "total": len(matches)}

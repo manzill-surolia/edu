@@ -57,25 +57,36 @@ def check_tool(tool: dict, names: set[str], call_tool) -> list[str]:
     # We split the description into its labelled parts with parts_of(), e.g. {"PURPOSE": "Reads ...", "INPUT": ...}.
     parts = parts_of(tool["description"])
 
-    # All six parts must be there. If one is missing, we return that one finding and stop.
-    #   missing := [...]      makes a list and names it, inside the if
-    #   for part in PARTS     goes through the six labels, "PURPOSE" first
-    #   if part not in parts  keeps a label that the description lacks
-    #   if (a list)           true when the list has anything in it
-    #   ', '.join(missing)    the labels as one text: "NOT FOR, EXAMPLE"
-    #   return [f"no ..."]    a list with one finding, and we stop here
-    if missing := [part for part in PARTS if part not in parts]:
+    # We start an empty list, missing, for the labels that the description lacks.
+    missing = []
+
+    # We go through the six labels of PARTS, "PURPOSE" first.
+    for part in PARTS:
+        # If the description has no part with this label, we append the label to missing.
+        if part not in parts:
+            missing.append(part)
+
+    # All six parts must be there: if one is missing, we return that one finding and stop (a guard clause).
+    #   if missing          true when the list has anything in it
+    #   ', '.join(missing)  the labels as one text: "NOT FOR, EXAMPLE"
+    #   return [f"no ..."]  a list with one finding, and we stop here
+    if missing:
         return [f"no {', '.join(missing)}"]
 
-    # A finding for every input field that the INPUT line doesn't name.
-    #   [... for f in ... if ...]   a short for loop: it makes a new list
-    #   for f in ...["properties"]  goes through the input fields' names:
-    #                               "policy_id", "cover"
-    #   rf"\b{f}\b"                 the field's name as a whole word
-    #   re.search(..., parts[...])  looks for it in the INPUT line
-    #   if not ...                  keeps a field that is not found there
-    #   f"INPUT doesn't name {f}"   the finding made for that field
-    findings = [f"INPUT doesn't name {f}" for f in tool["input_schema"]["properties"] if not re.search(rf"\b{f}\b", parts["INPUT"])]
+    # We start an empty list, findings, for what is wrong.
+    findings = []
+
+    # We go through the names of the input fields in the tool's input schema.
+    #   tool["input_schema"]  the schema of the tool's input
+    #   ["properties"]        its fields, by name: "policy_id", "cover"
+    #   for field in ...      takes the names one at a time
+    for field in tool["input_schema"]["properties"]:
+        # If re.search() doesn't find the field's name as a whole word in the INPUT line, we append a finding for it.
+        #   rf"\b{field}\b"  the field's name as a whole word
+        #   re.search(...)   looks for it in the INPUT line
+        #   if not ...       true when it is not found there
+        if not re.search(rf"\b{field}\b", parts["INPUT"]):
+            findings.append(f"INPUT doesn't name {field}")
 
     # The tools that NOT FOR sends the model on to, each name once.
     #   r"\buse (\w+)"   the word "use", then a name; only the name is kept
@@ -87,23 +98,28 @@ def check_tool(tool: dict, names: set[str], call_tool) -> list[str]:
     if not sent_to:
         findings.append("NOT FOR names no other tool")
 
-    # A finding for each name that is not another tool of this set.
-    #   for name in sorted(sent_to)  goes through the names, in a-z order
-    #   names - {tool["name"]}       all the names but this tool's own
-    #   if name not in ...           keeps a name that is not among them
-    #   f"NOT FOR sends to ..."      the finding made for that name
-    #   findings += [...]            adds the new list to the findings
-    findings += [f"NOT FOR sends to {name}, which is not another tool here" for name in sorted(sent_to) if name not in names - {tool["name"]}]
+    # We go through the names that NOT FOR sends to, in a-z order (sorted() makes a sorted list of them).
+    for name in sorted(sent_to):
+        # We make the set of the other tools' names: all the names but this tool's own (- takes one set away from another).
+        other_tools = names - {tool["name"]}
+
+        # If the name is not another tool of this set, we append a finding for it.
+        if name not in other_tools:
+            findings.append(f"NOT FOR sends to {name}, which is not another tool here")
 
     # We try the example: what follows "->" in EXAMPLE is read as JSON, and we read the result's text as JSON too.
     try:
-        # We run the tool with the example's input, the way a call from the model runs it.
+        # We cut the EXAMPLE line at its last "->" and keep what follows: the example's input, as text.
         #   parts["EXAMPLE"]   the line: "What is DOC-35 about?" -> {...}
         #   .rpartition("->")  cuts it into three parts at the last "->"
-        #   [2]                the third part: {"document_id": "DOC-35"}
-        #   json.loads(...)    reads that text as a dict
-        #   call_tool(...)     runs the tool with it; gives back a result
-        result = call_tool(tool["name"], json.loads(parts["EXAMPLE"].rpartition("->")[2]))
+        #   [2]                the third part: '{"document_id": "DOC-35"}'
+        example_text = parts["EXAMPLE"].rpartition("->")[2]
+
+        # json.loads() reads that text as a dict: {"document_id": "DOC-35"}.
+        example_input = json.loads(example_text)
+
+        # We run the tool with the example's input through call_tool(), the way a call from the model runs it; it gives back a result.
+        result = call_tool(tool["name"], example_input)
 
         # We read the fields that came back, as a dict.
         #   result["content"][0]  the first block of the result
@@ -123,11 +139,24 @@ def check_tool(tool: dict, names: set[str], call_tool) -> list[str]:
     #   set(fields)           the names of the fields that came back
     #   promised_fields(...)  the names that the RETURNS line lists
     #   !=                    true when the two sets are not the same
-    #   a ^ b                 the names that are in only one of the sets
-    #   sorted(...)           those names as a list, in a-z order
-    #   ', '.join(...)        the names as one text, ", " between them
     elif set(fields) != promised_fields(parts["RETURNS"]):
-        findings.append(f"RETURNS is not what comes back: {', '.join(sorted(set(fields) ^ promised_fields(parts['RETURNS'])))}")
+        # We make the set of the names of the fields that came back, with set().
+        came_back = set(fields)
+
+        # We read the names that the RETURNS line lists, with promised_fields().
+        promised = promised_fields(parts["RETURNS"])
+
+        # We keep the names that are in only one of the two sets, with ^: a field that came back unpromised, or one promised that is missing.
+        mismatched = came_back ^ promised
+
+        # sorted() gives those names as a list, in a-z order.
+        mismatched_in_order = sorted(mismatched)
+
+        # ", ".join() puts the names together into one text, ", " between them.
+        mismatched_text = ", ".join(mismatched_in_order)
+
+        # We append the finding, with those names in it.
+        findings.append(f"RETURNS is not what comes back: {mismatched_text}")
 
     # A text longer than LONGEST (4096 characters) is a finding too, because Claude Code cuts it.
     if len(tool["description"]) > LONGEST:

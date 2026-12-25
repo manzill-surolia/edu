@@ -121,11 +121,14 @@ def expand(value, env: dict[str, str], missing: list[str]):
 def servers_for(team_file: dict, own_file: dict, env: dict[str, str], project_path: str = "") -> dict[str, Entry]:
     # Step 4:
 
-    # We take the local servers: those that the person's own file keeps for this project's path (each get() gives {} when a part is missing).
-    #   own_file.get("projects", {})  the file's part "projects", or {}
-    #   .get(project_path, {})        in it, the part for this project
-    #   .get("mcpServers", {})        in that, the servers: name -> settings
-    local = own_file.get("projects", {}).get(project_path, {}).get("mcpServers", {})
+    # We take the part "projects" of the person's own file with get(), or {} when the file has none.
+    projects = own_file.get("projects", {})
+
+    # In it, we take the part for this project's path, or {} when the person keeps nothing for this project.
+    this_project = projects.get(project_path, {})
+
+    # In that, we take the local servers (a server's name -> its settings), or {} when there are none.
+    local = this_project.get("mcpServers", {})
 
     # We line the scopes up in the order user, project, local, each with its servers.
     #   ("user", own_file.get(...))      a pair: the scope's name, and the
@@ -135,12 +138,18 @@ def servers_for(team_file: dict, own_file: dict, env: dict[str, str], project_pa
     #   ((...), (...), (...))            the three pairs, in this order
     scopes = (("user", own_file.get("mcpServers", {})), ("project", team_file.get("mcpServers", {})), ("local", local))
 
-    # We go through the scopes in that order, so a later scope's entry for the same name replaces the earlier one whole (the braces are a short for loop).
-    #   for scope, servers in scopes           takes each pair apart
-    #   for name, settings in servers.items()  then goes through its servers
-    #   {name: (scope, settings)}              a dict: a server's name ->
-    #                                          (its scope, its settings)
-    chosen = {name: (scope, settings) for scope, servers in scopes for name, settings in servers.items()}
+    # We start an empty dict, chosen: a server's name -> (its scope, its settings).
+    chosen = {}
+
+    # We go through the scopes in that order, so a later scope's entry for the same name replaces the earlier one whole.
+    #   scope, servers  takes each pair apart: "user" and its servers
+    for scope, servers in scopes:
+        # We go through this scope's servers, each name with its settings.
+        #   servers.items()  pairs: a server's name, and its settings
+        #   name, settings   takes each pair apart into two names
+        for name, settings in servers.items():
+            # We store the scope and the settings under the server's name; an earlier scope's entry for it is replaced.
+            chosen[name] = (scope, settings)
 
     # We start an empty dict for the entries.
     entries = {}
@@ -156,12 +165,14 @@ def servers_for(team_file: dict, own_file: dict, env: dict[str, str], project_pa
         # expand(settings, env, missing) fills in the variables and notes the ones that can't be filled.
         filled = expand(settings, env, missing)
 
-        # Each Entry keeps its scope, the filled settings and the variables still missing, each once (dict.fromkeys drops repeats, in order).
-        #   dict.fromkeys(missing)  the names as dict keys: none repeats
-        #   tuple(...)              the keys as a tuple, a fixed list
-        #   Entry(A, B, C)          makes an Entry: scope, settings, missing
-        #   entries[name] = ...     stores it under the server's name
-        entries[name] = Entry(scope, filled, tuple(dict.fromkeys(missing)))
+        # We make a dict with the missing names as its keys with dict.fromkeys(); a name that is there twice becomes one key, in order.
+        missing_as_keys = dict.fromkeys(missing)
+
+        # We turn those keys into a tuple, a list that can't change: each missing variable once.
+        missing_once = tuple(missing_as_keys)
+
+        # We make an Entry with its scope, the filled settings and the variables still missing, and store it in entries under the server's name.
+        entries[name] = Entry(scope, filled, missing_once)
 
     # We return every server's Entry.
     return entries

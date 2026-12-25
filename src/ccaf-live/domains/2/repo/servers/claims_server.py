@@ -60,18 +60,34 @@ def beside_grep(tool: dict) -> dict:
     #   purpose, use_when, returns  fills three names at once, in this order
     purpose, use_when, returns = BEYOND_GREP.get(tool["name"], ("", "", ""))
 
-    # A short for loop in brackets: each sentence goes at the end of its own line; the one for RETURNS stands in brackets, so check.py still reads just the fields.
-    #   for line in ...splitlines()   goes through the description's lines
-    #   line + (...) + (...) + (...)  the line, then three texts behind it
-    #   line.startswith("PURPOSE: ")  true for the line that starts with it
-    #   and purpose                   and only when there is a sentence
-    #   f" {purpose}" if ... else ""  the sentence when both are true;
-    #                                 else an empty text: the line stays
-    #   f" Or: {use_when}"            the same for the line USE WHEN
-    #   f" {returns}"                 the same for the line RETURNS
-    lines = [line + (f" {purpose}" if line.startswith("PURPOSE: ") and purpose else "")
-             + (f" Or: {use_when}" if line.startswith("USE WHEN: ") and use_when else "")
-             + (f" {returns}" if line.startswith("RETURNS: ") and returns else "") for line in tool["description"].splitlines()]
+    # We start an empty list for the description's lines; each sentence will go at the end of its own line.
+    lines = []
+
+    # We go through the description's lines one by one (splitlines() cuts the text at each line break).
+    for line in tool["description"].splitlines():
+        # If this is the PURPOSE line and the tool has a sentence for it, we keep that sentence, after a space, in purpose_text.
+        if line.startswith("PURPOSE: ") and purpose:
+            purpose_text = f" {purpose}"
+        else:
+            # If not, we set purpose_text to "", so nothing is added for PURPOSE.
+            purpose_text = ""
+
+        # If this is the USE WHEN line and the tool has a sentence for it, we keep it in use_when_text, after " Or: ".
+        if line.startswith("USE WHEN: ") and use_when:
+            use_when_text = f" Or: {use_when}"
+        else:
+            # If not, we set use_when_text to "", so nothing is added for USE WHEN.
+            use_when_text = ""
+
+        # If this is the RETURNS line and the tool has a sentence for it, we keep it in returns_text; it stands in brackets, so check.py still reads just the fields.
+        if line.startswith("RETURNS: ") and returns:
+            returns_text = f" {returns}"
+        else:
+            # If not, we set returns_text to "", so nothing is added for RETURNS.
+            returns_text = ""
+
+        # We append the line with the three texts behind it (+ joins texts); at most one of them is not empty.
+        lines.append(line + purpose_text + use_when_text + returns_text)
 
     # We return the same tool with the longer description (`|` merges two dicts); SERVED holds all six.
     #   "\n".join(lines)      the lines as one text again, one under another
