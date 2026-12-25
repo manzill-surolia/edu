@@ -39,11 +39,9 @@ and deployed by `.github/workflows/pages.yml`. See README.md.
   project showing only that task (its folder and the shared ones), its statement, and only its steps of the logic.
   **Every Knowledge / Skills bullet is a link to the code that shows it**, as an exercise's steps are (`guide` in
   `domains/N/pages.json`; the build fails on a bullet with none).
-  **A click on a bullet also opens its explanation** under it (`explain` in `guide`: the rule in the exam's terms; "How we do it",
-  **only the lines the bullet lights**, each copied from the file (`def`, `if`, `return`, …; a click lights it) with what it
-  does in narrative English and which part of the rule it shows; no code from elsewhere, so a bullet whose lit code can't
-  prove the exam's line moves to the code that can; then "Proof, when you press Run": lines the program really prints; and a generated "Where: folder › file · lines · step"); the one open before closes, and
-  "Expand all" / "Collapse all", on the left above the bullets, open or close them all. The lit code lines are a clear blue with a bar on the left.
+  **Nothing is written under a bullet** (the owner: the code explains itself): a click lights its code and opens nothing, no
+  rule, no proof, no "Expand all". A bullet whose lit code can't show the exam's line moves to the code that can.
+  The lit code lines are a clear blue with a bar on the left.
 - **The CCAF menu is the exam guide's three parts, then the practice exams:** Scenarios, the task statements by domain,
   Exercises, Practice Assessments. Nothing else is listed (workflows, cheat sheets, Mindmap, guides and live examples
   keep their addresses). A scenario opens its live example (`live-exampleN`): one project covering the scenario's

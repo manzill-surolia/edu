@@ -27,6 +27,13 @@ LOOK = ("Grep", "Glob", "Read")  # enough for a question: nothing here can chang
 WORK = tuple(tool["name"] for tool in TOOLS)
 MOST_ROUNDS = 25
 
+# Names for the types below, from the inside out.
+# One call of a flow, with its file: ("open_claim", "portal/records.py")
+Called = tuple[str, str]
+
+# A flow: the calls that a function makes, in their order.
+Flow = list[Called]
+
 
 @dataclass
 class Job:
@@ -60,7 +67,7 @@ def work(client, request: str, *, rules: str = RULES, names: tuple[str, ...] = W
     return Job(run, copy)
 
 
-def steps_right(answer: str, flow: list[tuple[str, str]]) -> bool:
+def steps_right(answer: str, flow: Flow) -> bool:
     """Does the answer name every step with its file, in this order? It may say more, such as what a step calls itself."""
     named = re.findall(r"(\w+)\W+(portal/\w+\.py)", answer)
     return list(dict.fromkeys(step for step in named if step in flow)) == flow

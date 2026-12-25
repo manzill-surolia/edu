@@ -25,7 +25,14 @@ LOOK_UPS = ("retrieve_external_url", "retrieve_internal_document", "query_docume
 
 #   Bad practice: Trusting the prompt to keep the order: in the run the researcher opens a page before record_event, and the writer tries to file with four figures unchecked.
 
-# We define must_wait(): it checks a call before its tool runs, and returns as text (-> str) why it must wait, or "" when it may go on.
+# must_wait(): checks a call before its tool runs: does it have to wait, and for what?
+#   def must_wait(...)  makes a function with this name
+#   work: Work          input: the report in work, with what the team has
+#                       recorded, opened and checked so far
+#   name: str           input: the name of the called tool, "file_report"
+#   args: dict          input: the call's input, {"text": "TA214 left ..."}
+#   -> str              returns why the call must wait, as text, or ""
+#                       when it may go on
 def must_wait(work: Work, name: str, args: dict) -> str:
     # Step 4:
 
@@ -37,7 +44,13 @@ def must_wait(work: Work, name: str, args: dict) -> str:
     if name == "file_report" and work.report_id:
         return f"{work.report_id} is filed already. Nothing is left to do"
 
-    # unchecked(work, text) lists every figure of the report that verify_fact hasn't found in its own line's source (`:=` keeps that list in left).
+    # A report with a figure that verify_fact hasn't found in its own line's source has to wait, and we name those figures.
+    #   unchecked(work, args["text"])  the list of those figures in the
+    #                                  report's text
+    #   left := ...                    names that list, inside the if
+    #   and (a list)                   true when the list has anything in it
+    #   ', '.join(left)                the figures as one text:
+    #                                  "7 hours, 30 minutes, $565, $90"
     if name == "file_report" and (left := unchecked(work, args["text"])):
         return f"not checked yet: {', '.join(left)}. Use verify_fact, with the source in the brackets of that line"
 

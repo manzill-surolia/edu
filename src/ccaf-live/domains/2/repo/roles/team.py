@@ -34,7 +34,20 @@ class Role:
 
 # Step 2:
 
-# We build TEAM, role name to Role (a short for loop): the researcher gets record_event and the look-ups, the claims checker two claim tools, the writer verify_fact, ask_coordinator and file_report.
+# TEAM: the three agents of the team, each with its job and its own short list of tools.
+#   {role.name: role for ...}  a short for loop that makes a dict:
+#                              the role's name -> the Role
+#   for role in [...]          goes through the three Roles in the list
+#   Role("researcher", ...)    one agent: its name, its job and its tools
+#   """You are the ..."""      the job, the agent's system prompt: a text
+#                              over several lines; "\" at the end of a
+#                              line joins it to the next one
+#   ("record_event", ...)      the researcher's tools: record_event and
+#                              the three look-ups
+#   ("verify_claim_...", ...)  the claims checker's two tools; none of
+#                              them opens a page
+#   ("verify_fact", ...)       the writer's three tools: no look-up, so it
+#                              can't do the research again
 TEAM = {role.name: role for role in [
     Role("researcher", """You are the researcher of a small team at Larkway Travel Insurance. You find out what happened at an \
 event: a strike, a storm, a late flight. Answer in short lines, one fact per line, and end each line with its source in square \

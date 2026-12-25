@@ -229,32 +229,6 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .stmt ul > li::marker { color: var(--clay-text); }
 .stmt .points a { color: var(--read); text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
 .stmt .points a:hover { color: var(--clay-text); }
-/* Under each bullet, its explanation (pages.json "explain"): what the rule means, how this project does it, where.
-   A click on the bullet opens it and closes the one open before; Expand all / Collapse all open or close them all. */
-.stmt .xp-c { display: inline-block; width: 6px; height: 6px; margin: 0 2px 2px 7px; border: solid var(--soft); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform .15s; }
-.stmt .points > li.open .xp-c { transform: rotate(45deg); }
-.stmt .xp { display: none; margin: 4px 0 8px; padding: 7px 10px; border-left: 3px solid var(--clay); border-radius: 0 6px 6px 0; background: var(--sunken); font-size: 13px; line-height: 1.55; color: var(--read); }
-.stmt .points > li.open > .xp { display: block; }
-.stmt .xp p { margin: 0 0 5px; font-size: 13px; line-height: 1.55; }
-.stmt .xp p:last-child { margin: 0; }
-.stmt .xp ul { margin: 0 0 7px; padding-left: 16px; font-size: 13px; line-height: 1.55; }
-.stmt .xp ul > li { margin: 0 0 4px; }
-.stmt .xp .xs { margin: 10px 0 5px; }
-.stmt .xp .xr { margin: 0 0 10px; }
-/* A row's code looks as it does in the code pane (same colours, same font, no ligatures: "->" stays "->"), in both themes. */
-.stmt .xp .xr a.xc, .stmt .xp .xo { display: block; margin: 0 0 4px; padding: 5px 9px; border-radius: 5px; background: var(--code-bg); color: var(--code-fg);
-  font: 12.6px/1.5 var(--mono); font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; text-decoration: none; }
-.stmt .xp .xr a.xc { border-left: 3px solid transparent; }
-.stmt .xp .xr a.xc:hover, .stmt .xp .xr a.xc:focus-visible, .stmt .xp .xr.on a.xc { background: #17304f; box-shadow: inset 3px 0 0 #79b8ff; } /* the lit lines' blue, on black */
-.stmt .xp .xr p { margin: 0; }
-.stmt .xp .xo { margin: 0 0 8px; font-size: 12px; color: var(--code-fg); }
-.stmt .xp b { color: var(--ink); font-weight: 650; }
-.stmt .xp code { font: 12px/1.4 var(--mono); padding: 0 4px; border-radius: 4px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); overflow-wrap: anywhere; }
-.stmt .xp a.ph { font: 12px/1.4 var(--mono); color: var(--clay-text); overflow-wrap: anywhere; }
-.stmt .xp .where a { font: 12px/1.5 var(--mono); }
-.stmt .xp-bar { display: flex; justify-content: flex-start; align-items: center; gap: 4px; margin: 6px 0 0; font-size: 12px; color: var(--label); }
-.stmt .xp-bar button { padding: 2px 8px; border: 1px solid var(--line-strong); border-radius: 999px; color: var(--clay-text); font-weight: 500; }
-.stmt .xp-bar button:hover { border-color: var(--clay); background: var(--clay-soft); }
 .sec { margin: 0 -16px; padding: 0 16px; border-top: 1px solid var(--line); }
 .sec:last-of-type { border-bottom: 1px solid var(--line); }
 .sec > summary { display: grid; grid-template-columns: 14px minmax(0, 1fr); column-gap: 8px; align-items: start; padding: 10px 0; cursor: pointer; list-style: none; border-radius: 6px; }
@@ -767,9 +741,9 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       if (!x.to) return "<li>" + esc(x.text) + "</li>";
       var tip = (x.step ? "Step " + x.step + " in " : "Open ") + x.to, at = (x.step ? ' data-page="' + pg + '" data-step="' + x.step + '"' : "") +
         (x.lines && !x.step ? ' data-lines="' + x.lines.join("-") + '"' : "");
-      return '<li' + (XP_ALL ? ' class="open"' : "") + '><a class="step" ' + 'href="#/' + x.to + '"' + at + ' aria-expanded="' + XP_ALL + '"' +
+      return '<li><a class="step" ' + 'href="#/' + x.to + '"' + at +
         ' title="' + esc(tip).replace(/"/g, "&quot;") + '">' + esc(x.text) + ' <span class="to">' + (x.step ? "Step " + x.step + " \u00b7 " : "") +
-        esc(x.to.split("/").pop()) + (x.explain && x.explain.rule ? '<span class="xp-c" aria-hidden="true"></span>' : "") + "</span></a>" + explain(x, at) + "</li>"; }).join("") + "</ol>"; };
+        esc(x.to.split("/").pop()) + "</span></a></li>"; }).join("") + "</ol>"; };
     if (i < 0) {
       stmtEl.innerHTML = '<p class="stmt-k">From the exam guide</p><h2>Task statements</h2><ol class="points">' + SECTIONS.map(function (s) {
         return "<li>" + link("", s.program, esc(title(s))) + "</li>"; }).join("") + "</ol>";
@@ -777,38 +751,8 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     }
     var s = SECTIONS[i];
     stmtEl.innerHTML = (FOCUS ? "" : "<h2>" + esc(title(s)) + "</h2>") +
-      '<div class="xp-bar">Explanations: <button type="button" data-xp="1">Expand all</button><button type="button" data-xp="0">Collapse all</button></div>' +
       "<h3>Knowledge of:</h3>" + bullets(s.statement.knowledge, s.page) + "<h3>Skills in:</h3>" + bullets(s.statement.skills, s.page);
   }
-  // A bullet's explanation: the rule; the code that the bullet lights, line by line (each a link that lights it, shown as
-  // the code pane shows it, with what it does in plain English); the proof (lines the program prints when it runs); and
-  // where (folder › file · lines · step). Pages not rewritten yet have the rule and one "How we do it" paragraph.
-  function explain(x, at) {
-    var e = x.explain || {}; if (!e.rule) return "";
-    var where = x.to.split("/").map(esc).join(" \u203a ") + (x.lines ? " \u00b7 lines " + x.lines[0] + "\u2013" + x.lines[1] : "") + (x.step ? " \u00b7 Step " + x.step : "");
-    return '<div class="xp"><p><b>Rule:</b> ' + inline(e.rule) + "</p><p><b>How we do it:</b>" + (e.lines ? "" : " " + inline(e.how)) + "</p>" +
-      (e.lines ? e.lines.map(function (r) {
-        return '<div class="xr"><a class="xc" ' + 'href="#/' + x.to + '" data-lines="' + r.lines.join("-") + '" title="Show this line in the code">' + esc(r.code) + "</a>" +
-          "<p>" + inline(r.does) + "</p></div>"; }).join("") +
-        '<p class="xs"><b>Proof, when you ' + (e.proof.program ? "run " + link("ph", e.proof.program, esc(e.proof.program)) : "press Run") + ":</b> " + inline(e.proof.say) + '</p><pre class="xo">' + e.proof.run.map(esc).join("\n") + "</pre>" : "") +
-      '<p class="where"><b>Where:</b> <a class="ph" ' + 'href="#/' + x.to + '"' + at + ">" + where + "</a></p></div>";
-  }
-  var XP_ALL = false; // Expand all: every explanation stays open, on this task and the next, until Collapse all
-  function openExplain(li) { // one open at a time: the bullet clicked opens, the one open before closes; a second click folds it
-    if (!li || XP_ALL) return;
-    var was = li.classList.contains("open");
-    stmtEl.querySelectorAll(".points > li.open").forEach(function (x) { x.classList.remove("open"); x.firstChild.setAttribute("aria-expanded", "false"); });
-    if (!was) { li.classList.add("open"); li.firstChild.setAttribute("aria-expanded", "true"); }
-  }
-  if (stmtEl) stmtEl.addEventListener("click", function (e) {
-    var b = e.target.closest("button[data-xp]"); if (!b) return;
-    XP_ALL = b.dataset.xp === "1";
-    stmtEl.querySelectorAll(".points > li").forEach(function (li) {
-      if (!li.querySelector(".xp")) return;
-      li.classList.toggle("open", XP_ALL); li.firstChild.setAttribute("aria-expanded", String(XP_ALL)); });
-  });
-  // The bullet a link belongs to: the bullet itself, or a link in its explanation.
-  function bulletOf(a) { var li = stmtEl && a.closest(".stmt .points > li"); return li && li.firstChild.classList.contains("step") ? li.firstChild : null; }
   statement(FOCUS ? DATA.focus : -1);
   function openSection(i) {
     secAt = i;
@@ -832,19 +776,16 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     if (!a.dataset.step) {
       show(href.slice(2), { from: "text" });
       if (a.dataset.lines) { var span = a.dataset.lines.split("-"); lightLines(+span[0], +span[1]); } // the lines that show it
-      if (stmtEl) stmtEl.querySelectorAll("a.step.on, .xr.on").forEach(function (x) { x.classList.remove("on"); });
-      if (a.closest(".xr")) a.closest(".xr").classList.add("on"); // the line of code whose explanation was clicked
-      if (bulletOf(a)) { bulletOf(a).classList.add("on"); if (a === bulletOf(a)) openExplain(a.parentNode); }
-      else if (a.classList.contains("step")) a.classList.add("on");
+      if (stmtEl) stmtEl.querySelectorAll("a.step.on").forEach(function (x) { x.classList.remove("on"); });
+      if (a.classList.contains("step")) a.classList.add("on");
       return;
     }
     var p = PAGES[+a.dataset.page]; // "Step n" of a task's program: open its file and light the step
     if (p !== page) { page = p; termReset(); }
     show(p.steps[a.dataset.step].file, { from: "text" });
     goStep(+a.dataset.step);
-    if (stmtEl) stmtEl.querySelectorAll("a.step.on, .xr.on").forEach(function (x) { x.classList.remove("on"); }); // the clicked bullet alone
-    if (bulletOf(a)) { bulletOf(a).classList.add("on"); if (a === bulletOf(a)) openExplain(a.parentNode); }
-    else if (a.classList.contains("step")) a.classList.add("on");
+    if (stmtEl) stmtEl.querySelectorAll("a.step.on").forEach(function (x) { x.classList.remove("on"); }); // the clicked bullet alone
+    if (a.classList.contains("step")) a.classList.add("on");
   });
 
   function showPane(name) {
@@ -997,8 +938,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     var t = path ? pageOf(path) : null, at = path ? sectionOf(path) : -1;
     if (!t && /^course\//.test(path) && at >= 0) t = PAGES[SECTIONS[at].page]; // a lecture's sample: Run starts its task's program
     if (at >= 0) t = PAGES[SECTIONS[at].page]; // any file of a section's folder belongs to that section's program
-    // A task's own page: Run starts that task's program, or another task's program when that file itself is open (a proof may name it).
-    if (FOCUS) t = PAGES.filter(function (p) { return p.run === path; })[0] || PAGES[FOCUS.page];
+    if (FOCUS) t = PAGES[FOCUS.page]; // a task's own page: Run always starts that task's program
     if (t && t !== page) { page = t; termReset(); }
     if (at >= 0 && at !== secAt) openSection(at);
     briefEl.querySelectorAll("details.lec").forEach(function (d) { // a sample's lecture opens with it
