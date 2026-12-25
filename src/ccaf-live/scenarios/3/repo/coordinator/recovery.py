@@ -21,7 +21,15 @@ SYSTEM = ("You coordinate a research team. Delegate with the Agent tool. Each re
           "If a topic stays open, answer with what you have and say what is missing.")
 
 
-# We define report_up(): it runs one subagent and, whatever happens, gives the coordinator a report with the same fields (-> dict).
+# report_up(): runs one subagent and, whatever happens, gives the coordinator a report with the same fields.
+#   def report_up(...)  makes a function with this name; run_calls()
+#                       of Recovery below and the tests call it
+#   client              the connection to the model
+#   call                input: one Agent call, subagent_type "web-search"
+#   log=quiet           where the log goes; quiet writes it nowhere
+#   -> dict             returns the report: {"status": "partial",
+#                       "findings": ..., "empty_searches": [...],
+#                       "failures": [...]}
 def report_up(client, call, log=quiet) -> dict:
     # We make searches, a SearchLog(log): this subagent's search tool, which records what was found, what came back empty and what failed.
     searches = SearchLog(log)
@@ -38,6 +46,9 @@ def report_up(client, call, log=quiet) -> dict:
         answer = ""
 
         # We append the stop to searches.failures as one more failure, with the call's description as the query it tried.
+        #   "failure_type": f"..."  "subagent stopped: ..." and the reason
+        #   "attempts": 1           it was tried once
+        #   "attempted_query": ...  the call's description
         searches.failures.append({"failure_type": f"subagent stopped: {exc}", "attempts": 1,
                                   "attempted_query": call.input["description"]})
 
@@ -47,13 +58,22 @@ def report_up(client, call, log=quiet) -> dict:
 
     # Step 4:
 
-    # answered is not empty when some search got an answer (`or` takes searches.found, or searches.empty when searches.found is empty).
+    # answered is not empty when some search got an answer.
+    #   searches.found  the searches that found something
+    #   ... or ...      searches.found, or searches.empty when it is empty
     answered = searches.found or searches.empty
 
-    # We set status: "complete" with no failures; "partial" with some, but an answer and an answered search too; otherwise "failed" (two `if … else` in a row).
-    status = "complete" if not searches.failures else "partial" if answer and answered else "failed"
+    # If no search failed, status is "complete".
+    if not searches.failures:
+        status = "complete"
+    elif answer and answered:
+        # If some failed but there is an answer and an answered search too, status is "partial": what was found still counts.
+        status = "partial"
+    else:
+        # Otherwise status is "failed": nothing came back that the coordinator can use.
+        status = "failed"
 
-    # We log the subagent's name, its status and how many searches came back empty or failed.
+    # We log the subagent's name, its status and how many searches came back empty or failed: "[4] web-search reports: partial, 1 empty, 1 failed".
     log(f"[4] {who.name} reports: {status}, {len(searches.empty)} empty, {len(searches.failures)} failed")
 
     # We return the findings together with empty_searches and failures, so the coordinator sees all three.
@@ -67,13 +87,24 @@ class Recovery:
         self.client, self.log = client, log
         self.reports: list[dict] = []
 
-    # We define run_calls(): it runs every Agent call of one reply with report_up() and returns one tool result for each (-> list[dict]).
+    # run_calls(): runs every Agent call of one reply with report_up() and gives back one tool result for each.
+    #   def run_calls(...)  makes a function with this name; the
+    #                       coordinator's loop calls it once per reply
+    #   self                the Recovery object, with the reports so far
+    #   calls: list         input: the Agent calls of one reply, 1 here
+    #   -> list[dict]       returns one tool_result for each call
     def run_calls(self, calls: list) -> list[dict]:
         # Once per reply, any() checks whether an earlier report had failures, which is what the coordinator knew when it wrote these calls.
+        #   r["failures"] for r in ...  a short loop: each one's failures
+        #   any(...)                    True when one of them is not empty
         after_failure = any(r["failures"] for r in self.reports)
 
-        # We pick the start of the log line: "after the failure, coordinator tries" or "coordinator starts" (`if … else` picks one).
-        why = "[5] after the failure, coordinator tries" if after_failure else "coordinator starts"
+        # If an earlier report had failures, the log line starts with "[5] after the failure, coordinator tries".
+        if after_failure:
+            why = "[5] after the failure, coordinator tries"
+        else:
+            # If not, the log line starts with "coordinator starts".
+            why = "coordinator starts"
 
         # We start an empty list, results, for one tool result per call.
         results = []
@@ -86,7 +117,7 @@ class Recovery:
 
             # Step 5:
 
-            # We log the call's subagent_type and description after why.
+            # We log the call's subagent_type and description after why: "coordinator starts: web-search, Protecting older residents".
             self.log(f"{why}: {call.input['subagent_type']}, {call.input['description']}")
 
             # report_up(self.client, call, self.log) runs the subagent and returns its report.
@@ -98,8 +129,11 @@ class Recovery:
             # failed is True only for a failed report, so only it is marked as an error; a partial one is a normal result.
             failed = report["status"] == "failed"
 
-            # We append tool_result(call, ...): the whole report as JSON (json.dumps), with its findings and failures, marked is_error only if failed.
-            results.append(tool_result(call, json.dumps(report, ensure_ascii=False), failed))
+            # json.dumps() writes the whole report as JSON text, with its findings and failures (ensure_ascii=False keeps "°C" as it is).
+            report_as_json = json.dumps(report, ensure_ascii=False)
+
+            # We append tool_result(call, report_as_json, failed): the report for this call, marked is_error only if failed.
+            results.append(tool_result(call, report_as_json, failed))
 
         # We return the results, one for each call.
         return results
@@ -108,12 +142,23 @@ class Recovery:
 
     #   Bad practice: counting on the model's final answer to admit what it couldn't check: one run says so, the next may not, and the report then hides the gap.
 
-    # We define coverage_notes(): it writes in code the notes that go under the report, from the reports kept in self.reports (-> list[str]).
+    # coverage_notes(): writes in code the notes that go under the report, from the reports kept in self.reports.
+    #   def coverage_notes(...)  makes a function with this name; research()
+    #                            below calls it
+    #   self                     the Recovery object, with every report
+    #   -> list[str]             returns the notes: ["searched, nothing
+    #                            found: drinking fountains", ...]
     def coverage_notes(self) -> list[str]:
         # Step 6:
 
-        # Every empty search of every report becomes a "searched, nothing found" note (the brackets are a short double for loop).
-        notes = [f"searched, nothing found: {query}" for r in self.reports for query in r["empty_searches"]]
+        # We start an empty list, notes, for the notes under the report.
+        notes = []
+
+        # We go through the reports one by one, in the order the subagents ran.
+        for r in self.reports:
+            # Each of r["empty_searches"], the searches that were answered but found nothing, becomes a note: "searched, nothing found: drinking fountains".
+            for query in r["empty_searches"]:
+                notes.append(f"searched, nothing found: {query}")
 
         # We go through the reports one by one.
         for r in self.reports:
@@ -121,8 +166,12 @@ class Recovery:
             for f in r["failures"]:
                 notes.append(f"NOT REACHED ({f['failure_type']}, {f['attempts']} attempts): {f['attempted_query']}")
 
-        # We return the notes; with no report at all, the one note says that nothing was researched (`if … else`).
-        return notes if self.reports else ["NOTHING RESEARCHED: the coordinator started no subagent"]
+        # If there is at least one report, we return the notes.
+        if self.reports:
+            return notes
+
+        # With no report at all, an empty list would read as "no gaps", so we return one note that says nothing was researched.
+        return ["NOTHING RESEARCHED: the coordinator started no subagent"]
 
 
 def research(client, request: str, log=quiet) -> tuple[Answer, list[str]]:

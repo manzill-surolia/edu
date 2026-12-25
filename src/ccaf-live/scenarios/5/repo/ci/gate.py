@@ -22,6 +22,9 @@ from review.headless import why_unfinished
 
 BLOCKING = {"high"}
 
+# A Verdict: the exit code, then the lines that GitHub shows on the diff.
+Verdict = tuple[int, list[str]]
+
 
 def escape(value: object, in_property: bool = False) -> str:
     """GitHub reads ::commands:: from the log. Escaping keeps text from the review from starting a new one."""
@@ -33,23 +36,71 @@ def escape(value: object, in_property: bool = False) -> str:
 
 #   Bad practice: Asking the model in the prompt whether to block the merge: the verdict can change from run to run, and changing the rule means editing a prompt.
 
-# We define gate(): it turns one review envelope into the exit code and one line per finding that GitHub shows on the diff (-> tuple[int, list[str]]).
-def gate(envelope: dict) -> tuple[int, list[str]]:
+# gate(): turns one review into the exit code of the check and the lines that GitHub shows on the diff.
+#   def gate(...)   makes a function with this name; main() below and
+#                   ci/pipeline.py run it
+#   envelope: dict  input: the JSON that claude -p saved, review.json;
+#                   its findings are in envelope["structured_output"]
+#   -> Verdict      returns two things: the exit code, 0, 1 or 2, and
+#                   the lines, "::error file=shop/payments.py,line=16::..."
+def gate(envelope: dict) -> Verdict:
     # Step 3:
 
-    # If why_unfinished() gives a reason (`:=` keeps it in why), the review did not finish: we return exit code 2 and one ::error line that asks to run the job again.
-    if why := why_unfinished(envelope):
-        return 2, [f"::error::The review did not finish ({escape(why)}). Run the job again."]
+    # We ask why_unfinished() for the reason the review can't be used; it gives None when the review finished with data.
+    why = why_unfinished(envelope)
 
-    # Only a finished run's findings are read, from envelope["structured_output"]["findings"].
-    findings = envelope["structured_output"]["findings"]
+    # A run that did not finish must never look like a run that found nothing, so if there is a reason, we stop here with exit code 2.
+    if why:
+        # We write one ::error line that asks to run the job again; escape() keeps the reason from starting a GitHub command.
+        #   f"..."       a text with a value in each { }
+        #   escape(why)  the reason, made safe: "is_error: API ..."
+        line = f"::error::The review did not finish ({escape(why)}). Run the job again."
 
-    # Each finding becomes a ::error line (severity in BLOCKING) or a ::warning line, with its file and line, shown on the diff; escape() keeps review text from starting a command.
-    lines = [f"::{'error' if f['severity'] in BLOCKING else 'warning'} file={escape(f['file'], True)},line={f['line']}"
-             f"::{escape(f['issue'])}" for f in findings]
+        # We return exit code 2 and a list with that one line.
+        return 2, [line]
 
-    # The exit code is 1 when any finding's severity is in BLOCKING (high), else 0 (int() turns True or False into 1 or 0): the rest are notes, not blockers.
-    return int(any(f["severity"] in BLOCKING for f in findings)), lines
+    # Only a finished run's findings are read: first the review itself, envelope["structured_output"].
+    review = envelope["structured_output"]
+
+    # Then its list of findings, review["findings"]: each one a dict with severity, file, line and issue.
+    findings = review["findings"]
+
+    # We start with an empty list of lines for the CI log.
+    lines = []
+
+    # We go through the findings one at a time, in their order.
+    for finding in findings:
+        # The rule that blocks lives here, in code: if the finding's severity is in BLOCKING ("high"), its line is an error.
+        if finding["severity"] in BLOCKING:
+            kind = "error"
+        else:
+            # If not, its line is only a warning: a note, not a blocker.
+            kind = "warning"
+
+        # We escape the finding's file name; True also escapes ":" and ",", which mean something in a command's properties.
+        file = escape(finding["file"], True)
+
+        # We read the number of the line that the finding points at: 16.
+        line_number = finding["line"]
+
+        # We escape the finding's issue, the text from the review, so it can't start a command of its own.
+        issue = escape(finding["issue"])
+
+        # We append one line that GitHub shows on the diff, next to the code.
+        #   f"::{kind} ..."     "::error" or "::warning", a GitHub command
+        #   file={file}         the file it is about: shop/payments.py
+        #   line={line_number}  the line in that file: 16
+        #   ::{issue}           what is wrong, in the review's words
+        lines.append(f"::{kind} file={file},line={line_number}::{issue}")
+
+    # We go through the findings again, to find one that blocks the merge.
+    for finding in findings:
+        # If a finding's severity is in BLOCKING, we return exit code 1 at once: the check fails.
+        if finding["severity"] in BLOCKING:
+            return 1, lines
+
+    # No finding blocks, so we return exit code 0: the check passes, and the rest are notes, not blockers.
+    return 0, lines
 
 
 def main() -> None:

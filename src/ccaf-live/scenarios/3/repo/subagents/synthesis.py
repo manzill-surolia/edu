@@ -32,12 +32,32 @@ DRAFT = json_format(
                     "description": "What the findings can't answer and needs new research. Empty if nothing."})
 
 
-# We define check_and_draft(): it returns conclusions with checked numbers, plus open questions, and how many checks it made (-> tuple[dict, int]).
+# check_and_draft(): runs synthesis on the findings and returns its conclusions with checked numbers, its open questions, and how many checks it made.
+#   def check_and_draft(...)  makes a function with this name; main() in
+#                             tools/scoped.py and follow_up() in
+#                             coordinator/follow_up.py run it
+#   client                    the connection to the model
+#   question: str             input: the research question: "Which
+#                             measures work, and do older residents
+#                             get help?"
+#   findings: list[dict]      input: the findings, each a claim and its
+#                             url: {"claim": "Ambulance calls fell from
+#                             412 to 289", "url": "https://..."}
+#   log=quiet                 where the log goes; quiet writes it nowhere
+#   -> tuple[dict, int]       returns two things: the draft and its open
+#                             questions, then the number of checks: 4
 def check_and_draft(client, question: str, findings: list[dict], log=quiet) -> tuple[dict, int]:
     # We start an empty list, checks, that will keep the id of every verify_fact call.
     checks = []
 
-    # We define on_call(): run_subagent() calls it after each tool call, to count the check and log its outcome (-> None).
+    # on_call(): run_subagent() calls it after each tool call, to count the check and log its outcome.
+    #   def on_call(...)  makes a function inside check_and_draft(), so it
+    #                     can reach checks and log
+    #   block             input: the tool call: verify_fact with "value":
+    #                     "289"
+    #   result: dict      input: the tool result, with "content" and
+    #                     "is_error"
+    #   -> None           returns nothing: it adds to checks and logs
     def on_call(block, result: dict) -> None:
         # json.loads turns the tool's JSON content back into data.
         answer = json.loads(result["content"])
@@ -45,10 +65,18 @@ def check_and_draft(client, question: str, findings: list[dict], log=quiet) -> t
         # We append the call's id to checks, so len(checks) counts the checks.
         checks.append(block.id)
 
-        # We set outcome to the error's message if is_error, else "found" or "NOT in the source" (two `if … else` in a row).
-        outcome = answer["message"] if result["is_error"] else "found" if answer["found"] else "NOT in the source"
+        # If the tool failed (result["is_error"]), the outcome is the error's message.
+        if result["is_error"]:
+            outcome = answer["message"]
+        elif answer["found"]:
+            # If not, and the value was found in the source, the outcome is "found".
+            outcome = "found"
+        else:
+            # If not, the value is not in the source: this is the copying mistake the check is there to catch.
+            outcome = "NOT in the source"
 
-        # We log the tool's name, the value it checked (block.input.get('value')) and the outcome.
+        # We log the tool's name, the value it checked and the outcome: "verify_fact 289: NOT in the source".
+        #   block.input.get('value')  the value in the call's input: "289"
         log(f"[3]   {block.name} {block.input.get('value')}: {outcome}")
 
     #   Good practice: give the synthesis agent a narrow tool to check each number against its source before it concludes, because a model can miscopy a figure on the way.
@@ -57,7 +85,10 @@ def check_and_draft(client, question: str, findings: list[dict], log=quiet) -> t
 
     # Step 3:
 
-    # An f-string builds the prompt: the question, the order to check the numbers and then conclude, and all the findings as JSON (json.dumps).
+    # We build the prompt: the question, the order to check the numbers and then conclude, and all the findings as JSON.
+    #   (f"..." f"...")            two texts in brackets, glued into one
+    #   json.dumps(findings, ...)  the findings written as JSON text
+    #   ensure_ascii=False         keeps "°C" as it is, not as "\u00b0C"
     prompt = (f"{question} Check the numbers, then conclude.\n"
               f"<findings>{json.dumps(findings, ensure_ascii=False)}</findings>")
 

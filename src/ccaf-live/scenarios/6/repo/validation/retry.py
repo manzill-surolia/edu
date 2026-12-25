@@ -39,22 +39,56 @@ class Checked:
 
 #   Bad practice: retrying with the document alone, or the errors alone: the model can't see what it got wrong, or may change a number just to make the sum fit.
 
-# We define retry_prompt(): it builds the retry's text: the document with its examples, the failed record and the exact errors (-> str).
+# retry_prompt(): writes the text of a retry, for the model to read again.
+#   def retry_prompt(...)  makes a function with this name;
+#                          extract_checked() below runs it
+#   document: str          input: the document's text, "FENLAND ..."
+#   record: dict           input: the record that failed the checks,
+#                          {"total": 90.0, "tax": 18.0, ...}
+#   errors: list[str]      input: the exact errors, ["total: lines + tax
+#                          = 108.00, but total is 90.00"]
+#   -> str                 returns the whole text of the retry
 def retry_prompt(document: str, record: dict, errors: list[str]) -> str:
     # Step 4:
 
-    # We return one text: with_examples(document), the failed record as JSON (json.dumps) in <failed_record> tags, the errors one per line in <errors> tags, and what to do.
+    # We return one text: the document with its examples, the failed record, the errors and what to do.
+    #   with_examples(document)  the document with the worked examples
+    #   json.dumps(record)       the failed record, written as JSON
+    #   <failed_record>...       tags that mark the record's start and end
+    #   "\n".join(errors)        the errors, one per line, in <errors> tags
+    #   "If the document ..."    keep a value the document really prints
     return (f"{with_examples(document)}\n\nAn earlier record failed our checks.\n"
             f"<failed_record>{json.dumps(record)}</failed_record>\n"
             "<errors>\n" + "\n".join(errors) + "\n</errors>\n"
             "Read the document again and correct what was misread. If the document really says this, keep it as it is.")
 
 
-# We define extract_checked(): it extracts, checks, and retries while a retry can help, giving a Checked (-> Checked); a night's batch (batch/nightly.py) brings the first record along.
+# extract_checked(): extracts, checks, and retries while a retry can help.
+#   def extract_checked(...)  makes a function with this name; main(),
+#                             process() in review/routing.py and the
+#                             tests run it
+#   client                    the connection to the model
+#   document: str             input: the document's text, "FENLAND ..."
+#   tools: list[dict] | None  input: the tools the model may call, such
+#                             as [CONFIDENT_TOOL], or None
+#   = None                    when it is left out: extract() uses
+#                             RECORD_TOOL alone
+#   record: dict | None       input: a record that a night's batch
+#                             (batch/nightly.py) already brought, or None
+#   = None                    when it is left out: we extract one first
+#   max_retries: int          input: the most retries it may send
+#   = MAX_RETRIES             when it is left out: 2
+#   log=quiet                 where the log goes; quiet writes it nowhere
+#   -> Checked                returns the record, its outcome and what is
+#                             still wrong: Checked(record, "fixed by a
+#                             retry", [], 1)
 def extract_checked(client, document: str, tools: list[dict] | None = None, record: dict | None = None,
                     max_retries: int = MAX_RETRIES, log=quiet) -> Checked:
-    # We start with no retries and no errors from an earlier try.
-    retries, last_errors = 0, []
+    # We start with no retries: retries counts them.
+    retries = 0
+
+    # We start with no errors from an earlier try: last_errors keeps them.
+    last_errors = []
 
     # We try the whole path; when a reply gives no usable record, extract() raises NoRecord and the except part at the end runs.
     try:
@@ -64,15 +98,20 @@ def extract_checked(client, document: str, tools: list[dict] | None = None, reco
 
         # Step 1:
 
-        # We keep the record the batch brought, or else (or) extract one with with_examples(document) and the tools.
+        # We keep the record the batch brought, or else extract one with with_examples(document) and the tools.
+        #   record or ...         the record, when the batch brought one
+        #   extract(client, ...)  else asks the model for one
+        #   with_examples(...)    the document with the worked examples
         record = record or extract(client, with_examples(document), tools)
 
-        # The log shows the total and the PO number, the two values the checks below look at.
+        # The log shows the total and the PO number, two values the checks below look at: "total 90.0, PO 7802".
         log(f"[1]   total {record['total']}, PO {record['po_number']}")
 
         # We check and retry until one of the returns below ends the loop.
         while True:
             # validate(record, document) gives two lists: errors a retry may fix, and gaps it can't.
+            #   fixable, missing  fills two names, one from each list:
+            #                     (["total: ..."], [])
             fixable, missing = validate(record, document)
 
             # We log each fixable error under step [2].
@@ -92,9 +131,17 @@ def extract_checked(client, document: str, tools: list[dict] | None = None, reco
             # problems is every error and gap together.
             problems = fixable + missing
 
-            # With no problem left the record passed: we return it as "fixed by a retry" if there was one, else "passed the checks" (if ... else).
+            # If no problem is left, the record passed, and we return it.
             if not problems:
-                return Checked(record, "fixed by a retry" if retries else "passed the checks", problems, retries)
+                # If there was a retry (retries is not 0), the outcome is "fixed by a retry".
+                if retries:
+                    outcome = "fixed by a retry"
+                else:
+                    # If not, the outcome is "passed the checks".
+                    outcome = "passed the checks"
+
+                # We return the record with its outcome, the empty list of problems and the number of retries.
+                return Checked(record, outcome, problems, retries)
 
             # Only gaps are left, and no retry can fill a value the document doesn't have, so a person fills it.
             if not fixable:
@@ -108,8 +155,11 @@ def extract_checked(client, document: str, tools: list[dict] | None = None, reco
             if retries >= max_retries:
                 return Checked(record, "errors left, so a person corrects them", problems, retries)
 
-            # We count one more retry and keep these errors, to see whether the same ones come back.
-            retries, last_errors = retries + 1, fixable
+            # We count one more retry.
+            retries = retries + 1
+
+            # We keep these errors in last_errors, to see whether the same ones come back.
+            last_errors = fixable
 
             # We log the retry's number and what it sends.
             log(f"[4]   retry {retries}: document + failed record + errors")
@@ -117,7 +167,11 @@ def extract_checked(client, document: str, tools: list[dict] | None = None, reco
             # We extract again with retry_prompt(document, record, fixable): the document, the failed record and the errors.
             record = extract(client, retry_prompt(document, record, fixable), tools)
     except NoRecord as why:
-        # An earlier record is kept, so the person starts from there; the problems are the last errors plus the reason (`*` lays the list out item by item).
+        # An earlier record is kept, so the person starts from there; the problems are the last errors plus the reason.
+        #   why                   the NoRecord error: why no record came
+        #   f"no record ({why})"  the outcome, with the reason in brackets
+        #   [*last_errors, ...]   a new list: the last errors one by one,
+        #                         then the reason
         return Checked(record, f"no record ({why}), so a person takes it", [*last_errors, f"no record ({why})"], retries)
 
 

@@ -41,7 +41,7 @@ HAND_OVER = [
     "You can't make progress: the same step failed twice.",
 ]
 
-# EXAMPLES holds few-shot pairs (sample cases in the prompt) of (message, action): anger gets the fix, impatience the fix now (a person if still asked), a shared name a question, a policy gap a person.
+# EXAMPLES holds few-shot pairs (cases shown in the prompt) of (message, action): anger gets the fix, impatience the fix now (a person if still asked), a shared name a question, a policy gap a person.
 EXAMPLES = [
 
     #   Good practice: give few-shot examples showing that an angry customer with a simple problem gets the fix, so the model doesn't take tone alone as a reason to hand over.
@@ -69,17 +69,29 @@ EXAMPLES = [
 
 #   Bad practice: a vague rule such as "escalate when it's complex": the model has to guess, so it hands over upset customers and keeps cases a person should decide.
 
-# We define criteria(): it writes the hand-over rules and the examples as one text for the system prompt (-> str).
+# criteria(): writes the hand-over rules and the examples as one text for the system prompt.
+#   def criteria()  makes a function with this name; agent/prompts.py
+#                   puts what it returns into SYSTEM
+#   -> str          returns the text: "<when_to_escalate>\nCall ..."
 def criteria() -> str:
     # Step 1:
 
-    # We number the rules of HAND_OVER from 1 (enumerate(HAND_OVER, 1)) and put each on its own line ("\n".join).
+    # We number the rules of HAND_OVER from 1 and put each on its own line.
+    #   enumerate(HAND_OVER, 1)  each rule with its number, from 1
+    #   f"{n}. {rule}" for ...   one line per rule: "1. The customer ..."
+    #   "\n".join(...)           the lines one under another
     rules = "\n".join(f"{n}. {rule}" for n, rule in enumerate(HAND_OVER, 1))
 
-    # shown writes each of EXAMPLES as message -> action, so the model sees both sides of the line.
+    # shown writes each of EXAMPLES as message -> action, so the model sees cases on both sides of the line.
+    #   for case, action in EXAMPLES  fills two names from each pair
+    #   f"{case} -> {action}"         one line: the message, then the action
+    #   "\n".join(...)                the lines one under another
     shown = "\n".join(f"{case} -> {action}" for case, action in EXAMPLES)
 
-    # The text ends with "Anger is not a reason, and neither is feeling unsure", which rules out the two bad signals by name.
+    # We return the rules and the examples, each in its own tag; "Anger is not a reason, and neither is feeling unsure" rules out the two bad signals by name.
+    #   f"...{rules}\n"   the rules inside <when_to_escalate>
+    #   "Otherwise ..."   what to do when no rule holds
+    #   f"...{shown}..."  the examples inside <examples>
     return (f"<when_to_escalate>\nCall escalate_to_human when one of these is true:\n{rules}\n"
             "Otherwise solve it yourself. Anger is not a reason, and neither is feeling unsure.\n</when_to_escalate>\n\n"
             f"<examples>\n{shown}\n</examples>")

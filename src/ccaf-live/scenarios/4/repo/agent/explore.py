@@ -78,6 +78,9 @@ RULES = [
 # SYSTEM is the system prompt: one opening line, then each rule of RULES on its own line after "- " (the brackets are a short for loop).
 SYSTEM = "You answer questions about a codebase you have not seen before.\n" + "\n".join(f"- {rule}" for rule in RULES)
 
+# What compare() gives back: the calling files, the ones the answer missed, and the other files it named.
+CallerCheck = tuple[list[str], list[str], list[str]]
+
 
 def explore(client, ws: CodingTools, question: str, on_call=None) -> str:
     """Answer one question about the code, with tools that can only look."""
@@ -89,18 +92,43 @@ def explore(client, ws: CodingTools, question: str, on_call=None) -> str:
 
 #   Bad practice: accepting a sure-sounding list of callers: one missed file or one extra file is a mistake, and the tone of the answer won't show it.
 
-# We define compare(): it checks an answer against the callers that code finds, and returns three lists (-> tuple): the callers, the missed ones, the extra files.
-def compare(answer: str, ws: CodingTools, function: str) -> tuple[list[str], list[str], list[str]]:
+# compare(): checks an answer against the callers that code finds in the syntax tree.
+#   def compare(...)  makes a function with this name; main() and
+#                     tests/test_explore.py run it
+#   answer: str       input: the model's answer, the calling files one
+#                     per line: "shop/compat.py: calc = ..."
+#   ws: CodingTools   input: the copy the model explored
+#   function: str     input: the function asked about, "shipping_fee"
+#   -> CallerCheck    returns three lists: the callers, the missed ones,
+#                     the other files the answer named
+def compare(answer: str, ws: CodingTools, function: str) -> CallerCheck:
     # Step 6:
 
     # find_callers(function, ws.root) reads the copy's syntax tree; we keep each calling file once (the braces make a set) and sort them.
+    #   find_callers(...)       one dict per call: {"file": ..., ...}
+    #   {call["file"] for ...}  a set: each calling file once
+    #   sorted(...)             a list of them, in name order
     callers = sorted({call["file"] for call in find_callers(function, ws.root)})
 
-    # missed is every calling file whose name is not in the answer (the brackets are a short for loop).
-    missed = [name for name in callers if name not in answer]
+    # We start an empty list for the calling files the answer missed.
+    missed = []
 
-    # others is every file of the copy (ws.files()) the answer names that is not a caller; shop/pricing.py defines the function, so it is left out (`*` lays callers out item by item).
-    others = [name for name in ws.files() if name in answer and name not in (*callers, "shop/pricing.py")]
+    # We go through the calling files one at a time.
+    for name in callers:
+        # If the file's name is nowhere in the answer, the answer missed it.
+        if name not in answer:
+            missed.append(name)
+
+    # We start an empty list for the files the answer names that are not callers.
+    others = []
+
+    # We go through every file of the copy, as ws.files() lists them.
+    for name in ws.files():
+        # If the answer names the file and it is not a caller, it is an extra file; shop/pricing.py is left out, because it defines the function.
+        #   name in answer          the name is somewhere in the answer
+        #   (*callers, "shop/...")  the callers, and shop/pricing.py
+        if name in answer and name not in (*callers, "shop/pricing.py"):
+            others.append(name)
 
     # We return the three lists together.
     return callers, missed, others

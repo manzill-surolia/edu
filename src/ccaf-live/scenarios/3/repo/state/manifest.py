@@ -48,11 +48,22 @@ class Manifest:
 
     #   Bad practice: marking the task done first: if the process dies before its findings are written, the next run skips the task and those findings are gone.
 
-    # We define finish(): it saves a task's findings to a file of their own first, and only then marks the task done (-> None).
+    # finish(): saves a task's findings to a file of their own first, and only then marks the task done.
+    #   def finish(...)       makes a method with this name;
+    #                         do_open_tasks() in coordinator/pipeline.py
+    #                         calls it as manifest.finish(task, kept)
+    #   self                  the Manifest of this run's folder
+    #   task: dict            input: the task's entry in manifest.json,
+    #                         {"id": "T1", ..., "status": "open"}
+    #   findings: list[dict]  input: the task's findings that held up
+    #   -> None               returns nothing: it writes two files
     def finish(self, task: dict, findings: list[dict]) -> None:
         # Step 2:
 
-        # We save the findings with write() as the task's id plus .json, e.g. T1.json, through a temporary file it then renames, so a crash can't leave half a file.
+        # We save the findings with write() as the task's id plus .json, through a temporary file it then renames, so a crash can't leave half a file.
+        #   self.folder / f"..."  the path of the file in this run's folder
+        #   {task['id']}.json     the file's name: "T1.json"
+        #   findings              what goes in the file, as JSON
         write(self.folder / f"{task['id']}.json", findings)
 
         # Only now do we mark the task done: its status becomes "done".
