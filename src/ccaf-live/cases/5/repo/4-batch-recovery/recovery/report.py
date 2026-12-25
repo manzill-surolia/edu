@@ -17,24 +17,86 @@ from recovery.request import custom_id
 
 #   Bad practice: Counting succeeded requests counts chunks and cut-off answers as done, so a pull request with a missing test file looks finished.
 
-# We define report(): it sums up the night per pull request, the numbers and what is still open, as a dict (-> dict).
+# report(): sums up the night per pull request: the numbers, and what is still open with its reason.
+#   def report(...)  makes a function with this name; main() in
+#                    recovery/run.py and ci/job.py call it
+#   night: Night     input: the night, with every try of both batches
+#   -> dict          returns the numbers and the open lists, as data:
+#                    {"pull_requests": 200, "done": 195, ...}
 def report(night: Night) -> dict:
     # Step 8:
 
-    # night.numbers() gives every pull request with a result, and night.next_batch() the plan of what is still open.
-    numbers, plan = night.numbers(), night.next_batch()
+    # We call night.numbers(): every pull request that has a result, 200 of them.
+    numbers = night.numbers()
 
-    # A pull request is done when tests(number) gives its files, all of them (the brackets are a short for loop).
-    done = [number for number in numbers if night.tests(number)]
+    # We call night.next_batch(): the plan of what is still open, for the next batch or for a person.
+    plan = night.next_batch()
 
-    # Done at once: the first try ([0]) of the whole file already had a good test file; get() gives an empty Try() for a file that was never sent whole.
-    at_once = [number for number in done if night.tries.get(custom_id(number), [Try()])[0].code]
+    # We start an empty list for the pull requests that are done.
+    done = []
 
-    # We return the counts, untested(number) for the functions no test calls (a done pull request can still show a gap), the next batch's custom_ids, and why each one in plan.person needs a person.
+    # We go through the pull requests one by one.
+    for number in numbers:
+        # If night.tests(number) gives its files, all of them, the pull request is done: we append its number.
+        if night.tests(number):
+            done.append(number)
+
+    # We start an empty list for the pull requests done at once, in the first batch.
+    at_once = []
+
+    # We go through the pull requests that are done.
+    for number in done:
+        # We work out the custom_id of the whole file: "pr-1064".
+        whole_file = custom_id(number)
+
+        # We get the whole file's tries; get() gives a list with one empty Try() for a file that was never sent whole.
+        tries = night.tries.get(whole_file, [Try()])
+
+        # We take the first try ([0]): the one of the first batch.
+        first_try = tries[0]
+
+        # If that first try already had a good test file (its code is not ""), the pull request was done at once: we append its number.
+        if first_try.code:
+            at_once.append(number)
+
+    # We start an empty dict: a pull request's number, as text, leads to the functions that none of its tests calls.
+    untested = {}
+
+    # We go through the pull requests that are done: a done one can still have a gap.
+    for number in done:
+        # We call night.untested(number): the names of its functions that no test calls, [] when every one has a test.
+        names = night.untested(number)
+
+        # If there are such functions, we keep their names under the number, as text: "1064".
+        if names:
+            untested[str(number)] = names
+
+    # We start an empty list for the custom_ids of the next batch.
+    next_batch = []
+
+    # We go through the requests of the plan.
+    for request in plan.requests:
+        # We append the request's custom_id: "pr-1164".
+        next_batch.append(request["custom_id"])
+
+    # We start an empty dict: a pull request's number, as text, leads to why it needs a person.
+    person = {}
+
+    # We go through plan.person: each pull request's number and why another try won't help (.items() gives the pairs).
+    for number, why in plan.person.items():
+        # We keep the pull request's title and the reason under its number: "Stop letters in Iceland: invalid request: ...".
+        #   night.pulls[number].title  the pull request's title
+        #   {why}                      the reason: "invalid request: ..."
+        person[str(number)] = f"{night.pulls[number].title}: {why}"
+
+    # We return the counts of pull requests, not of requests, and the open lists, so a missing result is never taken for a finished one.
+    #   len(numbers)  every pull request with a result: 200
+    #   len(done)     those with all their tests: 195
+    #   len(at_once)  those done in the first batch: 180
     return {"pull_requests": len(numbers), "done": len(done), "done_at_once": len(at_once),
-            "untested": {str(number): names for number in done if (names := night.untested(number))},
-            "next_batch": [request["custom_id"] for request in plan.requests],
-            "person": {str(number): f"{night.pulls[number].title}: {why}" for number, why in plan.person.items()}}
+            "untested": untested,
+            "next_batch": next_batch,
+            "person": person}
 
 
 def lines(end: dict) -> list[str]:

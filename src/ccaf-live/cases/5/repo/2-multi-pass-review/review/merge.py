@@ -22,6 +22,15 @@ from review.diff import Row, code_at
 SEVERITY = ["CRITICAL", "HIGH", "MEDIUM"]
 Place = tuple[str, int]  # a file, and a line of its new version
 
+# The rows of one file in the diff, as review/diff.py cuts them.
+Rows = list[Row]
+
+# Every changed file of the pull request: its path -> its rows.
+ChangedFiles = dict[str, Rows]
+
+# A disagreement: the reported issue, and the other place with the same code.
+OpenEnd = tuple[dict, Place]
+
 
 def place(at: dict) -> Place:
     return at["file"], at["line"]
@@ -36,12 +45,29 @@ def places(issue: dict) -> list[Place]:
 
 #   Bad practice: Trusting each finding on its own misses that the same line was flagged in receiving.py and passed in returns.py, so a wrong verdict reaches the comment.
 
-# We define disagreements(): it finds code reported in one file and passed in another, as pairs (the issue, the other place) (-> list[tuple[dict, Place]]).
-def disagreements(review: dict, files: dict[str, list[Row]]) -> list[tuple[dict, Place]]:
+# disagreements(): finds code reported in one file and passed in another, as pairs of the issue and the other place.
+#   def disagreements(...)  makes a function with this name; main() in
+#                           review/multi_pass.py runs it on a review
+#   review: dict            input: a review from merge(), with "local"
+#                           and "integration" lists of issues
+#   files: ChangedFiles     input: every changed file and its rows:
+#                           "stock/receiving.py" -> [(10, "+", ...)]
+#   -> list[OpenEnd]        returns the pairs: an issue in
+#                           stock/receiving.py:10, and the same code
+#                           in ("stock/returns.py", 10)
+def disagreements(review: dict, files: ChangedFiles) -> list[OpenEnd]:
     # Step 2:
 
-    # reported is the set of every (file, line) that an issue of either pass names; places() gives one place or two (the braces are a short for loop that makes a set).
-    reported = {at for issue in review["local"] + review["integration"] for at in places(issue)}
+    # We take the issues of both passes, pass 1 first (+ joins the two lists into a new one).
+    all_issues = review["local"] + review["integration"]
+
+    # reported starts as an empty set; it will hold every (file, line) that an issue names.
+    reported = set()
+
+    # We go through all the issues, one at a time.
+    for issue in all_issues:
+        # places() gives one place for an issue of pass 1 and two for one of pass 2; update() adds each of them to the set.
+        reported.update(places(issue))
 
     # found starts as an empty list of the disagreements.
     found = []
@@ -49,6 +75,8 @@ def disagreements(review: dict, files: dict[str, list[Row]]) -> list[tuple[dict,
     # We go through the issues of pass 1, one file each.
     for issue in review["local"]:
         # code_at(rows, line) gives the text of the reported line in the new version of its file; get() gives [] for a file not in the diff.
+        #   files.get(issue["file"], [])  the rows of the issue's file
+        #   issue["line"]                 the reported line: 10
         code = code_at(files.get(issue["file"], []), issue["line"])
 
         # A short line such as "return total" (under 20 characters) is the same everywhere and says nothing, so we skip it with continue.
@@ -59,7 +87,10 @@ def disagreements(review: dict, files: dict[str, list[Row]]) -> list[tuple[dict,
         for path, rows in files.items():
             # We go through each row: its line number, its mark (not needed, so _) and its text.
             for line, _, text in rows:
-                # The same text on a line of the new version (line is 0 for a deleted one) that no issue names is identical code that was passed, so we append it with the issue.
+                # The same text on a line of the new version that no issue names is identical code that was passed, so we append it with the issue.
+                #   line                     0 for a deleted line, so False
+                #   text.strip() == code     the same code as reported
+                #   (path, line) not in ...  no issue names this place
                 if line and text.strip() == code and (path, line) not in reported:
                     found.append((issue, (path, line)))
 
@@ -71,8 +102,17 @@ def disagreements(review: dict, files: dict[str, list[Row]]) -> list[tuple[dict,
 
 #   Bad practice: Posting both lists as they come names the same issue twice; dropping repeats by line alone loses a second, different bug on that line.
 
-# We define merge(): it makes one review of the two passes' lists, as a dict with "local", "integration" and "dropped" (-> dict).
-def merge(local: list[dict], across: list[dict], files: dict[str, list[Row]]) -> dict:
+# merge(): makes one review of the two passes' lists, each issue tagged with its pass, and exact repeats dropped.
+#   def merge(...)       makes a function with this name; main() in
+#                        review/multi_pass.py runs it after the passes
+#   local: list[dict]    input: the issues of pass 1, one file each:
+#                        {"file": "stock/alerts.py", "line": 10, ...}
+#   across: list[dict]   input: the issues of pass 2, each with a "from"
+#                        and a "to" place
+#   files: ChangedFiles  input: every changed file and its rows
+#   -> dict              returns {"local": [...], "integration": [...],
+#                        "dropped": [...]}
+def merge(local: list[dict], across: list[dict], files: ChangedFiles) -> dict:
     # Step 6:
 
     # review starts with three empty lists: the issues of pass 1, those of pass 2, and the repeats we drop.
@@ -81,13 +121,20 @@ def merge(local: list[dict], across: list[dict], files: dict[str, list[Row]]) ->
     # known holds every key and place seen so far, so a later issue can be checked against it.
     known: set = set()
 
-    # sorted() puts the issues of pass 1 in order from CRITICAL down (SEVERITY.index gives 0, 1, 2), so of two equal issues the worse one is kept.
+    # sorted() puts the issues of pass 1 in order from CRITICAL down, so of two equal issues the worse one is kept.
+    #   key=lambda one: ...  sorts by what this short function gives
+    #   SEVERITY.index(...)  0 for CRITICAL, 1 for HIGH, 2 for MEDIUM
     for issue in sorted(local, key=lambda one: SEVERITY.index(one["severity"])):
         # A repeat needs the same place, category and text (one_line() evens out the spaces): two different bugs can sit on one line.
+        #   (*places(issue), ...)  a tuple: the place, then the rest
         key = (*places(issue), issue["category"], one_line(issue["explanation"]))
 
-        # A key seen before goes to "dropped", a new one to "local"; dict(issue) appends a copy, so the caller's issue is not changed.
-        review["dropped" if key in known else "local"].append(dict(issue))
+        # If the key was seen before, the issue is a repeat (the whole key counts, not the line alone), so we append a copy, dict(issue), to "dropped".
+        if key in known:
+            review["dropped"].append(dict(issue))
+        else:
+            # If the key is new, the copy goes to "local", and the caller's issue is not changed.
+            review["local"].append(dict(issue))
 
         # We add the key and the issue's place to known (`|=` merges a set into it; `*` lays the places out).
         known |= {key, *places(issue)}
@@ -98,6 +145,8 @@ def merge(local: list[dict], across: list[dict], files: dict[str, list[Row]]) ->
         key = (frozenset(places(issue)), issue["category"], one_line(issue["explanation"]))
 
         # code_at(rows, line) reads the code on both lines; the set keeps one text when both lines are the same.
+        #   {... for path, line in ...}  a short for loop that makes a set
+        #   files.get(path, [])          the rows of that file, [] if none
         codes = {code_at(files.get(path, []), line) for path, line in places(issue)}
 
         # same_code is True when pass 2 calls two identical lines (one text, not empty) an inconsistent_pattern.
@@ -106,8 +155,12 @@ def merge(local: list[dict], across: list[dict], files: dict[str, list[Row]]) ->
         # It is a repeat when its key is known, or when it is same_code and pass 1 reported both lines (issuperset()); a broken contract never repeats, as only pass 2 sees it.
         repeat = key in known or (same_code and known.issuperset(places(issue)))
 
-        # A repeat goes to "dropped", the rest to "integration", as a copy (dict(issue)).
-        review["dropped" if repeat else "integration"].append(dict(issue))
+        # A repeat goes to "dropped" as a copy (dict(issue)).
+        if repeat:
+            review["dropped"].append(dict(issue))
+        else:
+            # If it is no repeat, the copy goes to "integration".
+            review["integration"].append(dict(issue))
 
         # We add the key to known.
         known.add(key)
@@ -116,18 +169,31 @@ def merge(local: list[dict], across: list[dict], files: dict[str, list[Row]]) ->
     for tag, issues in (("L", review["local"]), ("X", review["integration"])):
         # enumerate(issues, 1) counts from 1, so the ids are L1, L2 ... and X1, X2 ...
         for number, issue in enumerate(issues, 1):
+            # The f-string puts the tag and the number together: "L1".
             issue["id"] = f"{tag}{number}"
 
     # We go through the issues of pass 2 again.
     for issue in review["integration"]:
-        # two is the set of the files the issue names.
+        # two is the set of the files the issue names (the braces are a short for loop that makes a set).
         two = {path for path, _ in places(issue)}
 
-        # one_file is True when fewer than two of them are files of this pull request (`&` keeps what is in both sets): not what pass 2 was asked for, so the comment says it.
+        # one_file is True when fewer than two of them are files of this pull request: not what pass 2 was asked for, so the comment says it.
+        #   set(files)    the paths of the changed files
+        #   two & ...     the files that are in both sets
+        #   len(...) < 2  True when fewer than two are left
         issue["one_file"] = len(two & set(files)) < 2
 
-        # same_files lists the ids of the pass 1 issues in the same files, so a reader can look at them together.
-        issue["same_files"] = [one["id"] for one in review["local"] if one["file"] in two]
+        # same_files starts as an empty list of the ids of pass 1 issues in the same files, so a reader can look at them together.
+        same_files = []
+
+        # We go through the kept issues of pass 1.
+        for one in review["local"]:
+            # If that issue's file is one of the two files, we append its id: "L4".
+            if one["file"] in two:
+                same_files.append(one["id"])
+
+        # We keep the list in the issue, under "same_files".
+        issue["same_files"] = same_files
 
     # We return the merged review.
     return review

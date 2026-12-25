@@ -36,20 +36,32 @@ def count_words(words: list[str]) -> list[str]:
 
 #   Bad practice: Resending the whole batch pays again for 180 good answers, and the long files fail again because nothing about them changed.
 
-# We define retry(): it sends only the requests that failed, each with its fix, as a new batch, reads the results in and returns the ended batch.
+# retry(): sends only the requests that failed, each with its fix, as a new batch, and reads its results in.
+#   def retry(...)        makes a function with this name; main() below
+#                         calls it after the first batch
+#   client                input: the connection to the API: the pretend
+#                         one, or the real client with --live
+#   night: Night          input: the night, with the first batch's tries
+#   requests: list[dict]  input: the retry's requests, 41 of them, from
+#                         night.next_batch()
+#   log=print             where the log goes; print when it is left out
+#   returns               the ended batch, so the caller can print its
+#                         counts
 def retry(client, night: Night, requests: list[dict], log=print):
     # Step 6:
 
-    # client.messages.batches.create() sends the retry batch; only the failed requests are in it.
+    # We send the retry batch with client.messages.batches.create(); only the failed requests are in it.
     batch = client.messages.batches.create(requests=requests)
 
-    # We log the new batch's id.
+    # We log the new batch's id: "msgbatch_pretend_2".
     log(f"    sent: {batch.id} (most end within an hour)")
 
-    # wait(client, batch_id) looks again every minute until the batch has ended.
+    # We call wait(): it looks again every minute until the batch has ended, and gives the ended batch.
     batch = wait(client, batch.id)
 
-    # night.read(results) adds the new tries to the old ones, by custom_id, so both batches count together.
+    # We hand the batch's results to night.read(): it adds the new tries to the old ones, by custom_id, so both batches count together.
+    #   client.messages.batches.results(...)  the results of the ended batch
+    #   night.read(...)                       reads them in by custom_id
     night.read(client.messages.batches.results(batch.id))
 
     # We return the ended batch, so the caller can print its counts.

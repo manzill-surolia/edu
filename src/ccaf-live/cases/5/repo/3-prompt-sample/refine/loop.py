@@ -34,16 +34,34 @@ class Refined:
     rounds: list[dict] = field(default_factory=list)  # what the checks found, round by round
 
 
-# We define refine(): it runs rounds on the same sample, until enough of it passes or no section is left to add, and returns a Refined (-> Refined).
+# refine(): runs rounds on the same sample until enough of it passes, or until no section is left to add.
+#   def refine(...)     makes a function with this name; main() runs it
+#   client              the connection to the model, or scripted replies
+#   sample: list[Pull]  input: the five pull requests, 1005 to 1197
+#   log=quiet           where the log goes; quiet writes it nowhere
+#   -> Refined          returns the last standards, their sections and
+#                       what the checks found in each round
 def refine(client, sample: list[Pull], log=quiet) -> Refined:
     # done starts as a Refined with the team's old standards (BEFORE), no sections and no rounds.
     done = Refined(BEFORE)
 
     # while True repeats the rounds; only a return ends them.
     while True:
-        # We log the round number and what the standards hold: the sections so far (`'s' * (n > 1)` adds the s only for more than one), or "the old standards".
-        log(f"[2] round {len(done.rounds) + 1}: {len(sample)} requests, "
-            + (f"standards with {len(done.sections)} section{'s' * (len(done.sections) > 1)}" if done.sections else "the old standards"))
+        # We write the start of the log line: the round's number and how many requests it sends: "[2] round 1: 5 requests, ".
+        round_line = f"[2] round {len(done.rounds) + 1}: {len(sample)} requests, "
+
+        # If sections were added, the line says how many the standards hold.
+        if done.sections:
+            # We write the number of sections; the s is added only for more than one.
+            #   len(done.sections)  how many sections: 3
+            #   {'s' * (... > 1)}   "s" for more than one; else ""
+            standards_note = f"standards with {len(done.sections)} section{'s' * (len(done.sections) > 1)}"
+        else:
+            # If not, the line says that the old standards are sent.
+            standards_note = "the old standards"
+
+        # We log both parts as one line: "[2] round 2: 5 requests, standards with 3 sections".
+        log(round_line + standards_note)
 
         # try_sample() asks for the tests of every pull request in the sample with done.text and checks them; we append what it found to done.rounds.
         done.rounds.append(try_sample(client, sample, done.text))
@@ -51,7 +69,7 @@ def refine(client, sample: list[Pull], log=quiet) -> Refined:
         # show() logs how many pull requests have good tests and which problem is in which, for the last round ([-1]).
         show(done.rounds[-1], log)
 
-        # If enough(found) says the sample passed, we return done: the batch may be built.
+        # If enough() says the last round passed, we return done: the batch may be built.
         if enough(done.rounds[-1]):
             return done
 
@@ -64,21 +82,44 @@ def refine(client, sample: list[Pull], log=quiet) -> Refined:
         # added starts as an empty list of the sections this round adds.
         added = []
 
-        # by_kind(found) groups the round's problems by kind: own data, repeat, edge case, broken.
+        # We go through the kinds of problem the last round found, from by_kind(): own data, repeat, edge case, broken.
         for kind in by_kind(done.rounds[-1]):
             # RULES.get(kind, []) lists the sections that answer a kind, in order: first the words, then the examples (none for broken).
             sections = RULES.get(kind, [])
 
-            # next() gives the first section not used yet, or None; a kind that comes back despite its words gets the next one.
-            if new := next((name for name in sections if name not in done.sections), None):
-                # We append the section to added.
-                added.append(new)
+            # new starts as None: no section found yet.
+            new = None
 
-                # We log which section answers the kind: [4] for its first section, [5] for the one after it (the examples).
-                log(f"[{4 if new == sections[0] else 5}] {kind} -> add the section \"{new}\"")
-            else:
-                # No section is left for this kind, and we log that.
+            # We go through the kind's sections in order, to find the first one that is not used yet.
+            for name in sections:
+                # If the section is not in the standards yet, it is the one we want: a kind that comes back despite its words gets the next one.
+                if name not in done.sections:
+                    # We keep the section's name in new.
+                    new = name
+
+                    # We stop looking (break): the first unused section is enough.
+                    break
+
+            # If no section is left for this kind, there is nothing to add for it.
+            if not new:
+                # We log that no section is left for the kind.
                 log(f"    {kind} -> no section is left for this")
+
+                # We go on with the next kind (continue).
+                continue
+
+            # We append the section to added.
+            added.append(new)
+
+            # If the section is the kind's first, the log line is marked [4], the words.
+            if new == sections[0]:
+                step_mark = 4
+            else:
+                # If not, it is the one after it, the examples: [5].
+                step_mark = 5
+
+            # We log which section answers the kind: "[4] own data -> add the section "Fixtures"".
+            log(f"[{step_mark}] {kind} -> add the section \"{new}\"")
 
         # No section is left for any problem: more rounds would only cost requests, so we return done.
         if not added:

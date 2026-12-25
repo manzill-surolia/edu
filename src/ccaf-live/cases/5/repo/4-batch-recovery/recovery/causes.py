@@ -26,6 +26,9 @@ SERVER_ERRORS = ("api_error", "overloaded_error", "timeout_error", "rate_limit_e
 STOPPED = {"max_tokens": CUT_OFF, "model_context_window_exceeded": TOO_LONG}  # the answer isn't whole
 NEARLY = 0.95  # count_tokens is an estimate, so a request just under the window counts as too long
 
+# A function with no inputs that counts a request's input tokens: a number, or None when the API won't count it.
+CountTokens = Callable[[], int | None]
+
 
 @dataclass(frozen=True)
 class Try:
@@ -35,28 +38,42 @@ class Try:
     detail: str = ""  # for the person who has to look
 
 
-# We define judge(): it says what became of one entry's result, as a Try (-> Try); `tokens` counts the input of its request and is called only when needed.
-def judge(result, tokens: Callable[[], int | None], window: int) -> Try:
-    # A request that ran ("succeeded") still has to give a whole answer with tests in it.
+# judge(): says what became of one entry's result, and why there is no test file when there is none.
+#   def judge(...)       makes a function with this name; Night.read()
+#                        in recovery/night.py calls it for each result
+#   result               input: the entry's result: its type, "succeeded"
+#                        or "errored", and the message or the error
+#   tokens: CountTokens  input: counts the input tokens of its request;
+#                        called only when an error needs it
+#   window: int          input: the model's context window, 4000 tokens
+#                        in the pretend API
+#   -> Try               returns a Try: the test file, or the cause
+#                        ("too long") and a detail for a person
+def judge(result, tokens: CountTokens, window: int) -> Try:
+    # If the request ran (result.type is "succeeded"), it still has to give a whole answer with tests in it, so we read that answer.
     if result.type == "succeeded":
         # read_tests() gives the test file and "", or "" and why there is none (a stop_reason such as max_tokens, or what is wrong with the answer).
         code, why = read_tests(result.message)
 
-        # We return a Try with the code; STOPPED.get(why, why) turns max_tokens into CUT_OFF and model_context_window_exceeded into TOO_LONG, and keeps any other reason as it is.
+        # We return a Try with the code and the cause in our own words, when there is one.
+        #   Try(code, ...)         the test file, or "" when there is none
+        #   STOPPED.get(why, why)  "max_tokens" becomes CUT_OFF ("cut off"),
+        #                          model_context_window_exceeded TOO_LONG;
+        #                          any other reason stays as it is
         return Try(code, STOPPED.get(why, why))
 
-    # A result that is neither succeeded nor errored is expired or canceled: that word is the cause.
+    # If the result is neither succeeded nor errored, it expired or was canceled: we return that word as the cause.
     if result.type != "errored":
         return Try(cause=result.type)
 
-    # The error itself sits in result.error.error, with its type and message.
+    # We take the error itself from result.error.error: it has a type and a message.
     error = result.error.error
 
-    # An error of the server side (one of SERVER_ERRORS, such as overloaded_error) gets the cause SERVER_ERROR, with its type as the detail.
+    # If the error is on the server side (one of SERVER_ERRORS, such as overloaded_error), we return the cause SERVER_ERROR, with its type as the detail.
     if error.type in SERVER_ERRORS:
         return Try(cause=SERVER_ERROR, detail=error.type)
 
-    # Any other error but invalid_request_error keeps its own type as the cause and its message as the detail.
+    # If it is any other error but invalid_request_error, we return its own type as the cause and its message as the detail.
     if error.type != "invalid_request_error":
         return Try(cause=error.type, detail=error.message)
 
@@ -66,12 +83,15 @@ def judge(result, tokens: Callable[[], int | None], window: int) -> Try:
 
     # Step 3:
 
-    # tokens() counts the request's input tokens with count_tokens, or gives None when the API won't even count it.
+    # We call tokens(): it counts the request's input tokens with count_tokens, or gives None when the API won't even count it.
     count = tokens()
 
-    # count_tokens is an estimate, so an input over NEARLY (95%) of the window counts as too long already (`:,` writes the numbers with commas).
+    # If the count is over NEARLY (95%) of the window, we return TOO_LONG: count_tokens is an estimate, so a request just under the window counts as too long already.
+    #   count is not None  the API could count it
+    #   window * NEARLY    3800 of a 4000-token window
+    #   {count:,}          the number with commas: "4,496"
     if count is not None and count > window * NEARLY:
         return Try(cause=TOO_LONG, detail=f"{count:,} tokens, the window holds {window:,}")
 
-    # Short enough, and still invalid: something in the request is wrong, so the cause is INVALID and the message says what.
+    # Short enough, and still invalid: something in the request is wrong, so we return the cause INVALID with the API's message.
     return Try(cause=INVALID, detail=error.message)

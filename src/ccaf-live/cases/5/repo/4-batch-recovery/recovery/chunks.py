@@ -35,12 +35,22 @@ def take_apart(source: str) -> tuple[str, list[tuple[str, str]]]:
     return top, public
 
 
-# We define chunks(): it cuts a file into `of` chunks between its functions, the same chunks every time, as a list of Chunk (-> list[Chunk]).
+# chunks(): cuts a file into `of` chunks between its functions, the same chunks every time.
+#   def chunks(...)  makes a function with this name; Night.request()
+#                    and split() call it, and run.py to show the chunks
+#   source: str      input: the whole file, prices/france_freight.py
+#                    of pull request 1064, with 95 functions
+#   of: int          input: how many chunks to make, 3
+#   -> list[Chunk]   returns the chunks in order; each has the names of
+#                    its functions and its text, the top of the file
+#                    first
 def chunks(source: str, of: int) -> list[Chunk]:
-    # take_apart() gives the top of the file (imports, constants, helpers) and the public functions as (name, code) pairs.
+    # We call take_apart(): it gives the top of the file (imports, constants, helpers) and the public functions as (name, code) pairs.
+    #   top, public  fills two names from the pair it returns
     top, public = take_apart(source)
 
-    # Each chunk needs at least one function, so `of` must be from 1 to the number of functions, else we raise a ValueError.
+    # If `of` is not from 1 to the number of functions, we raise a ValueError: each chunk needs at least one function.
+    #   1 <= of <= len(public)  True when of is from 1 to 95
     if not 1 <= of <= len(public):
         raise ValueError(f"{len(public)} functions can't make {of} chunks")
 
@@ -50,26 +60,74 @@ def chunks(source: str, of: int) -> list[Chunk]:
 
     # Step 5:
 
-    # groups starts with one empty chunk; total is the length of all the functions' code (sum()); done counts the length placed so far.
-    groups, total, done = [[]], sum(len(text) for _, text in public), 0
+    # We start groups as a list with one empty chunk in it: the functions of the first chunk go there.
+    groups = [[]]
 
-    # We go through the functions in order; enumerate() gives each one's place i.
+    # We start an empty list for the length of each function's code.
+    lengths = []
+
+    # We go through the functions, a (name, code) pair each; _ is the name, which we don't need here.
+    for _, text in public:
+        # We add the length of its code, len(text), to lengths.
+        lengths.append(len(text))
+
+    # We add the lengths up with sum(): total is the length of all the functions' code.
+    total = sum(lengths)
+
+    # We start done at 0: it counts the length of the code placed in chunks so far.
+    done = 0
+
+    # We go through the functions in order; enumerate() gives each one's place i, from 0.
     for i, piece in enumerate(public):
-        # waiting is the number of chunks not started yet: each one needs a function.
+        # We work out waiting: the number of chunks not started yet, each of which still needs a function.
         waiting = of - len(groups)
 
-        # A new chunk starts when this one has its share of the text, or when the functions left are just enough for the empty ones: we append an empty list.
+        # If the last chunk has a function and one is still waiting, we start a new chunk (an empty list) when this one has its share, or when the functions left are just enough for the waiting chunks.
+        #   groups[-1]                  the last chunk: True when not empty
+        #   done >= total * ...         the chunks so far have their share
+        #   len(public) - i <= waiting  the functions left only just fill
+        #                               the chunks not started yet
         if groups[-1] and waiting and (done >= total * len(groups) / of or len(public) - i <= waiting):
             groups.append([])
 
-        # The function goes into the last chunk.
+        # We put the function, its (name, code) pair, into the last chunk.
         groups[-1].append(piece)
 
         # We add the length of its code (piece[1]) to done.
         done += len(piece[1])
 
-    # Every chunk gets the top of the file first, because all the functions need its imports and constants; the names go in a tuple (the brackets are a short for loop).
-    return [Chunk(tuple(name for name, _ in group), top + "".join(text for _, text in group)) for group in groups]
+    # We start an empty list for the chunks we return.
+    made = []
+
+    # We go through the groups, one chunk's functions each.
+    for group in groups:
+        # We start an empty list for the names of this chunk's functions.
+        names = []
+
+        # We go through the chunk's (name, code) pairs; _ is the code, not needed here.
+        for name, _ in group:
+            # We add the function's name to names.
+            names.append(name)
+
+        # We start an empty list for the code of this chunk's functions.
+        texts = []
+
+        # We go through the chunk's (name, code) pairs again; _ is the name this time.
+        for _, text in group:
+            # We add the function's code to texts.
+            texts.append(text)
+
+        # We make the Chunk: the names as a tuple, and the top of the file first, because all the functions need its imports and constants.
+        #   tuple(names)          the names, fixed: ("area_01", ...)
+        #   top + "".join(texts)  the top, then the functions' code, one
+        #                         after another
+        chunk = Chunk(tuple(names), top + "".join(texts))
+
+        # We append the chunk to made.
+        made.append(chunk)
+
+    # We return the chunks, in order.
+    return made
 
 
 def split(source: str, fits: Callable[[str, int, int], bool], least: int = 2) -> int:

@@ -32,7 +32,14 @@ LEAVE_OUT = ("Depends on the place", "Never report")  # the parts whose ### name
 
 #   Bad practice: Reviewing the diff alone brings back false positives like "Missing error handling" in a route whose errors the middleware already catches.
 
-# We define for_claude(): it reads .claude/CLAUDE.md as the model gets it, without the notes for people and with CONVENTIONS.md put in, as one text (-> str).
+# for_claude(): .claude/CLAUDE.md as the model gets it, one text without the notes for people and with CONVENTIONS.md put in.
+#   def for_claude(...)     makes a function with this name; main() in
+#                           evals/compare.py and the code at the end
+#                           of this file call it; it calls itself
+#                           for the @ line
+#   path: Path = STANDARDS  input: the file to read; when it is left
+#                           out, .claude/CLAUDE.md
+#   -> str                  returns the text: "# Code review standards ..."
 def for_claude(path: Path = STANDARDS) -> str:
     # Step 3:
 
@@ -41,6 +48,11 @@ def for_claude(path: Path = STANDARDS) -> str:
         sys.exit(f"The review standards are not complete: {path.name} is missing. No review without them.")
 
     # re.split() cuts the text at the ``` code examples and keeps them: the even parts are the text between, the odd parts the examples.
+    #   r"(^```.*?^```$)"    a code example; ( ) keep it in the list
+    #   path.read_text(...)  the file's text
+    #   re.S                 lets . match a line break too
+    #   re.M                 lets ^ and $ match at every line
+    #   re.S | re.M          both at once
     parts = re.split(r"(^```.*?^```$)", path.read_text(encoding="utf-8"), flags=re.S | re.M)
 
     # Only the text between the code examples is changed: range(0, len(parts), 2) gives the even places 0, 2, 4 ..., so the examples stay as they are.
@@ -48,7 +60,11 @@ def for_claude(path: Path = STANDARDS) -> str:
         # re.sub() takes out the <!-- --> notes for people, such as the file's header and its Step comment: the model needs the rules only.
         parts[i] = re.sub(r"<!--.*?-->\n?", "", parts[i], flags=re.S)
 
-        # re.sub() replaces the line @../CONVENTIONS.md by that file's text, read by for_claude() itself (the lambda gets the matched name in line[1]), as Claude Code follows an @ line.
+        # re.sub() replaces the line @../CONVENTIONS.md by that file's text, read by for_claude() itself, as Claude Code follows an @ line.
+        #   r"^@(\S+)$"                    a line that is @ and a file name
+        #   lambda line: ...               a small function for each match
+        #   line[1]                        the name: "../CONVENTIONS.md"
+        #   for_claude(path.parent / ...)  that file's text, read alike
         parts[i] = re.sub(r"^@(\S+)$", lambda line: for_claude(path.parent / line[1]), parts[i], flags=re.M)
 
     # We join the parts again and strip() the blank lines at the ends: the one text that build_command() passes in with --append-system-prompt.
@@ -78,7 +94,13 @@ def history() -> list[dict]:
 
 #   Bad practice: Writing rules from a guess adds rules nobody needs and misses the patterns people wave away most, like error handling the middleware already does.
 
-# We define dismissed(): it counts the old review comments people dismissed, per pattern, most often first, as a dict pattern -> count (-> dict[str, int]).
+# dismissed(): counts the old review comments people dismissed, per pattern, most often first.
+#   def dismissed(...)    makes a function with this name; gaps() and
+#                         main() in evals/compare.py call it
+#   comments: list[dict]  input: the old comments of history(),
+#                         {"pattern": "express_middleware", ...}
+#   -> dict[str, int]     returns pattern -> count:
+#                         {"express_middleware": 3, ...}
 def dismissed(comments: list[dict]) -> dict[str, int]:
     # Step 1:
 
@@ -87,15 +109,28 @@ def dismissed(comments: list[dict]) -> dict[str, int]:
 
     # We go through the old comments one by one.
     for item in comments:
-        # Only comments with the outcome "dismissed" count: the "fixed" ones were real bugs, which the review must keep finding; each adds one to its pattern (get() gives 0 the first time).
+        # Only comments with the outcome "dismissed" count: the "fixed" ones were real bugs, which the review must keep finding; each adds one to its pattern.
+        #   counts.get(item["pattern"], 0)  the count so far, or 0
+        #   ... + 1                         one more
         if item["outcome"] == "dismissed":
             counts[item["pattern"]] = counts.get(item["pattern"], 0) + 1
 
-    # sorted() orders the pairs by count, highest first (the key -one[1] is minus the count), and dict() makes them a dict again.
-    return dict(sorted(counts.items(), key=lambda one: -one[1]))
+    # sorted() orders the pairs (pattern, count) by count, highest first, into the list ordered.
+    #   counts.items()       the pairs: ("express_middleware", 3), ...
+    #   key=lambda one: ...  what to sort by, for each pair one
+    #   -one[1]              minus the count, so the highest comes first
+    ordered = sorted(counts.items(), key=lambda one: -one[1])
+
+    # We return the pairs as a dict again with dict(), which keeps their order.
+    return dict(ordered)
 
 
-# We define gaps(): it lists what the standards leave open, where the model would have to guess, one line per gap (-> list[str]).
+# gaps(): lists what the standards leave open, where the model would have to guess, one line per gap.
+#   def gaps(...)  makes a function with this name; main() in
+#                  evals/compare.py and --check below call it
+#   text: str      input: the standards, as for_claude() gives them
+#   -> list[str]   returns one line per gap: "style: no code example";
+#                  [] when there are none
 def gaps(text: str) -> list[str]:
     # rules() cuts the standards into their ## parts and ### rules: {part: {name: its text}}.
     parts = rules(text)
@@ -103,8 +138,18 @@ def gaps(text: str) -> list[str]:
     # report is the "Always report" part (REPORT), or an empty dict when it is missing (get() with a default {}).
     report = parts.get(REPORT, {})
 
-    # leave_out puts the rules of both LEAVE_OUT parts into one dict, name -> text (the braces are a short for loop that makes a dict).
-    leave_out = {name: body for part in LEAVE_OUT for name, body in parts.get(part, {}).items()}
+    # We start an empty dict, leave_out, for the rules of both LEAVE_OUT parts: name -> text.
+    leave_out = {}
+
+    # We go through the two LEAVE_OUT parts, "Depends on the place" and "Never report".
+    for part in LEAVE_OUT:
+        # We take the rules of this part, or an empty dict when the part is missing (get() with a default {}).
+        part_rules = parts.get(part, {})
+
+        # We go through its rules: name is the ### heading, body its text.
+        for name, body in part_rules.items():
+            # We put the rule into leave_out under its name.
+            leave_out[name] = body
 
     #   Good practice: Define in the prompt every category your JSON schema allows: the schema fixes the names the model may answer with, not what each one means.
 
@@ -112,17 +157,41 @@ def gaps(text: str) -> list[str]:
 
     # Step 4:
 
-    # Every category the schema allows (categories()) needs a rule under "Always report"; each one without gets a line in found (the brackets are a short for loop).
-    found = [f"{name}: a category in the schema, but not defined" for name in categories() if name not in report]
+    # We start the list found, one line per gap.
+    found = []
 
-    # The other way round: a rule under "Always report" that the schema doesn't list could never be reported, so we add (+=) a line for each.
-    found += [f"{name}: defined, but not a category in the schema" for name in report if name not in categories()]
+    # We go through every category the schema allows (categories() reads them from the schema).
+    for name in categories():
+        # The mistake would be a category with no rule under "Always report": the model would guess what it covers, so it gets a line.
+        if name not in report:
+            found.append(f"{name}: a category in the schema, but not defined")
 
-    # dismissed(history()) lists the patterns people waved away; each needs a rule under "Depends on the place" or "Never report", else we add a line.
-    found += [f"{name}: people dismiss it, but no rule leaves it out" for name in dismissed(history()) if name not in leave_out]
+    # The other way round: we go through every rule under "Always report".
+    for name in report:
+        # A rule the schema doesn't list (categories() reads it again) could never be reported, so it gets a line.
+        if name not in categories():
+            found.append(f"{name}: defined, but not a category in the schema")
 
-    # Every rule needs a code example, a ``` block in its text, so the model can see on which side a line falls (`report | leave_out` merges the two dicts).
-    found += [f"{name}: no code example" for name, body in (report | leave_out).items() if "```" not in body]
+    # history() reads the old review comments from evals/history.json.
+    comments = history()
+
+    # dismissed() counts the patterns people waved away, most often first.
+    dismissed_patterns = dismissed(comments)
+
+    # We go through those patterns.
+    for name in dismissed_patterns:
+        # A pattern people dismiss needs a rule under "Depends on the place" or "Never report", else it gets a line.
+        if name not in leave_out:
+            found.append(f"{name}: people dismiss it, but no rule leaves it out")
+
+    # We merge the two dicts of rules into one (`report | leave_out`).
+    all_rules = report | leave_out
+
+    # We go through every rule: name is its heading, body its text.
+    for name, body in all_rules.items():
+        # A rule needs a code example, a ``` block, so the model can see on which side a line falls; without one it gets a line.
+        if "```" not in body:
+            found.append(f"{name}: no code example")
 
     # We return the list: empty means no gaps; python -m review.standards --check exits with 1 when there are any.
     return found

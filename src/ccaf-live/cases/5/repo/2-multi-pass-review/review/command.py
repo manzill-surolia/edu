@@ -35,7 +35,14 @@ def build_command(prompt: str, schema: str) -> list[str]:
 
 #   Bad practice: Reading a pass that ran out of turns (error_max_turns) as zero issues shows a file that nobody read as clean in the comment.
 
-# We define why_unfinished(): it gives a reason not to use a run's answer, as text, or None when the answer can be used (-> str | None).
+# why_unfinished(): gives a reason not to use a run's answer, or None when the answer can be used.
+#   def why_unfinished(...)  makes a function with this name;
+#                            Reviewer.ask() in review/multi_pass.py runs it
+#                            on every answer
+#   envelope: object         input: the JSON that claude -p printed:
+#                            {"subtype": "success", "is_error": False,
+#                            "structured_output": {"issues": [...]}}
+#   -> str | None            returns a reason, "error_max_turns", or None
 def why_unfinished(envelope: object) -> str | None:
     # Step 4:
 
@@ -44,6 +51,9 @@ def why_unfinished(envelope: object) -> str | None:
         return "no output"
 
     # Any subtype other than "success" means the run stopped early, for example error_max_turns, so we return that subtype (or "no output" when it is empty).
+    #   envelope.get("subtype")  the subtype, None when it is missing
+    #   ... or "no output"       "no output" when it is empty or None
+    #   str(...)                 makes it a text
     if envelope.get("subtype") != "success":
         return str(envelope.get("subtype") or "no output")
 
@@ -55,6 +65,9 @@ def why_unfinished(envelope: object) -> str | None:
     answer = envelope.get("structured_output")
 
     # If it is not a dict with an "issues" list, we return "no structured_output".
+    #   isinstance(answer, dict)  True when answer is a dict
+    #   answer.get("issues")      its "issues", None when missing
+    #   or                        one failed check is enough
     if not isinstance(answer, dict) or not isinstance(answer.get("issues"), list):
         return "no structured_output"
 
