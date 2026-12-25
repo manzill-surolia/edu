@@ -91,16 +91,37 @@ def for_claude(tools: list[dict]) -> list[dict]:
 
 #   Bad practice: Judging descriptions only by reading them yourself: wording that looks clear to you can still send the model to the wrong tool.
 
-# We define pick_tool(): it sends one message to the model with the given tools and returns the name of the tool it picks (-> str).
+# pick_tool(): sends one message to the model with the given tools and returns the name of the tool it picks.
+#   def pick_tool(...)  makes a function with this name; main() below
+#                       calls it for each test message
+#   client              the connection to the model (or the scripted one)
+#   message: str        input: a test message, "What is the status of
+#                       EX-204?"
+#   tools: list[dict]   input: the tools to choose from, such as TOOLS
+#   -> str              returns the tool's name, "get_expense", or
+#                       "no tool"
 def pick_tool(client, message: str, tools: list[dict]) -> str:
     # Step 4:
 
-    # client.messages.create() sends the message, and for_claude(tools) gives the tools in the Messages API's format.
-    response = client.messages.create(model=MODEL, max_tokens=16000, tools=for_claude(tools),
+    # for_claude(tools) gives the tools in the Messages API's format.
+    api_tools = for_claude(tools)
+
+    # client.messages.create() sends the message with those tools and gives back the model's reply.
+    #   model=MODEL       which model answers
+    #   max_tokens=16000  the reply's upper limit, in tokens
+    #   tools=api_tools   the tools the model may pick from
+    #   messages=[{...}]  one message from the user: the test message
+    response = client.messages.create(model=MODEL, max_tokens=16000, tools=api_tools,
                                       messages=[{"role": "user", "content": message}])
 
-    # next() takes the name of the first tool_use block in response.content, the model's pick, or "no tool" if the model answered in text.
-    return next((b.name for b in response.content if b.type == "tool_use"), "no tool")
+    # We go through the blocks of the reply one at a time, in their order.
+    for block in response.content:
+        # The first block that asks for a tool (type "tool_use") is the model's pick: we return its name and stop looking.
+        if block.type == "tool_use":
+            return block.name
+
+    # No block asked for a tool, so the model answered in text: we return "no tool".
+    return "no tool"
 
 
 def main() -> None:

@@ -21,19 +21,44 @@ from schemas.with_confidence import SCORED
 TARGET = 0.95   # accuracy that accepted values must reach
 MIN_LABELS = 5  # fewer accepted labels than this prove nothing. Use far more for real decisions
 
+# ValueRows: a list of value rows, one dict per value read from a paper.
+ValueRows = list[dict]
+
+# AcceptedAndQueue: two lists of rows, the accepted values, then the queue.
+AcceptedAndQueue = tuple[ValueRows, ValueRows]
+
+# Segment: one document type and one field, ("narrative", "sample_size").
+Segment = tuple[str, str]
+
+# Measurement: the overall accuracy, the weakest segment, its accuracy.
+Measurement = tuple[float, Segment, float]
+
 
 #   Good practice: set a separate confidence threshold for each document type and field from labelled data, and always send a segment where no score is safe to a person.
 
 #   Bad practice: one threshold for everything: where the model is wrong with high confidence, its wrong values pass without review.
 
-# We define threshold(): from one segment's labelled rows, it returns the lowest confidence from which the accepted values are right often enough, or None if there is none (-> float | None).
+# threshold(): the lowest confidence from which one segment's accepted values are right often enough, or None if there is none.
+#   def threshold(...)  makes a function with this name; set_thresholds()
+#                       calls it once for each segment
+#   rows: list[dict]    input: one segment's labelled values, such as the
+#                       sample_size values of the narrative papers
+#   -> float | None     returns the threshold, such as 0.9, or None
 def threshold(rows: list[dict]) -> float | None:
     # Step 4:
 
-    # We try each confidence that occurs in the rows as a limit, from the lowest up (the braces make a set, so each score comes once, and sorted() puts them in order).
+    # We try each confidence that occurs in the rows as a limit, from the lowest up.
+    #   {r["confidence"] for r in rows}  a set: each score in the rows once
+    #   sorted(...)                      the scores in a list, lowest first
     for limit in sorted({r["confidence"] for r in rows}):
-        # The values a person would skip at this limit: those scored at or above it (the brackets are a short for loop).
-        accepted = [r for r in rows if r["confidence"] >= limit]
+        # We start an empty list for the values a person would skip at this limit.
+        accepted = []
+
+        # We go through the segment's values one by one.
+        for r in rows:
+            # If the value is scored at or above the limit, we append it to accepted: nobody would check it.
+            if r["confidence"] >= limit:
+                accepted.append(r)
 
         # The first limit with at least MIN_LABELS accepted values, TARGET (95%) of them right by accuracy(accepted), is the threshold.
         if len(accepted) >= MIN_LABELS and accuracy(accepted) >= TARGET:
@@ -47,10 +72,19 @@ def set_thresholds(rows: list[dict]) -> dict[tuple[str, str], float | None]:
     return {(kind, field): threshold(segment(rows, kind, field)) for kind in KINDS for field in SCORED}
 
 
-# We define route(): it splits the new values into the accepted ones and the ones a person checks, using each segment's threshold in limits (-> tuple[list[dict], list[dict]]).
-def route(rows: list[dict], limits: dict) -> tuple[list[dict], list[dict]]:
-    # Both lists start empty.
-    accepted, queue = [], []
+# route(): splits the new values into the ones accepted and the ones a person checks, by each segment's threshold.
+#   def route(...)       makes a function with this name; main() calls it
+#   rows: list[dict]     input: the new values, one row each, such as the
+#                        sample_size of a narrative paper, scored 0.9
+#   limits: dict         input: each (kind, field) -> its threshold, from
+#                        set_thresholds(); None where no score is safe
+#   -> AcceptedAndQueue  returns two lists: accepted, then the queue
+def route(rows: list[dict], limits: dict) -> AcceptedAndQueue:
+    # We start an empty list for the values accepted without review.
+    accepted = []
+
+    # We start an empty list, queue, for the values a person checks.
+    queue = []
 
     #   Good practice: route review value by value, not record by record: a value below its segment's threshold goes to a person, and the others are accepted.
 
@@ -60,11 +94,15 @@ def route(rows: list[dict], limits: dict) -> tuple[list[dict], list[dict]]:
 
     # We go through the values one by one.
     for r in rows:
-        # limits[kind, field] is the threshold set_thresholds(rows) found for this value's segment, or None.
+        # We look up the threshold that set_thresholds() found for this value's segment, its (kind, field), or None.
         limit = limits[r["kind"], r["field"]]
 
-        # The value is appended to accepted only with a threshold and a confidence at or above it; everything else joins the queue for a person (`a if … else b` picks the list).
-        (accepted if limit is not None and r["confidence"] >= limit else queue).append(r)
+        # If the segment has a threshold and the value is scored at or above it, we append the value to accepted.
+        if limit is not None and r["confidence"] >= limit:
+            accepted.append(r)
+        else:
+            # If not, the value joins the queue: where no score is safe (None), a person checks every value.
+            queue.append(r)
 
     # We return both lists.
     return accepted, queue
@@ -74,17 +112,27 @@ def route(rows: list[dict], limits: dict) -> tuple[list[dict], list[dict]]:
 
 #   Bad practice: cutting human review because the overall accuracy looks high: 97% right overall can hide a segment that is only 50% right.
 
-# We define measure(): it returns the accuracy of the accepted values, then the weakest segment and its accuracy (-> tuple[float, tuple[str, str], float]).
-def measure(accepted: list[dict]) -> tuple[float, tuple[str, str], float]:
+# measure(): how right the accepted values are, overall and in their weakest segment.
+#   def measure(...)      makes a function with this name; main() calls it
+#   accepted: list[dict]  input: the values accepted without review, such
+#                         as the funder of one table paper, scored 0.95
+#   -> Measurement        returns three: the overall accuracy, the
+#                         weakest segment and that segment's accuracy
+def measure(accepted: list[dict]) -> Measurement:
     # Step 6:
 
     # by_segment(accepted) gives the accuracy of each document type and field among the accepted values.
     split = by_segment(accepted)
 
-    # The weakest segment is the one with the lowest accuracy: min() compares the segments by their value in split (key=split.get).
+    # The weakest segment is the one with the lowest accuracy: min() picks it.
+    #   min(split, ...)  the segment with the smallest value
+    #   key=split.get    compares segments by their accuracy in split
     weakest = min(split, key=split.get)
 
-    # We return the overall accuracy from accuracy(accepted), then the weakest segment and its own accuracy.
+    # We return three values at once: the overall accuracy, then the weakest segment and its own accuracy.
+    #   accuracy(accepted)  the share of all accepted values that is right
+    #   weakest             the segment: ("narrative", "sample_size")
+    #   split[weakest]      the share right in that segment alone
     return accuracy(accepted), weakest, split[weakest]
 
 

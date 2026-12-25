@@ -11,12 +11,25 @@ from extraction.scoring import same
 from papers.corpus import KINDS
 from schemas.with_confidence import SCORED, SCORED_TOOL
 
+# Segment: one document type and one field, ("narrative", "sample_size").
+Segment = tuple[str, str]
+
+# ShareBySegment: each segment -> the share of its values that is right.
+ShareBySegment = dict[Segment, float]
+
 
 #   Good practice: compare the model's confidence scores with answers a person labelled before you act on them; a score is the model's own estimate, not a measured hit rate.
 
 #   Bad practice: reading a confidence of 0.98 as "right 98 times in 100" without labels: the model can be wrong with high confidence, and nothing shows it.
 
-# We define read_values(): it extracts every paper and returns one row per scored field: the value, its confidence, and whether it matches the person's label (-> list[dict]).
+# read_values(): extracts every paper and gives one row per scored field: the value, its confidence, and whether it matches the person's label.
+#   def read_values(...)  makes a function with this name; main() in
+#                         review/routing.py calls it for set A and set B
+#   client                input: the connection to the model
+#   papers: list[dict]    input: the papers, each with its text and its
+#                         labels ("gold"), such as a narrative paper
+#   -> list[dict]         returns one row per value: {"paper": ...,
+#                         "field": "sample_size", "confidence": 0.9, ...}
 def read_values(client, papers: list[dict]) -> list[dict]:
     # Step 2:
 
@@ -25,15 +38,34 @@ def read_values(client, papers: list[dict]) -> list[dict]:
 
     # We go through the labelled papers one by one.
     for paper in papers:
-        # extract(client, content, tool=SCORED_TOOL) asks for the record with a confidence for each field.
+        # extract() sends the paper's text to the model with SCORED_TOOL and gets the record with a confidence for each field, or None.
+        #   ask(paper["text"])  the request: the paper's text and what to do
+        #   tool=SCORED_TOOL    the tool whose input is the scored record
         found = extract(client, ask(paper["text"]), tool=SCORED_TOOL)
 
         # We go through the fields that carry a score (SCORED).
         for field in SCORED:
-            # We take the field's value and its confidence; with no record at all (`a if … else b`), the value is None with confidence 0.0.
-            value, score = (found[field], found["confidence"][field]) if found else (None, 0.0)
+            # If a record came back, we read the field and its score from it.
+            if found:
+                # We take the field's value from the record.
+                value = found[field]
+
+                # We take the record's confidence scores, one per field in SCORED.
+                confidences = found["confidence"]
+
+                # We take this field's score from them.
+                score = confidences[field]
+            else:
+                # With no record at all, we set the value to None.
+                value = None
+
+                # We set its confidence, score, to 0.0.
+                score = 0.0
 
             # same(field, value, label) from extraction/scoring.py marks the value right or wrong against the person's label; with no record it is wrong.
+            #   found is not None     a record came back
+            #   and same(...)         only then is the value compared
+            #   paper["gold"][field]  the person's label for the field
             right = found is not None and same(field, value, paper["gold"][field])
 
             # We append one row: the paper, its document type, the field, the value, its confidence and whether it was right.
@@ -57,12 +89,30 @@ def segment(rows: list[dict], kind: str, field: str) -> list[dict]:
 
 #   Bad practice: reporting one overall number: 95% right overall can hide a field, such as a sample size told in a sentence, that is right only 40% of the time.
 
-# We define by_segment(): it returns the accuracy of each segment, one document type and one field, as a dict keyed by (kind, field).
-def by_segment(rows: list[dict]) -> dict[tuple[str, str], float]:
+# by_segment(): the accuracy of each segment, one document type and one field.
+#   def by_segment(...)  makes a function with this name; measure() and
+#                        main() in review/routing.py call it
+#   rows: list[dict]     input: value rows from read_values()
+#   -> ShareBySegment    returns each (kind, field) -> its share right,
+#                        such as ("narrative", "sample_size") -> 0.4
+def by_segment(rows: list[dict]) -> ShareBySegment:
     # Step 3:
 
-    # For every type in KINDS and field in SCORED, segment(rows, kind, field) picks that segment's rows and accuracy(rows) gives the share right (the braces build a dict in a short for loop).
-    return {(kind, field): accuracy(segment(rows, kind, field)) for kind in KINDS for field in SCORED}
+    # We start an empty dict: each segment, (kind, field), will lead to the share of its values that is right.
+    shares = {}
+
+    # We go through the document types in KINDS.
+    for kind in KINDS:
+        # For each type, we go through the fields in SCORED.
+        for field in SCORED:
+            # segment() picks the rows of this type and field.
+            segment_rows = segment(rows, kind, field)
+
+            # accuracy() gives the share of them that is right, and we file it under (kind, field).
+            shares[(kind, field)] = accuracy(segment_rows)
+
+    # We return the share right of every segment.
+    return shares
 
 
 def table(cells: dict[tuple[str, str], str]) -> str:

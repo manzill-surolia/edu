@@ -26,7 +26,18 @@ def same(field: str, value, label) -> bool:
 
 #   Bad practice: one pass or fail per document: it says something broke, not which field the next example or prompt change has to fix.
 
-# We define wrong_fields(): it compares a record (found) with the person's label (gold) and returns the names of the fields that don't match (-> list[str]).
+# wrong_fields(): the fields where a record differs from the person's label.
+#   def wrong_fields(...)    makes a function with this name;
+#                            correct_fields() in few_shot.py and the
+#                            tests call it
+#   found: dict | None       input: the record the model gave, or None
+#                            when no record came back
+#   gold: dict               input: the record a person wrote for the
+#                            same paper, its label
+#   fields: tuple[str, ...]  input: the fields to compare: SCORED,
+#                            ("study_type", "published", ...)
+#   -> list[str]             returns the names of the wrong fields,
+#                            in the order of fields: ["sample_size"]
 def wrong_fields(found: dict | None, gold: dict, fields: tuple[str, ...]) -> list[str]:
     # Step 2:
 
@@ -34,5 +45,14 @@ def wrong_fields(found: dict | None, gold: dict, fields: tuple[str, ...]) -> lis
     if found is None:
         return list(fields)
 
-    # Otherwise same(field, value, label) compares each field, and we keep those that don't match: null matches only null, and citations match in any order (the brackets are a short for loop).
-    return [f for f in fields if not same(f, found[f], gold[f])]
+    # We start an empty list for the fields that don't match.
+    wrong = []
+
+    # We go through the fields one at a time, in their order.
+    for field in fields:
+        # same(field, value, label) compares one field: null matches only null, and citations match in any order; if it doesn't match, we append the field.
+        if not same(field, found[field], gold[field]):
+            wrong.append(field)
+
+    # We return the names of the fields that don't match.
+    return wrong
