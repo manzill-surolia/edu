@@ -27,26 +27,63 @@ STEP = {"explore": 2, "plan": 3, "direct": 4}  # the step in this page that chos
 
 #   Bad practice: judging a ticket by its title, such as "replace the request package": it touches 4 files, and the model starts editing without a plan.
 
-# We define files_using(): it returns the code files in src/ and legacy/ that contain the needle, as paths from the project's root.
+# files_using(): finds the code files in src/ and legacy/ that contain the needle, as paths from the project's root.
+#   def files_using(...)  makes a function with this name; main() and
+#                         tests/test_plan_or_direct.py run it
+#   needle: str           input: the text to look for: from "request"
+#   -> list[str]          returns the files, sorted: ["src/api/quotes.ts"]
 def files_using(needle: str) -> list[str]:
     # Step 1:
 
-    # rglob("*") finds every file in src/ and legacy/, and we keep those whose suffix is in CODE (.ts, .tsx, .js) (the brackets are a short for loop).
-    code = [p for folder in ("src", "legacy") for p in (PROJECT / folder).rglob("*") if p.suffix in CODE]
+    # We start an empty list for the code files.
+    code = []
 
-    # We read each file with read_text and keep those that contain the needle, such as the import line from "request" for PAR-102, sorted, as paths from the project's root.
-    return sorted(p.relative_to(PROJECT).as_posix() for p in code if needle in p.read_text(encoding="utf-8"))
+    # We go through the two folders, src and legacy, one at a time.
+    for folder in ("src", "legacy"):
+        # rglob("*") finds every file in the folder (PROJECT / folder) and in the folders inside it.
+        for path in (PROJECT / folder).rglob("*"):
+            # If the file's suffix is in CODE (.ts, .tsx, .js), we keep it; any other file is left out.
+            if path.suffix in CODE:
+                code.append(path)
+
+    # We start an empty list for the files that contain the needle.
+    found = []
+
+    # We go through the code files one at a time.
+    for path in code:
+        # We read the file's text with read_text.
+        text = path.read_text(encoding="utf-8")
+
+        # If the needle, such as the import line from "request" for PAR-102, is not in the text, this file doesn't take part in the change: continue goes on to the next one.
+        if needle not in text:
+            continue
+
+        # We make the file's path from the project's root: src/shared/http.ts.
+        relative = path.relative_to(PROJECT)
+
+        # We add it as text, with / between the folders (as_posix()), on every system.
+        found.append(relative.as_posix())
+
+    # We return the files sorted by name, so the run prints them in the same order every time.
+    return sorted(found)
 
 
 #   Good practice: send questions that change no code to the Explore subagent: it is read-only, reads for meaning, and keeps the files it opens out of your context.
 
 #   Bad practice: asking such a question in your main session, or with a text search: the files read fill your context, and a search misses what only reading finds.
 
-# We define choose(): it returns (-> tuple) the mode to start in and the reason; one sign is enough for a plan.
+# choose(): picks the mode to start a ticket in, and says why; one sign is enough for a plan.
+#   def choose(...)     makes a function with this name; main() and
+#                       tests/test_plan_or_direct.py run it
+#   ticket: dict        input: a ticket from demo/tickets.json:
+#                       {"id": "PAR-103", "change": True, ...}
+#   files: list[str]    input: the files that use it: ["src/api/quotes.ts"]
+#   -> tuple[str, str]  returns the mode and the reason:
+#                       "plan", "undecided: in memory or in Redis ..."
 def choose(ticket: dict, files: list[str]) -> tuple[str, str]:
     # Step 2:
 
-    # If the ticket asks for no change (not ticket["change"]), it is a question, so we return "explore" and the reason.
+    # If the ticket asks for no change (not ticket["change"]), it is a question, so we return "explore" and the reason: there is nothing to plan or edit.
     if not ticket["change"]:
         return "explore", "a question, no change"
 
@@ -56,13 +93,20 @@ def choose(ticket: dict, files: list[str]) -> tuple[str, str]:
 
     # Step 3:
 
-    # If MANY files or more change (len(files) >= MANY), the first sign says how many change together; otherwise signs starts empty (`if … else`).
-    signs = [f"{len(files)} files change together"] if len(files) >= MANY else []
+    # If MANY files or more change (len(files) >= MANY, 4 here), the first sign says how many change together: so many edits are best agreed on first.
+    if len(files) >= MANY:
+        signs = [f"{len(files)} files change together"]
+    else:
+        # If not, signs starts empty.
+        signs = []
 
-    # We add (+=) one sign for each open choice in ticket["open_choices"], such as "in memory or in Redis": a decision a person makes before any edit.
+    # We add (+=) one sign for each open choice in ticket["open_choices"], such as "in memory or in Redis": a decision a person makes before any edit (the brackets are a short for loop).
     signs += [f"undecided: {choice}" for choice in ticket["open_choices"]]
 
     # If there is any sign at all, we return "plan", and the signs, joined one per line, are the reason the run prints.
+    #   "plan"             the mode
+    #   "...".join(signs)  the signs, each on a line of its own, after a
+    #                      line break and six spaces
     if signs:
         return "plan", "\n      ".join(signs)
 
@@ -80,7 +124,12 @@ def choose(ticket: dict, files: list[str]) -> tuple[str, str]:
 
 #   Bad practice: assuming plan mode is on without looking: one Shift+Tab too few leaves you in auto-accept edits, where Claude Code changes files without asking.
 
-# We define what_to_type(): it returns the claude command to type for the chosen mode and one ticket.
+# what_to_type(): the claude command to type for the chosen mode and one ticket.
+#   def what_to_type(...)  makes a function with this name; main() and
+#                          tests/test_plan_or_direct.py run it
+#   mode: str              input: the mode choose() picked: "plan"
+#   ticket: dict           input: one ticket: {"id": "PAR-102", ...}
+#   -> str                 returns the command, as text
 def what_to_type(mode: str, ticket: dict) -> str:
     # Step 5:
 
@@ -103,12 +152,19 @@ def what_to_type(mode: str, ticket: dict) -> str:
 
 #   Bad practice: approving a plan unread, or implementing it in a new session: the first lets mistakes through, the second loses the investigation behind the plan.
 
-# We define after_the_plan(): it returns what to do once the planned tickets have their plans.
+# after_the_plan(): what to do once the planned tickets have their plans.
+#   def after_the_plan(...)  makes a function with this name; main() runs it
+#   planned: list[str]       input: the tickets that got a plan:
+#                            ["PAR-102", "PAR-103"]
+#   -> str                   returns the steps, on three lines
 def after_the_plan(planned: list[str]) -> str:
     # Step 6:
 
-    # We return one text: the planned tickets joined with ", ", then the steps: read the plan, correct it (Ctrl+G opens it in your editor), approve it.
-    return (f"after a plan ({', '.join(planned)}):\n      read it, correct it (Ctrl+G opens it in your editor)\n"
+    # We join the planned tickets with ", ": "PAR-102, PAR-103".
+    tickets = ", ".join(planned)
+
+    # We return one text: the planned tickets, then the steps: read the plan, correct it (Ctrl+G opens it in your editor), approve it.
+    return (f"after a plan ({tickets}):\n      read it, correct it (Ctrl+G opens it in your editor)\n"
             "      approve it: Claude leaves plan mode and edits")
 
 

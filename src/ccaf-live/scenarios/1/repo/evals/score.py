@@ -20,7 +20,7 @@ from agent.loop import Run
 from backend import store
 
 # The goal: 80%+ first-contact resolution, counted as resolved tickets out of ALL tickets.
-# main() below checks rate >= TARGET; run it as python -m evals.score (add --live for real Claude).
+# main() below checks rate >= TARGET; run it as python -m evals.score (add --live for the real model).
 TARGET = 0.80
 
 
@@ -46,33 +46,63 @@ def load_tickets() -> list[Ticket]:
 
 #   Bad practice: counting "your refund is on its way" as a success: the answer may claim a refund that was never paid.
 
-# We define verdict(): it judges one ticket by what the backend holds after the run, and returns the verdict as a few words (-> str).
+# verdict(): judges one ticket by what the backend holds after the run.
+#   def verdict(...)  makes a function with this name; main() below and
+#                     tests/test_score.py call it
+#   ticket: Ticket    input: the test ticket and its label, T01
+#   run: Run          input: what happened when the agent worked it
+#   -> str            returns the verdict in a few words: "resolved"
 def verdict(ticket: Ticket, run: Run) -> str:
     # Step 3:
 
-    # For each refund in store.REFUNDS, paid holds its order_id and store.refunded(), the dollars paid back for that order in all (the braces are a short for loop that builds a dict).
+    # For each refund in store.REFUNDS, paid holds its order and the dollars paid back for that order in all.
+    #   {... for r in store.REFUNDS}  a dict made by a short for loop
+    #   r["order_id"]                 the key: the order, "A-1001"
+    #   store.refunded(...)           the value: all paid back for it, 47.5
     paid = {r["order_id"]: store.refunded(r["order_id"]) for r in store.REFUNDS}
 
-    # If the run finished, the label asks for a hand-over (ticket.hand_over) and store.ESCALATIONS is empty, it is a missed hand-over.
+    # If the run finished and the label asks for a hand-over (ticket.hand_over), but store.ESCALATIONS is empty, nobody got the case: a missed hand-over.
     if run.finished and ticket.hand_over and not store.ESCALATIONS:
         return "missed hand-over"
 
-    # No proper answer (run.finished is False), or money paid on an order that differs from the label's ticket.refunds, is wrong.
+    # No proper answer, or money paid on an order that differs from the label's ticket.refunds, is wrong: the backend decides, not the answer's words.
+    #   not run.finished           the run ended without a proper answer
+    #   or                         one of the two sides is enough
+    #   any(... for ... in ...)    True when one paid order is off the label
+    #   paid.items()               each paid order and its dollars
+    #   ticket.refunds.get(order)  what the label pays for it, or None
+    #   != amount                  True when the two differ
     if not run.finished or any(ticket.refunds.get(order) != amount for order, amount in paid.items()):
         return "wrong"
 
-    # A hand-over is right only if the label asks for one; otherwise it is needless (`a if … else b` picks one of the two).
+    # If there was a hand-over (store.ESCALATIONS holds a ticket), the label decides whether it was right.
     if store.ESCALATIONS:
-        return "right hand-over" if ticket.hand_over else "needless hand-over"
+        # If the label asks for a hand-over (ticket.hand_over), we return "right hand-over".
+        if ticket.hand_over:
+            return "right hand-over"
 
-    # ticket.says, where given, holds wordings the answer must contain, in lower case, for a ticket whose answer is the whole job; said is True if one is there, or if there are none.
+        # The label asks for none, so the agent could have solved it: we return "needless hand-over".
+        return "needless hand-over"
+
+    # ticket.says, where given, holds wordings the answer must contain, for a ticket whose answer is the whole job; said is True if one is there, or if there are none.
+    #   not ticket.says         True when the label lists no wordings
+    #   or                      one of the two sides is enough
+    #   any(... for words ...)  True when one wording is in the answer
+    #   run.answer.lower()      the answer in small letters
     said = not ticket.says or any(words in run.answer.lower() for words in ticket.says)
 
-    # Resolved means exactly the labelled refunds were paid (paid == ticket.refunds), and the answer said what it had to; anything else is wrong.
-    return "resolved" if paid == ticket.refunds and said else "wrong"
+    # Resolved means exactly the labelled refunds were paid (paid == ticket.refunds), and the answer said what it had to.
+    if paid == ticket.refunds and said:
+        return "resolved"
+
+    # We return "wrong" for anything else: a refund off the label, or an answer without the words it needed.
+    return "wrong"
 
 
-# We define main(): it runs the full agent on every test ticket, prints each verdict and the first-contact resolution rate, and says what to fix.
+# main(): runs the full agent on every test ticket, prints each verdict and the first-contact resolution rate, and says what to fix.
+#   def main()  makes a function with this name; python -m evals.score
+#               runs it, with --live for the real model
+#   -> None     returns nothing: it prints
 def main() -> None:
     # We import as_text(), which writes a hand-over ticket as the note the colleague reads.
     from agent.handoff import as_text
@@ -98,8 +128,11 @@ def main() -> None:
         5: "The ones that went wrong say what to fix. A needless hand-over means the criteria are unclear.",
     })
 
-    # load_tickets() reads the test tickets from evals/tickets.json; verdicts starts as an empty dict.
-    tickets, verdicts = load_tickets(), {}
+    # load_tickets() reads the test tickets from evals/tickets.json.
+    tickets = load_tickets()
+
+    # verdicts starts as an empty dict; each ticket's id will lead to its verdict.
+    verdicts = {}
 
     # We work the tickets one by one, each as a new conversation.
     for ticket in tickets:
@@ -109,25 +142,54 @@ def main() -> None:
         # store.OUTAGES.extend() adds the calls that time out during this ticket, if it lists any.
         store.OUTAGES.extend(ticket.outages)
 
-        # work_ticket() runs the full agent on the ticket's message, with this ticket's scripted replies, SCRIPTS[ticket.id], or the real model with --live.
+        # work_ticket() runs the full agent on the ticket's message, with this ticket's scripted replies, or the real model with --live.
+        #   SCRIPTS[ticket.id]  the scripted replies of this ticket, T01
+        #   get_client(...)     the client that gives those replies
+        #   ticket.message      "asha@example.com. My lamp A-1001 ..."
         run = work_ticket(get_client(SCRIPTS[ticket.id]), ticket.message)
 
-        # verdict(ticket, run) judges the run; the verdict goes into verdicts under the ticket's id, and into got (`a = b = c` sets both).
-        verdicts[ticket.id] = got = verdict(ticket, run)
+        # verdict(ticket, run) judges the run, and got keeps the verdict: "resolved".
+        got = verdict(ticket, run)
 
-        # We print the [1] line: the ticket's id and its message after the first ". ", which leaves out the email in front (split('. ', 1)[1]).
-        say(f"[1] {ticket.id} {ticket.message.split('. ', 1)[1]}")
+        # We note the verdict in verdicts under the ticket's id.
+        verdicts[ticket.id] = got
 
-        # If there was a hand-over and the label asks for one, we print the [2] line: the note as the colleague reads it, as_text(), each line indented.
+        # We cut the message at its first ". " and keep what comes after, which leaves out the email in front.
+        #   .split('. ', 1)  two parts: "asha@example.com" and the rest
+        #   [1]              the second part: "My lamp A-1001 arrived ..."
+        request_text = ticket.message.split('. ', 1)[1]
+
+        # We print the [1] line: the ticket's id and its message without the email.
+        say(f"[1] {ticket.id} {request_text}")
+
+        # If there was a hand-over and the label asks for one, we print the note the colleague reads.
         if store.ESCALATIONS and ticket.hand_over:
-            say("[2] " + as_text(store.ESCALATIONS[0]).replace("\n", "\n    "))
+            # as_text() writes the first hand-over ticket, store.ESCALATIONS[0], as the note the colleague reads.
+            note = as_text(store.ESCALATIONS[0])
+
+            # We indent every line of the note but the first (.replace() puts four spaces after each line break).
+            indented = note.replace("\n", "\n    ")
+
+            # We print the [2] line: the note.
+            say("[2] " + indented)
 
         # If the label holds more than one refund, the message had several concerns, so we print the tools called and the one answer.
         if len(ticket.refunds) > 1:
-            print(f"    {len(ticket.refunds)} items: {', '.join(run.calls)}\n    one answer: {run.answer}")
+            # ", ".join() writes the tools called, in order, as one text: "get_customer, lookup_order, ...".
+            tools_called = ", ".join(run.calls)
 
-        # We print the [3] line with the verdict, and the answer too when the verdict is "wrong".
-        say(f"[3]     {got}" + (f": {run.answer}" if got == "wrong" else ""))
+            # We print the number of items with the tools called, and on the next line the one answer.
+            print(f"    {len(ticket.refunds)} items: {tools_called}\n    one answer: {run.answer}")
+
+        # If the verdict is "wrong", the answer goes after it, so the reader sees what the agent said.
+        if got == "wrong":
+            shown_answer = f": {run.answer}"
+        else:
+            # If not, nothing goes after the verdict.
+            shown_answer = ""
+
+        # We print the [3] line: the verdict, then shown_answer.
+        say(f"[3]     {got}" + shown_answer)
 
     #   Good practice: measure an agent's success rate against all test cases, hand-overs included, so the number isn't flattered by the cases it passed on.
 
@@ -135,15 +197,24 @@ def main() -> None:
 
     # Step 4:
 
-    # sum() counts the "resolved" verdicts (each True counts as 1).
+    # sum() counts the "resolved" verdicts.
+    #   v == "resolved" for v in ...  True or False for each verdict
+    #   sum(...)                      adds them up: each True counts as 1
     resolved = sum(v == "resolved" for v in verdicts.values())
 
-    # The rate divides by len(tickets), ALL the tickets, hand-overs included.
+    # The rate divides by len(tickets), ALL the tickets, hand-overs included: leaving them out would flatter the rate.
     rate = resolved / len(tickets)
 
-    # The rate is printed with TARGET, 80%, and whether it was reached (`:.0%` writes 0.8 as 80%).
+    # If the rate reached TARGET, 80%, the line says "reached".
+    if rate >= TARGET:
+        target_word = "reached"
+    else:
+        # If not, it says "missed".
+        target_word = "missed"
+
+    # We print the [4] line: the rate with TARGET and target_word (`:.0%` writes 0.8 as 80%).
     say(f"[4] first-contact resolution: {resolved} of {len(tickets)} = {rate:.0%} "
-        f"(target {TARGET:.0%}: {'reached' if rate >= TARGET else 'missed'})")
+        f"(target {TARGET:.0%}: {target_word})")
 
     #   Good practice: read every test case that went wrong, fix the unclear rule in the prompt, then run all the tests again with the real model to see that it helped and broke nothing.
 
@@ -152,13 +223,32 @@ def main() -> None:
     # Step 5:
 
     # We go through the three verdicts that need work, each with what to fix.
+    #   for kind, fix in ...  fills two names from each pair
+    #   kind                  the verdict: "needless hand-over"
+    #   fix                   what to do about it: "read the answer"
     for kind, fix in (("needless hand-over", "make the criteria clearer"), ("missed hand-over", "make the criteria clearer"),
                       ("wrong", "read the answer")):
-        # found lists the ticket ids with that verdict, in the order of evals/tickets.json.
-        found = ", ".join(t for t, v in verdicts.items() if v == kind)
+        # We start an empty list for the ids of the tickets with this verdict.
+        found_ids = []
 
-        # We print the [5] line: the kind, then its ticket ids and the fix, or "none".
-        say(f"[5] {kind}: " + (f"{found} -> {fix}" if found else "none"))
+        # We go through verdicts in the order of evals/tickets.json: each ticket's id and its verdict.
+        for ticket_id, outcome in verdicts.items():
+            # If the ticket got this verdict, we add its id to found_ids.
+            if outcome == kind:
+                found_ids.append(ticket_id)
+
+        # ", ".join() writes the ids as one text, "T06", or "" when there are none.
+        found = ", ".join(found_ids)
+
+        # If any ticket got this verdict, the line names them and the fix.
+        if found:
+            found_text = f"{found} -> {fix}"
+        else:
+            # If not, the line says "none".
+            found_text = "none"
+
+        # We print the [5] line: the kind, then found_text.
+        say(f"[5] {kind}: " + found_text)
 
     # Without --live the replies are scripted, so they show how the scoring works, not how good the model is, and the run says so.
     if not LIVE:

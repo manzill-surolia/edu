@@ -40,11 +40,18 @@ FINDINGS = json_format(findings={"type": "array", "items": obj(
 
 #   Bad practice: trusting a claim because it comes with a quote and a link: the quote can be made up, and a false claim reaches the report looking well sourced.
 
-# We define problem_with(): it returns what is wrong with one finding, or None when its url, date and excerpt all match the source (-> str | None).
+# problem_with(): says what is wrong with one finding, or None when its url, date and excerpt all match the source.
+#   def problem_with(...)  makes a function with this name; collect() below
+#                          runs it on every record a subagent returns
+#   finding: dict          input: one record, with its claim, excerpt,
+#                          url "https://example.org/street-trees-afternoon"
+#                          and published "2025-06-12"
+#   -> str | None          returns the problem, "unknown url", or None
+#                          when the finding holds up
 def problem_with(finding: dict) -> str | None:
     # Step 2:
 
-    # library.source_at(url) looks up our source with the finding's url, or gives None.
+    # library.source_at() looks up our source with the finding's url, or gives None when no source has that url.
     source = library.source_at(finding["url"])
 
     # If source is None (the url is none of our sources), we return the problem "unknown url".
@@ -55,8 +62,15 @@ def problem_with(finding: dict) -> str | None:
     if finding["published"] != source["published"]:
         return "the date is not the source's date"
 
-    # We return None (no problem) only if the excerpt is not empty and stands word for word in the source's text (`in`); code checks the quote, not whether the claim reads it right.
-    return None if finding["excerpt"] and finding["excerpt"] in source["text"] else "the excerpt is not in the source"
+    # If the excerpt is not empty and stands word for word in the source's text, the finding holds up, and we return None (no problem).
+    #   finding["excerpt"]     the quote; "" is empty, so it fails
+    #   and                    both sides must be true
+    #   ... in source["text"]  True when the quote is in the source
+    if finding["excerpt"] and finding["excerpt"] in source["text"]:
+        return None
+
+    # Otherwise we return this problem. The mistake it catches: a model can quote text a source never had. Code checks the quote, not whether the claim reads it right.
+    return "the excerpt is not in the source"
 
 
 def collect(client, who: Subagent, prompt: str, log=quiet, toolbox: dict = TOOLBOX) -> tuple[list[dict], int]:
@@ -82,15 +96,30 @@ def with_ids(records: list[dict]) -> dict[str, dict]:
 
 #   Bad practice: having the model retype the date and url under each line: a wrong digit or letter points readers at the wrong year or a page that doesn't exist.
 
-# We define cite(): it writes the citation of one finding id from the record behind it: source name, date and url (-> str).
+# cite(): writes the citation of one finding id from the record behind it: source name, date and url.
+#   def cite(...)              makes a function with this name; as_text()
+#                              in provenance/conflicts.py and left_out()
+#                              in coordinator/pipeline.py call it
+#   fid: str                   input: a finding's id, "F1"
+#   findings: dict[str, dict]  input: each id -> its finding's record
+#   -> str                     returns the citation: "(Northfield Climate
+#                              Lab, 2025-06-12, https://example.org/...)"
 def cite(fid: str, findings: dict[str, dict]) -> str:
     # Step 6:
 
     # findings.get(fid) gives the record behind the id, or None when there is none.
     f = findings.get(fid)
 
-    # We return the citation built from the record itself; an id that is no finding gets a note that says so, never hidden (`if … else`).
-    return f"({f['source_name']}, {f['published']}, {f['url']})" if f else f"({fid}: no such finding)"
+    # If there is a record, we return the citation built from the record itself, so it is exactly what code checked.
+    #   f"(...)"            a text with a value in each { }
+    #   {f['source_name']}  "Northfield Climate Lab"
+    #   {f['published']}    "2025-06-12"
+    #   {f['url']}          "https://example.org/street-trees-afternoon"
+    if f:
+        return f"({f['source_name']}, {f['published']}, {f['url']})"
+
+    # An id that is no finding gets a note that says so, "(F9: no such finding)": a wrong id shows in the report, never hidden.
+    return f"({fid}: no such finding)"
 
 
 def main() -> None:

@@ -39,11 +39,17 @@ def fingerprint(name: str) -> str:
 
 #   Bad practice: reading every related file in the main session: all that text stays in context to the end, and less room is left for the fix itself.
 
-# We define explore_command(): it returns, as text (-> str), the command that starts a session with a name and hands the reading to Explore.
+# explore_command(): the command that starts a session with a name and hands the reading to the Explore subagent.
+#   def explore_command(...)  makes a function with this name; main()
+#                             runs it
+#   name: str                 input: the session's name, "refund-bug"
+#   -> str                    returns the command, as text
 def explore_command(name: str) -> str:
     # Step 1:
 
     # An f-string builds the claude command: -n gives the session its name, and the message asks the Explore subagent one question about the code in CODE.
+    #   -n {name}  the session's name: claude -n refund-bug
+    #   {CODE}/    the folder to read: src/refunds/
     return f'claude -n {name} "Use the Explore subagent: how does a refund run through {CODE}/?"'
 
 
@@ -51,11 +57,15 @@ def explore_command(name: str) -> str:
 
 #   Bad practice: running a plain /compact in the middle of debugging: in this project's sample summary, 4 of the 5 exact details, such as the order id and amount, are gone.
 
-# We define compact_command(): it returns the /compact command that says what the summary must keep.
+# compact_command(): the /compact command that says what the summary must keep.
+#   def compact_command()  makes a function with this name; main() runs it
+#   -> str                 returns the command, and a line under it
 def compact_command() -> str:
     # Step 3:
 
     # An f-string writes /compact with what to keep (the order id, amounts and times), and a second line that points to the notes file, NOTES.
+    #   \n       a line break, then six spaces
+    #   {NOTES}  the notes file: workflow/notes/refund-bug.md
     return f"/compact keep the order id, amounts and times.\n      Details are in {NOTES}"
 
 
@@ -63,29 +73,66 @@ def compact_command() -> str:
 
 #   Bad practice: resuming straight away after a teammate changed a file: the model reasons from the version it read last time and gives answers that no longer fit the code.
 
-# We define changed_since(): it compares each file with the fingerprint saved for it, and returns the names of the files that changed.
+# changed_since(): compares each file with the fingerprint saved for it on Monday, and lists the files that changed.
+#   def changed_since(...)  makes a function with this name; main() and
+#                           tests/test_long_sessions.py run it
+#   saved: dict[str, str]   input: each file -> its fingerprint:
+#                           "src/refunds/ledger.ts": "a7b58a77a91e"
+#   -> list[str]            returns the files that changed:
+#                           ["src/refunds/ledger.ts"]
 def changed_since(saved: dict[str, str]) -> list[str]:
     # Step 4:
 
-    # We keep each name in saved whose file is gone (not is_file()) or whose fingerprint(name) is not the old one (the brackets are a short for loop).
-    return [name for name, old in saved.items() if not (PROJECT / name).is_file() or fingerprint(name) != old]
+    # We start an empty list for the files that changed.
+    changed = []
+
+    # We go through saved one file at a time: name is the file, old its fingerprint from Monday.
+    for name, old in saved.items():
+        # We make the file's path inside the project (/ joins the folder and the name).
+        path = PROJECT / name
+
+        # If the file is gone (not path.is_file()), it has changed: a file that isn't there can't be fingerprinted.
+        if not path.is_file():
+            # We add its name to changed.
+            changed.append(name)
+
+            # We go on to the next file (continue), without a fingerprint.
+            continue
+
+        # If its fingerprint today, fingerprint(name), is not the one from Monday, the file changed, and we add its name.
+        if fingerprint(name) != old:
+            changed.append(name)
+
+    # We return the names of the changed files, in the order of saved.
+    return changed
 
 
 #   Good practice: resume when most of what the model learned is still true, and start a fresh session from your notes when most files changed; decide by counting, not by feel.
 
 #   Bad practice: resuming a session whose files mostly changed: the model keeps working from facts that are no longer true, and you spend the session correcting it.
 
-# We define how_to_continue(): it counts the changed files and returns (-> tuple) the session name and the command to go on with.
+# how_to_continue(): counts the changed files and picks how to go on: resume the session, or start a new one from the notes.
+#   def how_to_continue(...)  makes a function with this name; main() and
+#                             tests/test_long_sessions.py run it
+#   name: str                 input: the session's name, "refund-bug"
+#   changed: list[str]        input: the files changed since Monday:
+#                             ["src/refunds/ledger.ts"]
+#   read_files: int           input: how many files Explore read: 4
+#   -> tuple[str, str]        returns the session's name and the command
 def how_to_continue(name: str, changed: list[str], read_files: int) -> tuple[str, str]:
     # Step 5:
 
-    # If more than half the files read have changed (len(changed) * 2 > read_files), we return a new session, name-2, that starts by reading the notes.
+    # If more than half the files read have changed (len(changed) * 2 > read_files), the old session holds mostly old facts: we return a new one, name-2, that starts by reading NOTES.
     if len(changed) * 2 > read_files:
         return f"{name}-2", f'claude -n {name}-2 "Read {NOTES}, then check it against the code."'
 
-    # If a few changed, we return claude --resume by name, with the changed files joined by " and ", so the model reads only those again.
+    # If a few changed, we resume the session by name, and the model reads only those files again.
     if changed:
-        return name, f'claude --resume {name} "Read {" and ".join(changed)} again: changed since Monday."'
+        # We join the changed files with " and ": "src/refunds/ledger.ts".
+        files_to_read = " and ".join(changed)
+
+        # We return the same name, and claude --resume with the files to read again.
+        return name, f'claude --resume {name} "Read {files_to_read} again: changed since Monday."'
 
     # If nothing changed, we return the command that resumes the session as it is.
     return name, f"claude --resume {name}"
@@ -95,11 +142,21 @@ def how_to_continue(name: str, changed: list[str], read_files: int) -> tuple[str
 
 #   Bad practice: running two forks in one folder: both edit the same files, so each overwrites the other's fix and neither result can be trusted.
 
-# We define fork_commands(): it returns the commands for one fork per fix in fixes ({branch: fix}): first its worktree, then the fork, started inside it.
+# fork_commands(): the commands for one fork per fix: first its own git worktree, then the fork, started inside it.
+#   def fork_commands(...)  makes a function with this name; main() and
+#                           tests/test_long_sessions.py run it
+#   session: str            input: the session to fork, "refund-bug"
+#   fixes: dict[str, str]   input: each branch -> its fix:
+#                           "refund-lock": "a lock per order"
+#   -> list[str]            returns two lines of commands for each fix
 def fork_commands(session: str, fixes: dict[str, str]) -> list[str]:
     # Step 6:
 
-    # For each branch and fix in fixes.items(), two f-strings make git worktree add for the branch, then cd into it and claude --resume --fork-session with the fix.
+    # For each branch and fix in fixes.items(), two f-strings make git worktree add for the branch, then cd into it and claude --resume --fork-session with the fix (the brackets are a short for loop).
+    #   [... for branch, fix in ...]  one item per pair of fixes.items()
+    #   f"git worktree add ..."       a new folder and branch for the fix
+    #   f'cd ../{branch} && ...'      the fork, started inside that folder
+    #   --fork-session                a copy of the conversation, new id
     return [f"git worktree add ../{branch} -b {branch}\n"
             f'cd ../{branch} && claude --resume {session} --fork-session "Try {fix}."' for branch, fix in fixes.items()]
 

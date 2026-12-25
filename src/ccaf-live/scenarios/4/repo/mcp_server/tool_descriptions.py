@@ -25,12 +25,28 @@ SYSTEM = "You answer questions about the Depot codebase. Start with the one tool
 
 #   Bad practice: adding a new tool without first seeing what Grep misses: you can't tell which questions it must win, or later whether it helped at all.
 
-# We define by_text(): it shows what a plain text search finds for the function, as a list of file names (-> list[str]).
+# by_text(): shows what a plain text search finds: the files that hold the function's name, without the one that defines it.
+#   def by_text(...)  makes a function with this name; main() below calls it
+#   ws: CodingTools   input: a throwaway copy of legacy/depot/
+#   function: str     input: the function's name, "shipping_fee"
+#   -> list[str]      returns file names: ["shop/compat.py", "tests.py"]
 def by_text(ws: CodingTools, function: str) -> list[str]:
     # Step 1:
 
-    # ws.Grep(function) gives the files whose text holds the name; we keep those without "def function(", so the file that defines it is left out (the brackets are a short for loop).
-    return [name for name in ws.Grep(function).splitlines() if f"def {function}(" not in ws.text(name)]
+    # ws.Grep(function) gives the files whose text holds the name, one per line: "shop/compat.py\nshop/pricing.py\ntests.py".
+    found = ws.Grep(function)
+
+    # callers will hold the files that use the name without defining it.
+    callers = []
+
+    # We go through the file names, one per line (splitlines()).
+    for name in found.splitlines():
+        # If the file's text, ws.text(name), has no "def shipping_fee(", it doesn't define the function, so we keep it.
+        if f"def {function}(" not in ws.text(name):
+            callers.append(name)
+
+    # We return the files Grep found, without the one that defines the function.
+    return callers
 
 
 def tools_with(description: str) -> list[dict]:
@@ -41,11 +57,21 @@ def tools_with(description: str) -> list[dict]:
 
 #   Bad practice: judging a description by reading it yourself: words that look clear to you can still lose to Grep, and only a run (VAGUE against FIND_CALLERS) shows it.
 
-# We define first_choice(): it asks one question with the tools of tools_with(description), and returns the name of the first tool the model calls (-> str).
+# first_choice(): asks the model one question with the tools of tools_with(description), and gives the first tool it calls.
+#   def first_choice(...)  makes a function with this name; main() below
+#                          and tests/test_tool_descriptions.py call it
+#   client                 the connection to the model, or a scripted one
+#   description: str       input: the tool's description, VAGUE or
+#                          FIND_CALLERS
+#   question: str          input: "Who calls shipping_fee? We want to
+#                          change it."
+#   -> str                 returns the tool's name: "Grep"
 def first_choice(client, description: str, question: str) -> str:
     # Step 5:
 
     # We send the question to the model with client.messages.create(), with the same SYSTEM prompt and tools each time; only the description changes.
+    #   tools=tools_with(description)  Grep, Read and the team's tool
+    #   messages=[{...}]               one message: the question
     response = client.messages.create(model=MODEL, max_tokens=16000, system=SYSTEM, tools=tools_with(description),
                                       messages=[{"role": "user", "content": question}])
 
@@ -53,11 +79,20 @@ def first_choice(client, description: str, question: str) -> str:
     if response.stop_reason != "tool_use":
         return f"no tool ({response.stop_reason})"
 
-    # Only the first tool_use block counts: next() gives the name of the first one in response.content, the tool the model reached for first.
-    return next(block.name for block in response.content if block.type == "tool_use")
+    # We go through the reply's blocks in their order (response.content).
+    for block in response.content:
+        # Only the first tool_use block counts, the tool the model reached for first: we return its name at once.
+        if block.type == "tool_use":
+            return block.name
+
+    # A reply that stopped for "tool_use" always holds a tool_use block; if one ever didn't, we raise StopIteration: no tool was found.
+    raise StopIteration
 
 
-# We define main(): it runs the whole comparison and prints each step, and returns nothing (-> None).
+# main(): runs the whole comparison and prints each step.
+#   def main()  makes a function with this name; python -m
+#               mcp_server.tool_descriptions runs it
+#   -> None     returns nothing: it prints
 def main() -> None:
     # get_client() gives the real client with --live, or one that plays back scripted replies.
     from claude_env import get_client
@@ -81,8 +116,11 @@ def main() -> None:
     # CodingTools() makes a throwaway copy of legacy/depot/ with the coding tools.
     ws = CodingTools()
 
-    # grep is what a text search finds (by_text()), calls is what find_callers() finds in the copy's syntax tree.
-    grep, calls = by_text(ws, FUNCTION), find_callers(FUNCTION, ws.root)
+    # grep is what a text search finds, from by_text(): ["shop/compat.py", "tests.py"].
+    grep = by_text(ws, FUNCTION)
+
+    # calls is what find_callers() finds in the copy's syntax tree: one dict per call.
+    calls = find_callers(FUNCTION, ws.root)
 
     # We print the files Grep found, joined with commas.
     say(f"[1] Grep '{FUNCTION}', without the file that defines it:\n      {', '.join(grep)}")
@@ -94,17 +132,39 @@ def main() -> None:
     for call in calls:
         print(f"      {call['file']}:{call['line']}  as {call['called_as']}")
 
-    # We count the calling files Grep did not show: the set of calling files minus the set of Grep's files (`-` on sets).
-    print(f"      files Grep did not show: {len({call['file'] for call in calls} - set(grep))}")
+    # calling_files holds each file with a call, once (the braces are a short for loop that makes a set).
+    calling_files = {call["file"] for call in calls}
 
-    # We print the vague description and its number of words (split() cuts it into words), wrapped to fit a narrow terminal.
-    say(wrapped(VAGUE, f"[3] vague, {len(VAGUE.split())} words: "))
+    # not_shown is the calling files Grep did not show: calling_files minus Grep's files (`-` on sets).
+    not_shown = calling_files - set(grep)
 
-    # We print the clear description and its number of words the same way.
-    say(wrapped(FIND_CALLERS, f"[4] clear, {len(FIND_CALLERS.split())} words: "))
+    # We print how many files that is (len()).
+    print(f"      files Grep did not show: {len(not_shown)}")
 
-    # We get the client for SCRIPT; who names who chooses (the model's name live, "scripted" otherwise, by `if … else`); right will count the right picks per description.
-    client, who, right = get_client(SCRIPT), "Claude" if LIVE else "scripted", {}
+    # We count the vague description's words: split() cuts it into words, and len() counts them: 5.
+    vague_words = len(VAGUE.split())
+
+    # We print the vague description behind its number of words, wrapped to fit a narrow terminal.
+    say(wrapped(VAGUE, f"[3] vague, {vague_words} words: "))
+
+    # We count the clear description's words the same way: 112.
+    clear_words = len(FIND_CALLERS.split())
+
+    # We print the clear description the same way.
+    say(wrapped(FIND_CALLERS, f"[4] clear, {clear_words} words: "))
+
+    # We get the client for SCRIPT: the real one with --live, the scripted one otherwise.
+    client = get_client(SCRIPT)
+
+    # If the run is live (LIVE), we set who to the real model's name, which the output shows in front of each pick.
+    if LIVE:
+        who = "Claude"
+    else:
+        # If not, we set who to "scripted": the picks come from the scripted replies.
+        who = "scripted"
+
+    # right will count the right picks of each description.
+    right = {}
 
     # We go through both descriptions, the vague one and then the clear one, each with its label.
     for label, description in (("vague", VAGUE), ("clear", FIND_CALLERS)):
@@ -122,8 +182,15 @@ def main() -> None:
             # A right pick adds 1 (True counts as 1, False as 0).
             right[label] += picked == wanted
 
-            # We print the question and the pick, with "<- wrong tool" after a wrong one (`if … else`).
-            print(f"      {question}\n        {who}: {picked}{'' if picked == wanted else '   <- wrong tool'}")
+            # If the pick is right, we put nothing after it.
+            if picked == wanted:
+                mark = ""
+            else:
+                # If not, we mark it with "<- wrong tool".
+                mark = "   <- wrong tool"
+
+            # We print the question and the pick, with its mark.
+            print(f"      {question}\n        {who}: {picked}{mark}")
 
     #   Good practice: test a new tool description on questions meant for the other tools too, so you see it wins its own questions without taking theirs.
 

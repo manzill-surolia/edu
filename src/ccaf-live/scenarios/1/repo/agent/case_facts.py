@@ -40,12 +40,24 @@ class CaseFacts:
         self.handovers: list[dict] = []
         self.raw_size = 0  # characters of tool output before trimming, to show the difference
 
-    # We define after_tool(): a PostToolUse hook that saves the case facts and gives the model each result in the form the case needs (-> dict).
+    # after_tool(): a PostToolUse hook that saves the case facts and gives the model each result in the form the case needs.
+    #   def after_tool(...)  makes a function with this name; it runs
+    #                        after each tool, from Conversation.after_tool()
+    #   self                 the CaseFacts object of this one case
+    #   event: dict          input: the hook's dict: the tool's name,
+    #                        "mcp__support__lookup_order", and its response
+    #   -> dict              returns the model's new output, or {}: the
+    #                        result goes to the model unchanged
     def after_tool(self, event: dict) -> dict:
-        # short_name() strips the mcp__support__ prefix off the tool's name, and read_result() opens the JSON inside the tool's response.
-        name, data = short_name(event["tool_name"]), read_result(event["tool_response"])
+        # short_name() strips the mcp__support__ prefix off the tool's name: "lookup_order".
+        name = short_name(event["tool_name"])
 
-        # We add the length of the full result as JSON text, len(json.dumps(data)), to self.raw_size (+= adds to it), to compare with the facts at the end.
+        # read_result() opens the JSON inside the tool's response, as a dict.
+        data = read_result(event["tool_response"])
+
+        # We add the length of the full result as JSON text to self.raw_size (+= adds to it), to compare with the facts at the end.
+        #   json.dumps(data)  the result as JSON text
+        #   len(...)          how many characters that text has
         self.raw_size += len(json.dumps(data))
 
         # If the tool was lookup_order, we cut the order down before the model reads it.
@@ -57,13 +69,25 @@ class CaseFacts:
             # Step 1:
 
             # We keep only the fields named in KEEP (order_id, item, total, status, delivered) and drop the warehouse and payment ones (the braces are a short for loop that builds a dict).
+            #   {k: data[k] ...}  a new dict: each kept field with its value
+            #   for k in KEEP     goes through each name: "order_id", ...
             short = {k: data[k] for k in KEEP}
 
             # self.orders keeps the short order under its order_id, for the case facts.
             self.orders[short["order_id"]] = short
 
-            # We log the [1] line: the order's size in characters as JSON (len of json.dumps), before and after the cut.
-            self.log(f"[1] lookup_order {short['order_id']}: {len(json.dumps(data))} -> {len(json.dumps(short))} characters")
+            # We count the characters of the full order written as JSON text (len of json.dumps), before the cut.
+            #   json.dumps(data)  the whole order as JSON text
+            #   len(...)          how many characters it has: 887
+            full_size = len(json.dumps(data))
+
+            # We count the characters of the short order written as JSON text, after the cut.
+            #   json.dumps(short)  the short order as JSON text
+            #   len(...)           how many characters it has: 108
+            short_size = len(json.dumps(short))
+
+            # We log the [1] line: the order's id and its size before and after the cut: "A-1001: 887 -> 108 characters".
+            self.log(f"[1] lookup_order {short['order_id']}: {full_size} -> {short_size} characters")
 
             # new_output(short) is the Agent SDK's updatedToolOutput: the model reads the short order, not the tool's own result.
             return new_output(short)
@@ -79,13 +103,22 @@ class CaseFacts:
             # REFUND_STATUS.get(status) turns the number into a word: 2 is "approved", and a number it doesn't know is "unknown".
             word = REFUND_STATUS.get(data["status"], "unknown")
 
-            # datetime.fromtimestamp(created, timezone.utc) reads the Unix time, and .date().isoformat() writes it as an ISO 8601 date such as 2026-12-15, the orders' format.
-            day = datetime.fromtimestamp(data["created"], timezone.utc).date().isoformat()
+            # datetime.fromtimestamp() reads the Unix time in data["created"] as a moment in UTC (timezone.utc).
+            created_at = datetime.fromtimestamp(data["created"], timezone.utc)
+
+            # .date() keeps only the day of that moment.
+            created_day = created_at.date()
+
+            # .isoformat() writes the day as an ISO 8601 date such as 2026-12-15, the orders' format.
+            day = created_day.isoformat()
 
             # We log the [2] line: the refund's raw status and created values, and the word and date they became.
             self.log(f"[2] {data['refund_id']}: status {data['status']}, created {data['created']} -> {word}, {day}")
 
             # The refund keeps its exact refund_id and amount; only the status and the date change form (`a | b` merges two dicts, and b wins).
+            #   data                 the refund from the tool: status 2
+            #   |                    merges the two dicts into a new one
+            #   {"status": word...}  the new values, which win: "approved"
             refund = data | {"status": word, "created": day}
 
             # self.refunds keeps the refund for the case facts.
@@ -95,10 +128,16 @@ class CaseFacts:
             return new_output(refund)
 
         # If get_customer found one match by email, that is the verified customer, and we save it as the case's customer.
+        #   data.get("matched_by")  how it was found: "email" or "name"
+        #   len(data["matches"])    how many customers it found
+        #   data["matches"][0]      the first and only one of them
         if name == "get_customer" and data.get("matched_by") == "email" and len(data["matches"]) == 1:
             self.customer = data["matches"][0]
 
         # If the tool was escalate_to_human, we save the hand-over with its ticket_id, reason and root cause, so the facts can answer "what is still open?".
+        #   self.handovers.append({...})   adds one dict at the end
+        #   data["summary"]["root_cause"]  the root cause, from the
+        #                                  ticket's summary
         elif name == "escalate_to_human":
             self.handovers.append({"ticket_id": data["ticket_id"], "reason": data["reason"], "about": data["summary"]["root_cause"]})
 
@@ -117,7 +156,15 @@ def shorten(words: str, limit: int = 70) -> str:
     return words if len(words) <= limit else words[:limit].rsplit(" ", 1)[0] + "..."
 
 
-# We define next_request(): it writes the text of the next request (-> str): the case facts, the earlier talk as a recap, then the new message.
+# next_request(): writes the text of the next request: the case facts, the earlier talk as a recap, then the new message.
+#   def next_request(...)  makes a function with this name;
+#                          Conversation.send() runs it for each message
+#   facts: CaseFacts       input: the exact values of this case
+#   recap: list[str]       input: the earlier talk, a short line per
+#                          message: "customer: The lamp A-1001 ..."
+#   message: str           input: the customer's new message, "The
+#                          chair A-1002 wobbles too, refund it. ..."
+#   -> str                 returns the whole text of the request
 def next_request(facts: CaseFacts, recap: list[str], message: str) -> str:
     # If there is no recap yet, this is the case's first message, so it goes out as it is.
     if not recap:
@@ -130,6 +177,9 @@ def next_request(facts: CaseFacts, recap: list[str], message: str) -> str:
     # Step 3:
 
     # We put the recap's lines one under another ("\n".join) between <earlier_messages> tags.
+    #   "<earlier_messages>\n"  the opening tag, then a line break
+    #   "\n".join(recap)        the recap's lines, each on a line of its own
+    #   + ... +                 joins the three texts into one
     earlier = "<earlier_messages>\n" + "\n".join(recap) + "\n</earlier_messages>"
 
     #   Good practice: put the key facts at the top of a long prompt and the new question at the end, because models can miss details buried in the middle of a long input.
@@ -138,10 +188,15 @@ def next_request(facts: CaseFacts, recap: list[str], message: str) -> str:
 
     # Step 4:
 
-    # We log the [4] line: how many characters the facts block (facts.block()), the recap and the new message each take.
-    facts.log(f"[4] sent: facts {len(facts.block())} + recap {len(earlier)} + message {len(message)} characters")
+    # facts.block() writes the case facts as one text between <case_facts> tags.
+    facts_text = facts.block()
+
+    # We log the [4] line: how many characters (len) the facts block, the recap and the new message each take.
+    facts.log(f"[4] sent: facts {len(facts_text)} + recap {len(earlier)} + message {len(message)} characters")
 
     # The facts come first and the new message last, the two places a long input is read best.
+    #   facts.block()  the case facts, written again for the request
+    #   \n\n           an empty line between the parts
     return f"{facts.block()}\n\n{earlier}\n\n{message}"
 
 
@@ -149,21 +204,83 @@ def next_request(facts: CaseFacts, recap: list[str], message: str) -> str:
 
 #   Bad practice: sending the model's answer as it is: a misremembered amount or a ticket number that doesn't exist reaches the customer as fact.
 
-# We define not_in_facts(): it lists each amount and id in the answer that the case facts don't hold (-> list[str]).
+# not_in_facts(): lists each amount and id in the answer that the case facts don't hold.
+#   def not_in_facts(...)  makes a function with this name;
+#                          Conversation.send() runs it on each answer
+#   answer: str            input: the model's answer, "I've refunded
+#                          $47.50, reference R-001."
+#   facts: CaseFacts       input: the exact values of this case
+#   -> list[str]           returns what the facts don't hold, such as
+#                          ["$74.50", "R-009"]; [] when all is known
 def not_in_facts(answer: str, facts: CaseFacts) -> list[str]:
     # Step 5:
 
-    # known holds every order total, refund amount and REFUND_LIMIT written with two decimals, f"{n:.2f}" (`*` lays each group out item by item; the braces make a set).
-    known = {f"{n:.2f}" for n in [*(o["total"] for o in facts.orders.values()), *(r["amount"] for r in facts.refunds), REFUND_LIMIT]}
+    # We start an empty list, numbers, for every amount the case facts know.
+    numbers = []
 
-    # re.findall pulls each $ amount out of the answer, and replace(",", "") removes its commas.
-    amounts = [a.replace(",", "") for a in re.findall(r"\$(\d[\d,]*(?:\.\d\d)?)", answer)]
+    # We add the total of each order in the facts (facts.orders.values() gives the short orders).
+    for order in facts.orders.values():
+        numbers.append(order["total"])
 
-    # re.findall finds the A-, R- and H- numbers in two texts: ids in the answer, known_ids in facts.block() (the round brackets are a short for loop; its two results go to the two names).
-    ids, known_ids = (re.findall(r"\b[ARH]-\d+", words) for words in (answer, facts.block()))
+    # We add the amount of each refund in the facts.
+    for refund in facts.refunds:
+        numbers.append(refund["amount"])
 
-    # We return each $ amount and id the answer holds and the facts don't, as one list (`+` joins two lists); Conversation.send(message) keeps it in self.unknown.
-    return [f"${a}" for a in amounts if f"{float(a):.2f}" not in known] + [i for i in ids if i not in known_ids]
+    # We add REFUND_LIMIT, the $500 limit, which an answer may name too.
+    numbers.append(REFUND_LIMIT)
+
+    # We start an empty set, known, for those amounts written as text (a set holds each text once).
+    known = set()
+
+    # We write each number with two decimals, f"{number:.2f}", so 47.5 becomes "47.50", and add it to known.
+    for number in numbers:
+        known.add(f"{number:.2f}")
+
+    # re.findall() pulls each $ amount out of the answer, without its "$": ["47.50"].
+    #   r"..."         the pattern, as a raw text: a backslash stays
+    #   \$             a dollar sign
+    #   (\d[\d,]*...)  the digits after it, commas and cents included
+    found = re.findall(r"\$(\d[\d,]*(?:\.\d\d)?)", answer)
+
+    # We remove the commas from each amount, so "1,250.00" becomes "1250.00" (the brackets are a short for loop).
+    #   a.replace(",", "")  the amount without its commas
+    #   for a in found      goes through each amount that was found
+    amounts = [a.replace(",", "") for a in found]
+
+    # The pattern of an id: A-, R- or H- and its number, a whole word (\b), such as "R-001".
+    id_pattern = r"\b[ARH]-\d+"
+
+    # re.findall() finds the ids in the answer: ["R-001"].
+    ids = re.findall(id_pattern, answer)
+
+    # facts.block() writes the case facts as one text, to look for ids in.
+    facts_text = facts.block()
+
+    # re.findall() finds the ids in the facts, the ones that are known.
+    known_ids = re.findall(id_pattern, facts_text)
+
+    # We start an empty list, unknown, for each amount and id that the facts don't hold.
+    unknown = []
+
+    # We go through the amounts of the answer one at a time, in their order.
+    for amount in amounts:
+        # We write the amount as a number with two decimals, so "47.5" becomes "47.50", as in known.
+        #   float(amount)  the text "47.5" as the number 47.5
+        #   :.2f           written with two decimals: "47.50"
+        as_money = f"{float(amount):.2f}"
+
+        # If the facts don't hold that amount, we add it to unknown with its "$": "$74.50".
+        if as_money not in known:
+            unknown.append(f"${amount}")
+
+    # We go through the ids of the answer one at a time, in their order.
+    for found_id in ids:
+        # If the facts don't hold that id, we add it to unknown: "R-009".
+        if found_id not in known_ids:
+            unknown.append(found_id)
+
+    # We return the amounts first, then the ids; Conversation.send(message) keeps the list in self.unknown.
+    return unknown
 
 
 def main() -> None:
