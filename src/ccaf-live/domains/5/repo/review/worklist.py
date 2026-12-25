@@ -33,18 +33,38 @@ class Check:
         return self.values[0].form_id
 
 
-#   Good practice: when reviewers can't check everything, order the doubtful items by priority and let the rest wait; never lower a threshold to make the list fit.
+# Names for the types below, from the inside out.
+# Several forms to check, in a list.
+Checks = list[Check]
 
-#   Bad practice: sending on unchecked what doesn't fit today, as old_rule.py does, or lowering the threshold: the model's doubtful values go on with nobody looking.
+# Two such lists: (today's list, the forms that wait).
+TodayAndWaiting = tuple[Checks, Checks]
 
-# We define worklist(): it orders the forms to check and splits them into today's list and those that wait, returned as a pair (today, waiting).
-def worklist(checks: list[Check], room: int) -> tuple[list[Check], list[Check]]:
+
+# worklist(): orders the forms to check, and cuts the list to fit the day.
+#   def worklist(...)   makes a function with this name
+#   checks: Checks      input: the forms with a value to check
+#   room: int           input: how many forms people can check, 50
+#   -> TodayAndWaiting  returns two lists: today's, and the forms
+#                       that wait
+def worklist(checks: Checks, room: int) -> TodayAndWaiting:
     # Step 7:
 
-    # sorted() puts the sampled forms first, then the oldest, then the riskiest (-check.risk sorts high risk first), then by form number (the lambda gives each form its sort key).
+    # The forms in the order people take them: the sample, the oldest, the riskiest.
+    #   sorted(checks, key=...)  a new list, ordered by each form's key
+    #   lambda check: (...)      a small function: the sort key of one form
+    #   not check.sampled        False for a sampled form; False sorts
+    #                            before True, so the sample comes first
+    #   check.came_on            the day it came on the list: oldest first
+    #   -check.risk              the minus turns the order: high risk first
+    #   check.form_id            the form's number, when the rest is equal
     order = sorted(checks, key=lambda check: (not check.sampled, check.came_on, -check.risk, check.form_id))
 
-    # order[:room] is today's list, as long as the reviewers' day; order[room:] waits, and is not sent on unchecked.
+    # Two slices: we return today's list, and the forms that wait.
+    #   order[:room]  the first 50 (room) forms: today's list
+    #   order[room:]  all after them: they wait for the next day,
+    #                 and are not sent on unchecked
+    #   return A, B   gives back both lists, as a pair
     return order[:room], order[room:]
 
 

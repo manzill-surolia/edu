@@ -23,18 +23,10 @@ from mcp_server.code_index import find_callers
 
 RULES = [
 
-    #   Good practice: tell the model in the system prompt to start unknown code at its entry point, the file that starts the program, and give it only read-only tools while it explores.
-
-    #   Bad practice: asking only "who calls shipping_fee?" with no rules: the model may open files at random, spending turns and context on code nobody uses.
-
     # Step 1:
 
     # The first rule: begin at the entry point, the file that starts the program, and find it with Grep.
     "Start at the entry point: Grep for it.",
-
-    #   Good practice: tell the model to open a file only when an import or a search points to it, so its context holds only the code that matters.
-
-    #   Bad practice: reading all ten Depot files up front: the context fills with code that has nothing to do with the question.
 
     # Step 2:
 
@@ -42,28 +34,16 @@ RULES = [
     "Read it, and see what it imports. Read a file only when a search or an import points to it. "
     "Never read every file.",
 
-    #   Good practice: have the model search for a function's own name first, and treat callers that should be there but aren't as a sign that something passes it on.
-
-    #   Bad practice: taking a name search as the full list of callers: it finds only compat.py and tests.py, and misses every file that uses another name.
-
     # Step 3:
 
     # The third rule: to find who uses a function, search (Grep) for its own name first.
     "To find who uses a function, Grep its name.",
-
-    #   Good practice: tell the model to collect every other name a file gives a function (aliases, wrapper functions, re-exports) before it searches again.
-
-    #   Bad practice: stopping at the first name: labels.py and nightly.py call it as compat.calc and price_it, so a search for shipping_fee never shows them.
 
     # Step 4:
 
     # The fourth rule: when a file passes the function on under other names, read it and collect all those names.
     "If a file only passes it on under other names (an alias, a wrapper function, a re-export), Read that file and "
     "collect ALL those names.",
-
-    #   Good practice: have the model search for every name it collected and read each hit, because a match on the name alone can be a different function.
-
-    #   Bad practice: counting every match as a caller: tax.calc only shares the name calc, so the answer would name a file that never calls shipping_fee.
 
     # Step 5:
 
@@ -78,6 +58,9 @@ RULES = [
 # SYSTEM is the system prompt: one opening line, then each rule of RULES on its own line after "- " (the brackets are a short for loop).
 SYSTEM = "You answer questions about a codebase you have not seen before.\n" + "\n".join(f"- {rule}" for rule in RULES)
 
+# What compare() gives back: the calling files, the ones the answer missed, and the other files it named.
+CallerCheck = tuple[list[str], list[str], list[str]]
+
 
 def explore(client, ws: CodingTools, question: str, on_call=None) -> str:
     """Answer one question about the code, with tools that can only look."""
@@ -85,22 +68,43 @@ def explore(client, ws: CodingTools, question: str, on_call=None) -> str:
     return run_agent(client, [{"role": "user", "content": question}], SYSTEM, definitions, functions, on_call=on_call)
 
 
-#   Good practice: check the model's answer against a list worked out by code when you can; a confident answer can still miss items or add wrong ones.
-
-#   Bad practice: accepting a sure-sounding list of callers: one missed file or one extra file is a mistake, and the tone of the answer won't show it.
-
-# We define compare(): it checks an answer against the callers that code finds, and returns three lists (-> tuple): the callers, the missed ones, the extra files.
-def compare(answer: str, ws: CodingTools, function: str) -> tuple[list[str], list[str], list[str]]:
+# compare(): checks an answer against the callers that code finds in the syntax tree.
+#   def compare(...)  makes a function with this name; main() and
+#                     tests/test_explore.py run it
+#   answer: str       input: the model's answer, the calling files one
+#                     per line: "shop/invoice.py: as get_rate"
+#   ws: CodingTools   input: the copy the model explored
+#   function: str     input: the function asked about, "shipping_fee"
+#   -> CallerCheck    returns three lists: the callers, the missed ones,
+#                     the other files the answer named
+def compare(answer: str, ws: CodingTools, function: str) -> CallerCheck:
     # Step 6:
 
     # find_callers(function, ws.root) reads the copy's syntax tree; we keep each calling file once (the braces make a set) and sort them.
+    #   find_callers(...)       one dict per call: {"file": ..., ...}
+    #   {call["file"] for ...}  a set: each calling file once
+    #   sorted(...)             a list of them, in name order
     callers = sorted({call["file"] for call in find_callers(function, ws.root)})
 
-    # missed is every calling file whose name is not in the answer (the brackets are a short for loop).
-    missed = [name for name in callers if name not in answer]
+    # We start an empty list for the calling files the answer missed.
+    missed = []
 
-    # others is every file of the copy (ws.files()) the answer names that is not a caller; shop/pricing.py defines the function, so it is left out (`*` lays callers out item by item).
-    others = [name for name in ws.files() if name in answer and name not in (*callers, "shop/pricing.py")]
+    # We go through the calling files one at a time.
+    for name in callers:
+        # If the file's name is nowhere in the answer, the answer missed it.
+        if name not in answer:
+            missed.append(name)
+
+    # We start an empty list for the files the answer names that are not callers.
+    others = []
+
+    # We go through every file of the copy, as ws.files() lists them.
+    for name in ws.files():
+        # If the answer names the file and it is not a caller, it is an extra file; shop/pricing.py is left out, because it defines the function.
+        #   name in answer          the name is somewhere in the answer
+        #   (*callers, "shop/...")  the callers, and shop/pricing.py
+        if name in answer and name not in (*callers, "shop/pricing.py"):
+            others.append(name)
 
     # We return the three lists together.
     return callers, missed, others

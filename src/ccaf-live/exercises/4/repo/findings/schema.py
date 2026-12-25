@@ -18,10 +18,6 @@ def listing(items: dict) -> dict:
     return {"type": "array", "items": items}
 
 
-#   Good practice: ask subagents for structured output that keeps each claim apart from its source and date, so rewording the claim later can't change where it came from.
-
-#   Bad practice: one free-text line that mixes claim, link and date: when the model later rewords or merges it, the link or date can be changed or dropped unnoticed.
-
 # Step 1:
 
 # FINDINGS_SCHEMA (made with obj() and listing()) is a research subagent's output: findings keep content (claim, evidence) apart from metadata (source, date or null); conflicts lists sources at odds.

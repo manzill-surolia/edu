@@ -31,6 +31,17 @@ PLAN = """You write the plan for a customer's complaint at Reedmoor Bank, a smal
 action that removes its cause, and in brackets the number of the log entry it rests on, such as (E-112). Most urgent first."""
 
 
+# Names for the types below, from the inside out.
+# One finding: an issue's cause, evidence, action, source and severity.
+Finding = dict
+
+# The findings of one issue, in a list: three at most.
+IssueFindings = list[Finding]
+
+# Each issue -> its findings: {"new card": [finding], "loan rate": []}
+AllFindings = dict[str, IssueFindings]
+
+
 def problems(answer: dict | None, issue: str) -> list[str]:
     """What is wrong with an investigator's answer. The API guarantees the fields. Length and truth are checked here."""
     if answer is None:
@@ -46,14 +57,18 @@ def problems(answer: dict | None, issue: str) -> list[str]:
     return wrong
 
 
-# We define investigate(): it asks one investigator for the findings of one issue and returns them as a list of dicts, or [] when two answers in a row can't be used.
-def investigate(client, issue: str, log=quiet) -> list[dict]:
-    # We build the first message as an f-string: the issue, then the issue's log entries as text from case_files.as_text(issue).
+# investigate(): asks one investigator for the findings of one issue; [] when two answers in a row can't be used.
+#   def investigate(...)  makes a function with this name
+#   client                input: the connection to the model
+#   issue: str            input: the issue's name, "new card"
+#   log=quiet             input: where the log lines go; quiet drops them
+#   -> IssueFindings      returns a list of findings, each one a dict
+def investigate(client, issue: str, log=quiet) -> IssueFindings:
+    # The first message: the issue, an empty line, then the issue's log entries.
+    #   f"..."                     a text; each { } is filled with a value
+    #   \n\n                       two line breaks: an empty line between
+    #   case_files.as_text(issue)  the 20 entries of its log, one per line
     message = f"Issue: {issue}\n\n{case_files.as_text(issue)}"
-
-    #   Good practice: have subagents return short fixed fields (cause, evidence, source), not long reports, and check them in code before the next agent reads them.
-
-    #   Bad practice: passing each subagent's full report to the next agent unchecked: long reports fill its limited context, and the key facts are easy to miss.
 
     # Step 6:
 
@@ -65,31 +80,84 @@ def investigate(client, issue: str, log=quiet) -> list[dict]:
         # problems(answer, issue) checks 1 to 3 findings, texts of at most 160 characters, and a source that is an entry of this log; it returns what is wrong.
         wrong = problems(answer, issue)
 
-        # If nothing is wrong, we return each finding with the issue added in front (`**finding` lays the dict out; the brackets are a short for loop).
+        # If nothing is wrong, we return each finding with its issue in front.
+        #   not wrong              true when the list wrong is empty
+        #   for finding in ...     goes through the answer's findings
+        #   {"issue": issue, ...}  a new dict that starts with the issue
+        #   **finding              copies the finding's own fields into it
+        #   [...]                  the brackets make a list of these dicts
         if not wrong:
             return [{"issue": issue, **finding} for finding in answer["findings"]]
 
-        # We log that this attempt was not accepted, with the reasons joined by "; ".
+        # We log that this answer was not accepted, and why.
+        #   attempt + 1       1 for the first answer, 2 for the second
+        #   '; '.join(wrong)  the reasons as one text, "; " between them
         log(f"[6] {issue}, answer {attempt + 1} not accepted: {'; '.join(wrong)}")
 
-        # The reasons go at the end of the next request (+=), so the investigator can correct its answer.
+        # The reasons go at the end of the next request, so the investigator can correct its answer.
+        #   message += ...    adds the new text at the end of message
+        #   \n\n              an empty line in front of it
+        #   '; '.join(wrong)  the reasons as one text
         message += f"\n\nYour last answer was not accepted: {'; '.join(wrong)}."
 
     # Still not usable: [] makes overview() list the issue as NOT EXPLAINED for a person, so it is never left out.
     return []
 
 
-# Writes the one text the planner reads: context/long_case.py calls text = overview(found), and
-# plan(client, text) sends it to Claude, key findings first, each under its own ## header.
-def overview(found: dict[str, list[dict]]) -> str:
-    """One short text for the planner. Key findings summaries stand at the beginning of aggregated inputs, where Claude
-    reads best: the counts, then every finding, most urgent first, with explicit section headers (## severity: issue)."""
-    findings = sorted((f for of_issue in found.values() for f in of_issue), key=lambda f: ORDER.index(f["severity"]))
-    gaps = [issue for issue, of_issue in found.items() if not of_issue]
+# overview(): one short text for the planner, with key findings summaries at the beginning of aggregated inputs and explicit section headers.
+#   def overview(...)   makes a function with this name
+#   found: AllFindings  input: each issue -> its findings, as
+#                       investigate() returned them
+#   -> str              returns the text; long_case.py calls
+#                       text = overview(found), then plan(client, text)
+def overview(found: AllFindings) -> str:
+    # We gather every finding in one list, all_findings, which starts empty.
+    all_findings = []
+
+    # We go through found.values(): the lists of findings, one list per issue.
+    for of_issue in found.values():
+        # We go through this list's findings and append each one to all_findings, in the order it came.
+        for finding in of_issue:
+            all_findings.append(finding)
+
+    # sorted() makes a new list of all the findings, the most urgent first.
+    #   ORDER.index(f["severity"])  0 for "critical", up to 3 for "low"
+    #   key=lambda f: ...           a small function: what to sort by
+    #   sorted(...)                 a new list, the lowest number first
+    findings = sorted(all_findings, key=lambda f: ORDER.index(f["severity"]))
+
+    # We start gaps as an empty list: it will hold the issues that have no finding, which a person has to look at.
+    gaps = []
+
+    # We go through found.items(): pairs of an issue and its list of findings, taken apart into two names.
+    for issue, of_issue in found.items():
+        # If the issue's list of findings is empty, we append the issue's name to gaps.
+        if not of_issue:
+            gaps.append(issue)
+
+    # The text starts with one line of counts: the summary, where the model reads best.
+    #   [f"..."]              a list with one text in it
+    #   case_files.COMPLAINT  the complaint's number, "K-118"
+    #   len(found)            how many issues there are: 5
+    #   len(findings)         how many findings there are
     parts = [f"COMPLAINT {case_files.COMPLAINT}: {len(found)} issues, {len(findings)} findings, most urgent first"]
+
+    # Then each finding gets a part of its own, under a ## header.
+    #   parts += [...]                    adds the new list's items to parts
+    #   for f in findings                 goes through the sorted findings
+    #   ## {f['severity']}: {f['issue']}  the header: "## high: new card"
+    #   \n                                a line break before the next field
+    #   ({f['source']})                   the entry it rests on: "(E-209)"
     parts += [f"## {f['severity']}: {f['issue']}\ncause: {f['cause']}\nevidence ({f['source']}): {f['evidence']}\naction: {f['action']}"
               for f in findings]
+
+    # An issue without findings gets a header too, so the planner can't leave it out.
+    #   for issue in gaps          goes through the issues nobody explained
+    #   ## NOT EXPLAINED: {issue}  the header, with the issue's name
+    #   \nA person has to ...      the line under it, the same every time
     parts += [f"## NOT EXPLAINED: {issue}\nA person has to look at it. Say so in the plan." for issue in gaps]
+
+    # We return the parts as one text ("\n\n".join puts an empty line between them).
     return "\n\n".join(parts)
 
 

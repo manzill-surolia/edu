@@ -48,14 +48,16 @@ class Review:
     def claims(self, *fields: str) -> str:
         return json.dumps([{k: f[k] for k in fields} for f in self.findings])
 
-    # We define pass_per_file(): it reviews each file in a run of its own, with only that file in the prompt, and adds the new findings to self.findings.
+    # pass_per_file(): reviews each file in a run of its own, with only that file in the prompt, and adds the new findings to self.findings.
+    #   def pass_per_file(...)  makes a method with this name; main()
+    #                           runs it
+    #   self                    the Review object: the findings so far
+    #   files: list[str]        input: the shop's files, ["shop/cart.py",
+    #                           "shop/discounts.py", "shop/payments.py"]
+    #   -> None                 returns nothing: it adds to self.findings
     def pass_per_file(self, files: list[str]) -> None:
         # We go through the files one by one.
         for file in files:
-            #   Good practice: Review a large change one file per run, with only that file in the prompt, so the model gives each file its full attention.
-
-            #   Bad practice: Sending a whole large pull request in one prompt and trusting the result: some files get a careful read, others hardly any, and you can't tell which.
-
             # Step 1:
 
             # We print which file is reviewed alone, and SOURCE: "claude -p" or "saved reply".
@@ -65,13 +67,18 @@ class Review:
             code = labelled(FIRST_PUSH, file, numbers=True)
 
             # one_pass() sends prompts/one_file.md, which keeps the run to problems it can see inside the file; the file's stem (cart for shop/cart.py) names the saved reply.
+            #   load_prompt("one_file")   the text of prompts/one_file.md
+            #   PurePosixPath(file).stem  the name without .py: "cart"
+            #   code                      the file, numbered, on stdin
             self.one_pass(load_prompt("one_file"), PurePosixPath(file).stem, code)
 
-    #   Good practice: After the per-file passes, add one pass with all the files that looks only for problems between them, and don't show it the earlier findings.
-
-    #   Bad practice: Stopping at per-file passes: a bug that takes two files to see, like a percent in one read as a fraction in the other, is invisible to every run.
-
-    # We define pass_across_files(): it reviews all the files together in one run that looks only for problems between them, and adds its new findings.
+    # pass_across_files(): reviews all the files together in one run that looks only for problems between them, and adds its new findings.
+    #   def pass_across_files(...)  makes a method with this name; main()
+    #                               runs it
+    #   self                        the Review object: the findings so far
+    #   files: list[str]            input: the shop's files,
+    #                               ["shop/cart.py", ...]
+    #   -> None                     returns nothing: it adds the findings
     def pass_across_files(self, files: list[str]) -> None:
         # Step 2:
 
@@ -79,17 +86,24 @@ class Review:
         self.say("[2] all files together, only how they connect")
 
         # one_pass() sends prompts/across_files.md, with every file, named and numbered by as_text(FIRST_PUSH, files, numbers=True), on stdin.
+        #   load_prompt("across_files")  the text of prompts/across_files.md
+        #   "across"                     names the saved reply
+        #   as_text(FIRST_PUSH, ...)     the files, numbered, as one text
         self.one_pass(load_prompt("across_files"), "across", as_text(FIRST_PUSH, files, numbers=True))
 
-    #   Good practice: Check findings in a fresh claude -p run that gets only the claims and the code, because in the same session the model remembers its reasons and rarely questions them.
-
-    #   Bad practice: Asking the reviewer to double-check its own findings in the same session (--continue or --resume): it tends to confirm what it already believed.
-
-    # We define verify(): it has a fresh run check every finding against the code, and returns the verdicts by finding id (-> dict[str, dict]).
+    # verify(): has a fresh run check every finding against the code, and returns the verdicts by finding id.
+    #   def verify(...)     makes a method with this name; main() runs it
+    #   self                the Review object: the findings to check
+    #   files: list[str]    input: the shop's files, ["shop/cart.py", ...]
+    #   -> dict[str, dict]  returns each verdict under its finding's id:
+    #                       {"R1": {"verdict": "rejected", ...}, ...}
     def verify(self, files: list[str]) -> dict[str, dict]:
         # Step 3:
 
         # The prompt is prompts/verify.md followed by the claims: each finding's id, file, line and issue, as JSON from self.claims().
+        #   load_prompt('verify')   the text of prompts/verify.md
+        #   self.claims('id', ...)  the findings, 4 fields each, as JSON
+        #   f"{...} {...}"          the two texts, a space between
         prompt = f"{load_prompt('verify')} {self.claims('id', 'file', 'line', 'issue')}"
 
         # The checker gets the same code, as_text(FIRST_PUSH, files, numbers=True), to test each claim against.
@@ -101,29 +115,40 @@ class Review:
         # Its session_id is kept with the others, so the output can show that every run had a session of its own.
         self.sessions.append(checked["session_id"])
 
-        # We print how many runs there were and how many different sessions (set() keeps each session_id once).
-        self.say(f"[3] independent check: {len(self.sessions)} runs, {len(set(self.sessions))} different sessions")
+        # len() counts the runs so far: one session_id was kept for each.
+        run_count = len(self.sessions)
+
+        # set() keeps each session_id once, so len() of it counts the different sessions.
+        session_count = len(set(self.sessions))
+
+        # We print how many runs there were and how many different sessions: "5 runs, 5 different sessions".
+        self.say(f"[3] independent check: {run_count} runs, {session_count} different sessions")
 
         # We return each verdict under its finding's id (the braces are a short for loop that builds a dict).
+        #   checked["structured_output"]  the checker's answer, as data
+        #   ["verdicts"]                  its list of verdicts
+        #   {v["id"]: v for v in ...}     a dict: "R1" -> its verdict
         return {v["id"]: v for v in checked["structured_output"]["verdicts"]}
 
 
 NO_VERDICT = {"verdict": "missing", "confidence": "low", "why": "no verdict returned"}
 
 
-#   Good practice: Act on a sure verdict only and send anything less sure, or missing, to a person; first check on labelled cases how often the model's "high" is right.
-
-#   Bad practice: Posting every finding as fact, or dropping the doubtful ones: a wrong comment costs the team's trust, and a dropped one can hide a real bug.
-
-# We define route(): it decides what happens to one finding from its verdict: post it, drop it, or ask a person (-> str).
+# route(): decides what happens to one finding from its verdict: post it, drop it, or ask a person.
+#   def route(...)  makes a function with this name; main() runs it
+#   verdict: dict   input: the checker's verdict on one finding:
+#                   {"verdict": "confirmed", "confidence": "high", ...}
+#   -> str          returns what to do: "post", "drop" or "ask a person"
 def route(verdict: dict) -> str:
     # Step 4:
 
-    # If the checker is not sure (its confidence is not "high"), we return "ask a person".
+    # If the checker is not sure (its confidence is not "high"), a person decides, so we return "ask a person".
     if verdict["confidence"] != "high":
         return "ask a person"
 
     # A sure "confirmed" is posted as a comment, and a sure "rejected" is dropped: we look the verdict up in a small dict.
+    #   {"confirmed": "post", ...}  each sure verdict with what to do
+    #   [verdict["verdict"]]        the one for this verdict: "post"
     return {"confirmed": "post", "rejected": "drop"}[verdict["verdict"]]
 
 

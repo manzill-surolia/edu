@@ -29,41 +29,52 @@ CI = Path(__file__).resolve().parent
 IN_CI = "This run is in CI, and nobody answers a question. Put the whole answer in the structured output."
 
 
-#   Good practice: run Claude Code in pipelines with -p, and set --max-turns and --max-budget-usd, because nobody is there to answer a question or stop a run that loops.
-
-#   Bad practice: starting claude without -p in CI: it waits for a message that never comes until the job times out; and a run without limits can keep spending.
-
-# We define command(): it builds one claude command line for the pipeline, as a list of words (-> list[str]), from a command's name, a schema file and any prompt files.
+# command(): builds one claude command line for the pipeline.
+#   def command(...)    makes a function with this name
+#   name: str           input: the slash command's name, "review-pr"
+#   schema: str         input: the schema's file, "findings-schema.json"
+#   *prompt_files: str  any more inputs, kept as a group: "REVIEW.md"
+#   -> list[str]        returns the command line as a list of words
 def command(name: str, schema: str, *prompt_files: str) -> list[str]:
     # Step 1:
 
     # We start the list with claude, -p (print mode: one answer, then it ends) and the slash command, such as /review-pr, made with an f-string.
     cmd = ["claude", "-p", f"/{name}"]
 
-    # We add --output-format json and --json-schema, so the answer is data in the schema's form; the schema goes in as its text (read_text), not the file's name.
+    # We add the flags that make the answer data in the schema's form.
+    #   cmd += [...]               adds these four words to the list
+    #   "--output-format", "json"  claude prints JSON, not plain text
+    #   "--json-schema"            the flag; the schema itself follows it
+    #   CI / schema                the path: this folder, then the file
+    #   .read_text(...)            reads it: the text goes in, not the name
     cmd += ["--output-format", "json", "--json-schema", (CI / schema).read_text(encoding="utf-8")]
-
-    #   Good practice: add your instructions with --append-system-prompt, which keeps Claude Code's built-in system prompt and its rules for tools and safety.
-
-    #   Bad practice: using --system-prompt for a coding run: it replaces the whole default prompt, so the model loses its built-in guidance for tools, edits and safety.
 
     # Step 8:
 
     # We add IN_CI with --append-system-prompt: the line that says nobody answers in CI goes after Claude Code's own system prompt, which stays.
     cmd += ["--append-system-prompt", IN_CI]
 
-    # For each prompt file, such as REVIEW.md, we add --append-system-prompt-file and its name; it comes after Claude Code's own prompt and before the line for CI (the brackets are a short for loop).
-    cmd += [word for file in prompt_files for word in ("--append-system-prompt-file", file)]
+    # We go through the prompt files one by one, such as "REVIEW.md": the text of each goes after Claude Code's own prompt.
+    for file in prompt_files:
+        # We append the flag --append-system-prompt-file to cmd with list.append().
+        cmd.append("--append-system-prompt-file")
 
-    # Nobody can answer a question either, so we return cmd with one tool (Read), dontAsk (what needs a yes is refused), at most 20 turns, at most 1 dollar, and the model MODEL.
+        # We append the file's name right after it, because the flag reads the file named next.
+        cmd.append(file)
+
+    # We return cmd with the limits for a run that nobody watches.
+    #   cmd + [...]                     a new list: cmd, then these words
+    #   "--tools", "Read"               the run's only tool: it reads files
+    #   "--permission-mode", "dontAsk"  what needs a yes is refused
+    #   "--max-turns", "20"             the run stops after 20 turns
+    #   "--max-budget-usd", "1"         and when it has spent 1 dollar
+    #   "--model", MODEL                the model that answers
     return cmd + ["--tools", "Read", "--permission-mode", "dontAsk", "--max-turns", "20", "--max-budget-usd", "1", "--model", MODEL]
 
 
-#   Good practice: keep review-only instructions in a file of their own and pass it only to review runs, because everything in CLAUDE.md loads into every session.
-
-#   Bad practice: putting what a review should flag into CLAUDE.md: every coding session then carries review rules it doesn't need.
-
-# We define review_command(): it gives the command line of the review run, as a list of words (-> list[str]).
+# review_command(): gives the command line of the review run.
+#   def review_command()  makes a function that takes no input
+#   -> list[str]          returns the command line as a list of words
 def review_command() -> list[str]:
     # Step 9:
 
@@ -78,14 +89,17 @@ def tests_command() -> list[str]:
 class Job:
     """One job on GitHub, with the repository on its machine. `files` is the code in src/, pull request included."""
 
-    # We define __init__(): it sets up one job with the client (the connection to the model) and the shop's code in src/ (files).
+    # __init__(): sets up one job, on a machine of its own.
+    #   def __init__(...)      runs when the program writes Job(...)
+    #   self                   the new Job object
+    #   client                 the connection to the model
+    #   files: dict[str, str]  input: the shop's code in src/, path -> text
     def __init__(self, client, files: dict[str, str]):
-        # We keep the client and the files on the job (self).
-        self.client, self.files = client, files
+        # We keep the client on the job (self.client): run() passes it on, so a run without --live asks the model through it.
+        self.client = client
 
-        #   Good practice: review code in a new session, not the one that wrote it, because the author's session reads the code through its own reasons for each line.
-
-        #   Bad practice: reviewing with --continue in the session that wrote the code: as in the old pipeline here, it sees what it meant to write and finds nothing.
+        # We keep the files on the job too (self.files): the shop's code that a run of the job reads.
+        self.files = files
 
         # Step 6:
 

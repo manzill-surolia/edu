@@ -31,6 +31,7 @@ from ccaf_parse import BOX_DRAWING, comment_spans, lead_lines, mine_meta, parse_
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # src/, for the shared URL rules
 from sitekit import Site, name_slug, published  # noqa: E402
 import course_merge  # noqa: E402  (the course guide: the home page's domain weights)
+import final_sheet  # noqa: E402  (the Final Cheat Sheet, last in the menu)
 
 # Paths are resolved from this file, so the script works from any directory.
 HERE = Path(__file__).parent
@@ -606,6 +607,8 @@ def index_html(pages: list[dict], nav: str, ver: str) -> str:
         if p["group"] == ASSESS_GROUP:
             n_tasks = len({it["task"] for it in p["items"]})
             bits.append(f'{len(p["items"])} questions \u00b7 {n_tasks} tasks \u00b7 {len(p["form"]["scenarios"])} scenarios')
+        elif p["group"] == final_sheet.GROUP:
+            bits.append(p["meta"])
         if code_href(p["slug"]):
             bits = ["runs in the browser", "download the code"]
         cards.append(
@@ -661,7 +664,7 @@ COURSE_BOX = ""  # "Exam at a glance" for the home page, set by main() from the 
 
 def is_content(p: dict) -> bool:
     """A page parsed from a workbook sheet: a scenario or a task statement."""
-    return p["group"] != ASSESS_GROUP
+    return p["group"] not in (ASSESS_GROUP, final_sheet.GROUP)
 
 
 ASSESS_TITLE = "Practice exam: full syllabus"  # also the address: /CCAF/full-syllabus/assessment<N>
@@ -990,6 +993,48 @@ def concept_report(content_slugs: set[str]) -> list[str]:
         f"  concept warning: {w}" for w in warnings]
 
 
+def final_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str) -> str:
+    """The Final Cheat Sheet (final_sheet.py) in the site frame, with its Print button."""
+    src, lead, toc, body = final_sheet.render(p, load_concepts(), DOMAINS, ASSESS_QUOTA, live_page, code_href)
+    tools = ' <button class="cs-print" type="button">Print / save as PDF</button>'
+    toc_html = f'<details class="toc" open><summary>On this page</summary>{render_toc(toc)}</details>'
+    main = f"""<article class="doc cheat">
+  <p class="eyebrow">{E(p["group"])} <span class="sep">/</span> {p["index"]} of {len(pages)}</p>
+  <h1 class="doc-title"><span class="serial-chip">{E(p["serial"])}</span>{E(p["title"])}</h1>
+  <p class="source">Source: {src}{tools}</p>
+  <p class="journey-summary">{lead}</p>
+  {toc_html}
+  <div class="cheat-body">{body}</div>
+  {render_pager(p, pages)}
+</article>"""
+    return SHELL.format(
+        title=E(f'{p["serial"]}: {p["title"]} — CCAF'), desc=E(f'CCAF {p["serial"]}: {p["title"]}'),
+        root="", ver=ver, count=len(pages), ai_toggle=AI_TOGGLE, nav=nav, main=main,
+        aside=AI_PANEL, data=page_data(p, config),
+    )
+
+
+def render_toc(toc: list[dict]) -> str:
+    """Nest the flat toc list into the two-level "On this page" index."""
+    groups: list[tuple[dict, list[dict]]] = []
+    for t in toc:
+        if t["level"] == 1 or not groups:
+            groups.append((t, []))  # a new top-level entry
+        else:
+            groups[-1][1].append(t)  # a question/step under the latest section
+
+    def link(t: dict) -> str:
+        return f'<a href="#{t["id"]}" class="toc-link">{E(t["text"])}</a>'
+
+    items = []
+    for top, subs in groups:
+        sub = "".join(f"<li>{link(s)}</li>" for s in subs)
+        items.append(
+            f"<li>{link(top)}" + (f'<ul class="toc-sub">{sub}</ul>' if sub else "") + "</li>"
+        )
+    return f"<ul>{''.join(items)}</ul>"
+
+
 def main() -> int:
     """Build everything under site/ except the hand-written assets."""
     pages = collect()
@@ -1014,6 +1059,10 @@ def main() -> int:
                     if it.get("source") and not (source_label(it) != it["label"] and live_page(it["source"].split("#")[0]))]
     content = list(pages)
     pages += assessment_pages(forms, len(pages) + 1)
+    # The Final Cheat Sheet: last in the menu, after the assessments.
+    concepts = load_concepts()
+    if concepts["tasks"]:
+        pages.append(final_sheet.page(concepts, DOMAINS, course_merge._weights(course), len(pages) + 1))
     config = ai_config(load_env())
     ver = asset_version()
 
@@ -1052,13 +1101,17 @@ def main() -> int:
             encoding="utf-8",
         )
         # Each page gets its own nav so its entry can be marked current.
-        site.write(site.file(p["slug"]), rewrite(assessment_html(p, pages, render_nav(pages, p["slug"]), config, ver), p["slug"]))
+        render = final_html if p["group"] == final_sheet.GROUP else assessment_html
+        site.write(site.file(p["slug"]), rewrite(render(p, pages, render_nav(pages, p["slug"]), config, ver), p["slug"]))
     site.write(SITE / "index.html", rewrite(index_html(pages, render_nav(pages, None), ver)))
     print(f"redirects: {site.write_redirects()} (old addresses and section folders)")
 
     # Build report: block counts, explanation coverage, MCQ cards, assessments, concepts, asset version.
-    n_assess = len(pages) - len(content)
+    n_assess = sum(1 for p in pages if p["group"] == ASSESS_GROUP)
     print(f"pages: {len(content)}" + (f" + {n_assess} practice assessments" if n_assess else ""))
+    for p in pages:
+        if p["group"] == final_sheet.GROUP:
+            print(f'final cheat sheet: {p["meta"]}')
     kinds = Counter(b["kind"] for p in content for b in p["blocks"])
     print(f"blocks: {sum(kinds.values())}  {dict(kinds)}")
     s = NOTE_STATS

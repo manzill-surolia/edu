@@ -648,6 +648,111 @@ body.drawer-open { overflow: hidden; }
 .cs-block.is-armed { transition: opacity .5s ease, transform .5s ease; }
 @media (prefers-reduced-motion: reduce) { .cs-block.is-armed { opacity: 1 !important; transform: none !important; } }
 
+/* ---------------------------------------------------------------- final cheat sheet
+   final_sheet.py: one page, memorise first (glance, exact names, exam traps,
+   last-hour lines, anti-patterns). It reuses the cheat-sheet boxes (.cs-*);
+   these rules add the tables and the owner's reading contrast: running text
+   weight 450, headings and secondary text never fainter than 7:1. */
+.fc { --fc-text: #20262d; --fc-soft: #4a5460; color: var(--fc-text); font-weight: 450; }
+[data-theme="dark"] .fc { --fc-text: #f3f5f8; --fc-soft: #c3cad4; }
+.fc-sec { margin: 0 0 36px; }
+.fc .fc-h1.doc-h { margin: 0 0 14px; scroll-margin-top: calc(var(--topbar-h) + 16px); }
+.fc-dom { margin: 0 0 22px; scroll-margin-top: calc(var(--topbar-h) + 16px); }
+.fc .fc-h2.doc-h, .fc .fc-sub {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 0;
+  margin: 18px 0 8px; padding: 0; border: 0;
+  font-size: 16.5px; font-weight: 650; color: var(--fc-text);
+  scroll-margin-top: calc(var(--topbar-h) + 16px);
+}
+.fc .fc-sub { margin: 14px 0 4px; font-size: 14.5px; }
+.fc .fc-last-dom:first-child .fc-sub { margin-top: 8px; }
+.fc-w {
+  margin-left: 10px; padding: 0 8px;
+  font: 650 var(--fs-meta)/1.7 var(--mono);
+  color: var(--accent-text); background: var(--accent-soft);
+  border-radius: 99px;
+}
+.fc .cs-box { color: var(--fc-text); }
+.fc .cs-box h3 { color: var(--fc-soft); }
+.fc .cs-anti h3 { color: var(--problem-text); }
+.fc .table-wrap { margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+.fc .cs-box table { font-size: var(--fs-small); }
+.fc .cs-box th { position: static; padding: 3px 10px 6px 0; background: none; color: var(--fc-soft); }
+.fc .cs-box td { padding: 6px 10px 6px 0; }
+.fc .cs-bad small { color: var(--fc-soft); font-weight: 450; }
+.fc .cs-go { color: var(--accent-text); }
+.fc-wide { grid-column: 1 / -1; }
+.fc .fc-n { width: 1%; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fc .fc-t { width: 1%; padding-right: 0; text-align: right; white-space: nowrap; }
+.fc-tag { font: 600 var(--fs-tiny)/1.6 var(--mono); color: var(--fc-soft); white-space: nowrap; }
+.fc-glance th[scope="row"] { padding: 6px 10px 6px 0; font-weight: 500; text-align: left; border-bottom: 1px solid var(--border); }
+.fc-glance tr:last-child th { border-bottom: 0; }
+.fc-glance .cs-num { margin-right: 8px; font-size: var(--fs-tiny); vertical-align: 0; }
+.fc-facts li { margin: 0 0 5px; }
+.fc-scen li { display: flex; gap: 8px; margin: 0 0 5px; }
+.fc-facts b { font-weight: 700; }
+.fc-names .fc-name { width: 40%; }
+.fc-names code {
+  padding: 1px 6px;
+  font: 12.5px/1.6 var(--mono);
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border-radius: 5px;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.fc .cs-exam { color: var(--fc-text); }
+.fc-rule { margin: 0 0 6px; font-weight: 650; color: var(--problem-text); }
+.fc-last ol { margin: 4px 0 0; color: var(--fc-text); }
+.fc .cs-last { margin: 0; }
+/* A phone has no room for three columns: each row becomes a small card. */
+@media (max-width: 600px) {
+  .fc-names tr, .fc .cs-anti tr, .fc .cs-vs tr { display: block; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .fc-names td, .fc .cs-anti td, .fc .cs-vs td { display: block; width: auto !important; padding: 1px 0; border: 0; text-align: left; }
+  .fc-names thead, .fc .cs-anti thead, .fc .cs-vs thead { display: none; }
+  .fc .cs-vs td:first-child::before { content: "Exam: "; font-weight: 700; }
+  .fc .cs-vs td:nth-child(2)::before { content: "Today: "; font-weight: 700; }
+  .fc .fc-w { margin-left: 8px; }
+  /* the name on its line, then what it is with its task tags at the end */
+  .fc-names td:not(.fc-name), .fc .cs-anti td.fc-t, .fc .cs-vs td.fc-t { display: inline; padding-right: 6px; }
+  .fc td.fc-t { text-align: left; }
+}
+/* Print: about four A4 pages of the essentials, two columns a page. Each
+   table row becomes a block so the rows can flow down two columns. */
+@media print {
+  .fc { --fc-text: #000; --fc-soft: #333; font-weight: 400; }
+  .fc .doc-h, .fc .fc-sub { break-after: avoid; }
+  .fc-sec { margin: 0 0 8px; }
+  .fc .fc-h1.doc-h { margin: 8px 0 4px; padding-bottom: 2px; font-size: 12pt; }
+  .fc .fc-h2.doc-h, .fc .fc-sub { margin: 4px 0 2px; font-size: 9.5pt; }
+  .fc-dom { margin: 0 0 4px; }
+  .fc-w { font-size: 7.5pt; line-height: 1.4; }
+  .fc .cs-box { padding: 3px 6px; break-inside: auto; }
+  .fc .cs-box h3 { font-size: 7pt; }
+  .fc .cs-box table { font-size: 7.6pt; }
+  .fc .cs-box th, .fc .cs-box td { padding: 1px 6px 1px 0; line-height: 1.25; }
+  .fc-names thead, .fc .cs-anti thead { display: none; }
+  .fc-names table, .fc-names tbody, .fc .cs-anti table, .fc .cs-anti tbody { display: block; }
+  .fc-names tbody, .fc .cs-anti tbody { columns: 2; column-gap: 14px; }
+  .fc-names tr, .fc .cs-anti tr { display: block; padding: 1px 0 2px; border-bottom: .5px solid #bbb; break-inside: avoid; }
+  .fc-names td, .fc .cs-anti td { display: inline; width: auto !important; padding: 0 4px 0 0; border: 0; }
+  .fc .cs-anti td.cs-fix::before { content: "\2192  "; font-weight: 700; }
+  .fc-names code { padding: 0 3px; font-size: 7.4pt; line-height: 1.3; }
+  .fc-tag { font-size: 6.6pt; }
+  .fc .fc-t { padding-left: 2px; white-space: nowrap; }
+  .fc .cs-bad small { display: inline; font-size: 7pt; }
+  .fc .cs-bad small::before { content: " \2014  "; }
+  .fc-last { column-count: 2; column-gap: 14px; }
+  .fc .cs-last, .fc .cs-box { break-inside: auto; }
+  .fc tr { break-inside: avoid; }
+  .fc-last-dom { break-inside: avoid; }
+  .fc-last ol { padding-left: 14px; font-size: 7.6pt; line-height: 1.3; }
+  .fc .cs-num { font-size: 8pt; }
+  .fc-glance { grid-template-columns: 1fr 1fr; }
+  .fc-facts li, .fc-scen li { margin: 0; font-size: 8pt; }
+  .fc .cs-ref { height: 12px; line-height: 12px; font-size: 6.5pt; }
+}
+
 /* ---------------------------------------------------------------- mcq cards */
 
 /* A multiple-choice question as one self-contained card (build_site.render_mcq),

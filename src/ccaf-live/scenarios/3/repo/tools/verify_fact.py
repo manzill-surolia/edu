@@ -13,25 +13,34 @@ from tools.errors import ToolError
 from tools.schema import tool
 
 
-#   Good practice: for a check an agent makes often, give it a narrow tool that does just that check, such as one value in one known source, rather than a broad search tool.
-
-#   Bad practice: sending each small check through the coordinator, or giving it a full search tool: one adds a slow round trip per check, the other lets the agent wander off its job.
-
-# We define verify_fact(): it checks whether one value stands in one of our sources, and returns the answer with the source's text and date (-> dict).
+# verify_fact(): checks whether one value stands in one of our sources, and gives the answer with the source's text and date.
+#   def verify_fact(...)  makes a function with this name; call_tool() in
+#                         tools/scoped.py runs it when synthesis asks
+#   url: str              input: a source the team already has,
+#                         "https://example.org/cool-roofs-eastvale"
+#   value: str            input: the value as written, "2.1 °C"
+#   -> dict               returns found, and the source's text and date
 def verify_fact(url: str, value: str) -> dict:
     # Step 1:
 
-    # library.source_at(url) looks up our source with that url, or gives None.
+    # library.source_at(url) looks up our source with that url; it gives None when we have no such source.
     source = library.source_at(url)
 
-    # If source is None (the url isn't one of our sources), we refuse it: raise ToolError(errorCategory="validation", ...).
+    # If source is None (the url isn't one of our sources), we refuse the call with a ToolError: the tool checks known sources only, it never goes looking for new ones.
     if source is None:
         raise ToolError(errorCategory="validation", isRetryable=False, message=f"{url} is not one of our sources")
 
-    # whole is a regex for the value alone: re.escape makes it literal, (?<![\d.,]) bars a digit, dot or comma before it, (?!\d|[.,]\d) a digit or a decimal after it: "12" is not in "412", nor "1" in "1.6".
+    # whole is a regex (a search pattern) for the value alone, so "12" is not found in "412", nor "1" in "1.6".
+    #   rf"..."           a raw f-string: \d stays, {...} is filled in
+    #   re.escape(value)  the value with its special signs made literal
+    #   (?<![\d.,])       no digit, dot or comma right before it
+    #   (?!\d|[.,]\d)     no digit, nor a dot or comma and a digit, after it
     whole = rf"(?<![\d.,]){re.escape(value)}(?!\d|[.,]\d)"
 
-    # re.search(whole, source["text"]) looks for it in the source's text; found is True when it matched (is not None).
+    # We look for the value in the source's text; found is True when it is there.
+    #   re.search(whole, ...)  looks for the pattern; None if it is absent
+    #   source["text"]         the source's text
+    #   ... is not None        True when the search found it
     found = re.search(whole, source["text"]) is not None
 
     # We return found with the source's text and date (published) too, so synthesis can see what the value refers to.

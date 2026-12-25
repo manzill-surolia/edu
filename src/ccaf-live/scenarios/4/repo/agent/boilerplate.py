@@ -39,11 +39,12 @@ def request(**blanks: str) -> str:
     return Template(text).substitute(blanks).strip()
 
 
-#   Good practice: tie write-guard hooks to every tool that can write files, and leave out tools like Bash that could write around them.
-
-#   Bad practice: giving the guarded agent Bash too: a shell command can write files, and hooks tied to Write|Edit never see it.
-
-# We define guarded(): it builds the hooks that guard every Write and Edit of the agent on the copy ws, and returns them (-> Hooks).
+# guarded(): builds the hooks that guard every Write and Edit of the agent.
+#   def guarded(...)  makes a function with this name; main() and
+#                     tests/test_boilerplate.py run it
+#   ws: CodingTools   input: the agent's throwaway copy of legacy/depot/
+#   log=quiet         where the hooks' notes go; quiet writes them nowhere
+#   -> Hooks          returns the hooks, for the agent's loop to call
 def guarded(ws: CodingTools, log=quiet) -> Hooks:
     # Step 1:
 
@@ -74,26 +75,46 @@ def write_module_sdk(ws: CodingTools, task: str, hooks: Hooks) -> str:
                tools=TOOLS, allowed_tools=["Read", "Grep", "Glob"], permission_mode="acceptEdits")
 
 
-#   Good practice: check what an agent actually changed on disk, not what its final answer says, because the answer is only the agent's own words about the work.
-
-#   Bad practice: taking "run.py was left alone" as proof: the agent can report its own work wrongly, and only comparing the folder with the original shows the truth.
-
-# We define report(): it prints what the agent really did to the copy ws, from the files on disk, and returns nothing (-> None).
+# report(): prints what the agent really did to the copy, from the files on disk.
+#   def report(...)  makes a function with this name; main() runs it
+#                    once the agent has answered
+#   ws: CodingTools  input: the copy the agent worked on
+#   say=print        input: prints the [6] line with its explanation
+#   -> None          returns nothing: it prints
 def report(ws: CodingTools, say=print) -> None:
     # Step 6:
 
     # ws.changes() compares the copy with the original legacy/depot/: changed lists the old files that differ, added the new files.
+    #   changed, added = ...  fills two names from the pair it returns
     changed, added = ws.changes()
 
-    # We say how many existing files changed, out of all files of the copy (ws.files()) minus the added ones.
-    say(f"\n[6] existing files changed: {len(changed)} of {len(ws.files()) - len(added)}")
+    # We count the files that changed with len(): 0 in this run.
+    changed_count = len(changed)
 
-    # We print the added files, joined with commas, or "nothing" when the list is empty (`or` gives the second value when the first is empty).
+    # We list every file of the copy as it is now, with ws.files().
+    all_files = ws.files()
+
+    # The old files are all the files minus the added ones: 11 - 1 = 10 in this run.
+    old_count = len(all_files) - len(added)
+
+    # We say how many existing files changed, out of the old ones: "[6] existing files changed: 0 of 10".
+    say(f"\n[6] existing files changed: {changed_count} of {old_count}")
+
+    # We print the added files, joined with commas, or "nothing" when the list is empty.
+    #   ", ".join(added)  the names with commas: "shop/return_labels.py"
+    #   ... or 'nothing'  gives 'nothing' when that text is empty
     print(f"    added: {', '.join(added) or 'nothing'}")
 
-    # For each added file, problems_in(source) runs the house rules over its text (ws.text(name)) once more, and we print how many problems are left.
+    # We go through the added files one at a time.
     for name in added:
-        print(f"    {name}: {len(problems_in(ws.text(name)))} problem(s) left")
+        # We read the added file's text from the copy with ws.text(name).
+        source = ws.text(name)
+
+        # problems_in(source) runs the house rules over that text once more and gives back the problems left.
+        problems = problems_in(source)
+
+        # We print the file and how many problems are left: "shop/return_labels.py: 0 problem(s) left".
+        print(f"    {name}: {len(problems)} problem(s) left")
 
 
 def main() -> None:

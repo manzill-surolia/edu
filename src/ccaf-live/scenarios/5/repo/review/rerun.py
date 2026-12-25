@@ -17,16 +17,21 @@ from review.headless import ask
 from review.sources import SECOND_PUSH, SHOP, as_text, python_files
 from runner.claude_cli import SOURCE, load_prompt, load_schema, note
 
+# The status of each earlier finding, by its id: {"R3": "fixed", "R4": "still_open"}.
+Statuses = dict[str, str]
 
-#   Good practice: Send the comments already posted along with every re-review, because each claude -p run starts with no memory of the last one.
 
-#   Bad practice: Expecting a new run to remember the last review: it can't, so every push gets the same comments again, and developers stop reading them.
-
-# We define posted_findings(): it reads the findings already posted on the pull request after the first push, as a list of dicts (-> list[dict]).
+# posted_findings(): reads the findings already posted on the pull request after the first push.
+#   def posted_findings()  makes a function with this name; main() runs it
+#   -> list[dict]          returns the posted findings, one dict each:
+#                          {"id": "R3", "file": "shop/payments.py", ...}
 def posted_findings() -> list[dict]:
     # Step 1:
 
     # We read shop/posted_findings.json as text, and json.loads() turns it into a list of dicts.
+    #   SHOP / "posted_findings.json"  the path of shop/posted_findings.json
+    #   .read_text(...)                the file's text
+    #   json.loads(...)                that text as Python: 3 dicts
     return json.loads((SHOP / "posted_findings.json").read_text(encoding="utf-8"))
 
 
@@ -38,26 +43,42 @@ def rerun_schema() -> dict:
     return schema
 
 
-#   Good practice: On a re-review, have the model give each earlier finding a status, fixed or open, by its id, apart from the list of new findings.
-
-#   Bad practice: Asking for one flat list of everything wrong: an old problem still open looks like a new one, so its comment is posted a second time.
-
-# We define review_again(): it reviews the next push along with the posted findings, and returns the status of each earlier finding by id, and what this run reports.
-def review_again(posted: list[dict]) -> tuple[dict[str, str], list[dict]]:
+# review_again(): reviews the next push along with the posted findings, and returns the status of each earlier finding and what this run reports.
+#   def review_again(...)           makes a function with this name;
+#                                   main() runs it
+#   posted: list[dict]              input: the findings posted after the
+#                                   first push, R3, R4 and R5
+#   -> tuple[Statuses, list[dict]]  returns two things: each earlier
+#                                   finding's status, {"R3": "fixed", ...},
+#                                   and the findings this run reports
+def review_again(posted: list[dict]) -> tuple[Statuses, list[dict]]:
     # Step 2:
 
     # The prompt is prompts/rerun.md followed by the posted findings as JSON text (json.dumps).
     prompt = f"{load_prompt('rerun')} {json.dumps(posted)}"
 
     # as_text(SECOND_PUSH, python_files(SECOND_PUSH), numbers=True) is the code after the author's next push, numbered by line.
+    #   python_files(SECOND_PUSH)  the shop's files: ["shop/cart.py", ...]
+    #   as_text(SECOND_PUSH, ...)  those files, numbered, as one text
     code = as_text(SECOND_PUSH, python_files(SECOND_PUSH), numbers=True)
 
-    # ask() runs the review in SECOND_PUSH with REVIEW.md; rerun_schema() adds "earlier", a status for each id, to the findings, and we keep the structured_output.
-    reply = ask(prompt, rerun_schema(), "rerun/second_push", stdin=code, cwd=SECOND_PUSH,
-                review_rules=True)["structured_output"]
+    # rerun_schema() adds "earlier", a status for each id, to the shape of the findings.
+    schema = rerun_schema()
 
-    # Back come the status of each earlier finding by id (the braces are a short for loop that builds a dict), and the findings this run reports.
-    return {e["id"]: e["status"] for e in reply["earlier"]}, reply["findings"]
+    # ask() runs the review in SECOND_PUSH with REVIEW.md, and returns the run's envelope.
+    envelope = ask(prompt, schema, "rerun/second_push", stdin=code, cwd=SECOND_PUSH,
+                   review_rules=True)
+
+    # We keep the answer, which is data in structured_output.
+    reply = envelope["structured_output"]
+
+    # We keep the status of each earlier finding under its id (the braces are a short for loop that builds a dict).
+    #   for e in reply["earlier"]  each earlier finding the answer names
+    #   e["id"]: e["status"]       its id with its status: "R3": "fixed"
+    status = {e["id"]: e["status"] for e in reply["earlier"]}
+
+    # We return two things: the status of each earlier finding, and the findings this run reports.
+    return status, reply["findings"]
 
 
 def place(finding: dict) -> tuple:
@@ -65,19 +86,37 @@ def place(finding: dict) -> tuple:
     return finding["file"], finding["symbol"], finding["category"]
 
 
-#   Good practice: Drop repeat comments in code as well, matched on file, function and kind of problem, because a prompt can ask the model not to repeat but can't guarantee it.
-
-#   Bad practice: Trusting the prompt alone, or matching repeats by line number: lines move with every push, so an old finding comes back as a "new" one.
-
-# We define is_repeat(): it says whether a new finding repeats a posted one that is still open (-> bool).
-def is_repeat(finding: dict, posted: list[dict], status: dict[str, str]) -> bool:
+# is_repeat(): says whether a new finding repeats a posted one that is still open.
+#   def is_repeat(...)  makes a function with this name; main() runs it
+#   finding: dict       input: one finding of this run: {"file":
+#                       "shop/payments.py", "symbol": "charge", ...}
+#   posted: list[dict]  input: the findings posted after the first push
+#   status: Statuses    input: each earlier finding's status, by id
+#   -> bool             returns True for a repeat, False for a new one
+def is_repeat(finding: dict, posted: list[dict], status: Statuses) -> bool:
     # Step 3:
 
-    # We keep the posted findings whose status is not "fixed"; get() gives None for one with no status, so it counts as open (the brackets are a short for loop).
-    still_open = [f for f in posted if status.get(f["id"]) != "fixed"]
+    # We start an empty list for the posted findings that are still open.
+    still_open = []
 
-    # place() is the file, the symbol and the category, which stay the same when lines move: a repeat has the place of a finding still open (the braces build a set).
-    return place(finding) in {place(f) for f in still_open}
+    # We go through the posted findings one at a time, in their order.
+    for f in posted:
+        # If its status is not "fixed", it is still open; get() gives None for one with no status, so it counts as open too.
+        if status.get(f["id"]) != "fixed":
+            still_open.append(f)
+
+    # place() is the file, the symbol and the category of the new finding, which stay the same when lines move.
+    where = place(finding)
+
+    # We start an empty set for the places of the findings still open.
+    open_places = set()
+
+    # We go through the findings still open, and add the place of each one to open_places.
+    for f in still_open:
+        open_places.add(place(f))
+
+    # The mistake this avoids: matching by line number, which moves with every push. A repeat has the place of a finding still open, so we return whether where is in open_places.
+    return where in open_places
 
 
 def main() -> None:

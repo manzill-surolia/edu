@@ -27,12 +27,19 @@ the document, and one that it doesn't have is null. Never change a value only to
 KEEP_BOTH = """
 If the document really disagrees with itself, keep what it says, set conflict_detected to true and list the values."""
 
+# Names for the types below, from the inside out.
+# What a check found in one record, in a list. [] says that it passed.
+Findings = list[Found]
+
+# A check: a function that gets a record and gives back its findings.
+Check = Callable[[dict], Findings]
+
 
 class Checked(NamedTuple):
     record: dict
     first: dict  # the record of the first answer, before any error went back
-    found: list[Found]  # what was wrong with the first answer
-    left: list[Found]  # what is still wrong, after the retry
+    found: Findings  # what was wrong with the first answer
+    left: Findings  # what is still wrong, after the retry
     asked: int  # how many requests it took
 
 
@@ -61,32 +68,46 @@ class Conversation:
             self.add("user", ASK_AGAIN)
         raise NoRecord(why)
 
-    #   Good practice: retry in the same conversation: keep the document and the model's failed answer, and return the exact errors as an is_error tool_result for that call.
-
-    #   Bad practice: starting a new request that says "something is wrong": the model has neither its old answer nor the error, so it guesses again.
-
-    # We define send_back(): it adds the exact errors of a record to the conversation, as the result of the call that brought the record.
-    def send_back(self, call, found: list[Found]) -> None:
+    # send_back(): sends the exact errors back, as the failed call's result.
+    #   def send_back(...)  makes a function with this name
+    #   self                the Conversation object it works on
+    #   call                the model's tool call that brought the record
+    #   found: Findings     input: what the check found in that record
+    #   -> None             returns nothing: it adds one message at the
+    #                       end of the conversation
+    def send_back(self, call, found: Findings) -> None:
         # Step 4:
 
-        # We write one line per finding, "- " and the sentence it says; "\n".join puts the lines one under another.
+        # The errors as one text, a line for each finding.
+        #   for f in found  goes through the findings
+        #   f"- {f.says}"   "- " and the finding's own sentence
+        #   "\n".join(...)  puts a line break between the lines
         errors = "\n".join(f"- {f.says}" for f in found)
 
-        # NOT_FILED asks for the whole record again, never a value changed only to end an error; KEEP_BOTH is added when the tool has conflict_detected.
-        words = NOT_FILED.format(errors=errors) + (KEEP_BOTH if "conflict_detected" in call.input else "")
+        # The words that go back say what failed and what to do now: NOT_FILED.format() puts the errors where {errors} stands.
+        words = NOT_FILED.format(errors=errors)
 
-        # The error goes back as an is_error tool_result for call.id, at the end of the messages, and check() runs on the next record again.
+        # If the record has the field conflict_detected, as PAPER's records do, we add KEEP_BOTH: how to report a document that disagrees with itself.
+        if "conflict_detected" in call.input:
+            words = words + KEEP_BOTH
+
+        # The words go back as the result of that call, marked as an error, in a new message at the end.
+        #   self.add("user", [...])  adds a user message at the end
+        #   "type": "tool_result"    it is the result of a tool call
+        #   "tool_use_id": call.id   of this call: the id ties them
+        #   "is_error": True         tells the model that it failed
+        #   "content": words         the text made above
         self.add("user", [{"type": "tool_result", "tool_use_id": call.id, "is_error": True, "content": words}])
 
 
-def checked_record(client, request: dict, check: Callable[[dict], list[Found]]) -> Checked:
+def checked_record(client, request: dict, check: Check) -> Checked:
     """The checked record of one document. Raises NoRecord when Claude gives none at all."""
     talk = Conversation(client, request)
     call = talk.next_call()
     first, found = call.input, check(call.input)
     record, left = first, found
     for _ in range(MAX_RETRIES):
-        if not left or record.get("conflict_detected"):  # Claude has seen the conflict itself: a second look adds nothing
+        if not left or record.get("conflict_detected"):  # the model has seen the conflict itself: a second look adds nothing
             break
         talk.send_back(call, left)
         try:

@@ -24,13 +24,9 @@ def without(*names: str) -> dict[str, dict]:
     return {name: schema for name, schema in FIELDS.items() if name not in names}
 
 
-# The three tools Claude may call to record a document, one per document type.
+# The three tools the model may call to record a document, one per document type.
 # Called as extract(client, as_document(read_document(doc_id)), BY_TYPE, log=say)
 # in extraction/extract.py, which sends them as the "tools" list of the request.
-
-#   Good practice: have the model return structured data by calling a tool with a JSON schema, and set strict: true so the tool's input always matches that schema.
-
-#   Bad practice: asking for the record as free text and parsing it: field names and formats drift from one reply to the next, and nothing holds them to one shape.
 
 # Step 1:
 

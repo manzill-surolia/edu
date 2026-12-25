@@ -24,34 +24,77 @@ from validation.rules import problems
 
 MAX_ROUNDS = 3
 
+# A paper's id -> the ids of its parts: "paper-007" -> ["paper-007_part1", ...].
+PartsOf = dict[str, list[str]]
 
-# We define process(): it takes all papers through up to MAX_ROUNDS rounds and returns, in a SimpleNamespace, the records, the papers left for a person, and what each round sent and lost.
+
+# process(): takes all papers through up to MAX_ROUNDS rounds of batches.
+#   def process(...)       makes a function with this name; main() runs it
+#   client                 the connection to the model
+#   papers: list[dict]     input: the papers, each with its "id", like
+#                          "paper-007", and its "text"
+#   log=lambda line: None  where the log goes; by default nowhere
+#   -> SimpleNamespace     returns the records, the papers left for a
+#                          person, what each round sent and lost, and
+#                          the hours used
 def process(client, papers: list[dict], log=lambda line: None) -> SimpleNamespace:
     # We keep each paper's text under its id, the custom_id it is sent under (the braces are a short for loop that builds a dict).
+    #   {...: ... for p in papers}  a dict with one key per paper
+    #   p["id"]                     the key: the paper's id, "paper-007"
+    #   p["text"]                   the value: the paper's text
     text = {p["id"]: p["text"] for p in papers}
 
     # parts_of starts empty; for each paper we split, it will hold the ids of its parts.
-    parts_of: dict[str, list[str]] = {}
+    parts_of: PartsOf = {}
 
     # We make one batch request per paper with build(custom_id, document) (the brackets are a short for loop).
+    #   [... for i, t in ...]  a list with one request per paper
+    #   text.items()           each paper's id (i) with its text (t)
+    #   build(i, t)            the request for that paper
     todo = [build(i, t) for i, t in text.items()]
 
-    # We start with no records, nobody in review, and no rounds in sent and failed.
-    records, review, sent, failed = {}, [], [], []
+    # We start with no records: the dict will hold each finished record under its custom_id.
+    records = {}
 
-    # The clock starts at COLLECT_HOURS, since a paper may wait that long for the batch to go out, and the first round goes as a batch.
-    used, route = float(COLLECT_HOURS), "batch"
+    # We start with nobody in review: the list will hold the ids that a person gets.
+    review = []
+
+    # We start with no rounds in sent: each round will add the ids it sends.
+    sent = []
+
+    # We start with no rounds in failed: each round will add the papers that failed in it.
+    failed = []
+
+    # The clock starts at COLLECT_HOURS, since a paper may wait that long for the batch to go out.
+    used = float(COLLECT_HOURS)
+
+    # The first round goes as a batch, at half price.
+    route = "batch"
 
     # We go round at most MAX_ROUNDS times (the _ means we don't need the round number).
     for _ in range(MAX_ROUNDS):
-        # We note the custom_id of every request this round sends.
+        # We note the custom_id of every request this round sends (the brackets are a short for loop).
+        #   [... for r in todo]  a list with one item per request
+        #   r["custom_id"]       the request's id, "paper-007"
         sent.append([r["custom_id"] for r in todo])
 
-        # We send the round with run_batch() or, when route is "messages", run_now(); both return the results by custom_id and the hours it took.
-        results, hours = (run_batch if route == "batch" else run_now)(client, todo, log)
+        # If route is "batch", this round goes out with run_batch(), as one batch at half price.
+        if route == "batch":
+            send_round = run_batch
+        else:
+            # If not, it goes out with run_now(), through the Messages API, because the deadline is too close for a batch.
+            send_round = run_now
 
-        # We add the round's hours to the clock and start an empty list, again, for the requests of the next round.
-        used, again = used + hours, []
+        # We send the round; both functions return the results by custom_id and the hours it took (two names filled at once).
+        #   send_round(client, todo, log)  run_batch() or run_now() on todo
+        #   results, hours = ...           fills two names from the pair
+        results, hours = send_round(client, todo, log)
+
+        # We add the round's hours to the clock.
+        used = used + hours
+
+        # We start an empty list, again, for the requests of the next round.
+        again = []
 
         # We add an empty set for this round; it will hold the papers that failed in it.
         failed.append(set())
@@ -78,16 +121,18 @@ def process(client, papers: list[dict], log=lambda line: None) -> SimpleNamespac
             # We add the paper to this round's failures; paper_of(custom_id) turns a part's id, like paper-007_part2, back into its paper's.
             failed[-1].add(paper_of(cid))
 
-            #   Good practice: resubmit only the requests that failed, each changed so it can succeed (split, more max_tokens), under an id that leads back to its document.
-
-            #   Bad practice: sending the whole batch again because a few failed: you pay twice for the ones that worked, and an unchanged failure can fail again.
-
             # Step 4:
 
             # If the paper is too long, we split it into parts.
             if step == "split":
-                # split(document) cuts the text into parts; enumerate(…, 1) numbers them from 1, so each part gets its own id, like paper-007_part1 (the braces are a short for loop).
-                pieces = {f"{cid}_part{n}": piece for n, piece in enumerate(split(text[cid]), 1)}
+                # split(document) cuts the paper's text into parts under MAX_CHARS, each starting with the title line.
+                paper_parts = split(text[cid])
+
+                # We give each part its own id, like paper-007_part1, so its result leads back to its paper (the braces are a short for loop).
+                #   enumerate(paper_parts, 1)  each part, numbered from 1
+                #   f"{cid}_part{n}"           the key: the part's id
+                #   piece                      the value: the part's text
+                pieces = {f"{cid}_part{n}": piece for n, piece in enumerate(paper_parts, 1)}
 
                 # We add the parts' texts to text (`|=` merges one dict into another).
                 text |= pieces
@@ -96,6 +141,9 @@ def process(client, papers: list[dict], log=lambda line: None) -> SimpleNamespac
                 parts_of[cid] = list(pieces)
 
                 # Each part gets its own request from build(custom_id, document) for the next round.
+                #   [... for i, piece in ...]  one request per part
+                #   pieces.items()             each part's id with its text
+                #   again += ...               adds them at the end of again
                 again += [build(i, piece) for i, piece in pieces.items()]
 
             # A paper that next_step() gives to a person joins the review list and gets no new request.
@@ -104,8 +152,15 @@ def process(client, papers: list[dict], log=lambda line: None) -> SimpleNamespac
 
             # Anything else is sent again.
             else:
-                # We take the request's max_tokens, twice as much after "more room", otherwise the same.
-                room = request["params"]["max_tokens"] * (2 if step == "more room" else 1)
+                # We take the params of the request this round sent.
+                params = request["params"]
+
+                # We start from the same max_tokens as before.
+                room = params["max_tokens"]
+
+                # If the reply was cut off ("more room"), we double max_tokens; the same limit would cut it off again.
+                if step == "more room":
+                    room = room * 2
 
                 # build(custom_id, document, max_tokens) makes the new request, and it joins the next round.
                 again.append(build(cid, text[cid], room))
@@ -126,24 +181,62 @@ def process(client, papers: list[dict], log=lambda line: None) -> SimpleNamespac
         # We print the hours left before the deadline (`:.1f` shows one decimal) and the route they lead to.
         log(f"[5] {SLA_HOURS - used:.1f} h left before the deadline -> {route}")
 
-    # The requests still failing after the last round go to a person.
+    # The requests still failing after the last round go to a person (the brackets are a short for loop).
+    #   [... for r in todo]  one id per request still failing
+    #   review += ...        adds them at the end of review
     review += [r["custom_id"] for r in todo]
 
     # We go through the split papers from the last one back (reversed), so a part that was split again is put together first.
+    #   parts_of.items()      each paper's id with its part ids
+    #   reversed(...)         the same pairs, the last one first
+    #   for paper_id, ids in  fills two names from each pair
     for paper_id, ids in reversed(parts_of.items()):
-        # We take each part's record out of records with pop(), for the parts that have one (the brackets are a short for loop).
-        parts = [records.pop(i) for i in ids if i in records]
+        # We start an empty list for the records of this paper's parts.
+        parts = []
 
-        # If every part has a record, merge(parts) makes them one record for the whole paper.
+        # We go through the paper's part ids in their order.
+        for part_id in ids:
+            # A part without a record failed, so it has nothing to give, and continue goes on to the next part.
+            if part_id not in records:
+                continue
+
+            # We take the part's record out of records with pop(), as it will be part of the whole paper's record.
+            part_record = records.pop(part_id)
+
+            # We add it to parts.
+            parts.append(part_record)
+
+        # If every part has a record, the paper can be put together again.
         if len(parts) == len(ids):
+            # merge(parts) makes the parts' records one record, and we store it under the whole paper's id.
             records[paper_id] = merge(parts)
 
-        # Otherwise the parts leave the review list and the whole paper goes to a person instead.
-        else:
-            review = [i for i in review if i not in ids] + [paper_id]
+            # continue goes on to the next paper: this one needs no review.
+            continue
 
-    # A strict schema only holds the shape, so every whole record must also pass problems(record, document) from validation/rules.py; we go through the ones that break a rule.
-    for cid in [i for i, record in records.items() if problems(record, text[i])]:
+        # We start an empty list for the review ids we keep.
+        kept = []
+
+        # We go through the review list in its order.
+        for review_id in review:
+            # A part of this paper leaves the review list, because the whole paper goes there instead; any other id stays.
+            if review_id not in ids:
+                kept.append(review_id)
+
+        # The review list is the ids we kept, then the whole paper, so a person gets the paper in one piece.
+        review = kept + [paper_id]
+
+    # We start an empty list for the records that break a rule: a strict schema only holds the shape, so each record must also pass problems() from validation/rules.py.
+    broken = []
+
+    # We go through the records with their ids, in their order.
+    for record_id, record in records.items():
+        # If problems() finds a rule the record breaks, we add its id to broken.
+        if problems(record, text[record_id]):
+            broken.append(record_id)
+
+    # We go through the records that break a rule.
+    for cid in broken:
         # We print that this record breaks a rule and goes to review.
         log(f"    {cid}: breaks a rule -> review")
 

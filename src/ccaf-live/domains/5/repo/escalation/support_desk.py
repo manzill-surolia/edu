@@ -42,13 +42,21 @@ class SupportDesk:
         self.case = Case()
         self.messages: list[dict] = []
 
-    # We define call_tool(): it is the one place where a tool runs, so every check stands here; it returns the tool result as a dict.
+    # call_tool(): the one place where a tool runs, so every check is here.
+    #   def call_tool(...)  makes a function with this name
+    #   self                the SupportDesk object it works on
+    #   name: str           input: the tool's name, "change_rate"
+    #   args: dict          input: the tool's inputs, {"new_rate": "3.4%"}
+    #   -> dict             returns the tool result: ok(...) or fail(...)
     def call_tool(self, name: str, args: dict) -> dict:
         # We give self.case a short name, case.
         case = self.case
 
-        # wrong_input() says what is wrong with the call before anything runs, or ''; if anything is (`:=` stores the value and checks it in one go), we return fail().
-        if wrong := wrong_input(name, args):
+        # wrong_input() says what is wrong with the call before anything runs, or '': "new_phone is missing".
+        wrong = wrong_input(name, args)
+
+        # If something is wrong (the text is not empty), we return fail(wrong): the model gets it as an error.
+        if wrong:
             return fail(wrong)
 
         # If a person has the case already (it has a hand-over number), no tool runs any more.
@@ -57,13 +65,24 @@ class SupportDesk:
 
         # Inputs such as the name, the detail and the new phone number must stand in the customer's own messages.
         for field in FROM_CUSTOMER:
-            # We take the input with get() ("" if it is missing) and strip() its spaces.
+            # We take the value that the model gave for this field.
+            #   args.get(field, "")  the input of this name, "" if missing
+            #   .strip()             takes the spaces off both ends
             value = args.get(field, "").strip()
 
-            # A name is checked word by word (split()), any other input as one whole value.
-            parts = value.split() if field == "customer_name" else [value]
+            # If the field is the name, it is checked word by word: value.split() gives its words, ["Elena", "Marsh"].
+            if field == "customer_name":
+                parts = value.split()
+            else:
+                # Any other input is checked as one whole value: a list with the one value in it.
+                parts = [value]
 
-            # If a given value is not all in the customer's messages (wrote() checks each part), we return fail(): the model must use their words, or ask.
+            # If a given value is not all in the customer's messages, we return fail(): the model must use their words, or ask.
+            #   value              true when the model gave a value
+            #   wrote(case, part)  True when the customer wrote this part
+            #   for part in parts  goes through the parts
+            #   all(...)           True when every part was written
+            #   not                turns that around: a part is missing
             if value and not all(wrote(case, part) for part in parts):
                 return fail(f"The customer has not written \"{value}\". Use only what stands in their messages, or ask for it.")
 
@@ -76,7 +95,11 @@ class SupportDesk:
             # rules.about(topic) returns the rules about that topic, as a list of dicts.
             found = rules.about(args["about"])
 
-            # We add each rule's number and text to case.rules_read (`|=` merges a dict into the one we have), so the proof of Step 4 can name them.
+            # We add each rule's number and text to case.rules_read, so the proof of Step 4 can name them.
+            #   {... for rule in found}  a short for loop that makes a dict
+            #   rule["rule"]             the key: the rule's number, "R-4"
+            #   rule["text"]             the value: what the rule says
+            #   |=                       merges the new dict into rules_read
             case.rules_read |= {rule["rule"]: rule["text"] for rule in found}
 
             # We return the rules as an ok() result.
@@ -85,10 +108,6 @@ class SupportDesk:
         # hand_to_person goes to self.hand_over(args), which asks for a proof first.
         if name == "hand_to_person":
             return self.hand_over(args)
-
-        #   Good practice: block tools that read or change records in code until the user is identified, rather than relying on the prompt, since the model may call a tool early.
-
-        #   Bad practice: relying only on a prompt line such as "identify the customer first": a prompt guides the model but doesn't enforce, and one early call changes the wrong record.
 
         # Step 3:
 
@@ -103,13 +122,22 @@ class SupportDesk:
             # fail(...) tells the model to ask for the name and one more detail, then to call find_customer.
             return fail(f"It is not certain who is writing. Ask for the name and {ASK_FOR}, then call find_customer.")
 
-        # rule_against() (Step 6) says why no rule allows this action, or ''; if there is a reason (`:=` stores it and checks it), the action is stopped.
-        if why := rule_against(name, args, case.customer["customer_id"]):
+        # rule_against() (Step 6) says why no rule allows this action for the customer's number, case.customer["customer_id"] ("C-2788"), or ''.
+        why = rule_against(name, args, case.customer["customer_id"])
+
+        # If there is a reason (the text is not empty), the action is stopped.
+        if why:
             # We log that the action was stopped by the rules.
             self.log(f"[6] {name} STOPPED: {why}")
 
-            # We note what was tried in case.stopped, for the hand-over note (the inputs joined into one line).
-            case.stopped.append(f"{name} {plain(' '.join(args.values()))}")
+            # We put the inputs without their names (args.values()) into one text, spaces between them: "3.4%".
+            inputs = " ".join(args.values())
+
+            # We write what was tried: the tool's name, then the inputs kept on one line without < and > by plain(): "change_rate 3.4%".
+            tried = f"{name} {plain(inputs)}"
+
+            # We append it to case.stopped, for the hand-over note.
+            case.stopped.append(tried)
 
             # The result is fail(), with the reason and what to do if no other rule decides it.
             result = fail(f"{why} If no other rule decides it, use hand_to_person: not decided by the rules.")
@@ -163,7 +191,11 @@ class SupportDesk:
         self.give_to_person(write_note(self.case, "no progress", shown))
         return f"I can't solve this here, so a colleague takes over. Your case number is {self.case.number}."
 
-    # We define send(): it takes one message of the customer and returns the answer, as text (-> str).
+    # send(): takes one message of the customer and returns the answer.
+    #   def send(...)  makes a function with this name
+    #   self           the SupportDesk object it works on
+    #   message: str   input: what the customer wrote
+    #   -> str         returns the answer to the customer, as a text
     def send(self, message: str) -> str:
         # We give self.case a short name, case.
         case = self.case
@@ -173,18 +205,38 @@ class SupportDesk:
 
         # If a person has the case, the model stays out of it and the person gets the message.
         if case.number:
-            # We find the hand-over note by its number (H-3 is entry 2 of HANDOVERS) and append the message under "later messages" (setdefault makes the list if it isn't there yet).
-            customers.HANDOVERS[int(case.number[2:]) - 1].setdefault("later messages", []).append(plain(message))
+            # We take the hand-over's number without its "H-" (case.number[2:]: "H-3" gives "3"), as a number with int(): 3.
+            note_number = int(case.number[2:])
+
+            # The notes are counted from 1, places in the list customers.HANDOVERS from 0, so the note stands at note_number - 1.
+            note = customers.HANDOVERS[note_number - 1]
+
+            # We take the note's list of later messages; setdefault() makes it an empty list when there is none yet.
+            later_messages = note.setdefault("later messages", [])
+
+            # We append the customer's message, kept on one line by plain().
+            later_messages.append(plain(message))
 
             # We tell the customer that a colleague has the case and gets the message too.
             return f"A colleague has your case, {case.number}, and gets this message too."
 
-        # run_agent(...) sends the message with the whole conversation so far (history=self.messages); every tool goes through self.call_tool.
+        # run_agent() is the loop: the model answers the message, and every tool it asks for goes through self.call_tool.
+        #   self.client, message      the connection, and the new message
+        #   system=SYSTEM             the instructions for the desk
+        #   tools=TOOLS               the tools that the model may ask for
+        #   call_tool=self.call_tool  our function that runs a tool (no ()
+        #                             behind it: we pass it on, not call it)
+        #   history=self.messages     the whole conversation so far
         run = run_agent(self.client, message, system=SYSTEM, tools=TOOLS, call_tool=self.call_tool, history=self.messages)
 
-        # If the case was handed over in this run, we return the model's answer, or, if the run broke off, the case number.
+        # If the case was handed over in this run, it has a number, case.number ("H-1"; '' if none).
         if case.number:
-            return run.answer if run.finished else f"A colleague takes over. Your case number is {case.number}."
+            # If the run came to its end, we return the model's answer to the customer, run.answer.
+            if run.finished:
+                return run.answer
+
+            # The run broke off, so there is no answer from the model: we return our own sentence with the case number.
+            return f"A colleague takes over. Your case number is {case.number}."
 
         # If the run broke off, code hands the case over itself with by_code(), and says why.
         if not run.finished:
@@ -192,10 +244,6 @@ class SupportDesk:
 
         # Only a finished run becomes the history.
         self.messages = run.messages
-
-        #   Good practice: count turns that make no progress in code and hand over after a set number, so the agent doesn't keep asking the same thing forever.
-
-        #   Bad practice: leaving it to the model to notice that it is going in circles: it keeps asking for the same thing, and the customer never reaches someone who can help.
 
         # Step 7:
 
@@ -205,10 +253,15 @@ class SupportDesk:
             self.log(f"[7] asked {case.asked} times, still not certain: code hands the case over")
 
             # by_code() hands it over with the proof of "no progress" from proof(), and returns the answer to the customer.
+            #   proof(...)         the proof: "asked 2 times who is ..."
+            #   "no progress"      the reason for this hand-over
+            #   ""                 no words of the customer are needed
+            #   self.by_code(...)  writes the note, gives it to a person
             return self.by_code(proof(case, "no progress", ""))
 
-        # Each answer sent while the case is unclear counts as one more question that got no further (an `if … else` adds 1 or 0).
-        case.asked += 1 if case.unclear else 0
+        # Each answer sent while the case is unclear counts as one more question that got no further: += adds 1 to case.asked.
+        if case.unclear:
+            case.asked += 1
 
         # We return the model's answer.
         return run.answer

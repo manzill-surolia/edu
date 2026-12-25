@@ -37,40 +37,50 @@ class Research:
     conflicts: list[dict] = field(default_factory=list)  # sources a subagent marked as disagreeing
     failed: list[dict] = field(default_factory=list)  # one error per subagent that gave no findings
 
-    # We define add(): it takes over one subagent's output into this Research, and returns what was wrong with it, as a list of texts (-> list).
+    # add(): takes one subagent's output into this Research, and says what was wrong with it.
+    #   def add(...)  makes a function with this name; collect() below and
+    #                 run_calls() in coordinator/pipeline.py call it
+    #   self          the Research it adds to
+    #   output: dict  input: one subagent's output, {"findings":
+    #                 [{"content": {...}, "metadata": {...}}, ...],
+    #                 "conflicts": []}
+    #   -> list[str]  returns a line per finding that failed the check:
+    #                 "the excerpt is not in the source: Mentors prefer..."
     def add(self, output: dict) -> list[str]:
-        # problems starts empty and gets one line for every finding that fails the check.
+        # We start problems as an empty list; it gets one line for every finding that fails the check.
         problems = []
 
         # We go through the findings of the output one by one.
         for finding in output["findings"]:
-            #   Good practice: check in code that every quote the model returns is really in the source it names; a schema guarantees the field exists, not that its text is true.
-
-            #   Bad practice: trusting any finding that matches the schema: the model can return a plausible quote the source never had, and it reaches the report as fact.
-
             # Step 2:
 
-            # not_in_source(finding) gives the reason a finding can't be trusted, or "" when it is fine; `:=` keeps that reason in reason and tests it in the same line.
-            if reason := not_in_source(finding):
-                # A finding that fails is kept apart in self.rejected, with its reason, and never gets an id.
+            # not_in_source(finding) gives the reason this finding can't be trusted, or "" when it is fine; we keep it in reason.
+            reason = not_in_source(finding)
+
+            # If there is a reason (an empty text counts as False), the finding failed the check.
+            if reason:
+                # We keep the failed finding apart in self.rejected, paired with its reason in a tuple, so it never gets an id.
                 self.rejected.append((finding, reason))
 
-                # problems tells the caller in words what was wrong, claim by claim.
+                # We add a line to problems that tells the caller in words what was wrong: the reason, then the claim.
+                #   {reason}             "the excerpt is not in the source"
+                #   {finding[...][...]}  its claim: "Mentors prefer to..."
                 problems.append(f"{reason}: {finding['content']['claim']}")
 
-                # continue skips to the next finding, so this one is not stored.
+                # The finding is not stored: continue skips to the next finding.
                 continue
-
-            #   Good practice: give each checked finding a short id in code and have agents cite the id, because the model can mistype a URL or a date when it copies one.
-
-            #   Bad practice: passing sources between agents as text they rewrite: each copy is a chance to alter a link or a date, and no check catches it.
 
             # Step 3:
 
-            # The checked finding is stored in self.findings under the next id, made in code: F1, F2 ... (len(self.findings) + 1).
-            self.findings[f"F{len(self.findings) + 1}"] = finding
+            # We make the next id in code, from the number of findings stored so far: F1, F2 ...
+            #   len(self.findings) + 1  one more than the findings so far
+            #   f"F{...}"               the id as text: "F1"
+            finding_id = f"F{len(self.findings) + 1}"
 
-        # The conflicts the subagent marked are added to self.conflicts (+= adds the items of one list to another).
+            # We store the checked finding in self.findings under its id; from here on agents name it by the id alone.
+            self.findings[finding_id] = finding
+
+        # We add the conflicts the subagent marked to self.conflicts (+= adds the items of one list to another).
         self.conflicts += output["conflicts"]
 
         # We return the problems, an empty list when every finding passed.

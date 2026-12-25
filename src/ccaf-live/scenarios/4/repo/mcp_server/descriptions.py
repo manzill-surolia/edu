@@ -6,18 +6,10 @@ Two descriptions, the server's instructions, and the tool's name.
   - The server needs no agent and no key.
 """
 
-#   Good practice: make a new tool's description say how it differs from the built-in tools, since the model picks by description and won't try an unknown tool that sounds like Grep.
-
-#   Bad practice: shipping VAGUE, "Searches code for a function.": Grep does that too, so the model keeps choosing Grep and the new tool goes unused.
-
 # Step 3:
 
 # VAGUE is the short description: it says only what Grep could say too, so the model has no reason to pick this tool.
 VAGUE = "Searches code for a function."
-
-#   Good practice: say in each tool description what it finds, its input with an example, what it returns, when to use another tool instead, and what it can't see.
-
-#   Bad practice: leaving out the input, the result and the limits: the model may call the tool the wrong way, or trust an empty result it should double-check.
 
 # Step 4:
 

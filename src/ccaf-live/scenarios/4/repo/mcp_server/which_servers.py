@@ -23,44 +23,59 @@ from mcp_server.descriptions import CALLERS
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# One server's entry in a config file: {"command": "npx", "args": [...]}.
+ServerEntry = dict
+
+# Where a server came from, and its entry: ("local", {...}).
+ScopedServer = tuple[str, ServerEntry]
+
+# Each server's name with its scope and entry: {"memory": ("user", {...})}.
+MergedServers = dict[str, ScopedServer]
+
 
 def load(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-#   Good practice: put the MCP servers your whole team needs in the project's .mcp.json and commit it, so everyone's Claude Code gets the same tools.
-
-#   Bad practice: having each developer add the team's servers by hand: setups drift, so the model has different tools, and works differently, on each machine.
-
-# We define servers_by_scope(): it collects one developer's MCP servers, from the project and their home folder (home), and returns them by scope (-> dict).
+# servers_by_scope(): collects one developer's MCP servers, from the project and their home folder, by scope.
+#   def servers_by_scope(...)  makes a function with this name; main()
+#                              below and tests/test_which_servers.py call it
+#   home: dict                 input: the home folder's ~/.claude.json:
+#                              {"mcpServers": {...}, "projects": {...}}
+#   project_path: str          input: its folder, "/home/asha/depot"
+#   -> dict[str, dict]         returns {"local": {...}, "project": {...},
+#                              "user": {...}}, each server name -> its entry
 def servers_by_scope(home: dict, project_path: str) -> dict[str, dict]:
     # Step 1:
 
     # load() reads the project's committed .mcp.json; its "mcpServers" are the team's servers, the "project" scope.
     project = load(ROOT / ".mcp.json")["mcpServers"]
 
-    #   Good practice: keep personal or experimental MCP servers in your own ~/.claude.json, so you can try them without giving them to everyone who clones the project.
-
-    #   Bad practice: adding a trial server to the committed .mcp.json: every teammate is offered it in their next session, untested.
-
     # Step 2:
 
     # The servers at the top of the home folder's ~/.claude.json load in every project: the "user" scope; get() gives {} when there are none.
     user = home.get("mcpServers", {})
 
-    # Servers under one project's path in "projects" load only in that project: the "local" scope; each get() gives {} when a part is missing.
-    local = home.get("projects", {}).get(project_path, {}).get("mcpServers", {})
+    # projects holds the home folder's settings per project path; get() gives {} when there is no "projects".
+    projects = home.get("projects", {})
+
+    # this_project is the part under this project's path, "/home/asha/depot"; get() gives {} when there is none.
+    this_project = projects.get(project_path, {})
+
+    # We take its "mcpServers", which load only in that project: the "local" scope; get() gives {} when there are none.
+    local = this_project.get("mcpServers", {})
 
     # We return the three scopes, each a dict of server names and their entries.
     return {"local": local, "project": project, "user": user}
 
 
-#   Good practice: test your own version of a team MCP server by adding one with the same name at local scope; local wins, and the team's .mcp.json stays as it is.
-
-#   Bad practice: editing the shared .mcp.json to try your version: every teammate gets your untested server too, and it is easy to forget to change it back.
-
-# We define merge(): it puts the three scopes together, one server per name, and returns each name with its scope and entry (-> dict[str, tuple]).
-def merge(scopes: dict[str, dict]) -> dict[str, tuple[str, dict]]:
+# merge(): puts the three scopes together, one server per name.
+#   def merge(...)           makes a function with this name; report()
+#                            below and tests/test_which_servers.py call it
+#   scopes: dict[str, dict]  input: what servers_by_scope() returns
+#   -> MergedServers         returns each name with its scope and entry:
+#                            {"code-index": ("local", {...}), ...}
+def merge(scopes: dict[str, dict]) -> MergedServers:
     # Step 3:
 
     # merged starts as an empty dict.
@@ -68,24 +83,37 @@ def merge(scopes: dict[str, dict]) -> dict[str, tuple[str, dict]]:
 
     # We add the scopes from weakest to strongest, so for one name local beats project and project beats user (`a |= b` merges b in, and b wins).
     for scope in ("user", "project", "local"):
+        # We merge in this scope's servers, each name with its scope and entry; a name already in merged gets the stronger one (the braces are a short for loop).
+        #   scopes[scope].items()         each server's name and entry
+        #   name: (scope, entry)          name -> ("user", {...})
+        #   {... for name, entry in ...}  a dict of them (a short for loop)
         merged |= {name: (scope, entry) for name, entry in scopes[scope].items()}
 
     # We return each server name with the scope it came from and its entry.
     return merged
 
 
-#   Good practice: write secrets in .mcp.json as ${VAR}, so the file can be committed and shared, and each developer's environment supplies their own key.
-
-#   Bad practice: pasting the GitHub token into the committed .mcp.json: anyone who can read the repository can use it, and it stays in the git history.
-
-# We define expand(): it returns a copy of a server's entry (value) with each ${VAR} filled from the developer's environment (env), and notes in missing the variables that have no value.
+# expand(): returns a copy of a server's entry with each ${VAR} filled from the developer's environment, and notes the variables with no value.
+#   def expand(...)      makes a function with this name; report() below
+#                        calls it, and it calls itself for what is inside
+#   value                input: an entry, or a part of one: "Bearer
+#                        ${GITHUB_PAT}"
+#   env: dict[str, str]  input: the environment, {"GITHUB_PAT": "..."}
+#   missing: set[str]    input: the set it adds each name with no value to
 def expand(value, env: dict[str, str], missing: set[str]):
     # Step 4:
 
-    # We define fill(): it gives the text that replaces one ${VAR} or ${VAR:-default} that re.sub() found (match), as text (-> str).
+    # fill(): gives the text that replaces one ${VAR} or ${VAR:-default} that re.sub() found.
+    #   def fill(...)    makes a function inside expand(); re.sub() below
+    #                    calls it once for each ${...} it finds
+    #   match: re.Match  input: what was found, "${GITHUB_PAT}"
+    #   -> str           returns the text to put in its place
     def fill(match: re.Match) -> str:
-        # match.group(1) is the variable's name, match.group(2) the default after ":-", or None when there is none.
-        name, default = match.group(1), match.group(2)
+        # match.group(1) is the variable's name: "GITHUB_PAT".
+        name = match.group(1)
+
+        # match.group(2) is the default after ":-", or None when there is none.
+        default = match.group(2)
 
         # If the environment has the variable, we return its value.
         if name in env:
@@ -102,27 +130,42 @@ def expand(value, env: dict[str, str], missing: set[str]):
         # With no value but a default, we return the default.
         return default
 
-    # For text, re.sub() finds each ${VAR} or ${VAR:-default} with the regular expression and replaces it with what fill() returns.
+    # If value is text (str), we fill in its variables.
     if isinstance(value, str):
+        # re.sub() finds each ${VAR} or ${VAR:-default} with the regular expression, and we return the text with each one replaced by what fill() returns.
+        #   \$\{(\w+)       "${" and the name, group 1: "GITHUB_PAT"
+        #   (?::-([^}]*))?  an optional ":-" and default, group 2
+        #   \}              the closing "}"
         return re.sub(r"\$\{(\w+)(?::-([^}]*))?\}", fill, value)
 
     # For a dict, we call expand() on each value again and keep the keys (the braces are a short for loop).
     if isinstance(value, dict):
         return {k: expand(v, env, missing) for k, v in value.items()}
 
-    # For a list, we call expand() on each item; anything else, such as a number, comes back unchanged (`if … else`).
-    return [expand(v, env, missing) for v in value] if isinstance(value, list) else value
+    # For a list, we call expand() on each item and return the new list (the brackets are a short for loop).
+    if isinstance(value, list):
+        return [expand(v, env, missing) for v in value]
+
+    # Anything else, such as a number, comes back unchanged.
+    return value
 
 
-#   Good practice: connect an agent only to the MCP servers its job needs: every connected server adds tools the model may choose, and each extra one is a chance of a wrong pick.
-
-#   Bad practice: letting the agent load every configured server: tools it doesn't need, like github's, are offered too and can be picked by mistake.
-
-# We define agent_options(): it gives the Agent SDK options (-> dict) for an agent connected only to the code-index server (entry).
+# agent_options(): gives the Agent SDK options for an agent connected only to the code-index server.
+#   def agent_options(...)  makes a function with this name; main() below
+#                           and tests/test_which_servers.py call it
+#   entry: dict             input: code-index's entry, {"command":
+#                           "python", "args": ["-m", "mcp_server.server"],
+#                           ...}
+#   -> dict                 returns the options, for ask() with --live
 def agent_options(entry: dict) -> dict:
     # Step 6:
 
-    # We return the options: only code-index (strict_mcp_config drops every other server), "dontAsk" refuses tools not approved, two built-in resource tools, and allowed_tools approves them and CALLERS.
+    # We return the options: only code-index (strict_mcp_config drops every other server), two built-in resource tools, and only tools approved by name may run.
+    #   "mcp_servers": {...}          the one server the agent connects to
+    #   "strict_mcp_config": True     ignore every other configured server
+    #   "permission_mode": "dontAsk"  refuse a tool that is not approved
+    #   "tools": [...]                the built-in tools it may have
+    #   "allowed_tools": [...]        approved by name, CALLERS too
     return {"mcp_servers": {"code-index": entry}, "strict_mcp_config": True, "permission_mode": "dontAsk",
             "tools": ["ListMcpResourcesTool", "ReadMcpResourceTool"],
             "allowed_tools": [CALLERS, "ListMcpResourcesTool", "ReadMcpResourceTool"]}

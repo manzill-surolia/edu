@@ -20,6 +20,13 @@ findings, the calls it rests on and the gaps. Write two short sentences for each
 findings of that area. If an area has gaps, say what your sentences rest on. Never cover a gap with figures of another area or \
 of your own. The program adds the gaps below your text."""
 
+# Names for the types below, from the inside out.
+# One answered call: did it find something, and what: (True, "3 found")
+Answer = tuple[bool, str]
+
+# Each call -> its answer: {"search_rates savings account": (True, "3 found")}
+Answers = dict[str, Answer]
+
 
 def as_call(tool: str, args: dict) -> str:
     """One call in words: "read_document MS-26 chapter 2"."""
@@ -34,7 +41,7 @@ class Area:
     """One area of the question: what was asked for it, and what came back."""
     name: str
     question: str
-    answers: dict[str, tuple[bool, str]] = field(default_factory=dict)  # call -> did it find something, and what in a few words
+    answers: Answers = field(default_factory=dict)  # call -> did it find something, and what in a few words
     errors: dict[str, dict] = field(default_factory=dict)  # call -> its error, as long as nobody has repaired it
     repaired: list[str] = field(default_factory=list)
     findings: list[str] = field(default_factory=list)  # what the subagents wrote
@@ -73,22 +80,50 @@ class Area:
                 "errors": [*self.errors.values()], "repaired": self.repaired}
 
 
-#   Good practice: add coverage notes (what was answered, what has gaps) to a report in code, so a missing area never depends on the model remembering to say so.
-
-#   Bad practice: letting the model write the whole report from its findings: an area with no findings can simply be left out, and the report looks complete.
-
-# We define write_report(): it builds one section for each area of the question and returns them as a list of dicts.
+# write_report(): builds the report, one section for each area.
+#   def write_report(...)  makes a function with this name
+#   client                 the connection to the model
+#   areas: list[Area]      input: the areas of the question, as Area objects
+#   log=quiet              where the log goes; quiet writes it nowhere
+#   -> list[dict]          returns the sections, one dict for each area
 def write_report(client, areas: list[Area], log=quiet) -> list[dict]:
     # Step 7:
 
-    # We keep the areas that have findings (the brackets are a short for loop).
-    found = [area for area in areas if area.findings]
+    # We start an empty list for the areas that have findings.
+    found = []
 
-    # shape() builds the answer's fixed shape: one text field per area with findings (`**` passes the dict as named arguments).
+    # We go through all the areas, in their order.
+    for area in areas:
+        # If the area has any findings, we add it to found with append(); an area without findings is left out here.
+        if area.findings:
+            found.append(area)
+
+    # The shape that the model's answer must have: one text field for each area with findings.
+    #   {area.name: TEXT for ...}  a dict: {"savings": TEXT, "loans": TEXT}
+    #   TEXT                       says that a field holds a text
+    #   **{...}                    passes each key as a named argument
+    #   shape(...)                 an object with exactly these fields
     wanted = shape(**{area.name: TEXT for area in found})
 
-    # ask_in_shape(client, SYNTHESIS, ..., wanted) asks the model for one text per area with findings, and shows it each area's result and gaps as JSON (`a | b` merges dicts); None if none has findings.
-    texts = ask_in_shape(client, SYNTHESIS, json.dumps([area.as_result() | {"gaps": area.gaps()} for area in areas]), wanted) if found else None
+    # If no area has findings, the model has nothing to write about: we make no call, and texts is None.
+    if not found:
+        texts = None
+    else:
+        # We start an empty list for the message: it gets one dict for every area.
+        message = []
+
+        # We go through every area, also those without findings, so the model sees the gaps of all of them.
+        for area in areas:
+            # append() adds the area's result with its gaps: a new dict from the two.
+            #   area.as_result()         status, findings, calls, errors
+            #   | {"gaps": area.gaps()}  a | b: a new dict, gaps added
+            message.append(area.as_result() | {"gaps": area.gaps()})
+
+        # json.dumps() writes the list as JSON text, the message the model reads.
+        message_text = json.dumps(message)
+
+        # One call to the model, ask_in_shape(), writes a text for each area with findings, in the shape wanted made above, by the SYNTHESIS instructions.
+        texts = ask_in_shape(client, SYNTHESIS, message_text, wanted)
 
     # We log how many areas there are and how many have findings.
     log(f"[7] the report: {len(areas)} areas, {len(found)} with findings")
@@ -98,13 +133,25 @@ def write_report(client, areas: list[Area], log=quiet) -> list[dict]:
 
     # We go through every area, also those without findings.
     for area in areas:
-        # The model's text for the area (get() on texts, or {} if no answer came back), or else its findings, put on one line by one_line().
+        # The section's text: the model's text for the area, or else the area's own findings.
+        #   (texts or {})     texts, or an empty dict without an answer
+        #   .get(area.name)   the model's text for this area, or None
+        #   or " ".join(...)  else the findings, a space between them
+        #   one_line(...)     takes out the line breaks and double spaces
         text = one_line((texts or {}).get(area.name) or " ".join(area.findings))
 
-        # area.answers holds each call that answered and what it said; we write each as "call: what" (the brackets are a short for loop).
+        # A short for loop: each call that answered, written as "call: what".
+        #   area.answers.items()  pairs: a call, and (True, "3 found")
+        #   for call, (_, what)   takes a pair apart; "_" is not used
+        #   f"{call}: {what}"     "search_rates savings account: 3 found"
         asked = [f"{call}: {what}" for call, (_, what) in area.answers.items()]
 
-        # We append the area's section: its name, status, text, the calls that answered and its gaps from area.gaps().
+        # append() adds the area's section, a dict, at the end of the list.
+        #   "area": area.name      the area's name: "loans"
+        #   "status": area.status  "answered", "partial", "failed", ...
+        #   "text": text           the text made above
+        #   "asked": asked         the calls that answered
+        #   "gaps": area.gaps()    the calls that got no answer, and why
         sections.append({"area": area.name, "status": area.status, "text": text, "asked": asked, "gaps": area.gaps()})
 
     # We return the sections, one per area.

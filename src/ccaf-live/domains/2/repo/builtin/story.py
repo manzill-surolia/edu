@@ -18,6 +18,13 @@ from agent.loop import Call, Run
 
 WIDTH = 96
 
+# Names for the types below, from the inside out.
+# One call with the line to print for it: (call, "Read portal/payouts.py").
+CallLine = tuple[Call, str]
+
+# The calls of a run with their lines, in order.
+CallLines = list[CallLine]
+
 
 def text_of(call: Call) -> str:
     return call.result["content"][0]["text"]
@@ -39,9 +46,9 @@ class Story:
     def __init__(self):
         self.printed: set[str] = set()  # lines that came back before are counted, and not printed again
 
-    def told(self, run: Run, most: int = 5) -> list[tuple[Call, str]]:
+    def told(self, run: Run, most: int = 5) -> CallLines:
         """Every call with its line, and up to `most` lines of what a search has found."""
-        lines: list[tuple[Call, str]] = []
+        lines: CallLines = []
         for call in run.calls:
             also = lines and call.name == "Read" == lines[-1][0].name and not (call.result["isError"] or lines[-1][0].result["isError"])
             if also:

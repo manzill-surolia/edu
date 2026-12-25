@@ -50,45 +50,88 @@ def ask(client, request: dict) -> list[dict]:
     return read_findings(client.messages.create(**request))
 
 
-# Makes each review pass a fresh instance: the request keeps only this message, no history.
-# Used by file_request(), across_request() and check_request(); pass_desk.py sends them.
-# Agent SDK: a new query() without resume. Claude Code: a new subagent or claude -p session.
+# alone(): makes a pass a fresh instance: one message, and no history.
+#   def alone(...)  makes a function with this name; file_request(),
+#                   across_request() and check_request() call it
+#   request: dict   input: a whole request, as review_request() builds it
+#   message: str    input: the one question of this pass, with its code
+#   -> dict         returns a new request, which pass_desk.py sends.
+#                   Agent SDK: a new query() without resume.
+#                   Claude Code: a new subagent or claude -p session
 def alone(request: dict, message: str) -> dict:
-    """The request of Task 4.1 with another message. It is the only one, so nothing from an earlier pass comes along."""
+    # We return the same request with this message as the only one, so nothing from an earlier pass comes along.
+    #   request | {...}     a new dict with the keys of both; where both
+    #                       have "messages", the right one wins
+    #   "messages": [...]   a list with one message, and none before it
+    #   "role": "user"      the message comes from us, not from the model
+    #   "content": message  its text
     return request | {"messages": [{"role": "user", "content": message}]}
 
 
-#   Good practice: give each file its own review request with the same rules and nothing else, so every file gets full attention and the verdicts stay consistent.
-
-#   Bad practice: reviewing every file in one long conversation: each pass sees the last one's findings, so it judges the file by what came before, not on its own.
-
-# We define file_request(): it builds the request that reviews one file of a change, as a fresh instance (-> dict).
+# file_request(): builds the request that reviews one file of a change.
+#   def file_request(...)  makes a function with this name
+#   pr: str                input: the pull request's number, "PR-68"
+#   file: str              input: one of its files, "paydesk/refund.py"
+#   -> dict                returns the request, for a fresh instance
 def file_request(pr: str, file: str) -> dict:
     # Step 3:
 
     # for_claude() reads the rules of criteria/rules.md without the notes for people.
     rules = for_claude()
 
-    # review_request() builds the same request as a whole review, with the rules as system prompt and a findings_schema() whose categories are the names under "Report".
-    request = review_request(pr, rules, findings_schema(list(parts(rules)[REPORT])))
+    # parts(rules) splits the rules into their parts, and [REPORT] takes the part "Report": each category's name -> its text.
+    report_part = parts(rules)[REPORT]
 
-    # alone() replaces the messages with one: ONE_FILE, filled in with only this file (numbered(pr, only=file)), so nothing from another pass comes along.
-    return alone(request, ONE_FILE.format(change=numbered(pr, only=file)))
+    # list() keeps only the names of the categories, in their order: ["logic", ...].
+    categories = list(report_part)
+
+    # findings_schema(categories) gives the shape the findings must have: a finding's category must be one of these names.
+    schema = findings_schema(categories)
+
+    # The same request as for a whole review: review_request() puts the model's name, these rules as the system prompt, the whole change and the schema together.
+    request = review_request(pr, rules, schema)
+
+    # numbered(pr, only=file) gives the lines of this one file, each with its number in front.
+    file_lines = numbered(pr, only=file)
+
+    # ONE_FILE.format() puts those lines into the text ONE_FILE, in the place of {change}.
+    message = ONE_FILE.format(change=file_lines)
+
+    # We return the request with alone(): this file is its only message, so nothing from another pass comes along.
+    return alone(request, message)
 
 
-#   Good practice: add one separate pass that gets all the files and asks only about data that crosses between them, since a per-file pass can't see the other side.
-
-#   Bad practice: relying on per-file passes alone: a value sent in dollars and read as cents in another file looks right in each file, so nobody reports it.
-
-# We define across_request(): it builds the one request that gets all the files and asks only about what crosses between them (-> dict).
+# across_request(): builds the one request that gets all files at once.
+#   def across_request(...)  makes a function with this name
+#   pr: str                  input: the pull request's number, "PR-68"
+#   -> dict                  returns the request, for a fresh instance;
+#                            it asks only what crosses between the files
 def across_request(pr: str) -> dict:
     # Step 4:
 
     # across_rules() puts the rules of review/across.md together with the levels of criteria/rules.md.
     rules = across_rules()
 
-    # alone() replaces the messages with one, ALL_FILES with every numbered file; two_places() adds a second file and line to each finding of the schema.
-    return alone(review_request(pr, rules, two_places(list(parts(rules)[REPORT]))), ALL_FILES.format(change=numbered(pr)))
+    # parts(rules) splits these rules into their parts, and [REPORT] takes the part "Report": each category's name -> its text.
+    report_part = parts(rules)[REPORT]
+
+    # list() keeps only the names of the categories, in their order: ["contract", ...].
+    categories = list(report_part)
+
+    # two_places(categories) gives the shape of the answer: like a per-file pass's findings, but each finding can name a second file and a line in it.
+    schema = two_places(categories)
+
+    # review_request() puts the model's name, these rules as the system prompt, the whole change and the schema together.
+    request = review_request(pr, rules, schema)
+
+    # numbered(pr) gives the lines of all files of the change, each with its number in front.
+    all_lines = numbered(pr)
+
+    # ALL_FILES.format() puts those lines into the text ALL_FILES, in the place of {change}.
+    message = ALL_FILES.format(change=all_lines)
+
+    # We return the request with alone(): every file of the change is its only message, and nothing that a per-file pass found comes along.
+    return alone(request, message)
 
 
 def across_rules() -> str:

@@ -24,16 +24,25 @@ from ci.request import comments_in, diff_lines, earlier_findings, functions_of, 
 
 SERIOUS = ("critical", "high")  # with one of these, the pull request waits
 
+# Names for the types below, from the inside out.
+# One earlier finding: {"id": 1, "file": "...", "line": 12, "comment": "high: ..."}
+Finding = dict
+
+# Several earlier findings, in a list.
+Findings = list[Finding]
+
+# The earlier findings in two lists: (still open, fixed).
+OpenAndFixed = tuple[Findings, Findings]
+
 
 class NoResult(Exception):
     """The run ended without data. Its text says why."""
 
 
-#   Good practice: check that an automated run finished with a result (subtype success, structured output present) before reading its findings.
-
-#   Bad practice: counting findings without checking how the run ended: a run stopped by its turn or budget limit has no findings, so a broken review looks clean.
-
-# We define data_of(): it gives the data (-> dict) of a run that has finished its work, from what claude printed (stdout), or raises NoResult.
+# data_of(): gives the data of a run, but only when the run finished.
+#   def data_of(...)  makes a function with this name
+#   stdout: str       input: what claude printed, as text
+#   -> dict           returns the run's data, or raises NoResult
 def data_of(stdout: str) -> dict:
     # Step 7:
 
@@ -45,9 +54,16 @@ def data_of(stdout: str) -> dict:
     except ValueError:
         raise NoResult("claude printed no JSON") from None
 
-    # If it is no dict, has is_error, or a subtype other than success (such as error_max_turns), the run stopped early: we raise NoResult, with why(run) saying how when it is a dict.
-    if not isinstance(run, dict) or run.get("is_error") or run.get("subtype") != "success":
-        raise NoResult(why(run) if isinstance(run, dict) else "claude printed another kind of JSON")
+    # If the JSON is no dict (isinstance), such as a list, it has no fields to ask: we raise NoResult with a fixed text.
+    if not isinstance(run, dict):
+        raise NoResult("claude printed another kind of JSON")
+
+    # A run that stopped early has no result: we raise NoResult, and why() gives the run's own reason.
+    #   run.get("is_error")              the run says that it failed
+    #   run.get("subtype") != "success"  it ended another way, such as
+    #                                    "error_max_turns"
+    if run.get("is_error") or run.get("subtype") != "success":
+        raise NoResult(why(run))
 
     # The model may write a text and no data, and the exit code is 0 all the same: with no dict in structured_output, we raise NoResult too.
     if not isinstance(run.get("structured_output"), dict):
@@ -62,7 +78,7 @@ def why(run: dict) -> str:
     return str(kind if kind != "success" else run.get("result") or "is_error").splitlines()[0]
 
 
-def by_status(data: dict, comments: list[dict]) -> tuple[list[dict], list[dict]]:
+def by_status(data: dict, comments: list[dict]) -> OpenAndFixed:
     """The earlier findings: (still open, fixed). One that Claude says nothing about is still open."""
     said = {entry["id"]: entry["status"] for entry in data["earlier"]}
     earlier = earlier_findings(comments)
@@ -73,30 +89,59 @@ def comment_text(finding: dict) -> str:
     return f"{finding['severity']}: {finding['finding']}\n\nFix: {finding['fix']}"
 
 
-#   Good practice: ask for findings as data with file and line fields (--json-schema), and let code decide which ones can be inline comments on the diff.
-
-#   Bad practice: posting each finding straight on its line: one line the diff doesn't show and GitHub refuses the whole review; findings in prose can't be placed at all.
-
-# We define github_review(): it builds the body for POST /repos/{owner}/{repo}/pulls/{number}/reviews, as a dict (-> dict), from the run's data, the diff and the earlier comments.
+# github_review(): builds the body for POST /repos/{owner}/{repo}/pulls/{number}/reviews from a run's findings.
+#   def github_review(...)  makes a function with this name
+#   data: dict              input: the run's data, from data_of()
+#   diff: str               input: the pull request's diff, as text
+#   comments: list[dict]    input: GitHub's comments on the pull request
+#   -> dict                 returns that body: one review for GitHub
 def github_review(data: dict, diff: str, comments: list[dict]) -> dict:
     # Step 2:
 
-    # diff_lines(diff) gives every line of the diff; we keep each (file, line number) pair that has a number in the new file, in a set.
-    shown = {(path, number) for path, number, _ in diff_lines(diff) if number}
+    # We start an empty set for the lines that the diff shows, as (file, line number): a set holds each pair once.
+    shown = set()
 
-    # A finding whose file and line the diff shows goes on that line: we keep those in on_line (the brackets are a short for loop).
-    on_line = [f for f in data["findings"] if (f["file"], f["line"]) in shown]
+    # We go through every line of the diff from diff_lines(): its file, its number and its text ("_": not used here).
+    for path, number, _ in diff_lines(diff):
+        # If the line has a number, we add (file, number) to the set; a removed line or a header has None: GitHub takes no comment there.
+        if number:
+            shown.add((path, number))
 
-    # Any other finding goes into the review's text, as "file:line" and comment_text(f), so GitHub doesn't refuse the whole review for it.
-    elsewhere = [f"- {f['file']}:{f['line']} {comment_text(f)}" for f in data["findings"] if f not in on_line]
+    # We start an empty list for the findings that can be a comment on their own line.
+    on_line = []
 
-    # by_status(data, comments) sorts the earlier findings into still open and fixed, by what the model said of each id.
+    # We go through the model's new findings in data["findings"], each one a dict.
+    for finding in data["findings"]:
+        # If the diff shows the finding's file and line, we append the finding to on_line.
+        if (finding["file"], finding["line"]) in shown:
+            on_line.append(finding)
+
+    # We start an empty list for every other finding: each becomes a line of text, so GitHub doesn't refuse the whole review for it.
+    elsewhere = []
+
+    # We go through the findings again, in the same order.
+    for finding in data["findings"]:
+        # If the finding is not in on_line, we append a line with an f-string: "- file:line", then comment_text() (severity, problem, fix).
+        if finding not in on_line:
+            elsewhere.append(f"- {finding['file']}:{finding['line']} {comment_text(finding)}")
+
+    # We sort the earlier findings by what the model said of each id.
+    #   by_status(data, comments)  returns two lists: (still open, fixed)
+    #   still_open, fixed = ...    each list gets a name, in that order
     still_open, fixed = by_status(data, comments)
 
     # An f-string writes the three counts, with len(): new findings, still open and fixed.
     counts = f"New: {len(data['findings'])}. Still open: {len(still_open)}. Fixed: {len(fixed)}."
 
-    # We return one review: the counts and the other findings in its body, and one inline comment per finding on its line, on the new side of the diff ("RIGHT").
+    # We return one review: a text, and a comment for each finding on a line.
+    #   "event": "COMMENT"        a review that only comments: it doesn't
+    #                             approve, and it doesn't ask for changes
+    #   "\n".join([...])          the review's text: a line for each part
+    #   [counts, *elsewhere]      the counts, then each line of elsewhere
+    #   [{...} for f in on_line]  a short for loop: one comment per finding
+    #   "path", "line"            the file and the line the comment goes on
+    #   "side": "RIGHT"           the new side of the diff
+    #   "body": comment_text(f)   the comment's text
     return {"event": "COMMENT", "body": "\n".join([counts, *elsewhere]),
             "comments": [{"path": f["file"], "line": f["line"], "side": "RIGHT", "body": comment_text(f)} for f in on_line]}
 

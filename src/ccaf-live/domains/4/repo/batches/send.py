@@ -33,18 +33,27 @@ class Sent(NamedTuple):
     said: str  # for the log
 
 
-#   Good practice: run a check that blocks people as a normal call with a time limit, and treat no answer as "not reviewed", never as "nothing found".
-
-#   Bad practice: putting a check people wait on in a batch to save half the price, or posting an empty review when the call fails: they wait a day, or merge unchecked.
-
-# We define review_now(): it returns True when the review is done and its comments are posted, False when there is no review, whatever an earlier one said (-> bool).
+# review_now(): runs the review as an ordinary call, with a time limit.
+#   def review_now(...)  makes a function with this name
+#   client               the connection to the model
+#   pr: str              input: the change to review, "PR-61"
+#   -> bool              returns True when the review is posted; False
+#                        when there is none, whatever an earlier one said
 def review_now(client, pr: str) -> bool:
     # Step 3:
 
     # We try the review as an ordinary call; an error inside it jumps to the except lines below.
     try:
-        # client.with_options(timeout=ONE_TRY, max_retries=1) gives review(client, pr) 140 seconds and one more try; store.post() posts its findings.
-        store.post(pr, review(client.with_options(timeout=ONE_TRY, max_retries=1), pr))
+        # We make the same client with a time limit of its own, client.with_options(), so people waiting get a review, or an error, in less than five minutes.
+        #   timeout=ONE_TRY  a try may take 140 seconds
+        #   max_retries=1    one more try after one that failed
+        timed_client = client.with_options(timeout=ONE_TRY, max_retries=1)
+
+        # review() asks the model about the change pr and returns its findings.
+        findings = review(timed_client, pr)
+
+        # store.post() posts the findings as comments on the change.
+        store.post(pr, findings)
 
         # The review is posted, so we return True.
         return True
@@ -69,25 +78,47 @@ def check_names(documents: list[str]) -> None:
         raise ValueError(f"these names can't be a custom_id: {', '.join(map(repr, bad))}. Nothing was sent.")
 
 
-#   Good practice: name each batch request after its document in custom_id, so every result says whose it is when it comes back.
-
-#   Bad practice: numbers like request-3 as custom_id: the result is tied to a request, but nothing says which document it was, so a mix-up is hard to find.
-
-# We define run_batch(): it sends one batch, waits for its end, and returns it with its results in the order they came (-> tuple).
+# run_batch(): sends one batch, waits for its end, and reads its results.
+#   def run_batch(...)              makes a function with this name
+#   client                          the connection to the model
+#   requests: dict[str, dict]       input: custom_id -> its request,
+#                                   {"BF-61": {...}}
+#   sleep: Callable[[float], None]  input: a function that waits for a
+#                                   number of seconds
+#   log=lambda line: None           where the log goes; nowhere when it is
+#                                   left out
+#   -> tuple[object, list]          returns two things: the batch, and its
+#                                   results in the order they came
 def run_batch(client, requests: dict[str, dict], sleep: Callable[[float], None], log=lambda line: None) -> tuple[object, list]:
     # Step 4:
 
-    # client.messages.batches.create() sends every request with its custom_id, named after its document, and its params (the brackets are a short for loop).
+    # client.messages.batches.create() sends all requests as one batch, each with the custom_id that its result will carry.
+    #   requests=[...]               the list of requests for the batch
+    #   for i, params in ...items()  goes through the pairs: a custom_id
+    #                                and its request
+    #   {"custom_id": i, ...}        one dict for each: its name, "BF-61"
+    #   "params": params             and the request itself
     batch = client.messages.batches.create(requests=[{"custom_id": i, "params": params} for i, params in requests.items()])
 
     # The batch's id is logged: if this program stops, the batch goes on, and its results can still be read.
     log(f"{batch.id}, {len(requests)} requests")
 
-    # We fetch the batch with retrieve() (`:=` keeps it in `batch`) until it is "ended" (all finished, not all worked), and sleep(LOOK_EVERY) waits 60 seconds between looks.
-    while (batch := client.messages.batches.retrieve(batch.id)).processing_status != "ended":
+    # We look at the batch again and again until it has ended, and wait 60 seconds between two looks (while True runs until a break).
+    while True:
+        # client.messages.batches.retrieve() fetches the batch as it is now, and we keep it under the name batch.
+        batch = client.messages.batches.retrieve(batch.id)
+
+        # If its processing_status is "ended", we leave the loop with break. "ended" says all requests are finished, not that all worked.
+        if batch.processing_status == "ended":
+            break
+
+        # It still runs, so sleep() waits LOOK_EVERY (60) seconds before the next look.
         sleep(LOOK_EVERY)
 
-    # We return the batch and its results from client.messages.batches.results(), made into a list.
+    # We return the batch and its results, in the order they came, which may not be the order they were sent in.
+    #   return A, B           gives back two things at once
+    #   ...results(batch.id)  reads the batch's results, one by one
+    #   list(...)             collects them in a list
     return batch, list(client.messages.batches.results(batch.id))
 
 

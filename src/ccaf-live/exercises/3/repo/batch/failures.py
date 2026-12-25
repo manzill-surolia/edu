@@ -12,11 +12,14 @@ from extraction.extract import read_record
 MAX_CHARS = 12_000  # a rejected paper longer than this is split. Set low for the demo: real Claude takes these whole
 
 
-#   Good practice: choose each retry from why the request failed: resend server errors and expired requests, raise max_tokens when cut off, split what is too long.
-
-#   Bad practice: resending every failure unchanged: a document that is too long fails the same way every round, until the retries run out.
-
-# We define next_step(): it reads one batch result and its paper (document) and returns, as text (-> str), what to do next: "done", "split", "more room", "same again" or "review" for a person.
+# next_step(): reads one batch result and says what to do with its paper.
+#   def next_step(...)  makes a function with this name; process() in
+#                       batch/pipeline.py runs it for every request
+#   result              input: one batch result, its type "succeeded",
+#                       "errored", "canceled" or "expired"
+#   document: str       input: the paper's text, "Title: ...\n..."
+#   -> str              returns what comes next: "done", "split",
+#                       "more room", "same again" or "review"
 def next_step(result, document: str) -> str:
     # Step 3:
 
@@ -26,19 +29,36 @@ def next_step(result, document: str) -> str:
         if read_record(result.message) is not None:
             return "done"
 
-        # If the paper filled the context window (stop_reason "model_context_window_exceeded"), there was no room to answer: a paper longer than MAX_CHARS is split, a short one goes to a person.
+        # If the paper filled the context window (stop_reason "model_context_window_exceeded"), there was no room to answer.
         if result.message.stop_reason == "model_context_window_exceeded":
-            return "split" if len(document) > MAX_CHARS else "review"
+            # If the paper is longer than MAX_CHARS, we return "split": smaller parts fit where the whole did not.
+            if len(document) > MAX_CHARS:
+                return "split"
+
+            # A paper of MAX_CHARS or less is not split, so we return "review": a person gets it.
+            return "review"
 
         # The dict's get() looks up the stop_reason: cut off at "max_tokens" needs "more room", a "refusal" goes to a person, and anything else, such as text without a tool call, goes "same again".
+        #   {"max_tokens": ..., ...}  the stop_reasons that have a step
+        #   .get(stop_reason, ...)    the step for this stop_reason
+        #   "same again"              the step when it isn't in the dict
         return {"max_tokens": "more room", "refusal": "review"}.get(result.message.stop_reason, "same again")
 
-    # An invalid request (result.error.error.type is "invalid_request_error") fails every time unless it changes: a paper longer than MAX_CHARS is split, any other goes to a person.
+    # An invalid request (result.error.error.type is "invalid_request_error") fails every time unless it changes.
     if result.type == "errored" and result.error.error.type == "invalid_request_error":
-        return "split" if len(document) > MAX_CHARS else "review"
+        # If the paper is longer than MAX_CHARS, we return "split": the parts are new requests that can pass.
+        if len(document) > MAX_CHARS:
+            return "split"
 
-    # A canceled request goes to a person; an expired one or a server error is sent again unchanged (`a if … else b` picks one).
-    return "review" if result.type == "canceled" else "same again"
+        # Sent unchanged it would fail again, and a paper of MAX_CHARS or less is not split, so we return "review": a person gets it.
+        return "review"
+
+    # If the request was canceled, we return "review": a person decides about it.
+    if result.type == "canceled":
+        return "review"
+
+    # An expired request or a server error is sent again unchanged: we return "same again".
+    return "same again"
 
 
 def split(document: str) -> list[str]:

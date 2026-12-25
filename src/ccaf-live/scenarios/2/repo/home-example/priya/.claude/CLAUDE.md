@@ -8,8 +8,6 @@ The user level: ~/.claude/CLAUDE.md on Priya's laptop.
 -->
 # Priya's settings, for every project on her laptop
 
-<!-- Good practice: keep only your personal preferences in ~/.claude/CLAUDE.md, because Claude Code on a teammate's machine never loads your user file. -->
-<!-- Bad practice: putting a team standard, such as the API error shape, in your user file: your teammates' Claude Code never sees it, and nothing warns anyone. -->
 <!-- Step 1: -->
 <!-- Her own taste: it fits here, because it is only about how Priya likes to work. -->
 - Explain a change in two sentences or fewer.

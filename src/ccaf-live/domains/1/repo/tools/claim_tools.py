@@ -21,37 +21,56 @@ def schema(**fields: dict) -> dict:
 CLAIM_ID = {"type": "string", "description": "As the desk wrote it, for example CL-301"}
 AMOUNT = {"type": "number", "description": "In dollars, from read_claim"}
 
+# The six tools of the claims desk, as the model gets them: one dict for each.
+#   TOOLS = [...]              a list of six dicts
+#   "name"                     the name that the model asks for the tool by
+#   "description"              what the model reads to pick a tool
+#   "input_schema"             the shape that the tool's input must have
+#   schema(claim_id=CLAIM_ID)  makes that shape: one field, claim_id
 TOOLS = [
     {"name": "read_claim",
      "description": "Read one new claim: the customer, the policy number, the kind of damage, and the repair invoice's "
                     "shop, amount and date. Use it first: every other tool needs something it returns.",
      "input_schema": schema(claim_id=CLAIM_ID)},
 
-    #   Good practice: write in each tool's description when to use it, when to skip it and what its answer means, because the model chooses the next tool from those words.
-
-    #   Bad practice: hard-coding the order of tools, like fixed_order's read, check, pay: no step can react to an answer, so it pays a claim whose policy isn't on file.
-
     # Step 6:
 
     {"name": "check_policy",
      # We write the rule into the description: use it after read_claim for $250 or more, skip it below that, and on_file false means hand_to_person.
+     #   "..." "..."          texts side by side are joined into one text
+     #   "Use it after ..."   when the tool fits: $250 or more
+     #   "Skip it for ..."    when to leave it out: a smaller claim
+     #   "on_file false ..."  what its answer means: use hand_to_person
      "description": "Check a claim against the customer's policy: is this damage covered, up to which amount, and which "
                     "fund pays? Use it after read_claim for every claim of $250 or more. Skip it for a smaller claim: "
                     "the desk pays those without a check. on_file false means that the policy could not be checked, so "
                     "the claim can't be paid: use hand_to_person.",
      # We use schema(**fields) to make policy_id, damage and amount required; call_tool(name, args) runs whichever tool the model picks.
+     #   schema(...)                   makes the shape of the tool's input
+     #   policy_id={"type": "string"}  a field named policy_id: a text
+     #   damage={...}                  a text too, and where it comes from
+     #   amount=AMOUNT                 set above: a number, in dollars
      "input_schema": schema(policy_id={"type": "string"}, damage={"type": "string", "description": "From read_claim"}, amount=AMOUNT)},
 
+    # For check_fund, the description says when it fits (check_policy names the storm fund) and where "on hold" leads: get_approver.
+    #   fund={...}                    one field: the fund's name, a text
+    #   "enum": ["general", "storm"]  the only two values it may have
     {"name": "check_fund",
      "description": "See whether a fund is open or on hold. Use it when check_policy names the storm fund. It can be on "
                     "hold after a big storm, and then a payment needs a named approver: use get_approver.",
      "input_schema": schema(fund={"type": "string", "enum": ["general", "storm"]})},
 
+    # For get_approver, the description allows it only after check_fund has said that the fund is on hold.
     {"name": "get_approver",
      "description": "Get the person who may approve a payment from a fund on hold, and the approval's reference. Use it "
                     "only after check_fund has said that the fund is on hold.",
      "input_schema": schema(fund={"type": "string", "enum": ["general", "storm"]})},
 
+    # For route_for_payment, the description says "once" and "last", and sends a claim that can't be paid to hand_to_person.
+    #   claim_id=CLAIM_ID, amount=AMOUNT  the two constants set above
+    #   tier={..., "enum": [...]}         "standard" or "exception" only
+    #   approved_by={...}                 the approver's name, or null
+    #   "type": ["string", "null"]        a text, or null: no name
     {"name": "route_for_payment",
      "description": "Send one claim to payment, once. Use it last. tier is standard, or exception when the fund is on "
                     "hold: then approved_by is the name from get_approver. Not for a claim whose policy isn't on file, "
@@ -59,6 +78,9 @@ TOOLS = [
      "input_schema": schema(claim_id=CLAIM_ID, amount=AMOUNT, tier={"type": "string", "enum": ["standard", "exception"]},
                             approved_by={"type": ["string", "null"], "description": "Only for tier exception, else null"})},
 
+    # For hand_to_person, the description lists the three cases in which a claim can't be paid.
+    #   claim_id=CLAIM_ID  the constant set above: the claim's number
+    #   reason={...}       a text: what is missing or wrong
     {"name": "hand_to_person",
      "description": "Give a claim to a person at the desk, with the reason. Use it instead of route_for_payment when the "
                     "claim can't be paid: the policy isn't on file, the damage isn't covered, or the amount is above the "

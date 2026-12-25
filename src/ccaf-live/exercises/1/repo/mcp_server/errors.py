@@ -16,10 +16,6 @@ from collections import Counter
 
 from backend.expenses import PolicyError
 
-#   Good practice: Map every failure your tool can raise to one category (transient, validation, permission, business), so the model can tell retry, fix, refuse and explain apart.
-
-#   Bad practice: Putting every failure in one bucket, or calling a rule's no a validation error: the model retries what can't change, or tries to fix input that was fine.
-
 # Step 1:
 
 # KINDS maps each exception to (errorCategory, isRetryable): TimeoutError and ConnectionError are transient; LookupError and ValueError, validation; PermissionError, permission; PolicyError, business.
@@ -35,33 +31,17 @@ KINDS = {
 # NEXT_MOVE maps each errorCategory to what the system prompt tells the model to do; next_moves() below writes it into the prompt.
 NEXT_MOVE = {
 
-    #   Good practice: Tell the model in the system prompt what to do for each kind of error, starting with: retry a transient error only while isRetryable is true.
-
-    #   Bad practice: Sending the error fields with no instruction: the model may give up at the first timeout, or keep retrying after isRetryable turns false.
-
     # Step 4:
 
     "transient": "if isRetryable is true, make the same call again. If it is false, stop: they can try later.",
-
-    #   Good practice: Tell the model to correct a bad input, for example by searching for the right id, and name the tool that finds it in the error's description.
-
-    #   Bad practice: Retrying a validation error unchanged: an id that doesn't exist fails the same way every time, and each try wastes a round.
 
     # Step 5:
 
     "validation": "correct the input, for example find the right id with search_expenses.",
 
-    #   Good practice: On a permission error, have the model say only that there is no access, and keep the error itself free of the record's details.
-
-    #   Bad practice: A polite refusal that repeats what it shouldn't, such as the amount of someone else's claim: the user learns what access control was meant to hide.
-
     # Step 6:
 
     "permission": "say that they have no access. Give away no details of the claim, such as its amount.",
-
-    #   Good practice: On a business-rule error, have the model name the rule and the step that would make it work, such as adding a receipt, instead of retrying or just saying no.
-
-    #   Bad practice: Treating a rule's no like an outage and retrying, or replying only "it failed": the rule won't change, and the user doesn't learn how to fix it.
 
     # Step 7:
 
@@ -84,18 +64,25 @@ def ok(data: dict) -> dict:
     return {"content": [{"type": "text", "text": json.dumps(data)}], "isError": False}
 
 
-#   Good practice: Return a tool failure as a result with isError set and a JSON body (errorCategory, isRetryable, a plain sentence), so the model can choose its next move.
-
-#   Bad practice: Returning "Operation failed" or a raw exception: the model can't tell an outage from a wrong id or a rule, so it guesses.
-
-# We define fail(): it builds a failed tool result in MCP's format (-> dict), with the category, whether a retry can help, and a plain sentence.
+# fail(): builds a failed tool result in MCP's format, with the category, whether a retry can help, and a plain sentence.
+#   def fail(...)     makes a function with this name; explain() below,
+#                     guarded() in hooks/payment_limit.py and call_tool()
+#                     in mcp_server/server.py call it
+#   category: str     input: the errorCategory, "business"
+#   retryable: bool   input: whether a retry can help, False
+#   description: str  input: the plain sentence, "EX-215 is
+#                     $1,240.00. Claims over $500 need a manager. ..."
+#   -> dict           returns a result with "isError": True
 def fail(category: str, retryable: bool, description: str) -> dict:
     # Step 2:
 
     # The error is a dict of three fields: errorCategory, isRetryable and description.
     error = {"errorCategory": category, "isRetryable": retryable, "description": description}
 
-    # json.dumps(error) is the result's text; "isError": True marks it as a failure, as MCP does, and agent/loop.py passes it on to the model as is_error.
+    # We return a result in MCP's format; agent/loop.py passes "isError" on to the model as is_error.
+    #   "content": [{...}]  one block of text in a list
+    #   json.dumps(error)   the error as JSON text, the block's text
+    #   "isError": True     marks the result as a failure
     return {"content": [{"type": "text", "text": json.dumps(error)}], "isError": True}
 
 
@@ -120,9 +107,19 @@ class RetryCap:
         self.failures: Counter = Counter()
         self.given_up: dict[str, dict] = {}
 
-    # We define __call__(): it lets a RetryCap be called like call_tool(name, args), and it returns the tool's result (-> dict).
+    # __call__(): lets a RetryCap be called like call_tool(name, args); it runs the tool unless it gave up on that call.
+    #   def __call__(...)  makes a function with this name; capped_tool(...)
+    #                      in main() and guarded() in hooks/payment_limit.py
+    #                      run it
+    #   self               the RetryCap, with its counts of failures
+    #   name: str          input: the tool's name, "get_expense"
+    #   args: dict         input: the call's input, {"expense_id": "EX-204"}
+    #   -> dict            returns the tool's result, or the capped one
     def __call__(self, name: str, args: dict) -> dict:
         # The key for this exact call is the tool's name plus its input as JSON (sort_keys=True, so the order of the inputs doesn't matter).
+        #   json.dumps(args, ...)  the input as JSON text
+        #   name + ...             the name in front of it:
+        #                          'get_expense{"expense_id": "EX-204"}'
         call = name + json.dumps(args, sort_keys=True)
 
         # If we already gave up on this call, we return the saved "not retryable" result, and the tool doesn't run.
@@ -140,10 +137,6 @@ class RetryCap:
             # We return the good result.
             return result
 
-        #   Good practice: Cap retries of the same failing call in code, then answer "not retryable", because the model may keep retrying a long outage, one round each time.
-
-        #   Bad practice: Leaving retries to the model with no cap: during a long outage it can repeat the same call until the loop's round limit, and each try still fails.
-
         # Step 3:
 
         # read_result(result) reads the error's JSON: errorCategory, isRetryable and description.
@@ -159,8 +152,11 @@ class RetryCap:
                 # The words add to the description that it was tried MAX_TRIES times and should be tried later.
                 words = f"{error['description']} Tried {MAX_TRIES} times. Try again later."
 
-                # fail(category, False, words) makes it not retryable, and self.given_up keeps it for the same call again (`a = b = c` gives both the same value).
-                result = self.given_up[call] = fail(error["errorCategory"], False, words)
+                # fail(category, False, words) makes the result again, now not retryable.
+                result = fail(error["errorCategory"], False, words)
+
+                # self.given_up keeps that result, so the same call again gets it without running the tool.
+                self.given_up[call] = result
 
         # We return the result: the tool's own, or the capped one.
         return result

@@ -22,6 +22,10 @@ from extraction.tools import METADATA, RECEIPT, SUPPLIER_PAPER, TOOLS, misfits
 
 TODAY = ["HP-4417-pdf", "LC-310", "QC-77", "CH-5521", "HP-ST-03"]  # a person has read every one of these
 
+# A name for the type below.
+# One document in two requests: (its head, the rest as recorded), or (its head, None) when a person reads the rest.
+HeadAndRest = tuple[dict, Recorded | None]
+
 
 def read_post(client, tools: list[dict], file) -> dict[str, Recorded]:
     """Today's documents, recorded with these tools and filed on an empty desk. Returns {document: what Claude recorded}."""
@@ -44,7 +48,7 @@ def file_document(document: str, got: Recorded) -> None:
         else:
             store.book(got.record)
         return
-    kind = got.record["kind"].casefold()  # Claude 5.5 and earlier can change the capitals of an enum value
+    kind = got.record["kind"].casefold()  # a model of version 5.5 or earlier can change the capitals of an enum value
     if kind != "invoice":
         store.hand_over(document, called(got.record) if kind == "other" else "a credit note")
         return
@@ -60,19 +64,33 @@ def called(record: dict) -> str:
     return f'"{(record["kind_detail"] or "").strip() or "a kind without a name"}"'
 
 
-#   Good practice: have the model copy printed values as they are and check in code that they agree, because a schema checks each value's type, never that values fit together.
-
-#   Bad practice: trusting a record because it passed the strict schema: a total that isn't the sum of its lines is still a valid number, and it gets paid.
-
-# We define with_sum(): it returns the record with one value more, calculated_total, the sum of its lines worked out in code (-> dict).
+# with_sum(): adds the sum of a record's lines to it, worked out in code.
+#   def with_sum(...)  makes a function with this name
+#   record: dict       input: one record, as the model wrote it
+#   -> dict            returns a new dict: the record with one key more,
+#                      calculated_total
 def with_sum(record: dict) -> dict:
     # Step 7:
 
-    # We take the amount of every line of the record (the brackets are a short for loop).
+    # A short for loop in brackets: the amount of every line, as a list.
+    #   record["lines"]  the lines of the record, a list of dicts
+    #   for line in ...  goes through the lines
+    #   line["amount"]   reads one line's amount: 192.0, or None
+    #   [...]            the new list: [192.0, 188.0, 32.0]
     amounts = [line["amount"] for line in record["lines"]]
 
-    # We add calculated_total to the record (`a | b` merges two dicts), rounded to cents; with no lines, or a line without an amount, it is None, so a total is never checked against half of its lines.
-    return record | {"calculated_total": round(sum(amounts), 2) if amounts and None not in amounts else None}
+    # If there are lines (amounts is not empty) and no amount is missing (None not in amounts), we add them up and round to cents.
+    #   sum(amounts)   adds the amounts up: 412.0
+    #   round(..., 2)  rounds the sum to cents
+    if amounts and None not in amounts:
+        calculated_total = round(sum(amounts), 2)
+    else:
+        # Otherwise (no lines, or a line without an amount) we set calculated_total to None, so a total is never checked against half of its lines.
+        calculated_total = None
+
+    # We return the record with calculated_total added.
+    #   record | {...}  a new dict with the keys of both
+    return record | {"calculated_total": calculated_total}
 
 
 def disagrees(record: dict) -> str:
@@ -98,7 +116,7 @@ def made_up(found: dict[str, Recorded]) -> dict[str, dict]:
     """{document: values that Claude wrote although the document has none}, as the person who read it says."""
     invented = {}
     for d, got in found.items():
-        # PRINTED[d] holds None for each field the document doesn't have; a value Claude wrote there was made up.
+        # PRINTED[d] holds None for each field the document doesn't have; a value the model wrote there was made up.
         values = {}
         for f, printed in PRINTED[d].items():
             if printed is None and (got.record.get(f) or "").strip():
@@ -121,7 +139,7 @@ def then_tool(head: dict) -> str:
     return RECEIPT["name"] if kind == "receipt" else "" if kind == "other" else SUPPLIER_PAPER["name"]
 
 
-def head_then_rest(client, document: str) -> tuple[dict, Recorded | None]:
+def head_then_rest(client, document: str) -> HeadAndRest:
     """The head first, then the rest with only the tool its kind names. No tool: None, a person reads it."""
     head = metadata_of(client, document)
     tool = then_tool(head)

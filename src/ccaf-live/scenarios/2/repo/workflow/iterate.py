@@ -57,11 +57,18 @@ def run_tests(code: str, tests: list) -> tuple[int, list[str]]:
     return len(tests) - len(failures), failures
 
 
-#   Good practice: ask the model to ask you a few questions before it writes code, because otherwise it silently picks an answer for every case you didn't mention.
-
-#   Bad practice: asking for code straight from a one-line idea: the model guesses what "1,5 kg" or a bare number means, and you find out only when the code is wrong.
-
-# We define agree_on_the_task(): before any code, the model asks its questions; then it returns (-> tuple) the request with its examples, and the tests.
+# agree_on_the_task(): before any code, the model asks its questions; then we write the request, with our decisions and examples, and the tests.
+#   def agree_on_the_task(...)  makes a function with this name; main() and
+#                               tests/test_iterate.py run it
+#   client                      the connection to the model
+#   messages: list              input: the session's history, [] at first
+#   idea: str                   input: "I need a Python function ..."
+#   decisions: str              input: our answers to its questions:
+#                               "A comma is a decimal comma ..."
+#   examples: list              input: (input, output) pairs: ("500g", 500)
+#   edge_cases: list            input: more tests: ("2 LB", 907)
+#   say=print                   where the run's lines go; print by default
+#   -> tuple[str, list]         returns the request, and the tests
 def agree_on_the_task(client, messages: list, idea: str, decisions: str, examples: list,
                       edge_cases: list, say=print) -> tuple[str, list]:
     # Step 1:
@@ -70,24 +77,31 @@ def agree_on_the_task(client, messages: list, idea: str, decisions: str, example
     questions = ask(client, messages, f"{idea}\nDon't write code yet. Ask me at most 3 short questions about cases "
                                       "I may have forgotten.")
 
-    # We print each question on a line of its own (splitlines), indented by six spaces, with join, so that we can answer every one.
-    say("[1] Claude asks:\n" + "\n".join("      " + q for q in questions.splitlines()))
+    # We start an empty list for the questions as the run prints them.
+    indented = []
 
-    #   Good practice: put a few input and output examples in a request for code, one per kind of case, including an input that should be rejected, so the model has nothing to guess.
+    # We go through the model's text one line at a time (splitlines()): one question per line.
+    for question in questions.splitlines():
+        # We add the question with six spaces in front of it.
+        indented.append("      " + question)
 
-    #   Bad practice: describing the result only in words, such as "turn it into grams": the model decides by itself what comes back for text that is no weight.
+    # We print the questions under the [1] line, one under another ("\n".join), so that we can answer every one.
+    say("[1] Claude asks:\n" + "\n".join(indented))
 
     # Step 2:
 
     # The request is our decisions, then "Examples:" and one line per (input, output) pair, written as parse_weight(input) == output (`!r` prints a value the way Python writes it).
+    #   f"{decisions}\nExamples:\n"  our answers, then the heading Examples:
+    #   for i, o in examples         each pair: i the input, o the output
+    #   f"parse_weight(...) == ..."  a line: parse_weight('500g') == 500
+    #   "\n".join(...)               puts those lines one under another
     request = f"{decisions}\nExamples:\n" + "\n".join(f"parse_weight({i!r}) == {o!r}" for i, o in examples)
 
-    # The run shows how many examples there are, and the last line of request (splitlines()[-1]): the example for text that is no weight, "heavy".
+    # The run shows how many examples there are, and the last line of request: the example for text that is no weight, "heavy".
+    #   len(examples)             4: how many examples there are
+    #   request.splitlines()[-1]  the last line of request:
+    #                             parse_weight('heavy') == None
     say(f"\n[2] we answer, with {len(examples)} examples such as\n      {request.splitlines()[-1]}")
-
-    #   Good practice: write the tests from your decisions before the model writes any code, with edge cases the examples don't show, so the code can't just fit the examples.
-
-    #   Bad practice: asking the model for tests after the code: they tend to check what the code does, not what you decided, so its mistakes pass.
 
     # Step 3:
 
@@ -101,32 +115,40 @@ def agree_on_the_task(client, messages: list, idea: str, decisions: str, example
     return request, tests
 
 
-# We define iterate(): it asks for the code, tests it and sends the failures back; it returns True (-> bool) when every test passes.
+# iterate(): asks for the code, tests it and sends the failures back, until every test passes or the attempts run out.
+#   def iterate(...)  makes a function with this name; main() and
+#                     tests/test_iterate.py run it
+#   client            the connection to the model
+#   messages: list    input: the history: its questions, our answers
+#   request: str      input: our decisions and examples, as text
+#   tests: list       input: 9 (input, output) pairs: ("2 LB", 907)
+#   say=print         where the run's lines go; print by default
+#   -> bool           returns True when every test passes
 def iterate(client, messages: list, request: str, tests: list, say=print) -> bool:
     # The first message is the request with "Now write the function." added at the end.
     message = request + "\nNow write the function."
 
     # We try at most MAX_ATTEMPTS times; range(1, MAX_ATTEMPTS + 1) counts the attempts 1, 2, 3, 4.
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        #   Good practice: ask for the code in the same conversation as the questions and answers, because the model knows only what is in the messages you send it.
-
-        #   Bad practice: starting a new conversation for the code: the model knows none of the answers or examples, so you must retell them or it guesses again.
-
         # Step 4:
 
-        # ask() sends the message in the same conversation with output_config=CODE_FORMAT, so the model answers in JSON; json.loads reads it and we keep its "code".
-        code = json.loads(ask(client, messages, message, output_config=CODE_FORMAT))["code"]
+        # ask() sends the message in the same conversation with output_config=CODE_FORMAT, so the model answers with JSON text: {"code": "..."}.
+        answer = ask(client, messages, message, output_config=CODE_FORMAT)
 
-        # The run prints the size of each attempt, in lines (len of splitlines()).
-        say(f"\n[4] attempt {attempt}: {len(code.splitlines())} lines of code")
+        # json.loads reads the JSON text into a dict, and we keep its "code": the Python source of this attempt.
+        code = json.loads(answer)["code"]
 
-        #   Good practice: let tests decide when code is done, and run every test on every attempt, because the model saying "done", or code that looks right, is not proof.
+        # We count the lines of the code: len() of the list that splitlines() gives.
+        line_count = len(code.splitlines())
 
-        #   Bad practice: trusting the model's "it's done": in this run the first attempt looked fine but failed 2 of 9 tests, on "1,5 KG" and "2 LB".
+        # The run prints the size of each attempt, in lines.
+        say(f"\n[4] attempt {attempt}: {line_count} lines of code")
 
         # Step 5:
 
         # run_tests(code, tests) runs every test on this attempt and gives back how many passed and one line per failure.
+        #   run_tests(code, tests)  runs the 9 tests on this attempt's code
+        #   passed, failures = ...  fills two names: 7, and the 2 failures
         passed, failures = run_tests(code, tests)
 
         # The run prints how many of the tests pass.
@@ -140,20 +162,32 @@ def iterate(client, messages: list, request: str, tests: list, say=print) -> boo
         if attempt == MAX_ATTEMPTS:
             break
 
-        #   Good practice: send all related failures back in one message, each with its input, what came back and what was expected, so the model can fix them together.
-
-        #   Bad practice: sending one failure at a time: fix only the capital letters and "1,5 KG" goes from None to 15000, a wrong number that is worse than no answer.
-
         # Step 6:
 
         # The next message lists every failure, one per line with join, under "These tests fail. Fix them together:".
         message = "These tests fail. Fix them together:\n" + "\n".join(failures)
 
-        # The run shows exactly what was sent back, each failure indented by six spaces.
-        say("[6]   sent back:\n" + "\n".join("      " + f for f in failures))
+        # We start an empty list for the failures as the run prints them.
+        shown = []
 
-    # After the last attempt we print the failures that are left, and tell the reader to read the code or go back to the examples.
-    print(f"\nStill failing after {MAX_ATTEMPTS} attempts:\n" + "\n".join("      " + f for f in failures)
+        # We go through the failures one at a time.
+        for failure in failures:
+            # We add the failure with six spaces in front of it.
+            shown.append("      " + failure)
+
+        # The run shows exactly what was sent back, one failure under another ("\n".join).
+        say("[6]   sent back:\n" + "\n".join(shown))
+
+    # We start an empty list for the failures that are left, as the run prints them.
+    left = []
+
+    # We go through the failures of the last attempt one at a time.
+    for failure in failures:
+        # We add the failure with six spaces in front of it.
+        left.append("      " + failure)
+
+    # We print the failures that are left, one under another, and tell the reader to read the code or go back to the examples.
+    print(f"\nStill failing after {MAX_ATTEMPTS} attempts:\n" + "\n".join(left)
           + "\nRead the code yourself, or go back to the examples.")
 
     # Some tests still fail, so we return False.

@@ -11,8 +11,6 @@ Claude's scratchpad for the double refund.
 -->
 # Refund bug: what we know (Claude updates this file as it works)
 
-<!-- Good practice: ask the model to write exact facts (ids, amounts, times) to a notes file as it finds them, and start every new session by reading that file. -->
-<!-- Bad practice: trusting a /compact summary or a fresh session to keep exact numbers: a summary says "a refund of about $150" and the cents are gone. -->
 <!-- Step 2: -->
 <!-- The facts as found: the order, the amount in cents, and both times. -->
 - Order PX-7731 was refunded twice: 14999 cents at 09:12:04 and at 09:12:36.

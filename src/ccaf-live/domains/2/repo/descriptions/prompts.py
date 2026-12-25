@@ -15,10 +15,6 @@ SYSTEM = """You help the claims team of Larkway Travel Insurance with questions 
 Pick the tool whose description fits the question. If none of them fits, say so. Take every figure from a tool's result, and \
 say which document it comes from."""
 
-#   Good practice: Word system-prompt instructions so no verb echoes a tool's name unless you mean that tool, because the model reads the prompt and the tool descriptions together.
-
-#   Bad practice: Adding a harmless-sounding order such as PULLING, "Always analyze the document first": in the run three of six questions go to analyze_document.
-
 # Step 6:
 
 # PULLING is the extra sentence of the system prompt that pulls the model to the wrong tool: its verb "analyze" echoes the name analyze_document.

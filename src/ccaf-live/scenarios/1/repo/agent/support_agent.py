@@ -27,16 +27,23 @@ from policies.escalation import StuckCheck
 class Conversation:
     """One customer's case, over as many messages as it takes."""
 
-    #   Good practice: create new state (the hooks' memory, the facts, the history) for each customer or task, so nothing one case verified or learned can leak into the next.
-
-    #   Bad practice: keeping one guard or facts object for the whole app: the previous customer stays verified, so the next one can reach that customer's orders.
-
-    # We define __init__(): it keeps the client and gives each new Conversation its own guard, case facts, failure count (StuckCheck), recap and list of unknown values.
+    # __init__(): keeps the client and gives each new Conversation its own guard, case facts, failure count (StuckCheck), recap and list of unknown values.
+    #   def __init__(...)  makes the function that sets up a new object; it
+    #                      runs when Conversation(client) is called
+    #   self               the new Conversation object
+    #   client             the connection to the model
+    #   log=quiet          where the log goes; quiet writes it nowhere
     def __init__(self, client, log=quiet):
         # Step 1:
 
-        # We keep the client, and make a new RefundGuard() and a new CaseFacts(log) for this case only (three names get three values in one line).
-        self.client, self.guard, self.facts = client, RefundGuard(), CaseFacts(log)
+        # We keep the connection to the model on the conversation itself, as self.client.
+        self.client = client
+
+        # We make a new RefundGuard() for this case only, so no customer verified in an earlier case counts here.
+        self.guard = RefundGuard()
+
+        # We make new CaseFacts(log) for this case only, which log their lines with log.
+        self.facts = CaseFacts(log)
 
         # StuckCheck(self.call) counts the failed calls of this case only, in front of Conversation.call(name, args).
         self.tools = StuckCheck(self.call)

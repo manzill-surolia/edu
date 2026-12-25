@@ -43,11 +43,10 @@ def origins(findings: list[Finding]) -> set[str]:
     return found
 
 
-#   Good practice: when sources disagree, keep every figure with its source and date, and let code use the dates to tell a conflict from a change; never let the model pick or average.
-
-#   Bad practice: asking the model for one answer: it may take the newest or average 3.1% and 2.4%, and the reader never learns that the sources disagree.
-
-# We define part_of(): it returns the part of the report in which a question belongs, from its findings, as one of the names in PARTS.
+# part_of(): picks the part of the report in which a question belongs.
+#   def part_of(...)         makes a function with this name
+#   findings: list[Finding]  input: the findings of one question, in a list
+#   -> str                   returns one of the names in PARTS: "contested"
 def part_of(findings: list[Finding]) -> str:
     # Step 4:
 
@@ -55,12 +54,47 @@ def part_of(findings: list[Finding]) -> str:
     if not findings:
         return "coverage_gaps"
 
-    # Equal figures (a set of the values has one member) are well established only with two sources of their own: origins(findings) counts a paper that repeats another as no second one.
+    # If all figures are equal, they are well established only with two sources of their own; with one, it is one source.
+    #   {f.value for f in ...}  a set of the figures: equal ones count once
+    #   len({...}) == 1         true when all findings have the same figure
     if len({f.value for f in findings}) == 1:
-        return "well_established" if len(origins(findings)) > 1 else "one_source"
+        # If two or more sources have the figure on their own, we return well_established.
+        #   origins(findings)  the sources with a figure of their own:
+        #                      a paper that repeats another isn't one
+        #   len(...) > 1       true with two or more such sources
+        if len(origins(findings)) > 1:
+            return "well_established"
 
-    # Different figures less than SAME_TIME (12) months apart, by months(f), are about the same time; combinations(findings, 2) gives every pair once.
-    same_time = any(a.value != b.value and abs(months(a) - months(b)) < SAME_TIME for a, b in combinations(findings, 2))
+        # Otherwise there is only one such source, so we return one_source.
+        return "one_source"
 
-    # Figures for the same time are contested; otherwise they changed over time.
-    return "contested" if same_time else "changed_over_time"
+    # We start same_time at False; it becomes True when two different figures are less than SAME_TIME (12) months apart.
+    same_time = False
+
+    # We go through every pair of findings, each pair once.
+    #   combinations(findings, 2)  every pair of findings, each pair once
+    #   for a, b in ...            names the two findings of a pair a and b
+    for a, b in combinations(findings, 2):
+        # If the two figures are equal, the pair shows no difference, so we go on to the next pair (continue).
+        if a.value == b.value:
+            continue
+
+        # We work out months_apart: how many months lie between the data of the two findings.
+        #   months(a) - months(b)  the months between the data of the two
+        #   abs(...)               that distance without its sign
+        months_apart = abs(months(a) - months(b))
+
+        # If the two different figures are less than SAME_TIME (12) months apart, they are about the same time.
+        if months_apart < SAME_TIME:
+            # We set same_time to True.
+            same_time = True
+
+            # One such pair is enough, so we leave the for loop (break).
+            break
+
+    # If same_time is True, two figures for the same time disagree, so we return contested.
+    if same_time:
+        return "contested"
+
+    # Otherwise the figures changed over time, and we return changed_over_time.
+    return "changed_over_time"

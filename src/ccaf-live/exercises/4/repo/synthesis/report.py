@@ -16,11 +16,15 @@ SECTIONS = {
 }
 
 
-#   Good practice: lay reports out in sections by how firm each claim is, so readers see at once what is settled and what sources dispute, with every figure cited.
-
-#   Bad practice: one flat list of statements: a disputed figure reads as sure as a settled one, and readers act on it.
-
-# We define render(): it lays the report out in one section per status, each statement with its findings' figures and sources, and returns it as one text (-> str).
+# render(): lays the report out in one section per status, each statement with its findings' figures and sources.
+#   def render(...)         makes a function with this name;
+#                           research_report() in conflicts.py and
+#                           coordinator/pipeline.py call it
+#   statements: list[dict]  input: the last draft's statements,
+#                           [RESIGN, KEPT_BOTH, FEEDBACK]
+#   findings: dict          input: the checked findings by id, "F1" to "F5"
+#   -> str                  returns the report as one text, from
+#                           "  WELL ESTABLISHED (two or more ..." down
 def render(statements: list[dict], findings: dict) -> str:
     # Step 4:
 
@@ -29,11 +33,18 @@ def render(statements: list[dict], findings: dict) -> str:
 
     # SECTIONS gives the order and the heading of each section, as (status, heading) pairs from items().
     for status, heading in SECTIONS.items():
-        # group holds the statements with this status (the brackets are a short for loop).
-        group = [s for s in statements if s["status"] == status]
+        # group will hold the statements with this status.
+        group = []
 
-        # A section with no statements gets no heading: the `if … else` adds the heading only when group is not empty.
-        lines += [f"  {heading}"] if group else []
+        # We go through all the statements.
+        for statement in statements:
+            # If the statement has this section's status, we add it to group.
+            if statement["status"] == status:
+                group.append(statement)
+
+        # If group is not empty, we add the section's heading; a section with no statements gets no heading.
+        if group:
+            lines.append(f"  {heading}")
 
         # We go through the statements of this section.
         for s in group:
@@ -45,11 +56,31 @@ def render(statements: list[dict], findings: dict) -> str:
                 # findings.get(i) gives the finding, or None for an id that does not exist.
                 f = findings.get(i)
 
-                # figures is the finding's percentages, sorted and joined by ", "; "?" when the finding does not exist.
-                figures = ", ".join(sorted(percentages(f["content"]["evidence"]))) if f else "?"
+                # If the finding exists, we work out its figures.
+                if f:
+                    # percentages() finds the percentages in its excerpt, as a set: {"9%"}.
+                    found = percentages(f["content"]["evidence"])
 
-                # The line gives the figures, or 'no percentage', and cite(finding) with source and date, or just the id when there is no such finding.
-                lines.append(f"      {figures or 'no percentage'}: {cite(f) if f else i}")
+                    # sorted() puts them in order, as a list.
+                    found_in_order = sorted(found)
+
+                    # figures is them joined by ", ": "9%".
+                    figures = ", ".join(found_in_order)
+                else:
+                    # If there is no such finding, figures is "?".
+                    figures = "?"
+
+                # If the finding exists, cite(f) gives its source and date: "https://example.com/reports/remote-output, 2024-11-18".
+                if f:
+                    source = cite(f)
+                else:
+                    # If not, we show just the id.
+                    source = i
+
+                # We add the line: the figures, or 'no percentage' when there are none (the `or` gives the second text), then the source.
+                #   figures or '...'  "9%", or 'no percentage' if empty
+                #   {source}          its source and date, or the id
+                lines.append(f"      {figures or 'no percentage'}: {source}")
 
             # If the statement has a difference (a contested one), it ends with what may explain it, in short lines by wrap().
             if s["difference"]:

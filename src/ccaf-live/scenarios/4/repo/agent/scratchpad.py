@@ -30,30 +30,32 @@ class Scratchpad:
         self.ws, self.log = ws, log
         self.version, self.plan, self.findings, self.seen = 0, [], [], {}
 
-    # We define write_plan(): the function behind the write_plan tool; it saves a new plan (steps) and returns a short confirmation as text (-> str).
+    # write_plan(): the function behind the write_plan tool: it saves a new plan.
+    #   def write_plan(...)  makes a method with this name; the loop runs it
+    #                        when the model asks for write_plan
+    #   self                 the Scratchpad of this session
+    #   steps: list[str]     input: the plan, most important first:
+    #                        ["shop/pricing.py: every price starts here"]
+    #   -> str               returns a short confirmation for the model:
+    #                        "plan version 1 saved"
     def write_plan(self, steps: list[str]) -> str:
         # We add 1 to self.version, so each new plan gets the next version number.
         self.version += 1
 
         # split() and " ".join put each step on one line with single spaces, so load() can read it back (the brackets are a short for loop).
+        #   step.split()        the step's words, without line breaks
+        #   " ".join(...)       the words again, one space between them
+        #   [... for step ...]  one such line for each step, in order
         self.plan = [" ".join(step.split()) for step in steps]
 
         # self.save() writes the plan to NOTES.md right away.
         self.save()
-
-        #   Good practice: ask the model to save a first plan before it reads any code, as a best guess it will revise, so the work has a starting order you can see.
-
-        #   Bad practice: letting the model read code before it has any plan: it goes from file to file, and you can't see or check its order until the end.
 
         # Step 2:
 
         # If this is version 1, the model's first plan, we log it under the heading "first plan:".
         if self.version == 1:
             self.log("[2] first plan:")
-
-        #   Good practice: let the model rewrite its plan through a tool when a finding doesn't fit, instead of making it follow a fixed list of steps.
-
-        #   Bad practice: hard-coding the order of the steps: when the model finds that the nightly job changes tax.RATE, the work still goes on in the old order.
 
         # Step 3:
 
@@ -62,25 +64,51 @@ class Scratchpad:
             self.log(f"[3] plan changed (version {self.version}):")
 
         # We log each step with its number from 1 (enumerate), wrapped by wrapped() to fit a narrow terminal.
+        #   f"...{n}. "  before the first line: 6 spaces, the number, a dot
+        #   " " * 9      before the next lines: 9 spaces
         for n, step in enumerate(self.plan, 1):
             self.log(wrapped(step, f"      {n}. ", " " * 9))
 
         # We tell the model which version was saved.
         return f"plan version {self.version} saved"
 
-    #   Good practice: have the model save its plan and findings to a file after every change, because a crash or a shortened conversation loses anything kept only in its context.
-
-    #   Bad practice: keeping the plan only in the conversation, or saving it once at the end: a crash or a compacted conversation midway loses what was learned.
-
-    # We define save(): it writes the plan, the findings and the files read to NOTES.md in the copy, and returns nothing (-> None).
+    # save(): writes the plan, the findings and the files read to NOTES.md.
+    #   def save(...)  makes a method with this name; write_plan(), note()
+    #                  and read() run it after every change
+    #   self           the Scratchpad of this session
+    #   -> None        returns nothing: it writes NOTES.md in the copy
     def save(self) -> None:
         # Step 4:
 
-        # self.ws.Write() replaces NOTES.md with three parts under "# " headings: the numbered plan, the findings, and each file read with its fingerprint (`*` lays each list out item by item).
-        self.ws.Write(NOTES, "\n".join(
-            [f"# Plan, version {self.version}", *(f"{n}. {s}" for n, s in enumerate(self.plan, 1)),
-             "# Findings", *(f"- {f}" for f in self.findings),
-             "# Files read", *(f"- {name} {mark}" for name, mark in self.seen.items())]))
+        # NOTES.md starts with the plan's heading and its version: "# Plan, version 2".
+        notes_lines = [f"# Plan, version {self.version}"]
+
+        # We go through the plan's steps, numbered from 1 by enumerate(self.plan, 1).
+        for n, step in enumerate(self.plan, 1):
+            # We add each step as a numbered line: "1. shop/pricing.py: every price starts here".
+            notes_lines.append(f"{n}. {step}")
+
+        # We add the heading of the findings.
+        notes_lines.append("# Findings")
+
+        # We go through the findings in the order they were noted.
+        for finding in self.findings:
+            # We add each finding as a line that starts with "- ".
+            notes_lines.append(f"- {finding}")
+
+        # We add the heading of the files read.
+        notes_lines.append("# Files read")
+
+        # We go through the files read, each with its fingerprint (self.seen.items()).
+        for name, mark in self.seen.items():
+            # We add each file and its fingerprint: "- shop/pricing.py 8a5282f5".
+            notes_lines.append(f"- {name} {mark}")
+
+        # We put the lines one under another ("\n".join).
+        notes_text = "\n".join(notes_lines)
+
+        # self.ws.Write() replaces NOTES.md in the copy with that text, so the notes survive a crash or a shortened conversation.
+        self.ws.Write(NOTES, notes_text)
 
     def note(self, finding: str) -> str:
         self.findings.append(" ".join(finding.split()))  # one line each, so load() can read it back

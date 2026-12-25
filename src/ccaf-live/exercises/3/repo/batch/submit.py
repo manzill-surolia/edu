@@ -15,33 +15,63 @@ from extraction.extract import ask, request_for
 from extraction.few_shot import with_examples
 
 
-#   Good practice: try a request on a few single documents before you send it as a batch, because a batch reports a broken request only after the whole batch has ended.
-
-#   Bad practice: sending an untested request for 100 documents at once: one mistake in it fails every entry, and you may not find out for up to 24 hours.
-
-# We define build(): it makes one batch request, as a dict (-> dict), for one paper under its custom_id.
+# build(): makes one batch request for one paper under its custom_id.
+#   def build(...)   makes a function with this name; process() in
+#                    batch/pipeline.py runs it for every paper
+#   custom_id: str   input: the paper's id, "paper-007"
+#   document: str    input: the paper's text, "Title: ...\n..."
+#   max_tokens: int  input: the reply's upper limit, in tokens
+#   = 16000          when it is left out: 16000
+#   -> dict          returns the request: its custom_id and params
 def build(custom_id: str, document: str, max_tokens: int = 16000) -> dict:
     # Step 1:
 
-    # The request is the paper's custom_id plus its params: request_for(content, system, max_tokens) with the paper wrapped by ask(document) and the prompt with examples from with_examples().
-    return {"custom_id": custom_id, "params": request_for(ask(document), with_examples(), max_tokens=max_tokens)}
+    # ask(document) wraps the paper in <document> tags and asks for one record_study call.
+    content = ask(document)
+
+    # with_examples() gives the system prompt with its worked examples.
+    system = with_examples()
+
+    # request_for(content, system, max_tokens=...) makes the params of one Messages API request.
+    params = request_for(content, system, max_tokens=max_tokens)
+
+    # We return the request: the paper's custom_id, so its result can be found again, and its params.
+    return {"custom_id": custom_id, "params": params}
 
 
-# We define run_batch(): it submits the requests as one batch, waits for it to end, and returns the results by custom_id and the hours it took (-> tuple[dict, float]).
+# run_batch(): submits the requests as one batch and waits for it to end.
+#   def run_batch(...)     makes a function with this name; process() in
+#                          batch/pipeline.py runs it for a batch round
+#   client                 the connection to the model
+#   requests: list[dict]   input: the requests from build(), 100 of them
+#   log=lambda line: None  where the log goes; by default nowhere
+#   -> tuple[dict, float]  returns the results by custom_id, and the
+#                          hours the batch took
 def run_batch(client, requests: list[dict], log=lambda line: None) -> tuple[dict, float]:
     # We send all requests as one batch with client.messages.batches.create(); it comes back with the batch's id.
     batch = client.messages.batches.create(requests=requests)
 
-    # We print the batch id and how many requests went out; when LIVE is set, the line adds that we check once a minute.
-    log(f"[1] {batch.id}: {len(requests)} requests submitted{', checking once a minute' if LIVE else ''}")
+    # If LIVE is set, we note that we check once a minute.
+    if LIVE:
+        checking_note = ", checking once a minute"
+    else:
+        # If not, the note stays empty.
+        checking_note = ""
 
-    # We ask for the batch again with retrieve(batch.id) (`:=` stores it in batch inside the condition) and, until its processing_status is "ended", wait 60 seconds with time.sleep().
-    while (batch := client.messages.batches.retrieve(batch.id)).processing_status != "ended":
+    # We print the batch id, how many requests went out, and the note.
+    log(f"[1] {batch.id}: {len(requests)} requests submitted{checking_note}")
+
+    # We ask again and again (while True) until the batch has ended.
+    while True:
+        # We ask for the batch again with retrieve(batch.id), to see its processing_status now.
+        batch = client.messages.batches.retrieve(batch.id)
+
+        # If its processing_status is "ended", every request has a result, and break leaves the loop.
+        if batch.processing_status == "ended":
+            break
+
+        # If not, we wait 60 seconds with time.sleep() before we ask again.
         time.sleep(60)
-
-    #   Good practice: give every batch request a unique custom_id and match each result by it, never by position, because batch results can come back in any order.
-
-    #   Bad practice: taking the third result as the third document's: results are not in the order they were sent, so one record is filed under another document.
 
     # Step 2:
 
@@ -49,16 +79,47 @@ def run_batch(client, requests: list[dict], log=lambda line: None) -> tuple[dict
     entries = list(client.messages.batches.results(batch.id))
 
     # We store each result under its custom_id, so a result is found by its paper, never by its place in the list (the braces are a short for loop that builds a dict).
+    #   {...: ... for entry in entries}  a dict with one key per entry
+    #   entry.custom_id                  the key: a paper id, "paper-007"
+    #   entry.result                     the value: what came back for it
     results = {entry.custom_id: entry.result for entry in entries}
 
-    # The batch's own times, created_at to ended_at, give the hours it took (total_seconds() / 3600), which count against the deadline.
+    # The batch's own times, created_at to ended_at, give the hours it took, which count against the deadline.
+    #   batch.ended_at - batch.created_at  how long it ran, a timedelta
+    #   .total_seconds()                   that time in seconds
+    #   / 3600                             in hours: 3600 seconds an hour
     hours = (batch.ended_at - batch.created_at).total_seconds() / 3600
 
     # We print the hours (`:.1f` shows one decimal) and the custom_id of the first result that came back.
     log(f"[2] ended after {hours:.1f} h; first result: {entries[0].custom_id}")
 
-    # Counter counts the results by type (succeeded, errored, ...), and join prints them on one line, sorted by type.
-    log("    " + ", ".join(f"{n} {kind}" for kind, n in sorted(Counter(r.type for r in results.values()).items())))
+    # We start an empty list for the type of each result.
+    result_types = []
+
+    # We go through the results one by one.
+    for result in results.values():
+        # We add its type, such as "succeeded" or "errored", to result_types.
+        result_types.append(result.type)
+
+    # Counter counts how many results have each type: {"errored": 4, "succeeded": 96}.
+    type_counts = Counter(result_types)
+
+    # sorted() puts the (type, count) pairs in the order of the type's name.
+    counted_types = sorted(type_counts.items())
+
+    # We start an empty list for one short text per type.
+    count_texts = []
+
+    # We go through the types with their counts (each pair fills kind and n).
+    for kind, n in counted_types:
+        # We add a text such as "96 succeeded".
+        count_texts.append(f"{n} {kind}")
+
+    # join puts the texts on one line, with a comma between them.
+    counts_line = ", ".join(count_texts)
+
+    # We print that line, indented by four spaces.
+    log("    " + counts_line)
 
     # We return the results by custom_id and the hours.
     return results, hours

@@ -39,36 +39,70 @@ class ByPage(NamedTuple):
     pages: list[Checked]
 
 
-# We define read_by_page(): it reads page 1 of one invoice and, if no error is left on it, page 2, each in its own checked request, and returns a ByPage.
+# read_by_page(): reads an invoice page by page, each in its own request.
+#   def read_by_page(...)  makes a function with this name
+#   client                 the connection to the model
+#   document: str          input: the invoice's name, "BL-2204"
+#   -> ByPage              returns the deliveries by id, the credits,
+#                          and the checked record of each page
 def read_by_page(client, document: str) -> ByPage:
-    # pages_of(document) gives the text of its two pages.
+    # We take the text of the two pages, each under its own name.
+    #   pages_of(document)   a list with the text of each page
+    #   first, second = ...  fills two names at once: page 1 and page 2
     first, second = pages_of(document)
 
-    # page_request() asks for the deliveries of page 1 alone (DELIVERIES); checked_record() sends it and checks them with check_deliveries() (partial() fills in the page's text).
+    # Page 1 alone: one request for its deliveries, checked like any record.
+    #   page_request(...)         the request: the text of page 1, the
+    #                             tool DELIVERIES and its question
+    #   partial(..., text=first)  check_deliveries() with the page's text
+    #                             filled in already: the check to use
+    #   checked_record(...)       sends the request, checks the record,
+    #                             and asks once more after an error
     page1 = checked_record(client, page_request(document, first, DELIVERIES, ASK_DELIVERIES), partial(check_deliveries, text=first))
-
-    #   Good practice: when the model must refer to items, give them ids made in code (D1, D2) and ask it to name the id, so code can check every reference.
-
-    #   Bad practice: letting the model point to items by describing them: two items can share a description, so a link goes to the wrong one and code can't check it.
 
     # Step 6:
 
-    # Code gives every delivery an id, D1, D2 ..., counted by enumerate() from 1 (the braces are a short for loop that makes a dict).
+    # Code gives every delivery an id: D1, D2, D3.
+    #   {... for ...}               a short for loop in braces: it makes
+    #                               a dict
+    #   page1.record["deliveries"]  the deliveries that the model recorded
+    #   enumerate(..., 1)           counts them from 1: (1, delivery), ...
+    #   for n, delivery in ...      takes each pair apart into two names
+    #   f"D{n}": delivery           the key "D1" leads to the first one
     deliveries = {f"D{n}": delivery for n, delivery in enumerate(page1.record["deliveries"], 1)}
 
-    # With an error still left on page 1, there is nothing that page 2 could point to, so we return without credits and a person takes it from here.
+    # With an error still left on page 1, there is nothing that page 2 could point to: a person takes it from here.
+    #   page1.left                the errors that the retry didn't end
+    #   ByPage(..., [], [page1])  the deliveries, no credits, one page
     if page1.left:
         return ByPage(deliveries, [], [page1])
 
-    # We write one line per delivery, its id first, then what, for which shop, when and how much; "\n".join puts them one under another.
+    # The list for page 2: one line per delivery, its id first.
+    #   for i, d in deliveries.items()  goes through the ids, each with
+    #                                   its delivery
+    #   f"{i}: {d['what']}, for ..."    one line for each: "D1: 12 desk
+    #                                   lamps, for Fern & Fig, delivered
+    #                                   on 2026-03-03, 240.00"
+    #   {d['amount']:.2f}               the amount with two decimals
+    #   "\n".join(...)                  puts a line break between the lines
     known = "\n".join(f"{i}: {d['what']}, for {d['shop']}, delivered on {d['delivered_on']}, {d['amount']:.2f}"
                       for i, d in deliveries.items())
 
-    # checked_record() reads page 2 with that list in ASK_CREDITS, and check_credits() holds each credit's id against the deliveries.
-    page2 = checked_record(client, page_request(document, second, CREDITS, ASK_CREDITS.format(known=known)),
-                           partial(check_credits, text=second, deliveries=deliveries))
+    # We put that list into the question for page 2, so each credit can name the id of its delivery: ASK_CREDITS.format() fills it in where {known} stands.
+    question = ASK_CREDITS.format(known=known)
+
+    # page_request() builds the request for page 2 alone: the text of page 2, the tool CREDITS, and the question.
+    request = page_request(document, second, CREDITS, question)
+
+    # partial() makes the check for this page: check_credits() with the page's text and the deliveries filled in already.
+    check_page2 = partial(check_credits, text=second, deliveries=deliveries)
+
+    # checked_record() sends the request and checks the record with check_page2: a credit with an unknown id goes back as an error.
+    page2 = checked_record(client, request, check_page2)
 
     # We return the deliveries by id, the credits of page 2, and the checked record of each page.
+    #   page2.record["credits"]  the credits that the model recorded
+    #   [page1, page2]           a list of both pages' checked records
     return ByPage(deliveries, page2.record["credits"], [page1, page2])
 
 

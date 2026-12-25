@@ -10,19 +10,11 @@ name: refactor-imports
 description: Change an import path in every Python file that uses it, and nothing else. Use when a module gets a new place.
 allowed-tools: Edit
 
-#   Good practice: show the expected arguments with argument-hint, and have the skill's text say what to do when one is missing, because nothing checks them.
-
-#   Bad practice: trusting argument-hint to require the arguments: it is only shown while you type, so a skill typed without them runs with empty values.
-
 # Step 5:
 
 argument-hint: "[old module] [new module]"
 # arguments names the typed words in order, so the text can use $old and $new; a name without a word is empty.
 arguments: [old, new]
-
-#   Good practice: list the tools a skill must never use under disallowed-tools in its frontmatter, so Claude Code enforces the limit instead of trusting a sentence.
-
-#   Bad practice: writing "don't move or delete files" in the skill's text and stopping there: it is a request the model may not follow, and the command still runs.
 
 # Step 7:
 

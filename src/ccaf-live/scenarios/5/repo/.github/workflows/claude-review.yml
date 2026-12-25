@@ -16,10 +16,6 @@
 #      REVIEW.md too, so have an owner review changes (CODEOWNERS).
 name: Claude review
 
-#   Good practice: Run the review automatically on every pull-request push, with a token that can only read, because the code under review was written by someone else.
-
-#   Bad practice: Giving the review job a token that can write: the code it handles comes from whoever opened the pull request, so a hostile change could get that power too.
-
 # Step 1:
 
 on:
@@ -56,10 +52,6 @@ jobs:
           git diff HEAD^1 HEAD > pr.diff
           python3 -m runner.claude_cli prompts/review_diff.md > prompt.md
           python3 -m runner.claude_cli shop/CLAUDE.md REVIEW.md > rules.md
-
-      #   Good practice: In CI, start Claude Code without the checkout's own hooks, CLAUDE.md and settings (--bare and --setting-sources user) and pass your rules in as text, because a pull request can change the files it would load.
-
-      #   Bad practice: Letting CI Claude Code load the pull request's .claude/settings.json: a hook added there runs any command it likes, with the API key in reach.
 
       # Step 2:
 

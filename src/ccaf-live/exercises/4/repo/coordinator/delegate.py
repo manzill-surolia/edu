@@ -20,9 +20,11 @@ from sources.library import BY_SOURCE
 from sources.tools import TOOLS
 from subagents.team import AGENTS, RESEARCHERS
 
-#   Good practice: give the coordinator only the Agent tool, so the only way it can answer is through its subagents.
+# AgentCall: one Agent call as the record keeps it: agent, brief, report, ran, known.
+AgentCall = dict
 
-#   Bad practice: in the Agent SDK, listing tools in allowed_tools and thinking that limits them: it only skips the permission prompt; the tools option decides what the model has.
+# AgentCalls: every Agent call of one run, in the order they came.
+AgentCalls = list[AgentCall]
 
 # Step 1:
 
@@ -68,41 +70,55 @@ def missing_from(brief: str, reports: list[str]) -> list[str]:
     return [s for s in BY_SOURCE if s in said and s not in brief] + sorted(percentages(said) - percentages(brief))
 
 
-# We define run_team(): it lets the coordinator work with the whole team, and returns (-> tuple) its answer and a record of every Agent call.
-def run_team(client, question: str, log=quiet) -> tuple[str, list[dict]]:
+# run_team(): lets the coordinator work with the whole team, and keeps a record of every Agent call.
+#   def run_team(...)          makes a function; main() runs it
+#   client                     the connection to the model
+#   question: str              input: "Does working from home change how
+#                              often staff resign, ...?"
+#   log=quiet                  where the log goes; quiet writes it nowhere
+#   -> tuple[str, AgentCalls]  returns the answer and the record of calls
+def run_team(client, question: str, log=quiet) -> tuple[str, AgentCalls]:
     # record starts as an empty list; every Agent call, run or refused, is added to it as a dict.
-    record: list[dict] = []
+    record: AgentCalls = []
 
-    # We define run_calls(): talk() calls it with the Agent calls of one reply, and it returns one tool_result dict for each call.
+    # run_calls(): runs the Agent calls of one reply, or refuses a synthesis brief that leaves findings out.
+    #   def run_calls(...)  a function inside run_team(); talk() runs it
+    #   calls: list         input: the reply's Agent calls (tool_use blocks)
+    #   -> list[dict]       returns one tool_result for each call, in order
     def run_calls(calls: list) -> list[dict]:
         # results starts empty and gets one tool_result per call, in the order of the calls.
         results = []
 
         # We go through the calls one by one; each is a tool_use block whose input holds subagent_type, description and prompt.
         for call in calls:
-            #   Good practice: let the model pick the subagent and write each brief, and describe every subagent clearly in the Agent tool, because the model chooses from those descriptions.
-
-            #   Bad practice: fixing in code which subagent runs, or vague descriptions such as "helper": the coordinator can't fit the team to the question, or sends work to the wrong one.
-
             # Step 2:
 
-            # We read the subagent the model chose (subagent_type) into name, and the brief it wrote (prompt) into brief, in one line.
-            name, brief = call.input["subagent_type"], call.input["prompt"]
+            # We read the subagent the model chose (its subagent_type, "web-search") into name.
+            name = call.input["subagent_type"]
+
+            # We read the brief the model wrote for it (its prompt) into brief.
+            brief = call.input["prompt"]
 
             # The log line shows who got which task, in the three-to-five-word description that the model wrote for it.
             log(f"[2] coordinator -> {name}: {call.input['description']}")
 
-            #   Good practice: put every finding a subagent needs, with its source and date, in its prompt, because a subagent sees only the prompt it is given.
-
-            #   Bad practice: a brief such as "Combine the findings above" (the scripted first try): "above" is a conversation synthesis never sees, so it has no source or number.
-
             # Step 4:
 
-            # We collect the reports of the research subagents (RESEARCHERS) that really ran so far, from record (the brackets are a short for loop).
-            reports = [e["report"] for e in record if e["agent"] in RESEARCHERS and e["ran"]]
+            # reports starts empty and gets the reports of the research subagents that really ran so far.
+            reports = []
 
-            # missing_from(brief, reports) lists the source names and percentages that the reports have and the brief leaves out; only a synthesis brief is checked, any other gets [].
-            lost = missing_from(brief, reports) if name == "synthesis" else []
+            # We go through the record, one earlier Agent call (entry) at a time, in their order.
+            for entry in record:
+                # If the call went to a research subagent (in RESEARCHERS) and really ran, we add its report to reports.
+                if entry["agent"] in RESEARCHERS and entry["ran"]:
+                    reports.append(entry["report"])
+
+            # If the brief is for synthesis, missing_from(brief, reports) lists the source names and percentages that the reports have and the brief leaves out.
+            if name == "synthesis":
+                lost = missing_from(brief, reports)
+            else:
+                # Only a synthesis brief is checked, so any other brief loses nothing: lost is [].
+                lost = []
 
             # A synthesis brief that loses one of them, or that comes before any research (not reports), is not run; in the Agent SDK a PreToolUse hook on the Agent tool could make the same check.
             if name == "synthesis" and (lost or not reports):
@@ -115,7 +131,10 @@ def run_team(client, question: str, log=quiet) -> tuple[str, list[dict]]:
                 # The refused call goes into the record with ran set to False, so the checks at the end can tell it apart.
                 record.append({"agent": name, "brief": brief, "report": "", "ran": False})
 
-                # The reason names what is missing: the items of lost joined by ", ", or 'all research' when lost is empty (the `or` gives the second text).
+                # The reason names what is missing: the items of lost joined by ", ", or 'all research' when lost is empty.
+                #   "..." f"..."           two texts in a row make one text
+                #   ', '.join(lost)        "mentoring-review.pdf, 28%"
+                #   ... or 'all research'  this text if lost is empty
                 reason = ("Not run. The subagent sees only your prompt. Put every finding in it, with source and date. "
                           f"Missing: {', '.join(lost) or 'all research'}")
 
@@ -137,7 +156,9 @@ def run_team(client, question: str, log=quiet) -> tuple[str, list[dict]]:
             # We log how long the report that came back is, len(report).
             log(f"      report back: {len(report)} characters")
 
-            # We add the call to record: ran is True unless the result is an error, and known keeps the reports there were when it ran.
+            # We add the call to record, so the checks at the end can see what each subagent was given and gave back.
+            #   "ran": not ...    True unless the result is an error
+            #   "known": reports  the reports there were when it ran
             record.append({"agent": name, "brief": brief, "report": report, "ran": not result["is_error"],
                            "known": reports})
 
@@ -148,10 +169,14 @@ def run_team(client, question: str, log=quiet) -> tuple[str, list[dict]]:
         return results
 
     # coordinate() runs the coordinator's conversation with run_calls for its Agent calls; we return its answer and the record.
+    #   coordinate(...)  the coordinator's final answer, as text
+    #   ..., record      a pair (a tuple): the answer, then the record
     return coordinate(client, question, run_calls), record
 
 
-# We define main(): it runs the delegation page with scripted or live replies, prints each step, then the PASS and FAIL checks, and returns nothing (-> None).
+# main(): runs the delegation page, prints each step, then the PASS and FAIL checks.
+#   def main()  makes a function with this name; the Run line runs it
+#   -> None     returns nothing: it prints
 def main() -> None:
     # We import get_client(): it gives the scripted client, or the real one with --live.
     from claude_env import get_client
@@ -178,26 +203,46 @@ def main() -> None:
     say(f"[1] coordinator's allowed tools: {', '.join(ALLOWED_TOOLS)}")
 
     # For each subagent in AGENTS, we print its name and its tools, or 'no tools' when its list is empty.
+    #   AGENTS.items()             each name with its definition
+    #   for name, agent in ...     fills two names from each pair
+    #   ', '.join(agent['tools'])  its tools as one text: "search_web"
+    #   ... or 'no tools'          the second text when the first is ""
     for name, agent in AGENTS.items():
         print(f"      {name}: {', '.join(agent['tools']) or 'no tools'}")
 
     # run_team() runs the whole team on the QUESTION with the client from get_client(), and gives back the answer and the record of Agent calls.
+    #   get_client(...)       the scripted client, or the real one
+    #   answer, record = ...  fills two names from the pair
     answer, record = run_team(get_client(delegate_replies.SCRIPT), delegate_replies.QUESTION, log=say)
-
-    #   Good practice: when you test a team of agents, check what each subagent was given, not only the final answer; a fluent answer can hide a finding lost on the way.
-
-    #   Bad practice: judging the run by the final answer alone: it reads just as well when a source was dropped between subagents, so the loss goes unseen.
 
     # Step 5:
 
-    # We keep only the calls that really ran (ran is True), leaving out the refused ones (the brackets are a short for loop).
-    ran = [e for e in record if e["ran"]]
+    # ran starts empty and gets the calls that really ran, leaving out the refused ones.
+    ran = []
 
-    # reports holds what the research subagents (RESEARCHERS) found.
-    reports = [e["report"] for e in ran if e["agent"] in RESEARCHERS]
+    # We go through the record, one Agent call (entry) at a time, in their order.
+    for entry in record:
+        # If the call really ran (its "ran" is True), we add it to ran.
+        if entry["ran"]:
+            ran.append(entry)
 
-    # briefs holds what synthesis was given, the last one last.
-    briefs = [e["brief"] for e in ran if e["agent"] == "synthesis"]
+    # reports starts empty and gets what the research subagents found.
+    reports = []
+
+    # We go through the calls that ran, in their order.
+    for entry in ran:
+        # If the call went to a research subagent (in RESEARCHERS), we add its report to reports.
+        if entry["agent"] in RESEARCHERS:
+            reports.append(entry["report"])
+
+    # briefs starts empty and gets what synthesis was given, the last one last.
+    briefs = []
+
+    # We go through the calls that ran, in their order.
+    for entry in ran:
+        # If the call went to synthesis, we add its brief to briefs.
+        if entry["agent"] == "synthesis":
+            briefs.append(entry["brief"])
 
     # We print the heading of step 5.
     say("[5] answer:")
@@ -208,17 +253,54 @@ def main() -> None:
     # We check that "Agent" is in ALLOWED_TOOLS (the tool was once called Task).
     check("the coordinator's allowed tools include Agent (once called Task)", "Agent" in ALLOWED_TOOLS)
 
-    # We make a set of the agents that ran (the braces are a short for loop), keep those in RESEARCHERS with &, and need at least two.
-    check("it delegated to at least two research subagents",
-          len({e["agent"] for e in ran} & set(RESEARCHERS)) >= 2)
+    # We make a set of the names of the agents that ran, each name once (the braces are a short for loop).
+    agents_that_ran = {e["agent"] for e in ran}
+
+    # We make a set of the research subagents' names, RESEARCHERS.
+    research_agents = set(RESEARCHERS)
+
+    # We keep the research subagents that ran: & gives the names that are in both sets.
+    researchers_that_ran = agents_that_ran & research_agents
+
+    # We check that at least two research subagents ran (len() counts them).
+    check("it delegated to at least two research subagents", len(researchers_that_ran) >= 2)
 
     # We check that the last synthesis brief, briefs[-1], exists and leaves out no source or percentage of the reports (missing_from() gives an empty list).
+    #   bool(briefs)           True when synthesis ran once or more
+    #   ... and ...            True only when both sides are
+    #   not missing_from(...)  True when the last brief lost nothing
     check("the synthesis brief contains every source and percentage found",
           bool(briefs) and not missing_from(briefs[-1], reports))
 
-    # all() checks every synthesis that ran: it knew some findings (known) and its brief left none of them out.
-    check("no synthesis ran on a brief without the findings known by then", bool(briefs) and all(
-        e["known"] and not missing_from(e["brief"], e["known"]) for e in ran if e["agent"] == "synthesis"))
+    # no_synthesis_lost starts True only if synthesis ran at least once (bool(briefs)); a synthesis that lost findings sets it to False.
+    no_synthesis_lost = bool(briefs)
+
+    # If synthesis ran, we look at every synthesis that ran.
+    if no_synthesis_lost:
+        # We go through the calls that ran, in their order.
+        for entry in ran:
+            # A call that did not go to synthesis has nothing to check, so we go on to the next one (continue).
+            if entry["agent"] != "synthesis":
+                continue
+
+            # The mistake we look for: a synthesis that ran before any findings were known (its known list is empty).
+            if not entry["known"]:
+                # That synthesis had no findings to work from, so no_synthesis_lost becomes False.
+                no_synthesis_lost = False
+
+                # One such synthesis is enough, so we stop looking (break leaves the for loop).
+                break
+
+            # If its brief left out a finding known by then, missing_from() gives a list that is not empty.
+            if missing_from(entry["brief"], entry["known"]):
+                # That synthesis lost a finding, so no_synthesis_lost becomes False.
+                no_synthesis_lost = False
+
+                # One such synthesis is enough, so we stop looking (break leaves the for loop).
+                break
+
+    # We check that no synthesis ran on a brief without the findings known by then.
+    check("no synthesis ran on a brief without the findings known by then", no_synthesis_lost)
 
 
 if __name__ == "__main__":

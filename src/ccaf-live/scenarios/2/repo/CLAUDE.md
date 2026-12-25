@@ -10,8 +10,6 @@ The project's memory for Claude Code: the team's shared standards.
 -->
 # Parcelo: parcel tracking web shop
 
-<!-- Good practice: write team standards in the project's CLAUDE.md and commit it, as short lines anyone can check, because each session starts knowing only what files tell it. -->
-<!-- Bad practice: leaving where code goes and the test commands out of the shared file: each session, and each teammate's Claude Code, has to guess them. -->
 <!-- Step 2: -->
 <!-- Where new code goes, and which old code not to copy: legacy/ has its own CLAUDE.md for the rules inside it. -->
 - New app code goes in `src/` (TypeScript). `legacy/` is still live. Don't copy its patterns into new code.
@@ -21,8 +19,6 @@ The project's memory for Claude Code: the team's shared standards.
 - A hook runs `pnpm tsc --noEmit` after every edit. Fix what it reports before you say a change is done.
 - `checks/`, `workflow/` and `tests/` are Python: `python -m checks.what_loads`, `python -m unittest`
 
-<!-- Good practice: use @imports to split a long CLAUDE.md into topic files, and keep those files short, because imported files load at launch and cost the same context. -->
-<!-- Bad practice: thinking an @import saves context and importing a long manual: it loads in full at the start of every session and crowds out your work. -->
 <!-- Step 3: -->
 <!-- Hop 1: the code style, which imports docs/log-format.md (hop 2), so with_imports(path, hops, say) calls itself for it. -->
 @docs/coding-standards.md

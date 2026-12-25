@@ -13,8 +13,6 @@ The worked examples for questions: which tool first, and why not the others.
 In the examples the answer is the name of the tool to call first. Call that tool, don't write its name.
 
 <examples>
-<!-- Good practice: for requests that could fit two tools, give 2-4 examples naming the right tool to call first and why the others are wrong. -->
-<!-- Bad practice: only forcing a tool call, or adding "choose carefully": neither tells the model which tool a borderline question needs. -->
 <!-- Step 7: -->
 <example shows="it sounds like a check, but one source knows">
 <!-- The <answer> is only the tool's name: the line above the examples tells Claude to call that tool, not to write its name. -->

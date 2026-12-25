@@ -23,7 +23,7 @@ from descriptions.lookups import call_tool
 
 NAME = "claims"
 CATALOG = "policy://catalog"
-# Claude Code loads the tools' names and this text first, and a tool's description when Claude looks for it.
+# Claude Code loads the tools' names and this text first, and a tool's description when the model looks for it.
 INSTRUCTIONS = ("The policies, claims and documents of Larkway Travel Insurance: what a policy pays, whether a claim is covered, "
                 "what a document says. Look here for every question with a number such as LT-204, TC-118 or DOC-31. "
                 "Our documents are not files, so Grep can't find them: search them with query_document_index. "
@@ -41,38 +41,71 @@ RESOURCES = [{"uri": CATALOG, "name": "All policies", "mimeType": "application/j
                              "from the day in as_of: for one payout use the tool verify_claim_against_policy."}]
 
 
-#   Good practice: Say in an MCP tool's description what it finds that built-in tools such as Grep can't, because the model picks among all its tools by their descriptions.
-
-#   Bad practice: Leaving the search tool's text plain: the model uses Grep on data that isn't in files, gets "No matches", and reports it as a true answer.
-
-# We define beside_grep(): it adds to a tool's description what the tool finds that Claude Code's Grep can't, and returns the tool (-> dict).
+# beside_grep(): adds to a tool's text what it finds that Grep can't.
+#   def beside_grep(...)  makes a function with this name
+#   tool: dict            input: one tool: name, description, input_schema
+#   -> dict               returns the tool as a new dict; only the search
+#                         tool, "query_document_index", gets a longer text
 def beside_grep(tool: dict) -> dict:
     # Step 8:
 
     # We take the tool's three sentences from BEYOND_GREP with get(), or three empty texts for a tool that has none.
+    #   BEYOND_GREP.get(A, B)       the value under the key A, or else B
+    #   tool["name"]                the key, such as "query_document_index"
+    #   ("", "", "")                three empty texts, for the other tools
+    #   purpose, use_when, returns  fills three names at once, in this order
     purpose, use_when, returns = BEYOND_GREP.get(tool["name"], ("", "", ""))
 
-    # Each sentence goes at the end of its own line (PURPOSE, USE WHEN, RETURNS); the one for RETURNS stands in brackets, so check.py still reads just the fields.
-    lines = [line + (f" {purpose}" if line.startswith("PURPOSE: ") and purpose else "")
-             + (f" Or: {use_when}" if line.startswith("USE WHEN: ") and use_when else "")
-             + (f" {returns}" if line.startswith("RETURNS: ") and returns else "") for line in tool["description"].splitlines()]
+    # We start an empty list for the description's lines; each sentence will go at the end of its own line.
+    lines = []
+
+    # We go through the description's lines one by one (splitlines() cuts the text at each line break).
+    for line in tool["description"].splitlines():
+        # If this is the PURPOSE line and the tool has a sentence for it, we keep that sentence, after a space, in purpose_text.
+        if line.startswith("PURPOSE: ") and purpose:
+            purpose_text = f" {purpose}"
+        else:
+            # If not, we set purpose_text to "", so nothing is added for PURPOSE.
+            purpose_text = ""
+
+        # If this is the USE WHEN line and the tool has a sentence for it, we keep it in use_when_text, after " Or: ".
+        if line.startswith("USE WHEN: ") and use_when:
+            use_when_text = f" Or: {use_when}"
+        else:
+            # If not, we set use_when_text to "", so nothing is added for USE WHEN.
+            use_when_text = ""
+
+        # If this is the RETURNS line and the tool has a sentence for it, we keep it in returns_text; it stands in brackets, so check.py still reads just the fields.
+        if line.startswith("RETURNS: ") and returns:
+            returns_text = f" {returns}"
+        else:
+            # If not, we set returns_text to "", so nothing is added for RETURNS.
+            returns_text = ""
+
+        # We append the line with the three texts behind it (+ joins texts); at most one of them is not empty.
+        lines.append(line + purpose_text + use_when_text + returns_text)
 
     # We return the same tool with the longer description (`|` merges two dicts); SERVED holds all six.
+    #   "\n".join(lines)      the lines as one text again, one under another
+    #   {"description": ...}  a small dict with only the new description
+    #   tool | {...}          a new dict with the tool's keys; the new
+    #                         description takes the place of the old one
     return tool | {"description": "\n".join(lines)}
 
 
 SERVED = [beside_grep(tool) for tool in TOOLS]  # what tools/list sends: the contracts, and what Grep can't see
 
 
-#   Good practice: Offer a short, seldom-changing list as an MCP resource that the model reads once, instead of making it call a tool for each item just to see what exists.
-
-#   Bad practice: Making the model call a tool ten times only to see what each of ten policies pays: slow and costly, when one read of a resource would show it all.
-
-# We define catalog(): the resource policy://catalog; it returns every policy with a short copy of its covers, dated as_of (-> dict).
+# catalog(): makes the resource policy://catalog: all policies, in short.
+#   def catalog()  makes a function with this name and no input
+#   -> dict        returns {"as_of": the day, "policies": [...]}
 def catalog() -> dict:
     # Step 6:
 
     # We read the full terms of every policy in the store, one by one, with documents.policy_terms() (the brackets are a short for loop).
+    #   for policy_id in store.POLICIES    each policy number: "LT-204"
+    #   documents.policy_terms(policy_id)  that policy's dates and covers
+    #   [...]                              a new list: a dict for each one
     policies = [documents.policy_terms(policy_id) for policy_id in store.POLICIES]
 
     # We start an empty list for the shorter policies.
@@ -84,6 +117,9 @@ def catalog() -> dict:
         covers = {}
 
         # For each kind of cover in policy["covers"], we go through its name and its terms with items().
+        #   policy["covers"]  the policy's covers: "baggage" -> its terms
+        #   .items()          gives pairs: a cover's name and its terms
+        #   cover, terms      takes each pair apart into two names
         for cover, terms in policy["covers"].items():
             # The copy keeps only the limit, the deductible and what is not covered.
             covers[cover] = {

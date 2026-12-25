@@ -21,8 +21,13 @@ FROM_CLAUDE = ("root_cause", "recommended", "rationale")  # the other fields com
 
 
 # The fixed fields of the note a person gets when the desk hands an email over mid-process.
-# Built by write_note(case, said) below. workflow/email_desk.py calls it when Claude calls hand_to_person,
+# Built by write_note(case, said) below. workflow/email_desk.py calls it when the model calls hand_to_person,
 # and when a run ends unfinished.
+#   @dataclass            turns the names below into the note's fields
+#   class HandOver        makes a type with this name: a note is a HandOver
+#   customer: str         a field that must be given, a text
+#   findings: list[str]   a field that holds a list of texts
+#   root_cause: str = ""  a field that starts as "", an empty text
 @dataclass
 class HandOver:
     # from the desk's records
@@ -32,41 +37,90 @@ class HandOver:
     findings: list[str]
     why_a_person: str
     earlier_emails: str
-    # from Claude
+    # from the model
     root_cause: str = ""
     recommended: str = ""
     rationale: str = ""
 
 
-# We define write_note(): it builds the hand-over note for one email (-> HandOver); `said` is the input of hand_to_person, and without it (a run that broke off) the model's three fields stay empty.
+# write_note(): builds the hand-over note for one email.
+#   def write_note(...)       makes a function with this name
+#   case: EmailCase           input: the record of this email
+#   said: dict | None = None  input: what the model gave hand_to_person;
+#                             None when a run broke off: the model's
+#                             three fields stay empty then
+#   -> HandOver               returns the note, a HandOver object
 def write_note(case: EmailCase, said: dict | None = None) -> HandOver:
-    # We read the claim with store.claim(), and use an empty dict for a plan or a said that is missing (`or {}`).
-    claim, plan, said = store.claim(case.claim_id), case.plan or {}, said or {}
+    # We read the claim's record from the store with store.claim(case.claim_id).
+    claim = store.claim(case.claim_id)
 
-    # We get the days of the customer's earlier emails about this claim, or an empty list (get() with a default).
+    # We take the email's plan, or an empty dict when there is no plan yet (`or` gives the value behind it when case.plan is None).
+    plan = case.plan or {}
+
+    # We keep what the model said, or an empty dict when said is None, because a run that broke off has nothing from the model.
+    said = said or {}
+
+    # The days of the customer's earlier emails about this claim.
+    #   accounts.EARLIER_EMAILS  a dict: claim number -> list of days
+    #   .get(case.claim_id, [])  the list for this claim; an empty
+    #                            list when there is none
     earlier = accounts.EARLIER_EMAILS.get(case.claim_id, [])
 
-    # We write who the customer is when verified, else "NOT VERIFIED" (`if ... else`).
-    who = f"{case.customer['name']}, {case.customer['customer_id']}, verified" if case.customer else "NOT VERIFIED"
-
-    #   Good practice: fill a handoff note's facts from the records in code, and let the model write only the judgement fields, because the person taking over can't see the conversation.
-
-    #   Bad practice: a free-text note written by the model, as in the third old version: it left out who wrote, which claim, how much was paid and why a person has it.
+    # If the sender was verified, the note says who it is, from the check: "Nora Weiss, C-16, verified".
+    if case.customer:
+        who = f"{case.customer['name']}, {case.customer['customer_id']}, verified"
+    else:
+        # Else the note gives no name, only "NOT VERIFIED": a name nobody checked must not reach the person as a fact.
+        who = "NOT VERIFIED"
 
     # Step 7:
 
+    # If the customer wrote before about this claim, the note says how many times and the first day.
+    #   len(earlier)  how many earlier emails there are: 2
+    #   earlier[0]    the first day on the list
+    if earlier:
+        earlier_text = f"{len(earlier)}, first on {earlier[0]}"
+    else:
+        # Else the note says "none".
+        earlier_text = "none"
+
+    # We take the model's root cause from hand_to_person's input, or "" when it gave none.
+    #   said.get("root_cause")  the model's text; None without one
+    #   or ""                   an empty text in place of None
+    root_cause_said = said.get("root_cause") or ""
+
+    # We make it a text with str() and cut the spaces at its ends with .strip(), because the model may send any value.
+    root_cause = str(root_cause_said).strip()
+
+    # We take the model's rationale the same way, or "" when it gave none.
+    rationale_said = said.get("rationale") or ""
+
+    # We make it a text with str() and cut the spaces at its ends with .strip().
+    rationale = str(rationale_said).strip()
+
     # We fill the HandOver's facts in code from the records; root_cause and rationale are the model's, from hand_to_person's input: they can be wrong, so they stand beside the facts.
+    #   HandOver(customer=..., ...)    makes the note, field by field
+    #   f"{who}, wrote from ..."       who it is, and the email's address
+    #   claim=f"..."                   number, what happened, invoice, day
+    #   {claim['amount']:,.2f}         with cents: 750.00; comma from 1,000
+    #   accounts.paid_before(...)      the dollars paid on the claim so far
+    #   plan.get("findings") or [...]  the plan's findings; without a plan,
+    #                                  one line that says there are none
+    #   why(case)                      the reason why a person has it
     note = HandOver(
         customer=f"{who}, wrote from {case.email['from']}",
         claim=f"{claim['claim_id']}, {claim['what']}, invoice ${claim['amount']:,.2f}, {claim['date']}",
         paid_so_far=f"${accounts.paid_before(case.claim_id):,.2f}",
         findings=plan.get("findings") or ["none: the desk got no further"],
         why_a_person=why(case),
-        earlier_emails=f"{len(earlier)}, first on {earlier[0]}" if earlier else "none",
-        root_cause=str(said.get("root_cause") or "").strip(),
-        rationale=str(said.get("rationale") or "").strip())
+        earlier_emails=earlier_text,
+        root_cause=root_cause,
+        rationale=rationale)
 
     # If the model gave both ends of a range, we write the recommended range, which is the model's too, as "$250.00 to $620.00".
+    #   "recommended_min" in said       true when said has this key
+    #   and                             both keys must be there
+    #   {said['recommended_min']:,.2f}  the low end with cents: 250.00
     if "recommended_min" in said and "recommended_max" in said:
         note.recommended = f"${said['recommended_min']:,.2f} to ${said['recommended_max']:,.2f}"
 

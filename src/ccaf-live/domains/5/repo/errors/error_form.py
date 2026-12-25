@@ -79,29 +79,58 @@ def error(category: str, tool: str, args: dict, raw_error: str, attempts: int = 
             "attempts": attempts, "raw_error": one_line(raw_error)[:200], "partial_results": [*partial_results], "alternatives": instead}
 
 
-#   Good practice: make your tool tell "the source did not answer" apart from "it answered: nothing found", because the model can only report what the tool result says.
-
-#   Bad practice: returning an empty list on a timeout: the model then reports "no results" for a source that never answered, and nobody tries again.
-
-# We define after_tool(): it decides what the model gets from one call to a source (raw): the source's data unchanged, or its error in the one form, as a tool result dict.
+# after_tool(): decides what the model gets from one call to a source.
+#   def after_tool(...)  makes a function with this name
+#   name: str            input: the tool's name, "search_rates"
+#   args: dict           input: its input, {"query": "savings account"}
+#   raw                  input: the source's reply, or a TimeoutError
+#   attempts: int = 1    input: how often the call was made; 1 if not given
+#   partial_results=()   input: what the subagent has so far; () is empty
+#   -> dict              returns a tool result: the data, or the error
 def after_tool(name: str, args: dict, raw, attempts: int = 1, partial_results=()) -> dict:
     # Step 2:
 
     # isinstance() checks whether the source's reply is a TimeoutError.
     if isinstance(raw, TimeoutError):
         # A timeout means the source never answered: an access failure, worth a retry, so the category is "transient".
+        #   ("transient", ...)  a pair: the category comes first
+        #   str(raw)            its words: "no answer within 30 seconds"
         problem = ("transient", str(raw))
     else:
-        # Any other reply goes to the reader for that tool, READERS[name](raw), which returns None, or a category and the error's words.
+        # Any other reply goes to the reader for that tool, which knows how its source says "no".
+        #   READERS[name]  finds the reader by the tool's name: from_portal
+        #   (raw)          calls it with the source's reply
+        #   problem        None, or a pair: ("validation", "HTTP 400, ...")
         problem = READERS[name](raw)
 
-    # If the reader found no error (None), the source answered, even if the answer is empty.
+    # If the reader found no error (None), the source answered, even if the answer is empty: the data goes on as a result, and no error.
     if problem is None:
-        # So the result goes on as ok(data): the "hits" list for search_rates, the whole reply for the other sources.
-        return ok(raw["hits"] if name == "search_rates" else raw)
+        # If the tool is search_rates, we return the portal's list of offers, raw["hits"], wrapped by ok(); an empty list [] is a valid answer.
+        if name == "search_rates":
+            return ok(raw["hits"])
 
-    # For a context_exceeded error we take the list of chapters from the reply with get(), so the alternative can name them; other errors get None.
-    chapters = raw.get("chapters") if problem[0] == "context_exceeded" else None
+        # For the library and the register, ok() wraps the whole reply as a tool result, no error.
+        return ok(raw)
 
-    # We wrap the error as fail(json.dumps(error(category, tool, args, raw_error, ...))): the same fields every time, so whoever handles it sees what failed, what was tried, and whether to try again.
-    return fail(json.dumps(error(problem[0], name, args, problem[1], attempts, partial_results, chapters)))
+    # If the category, problem[0], is "context_exceeded", the text was too long: we keep the reply's chapters, raw.get("chapters"), so the alternative can name them.
+    if problem[0] == "context_exceeded":
+        chapters = raw.get("chapters")
+    else:
+        # If not, the error has nothing to do with chapters, so chapters is None.
+        chapters = None
+
+    # The error goes in the one form: the same fields every time, so whoever handles it sees what failed and what was tried.
+    #   error(...)       builds the form, a dict with always the same fields
+    #   problem[0]       the category: "transient"
+    #   name, args       what was attempted: the tool and its input
+    #   problem[1]       the source's words: "HTTP 503, service unavailable"
+    #   attempts         how often the call was made
+    #   partial_results  what the subagent has so far
+    #   chapters         the study's chapters, or None
+    form = error(problem[0], name, args, problem[1], attempts, partial_results, chapters)
+
+    # json.dumps() writes the form as JSON text.
+    form_text = json.dumps(form)
+
+    # We return the text wrapped by fail(): a tool result that is an error.
+    return fail(form_text)

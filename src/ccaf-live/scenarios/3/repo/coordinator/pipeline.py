@@ -52,11 +52,14 @@ PLANNER = Subagent(
            f"{' and '.join(library.document_names())}.")
 
 
-#   Good practice: save the plan and each task's status to a file before any work starts, and read that file first on every run, so a crash resumes instead of starting over.
-
-#   Bad practice: keeping the plan only in the model's conversation: a crash loses it, and the next run plans from nothing and pays again for work already done.
-
-# We define start(): it goes on from the saved plan in the manifest, or makes a new plan and saves it before any work starts (-> None).
+# start(): goes on from the plan saved in the manifest, or makes a new plan and saves it before any work starts.
+#   def start(...)      makes a function with this name; run() below
+#                       calls it
+#   client              the connection to the model
+#   manifest: Manifest  input: the run's manifest in its folder,
+#                       research-run-demo/manifest.json
+#   log=quiet           where the log goes; quiet writes it nowhere
+#   -> None             returns nothing: it fills the manifest
 def start(client, manifest: Manifest, log=quiet) -> None:
     # Step 1:
 
@@ -66,7 +69,10 @@ def start(client, manifest: Manifest, log=quiet) -> None:
         if manifest.data["question"] != QUESTION:
             raise SystemExit(f"{manifest.folder.name}/ holds a run for another question. Delete it to start this one.")
 
-        # We log every task's id and status, joined with ", ".
+        # We log every task's id and status, joined with ", ": "[1] manifest found: T1 done, T2 open, T3 open".
+        #   f"{t['id']} {t['status']}" for t in ...  a loop: "T1 done"
+        #   ", ".join(...)                           one text, ", " between
+        #   "..." + ...                              two texts put together
         log("[1] manifest found: " + ", ".join(f"{t['id']} {t['status']}" for t in manifest.tasks))
 
         # We return: the saved plan stands, and nothing is planned again.
@@ -75,8 +81,11 @@ def start(client, manifest: Manifest, log=quiet) -> None:
     # With no manifest, we write QUESTION into manifest.data.
     manifest.data["question"] = QUESTION
 
-    # run_subagent(client, PLANNER, QUESTION, PLAN) has the planner split QUESTION into tasks in the PLAN format; manifest.add() saves its "tasks" as open before any work starts.
-    manifest.add(run_subagent(client, PLANNER, QUESTION, PLAN)["tasks"])
+    # run_subagent() has the planner split QUESTION into tasks, in the PLAN format: {"tasks": [{"agent": "web-search", "prompt": ...}, ...]}.
+    plan = run_subagent(client, PLANNER, QUESTION, PLAN)
+
+    # manifest.add() saves the plan's "tasks" as open tasks before any work starts.
+    manifest.add(plan["tasks"])
 
     # We log how many tasks were planned and saved.
     log(f"[1] no manifest: planned {len(manifest.tasks)} tasks and saved them")
@@ -101,18 +110,25 @@ def do_open_tasks(client, manifest: Manifest, log=quiet) -> None:
         log(f"[2] {task['id']} {task['agent']}: {len(kept)} finding(s) saved, {dropped} dropped by the source check")
 
 
-#   Good practice: ask the synthesis agent to list, in a field of their own, the parts of the question no finding answers, so gaps are named instead of filled with guesses.
-
-#   Bad practice: asking only for conclusions: the model may cover a part with no evidence, such as the cost, with a plausible guess, and the report reads as complete.
-
-# We define conclude(): it returns synthesis's points with finding ids, plus the gaps; points that hide one side of a conflict go back (provenance/conflicts.py) (-> dict).
+# conclude(): has synthesis draw points from the saved findings and name the gaps; a draft that hides one side of a conflict goes back.
+#   def conclude(...)     makes a function with this name;
+#                         research_until_covered() below calls it
+#   client                the connection to the model
+#   findings: dict        input: every saved finding by id, {"F1": {...}}
+#   no_answer: list[str]  input: tasks and searches that got no answer
+#   log=quiet             where the log goes; quiet writes it nowhere
+#   -> dict               returns the last draft: {"points": [...],
+#                         "gaps": [...]}
 def conclude(client, findings: dict, no_answer: list[str], log=quiet) -> dict:
     # Step 3:
 
-    # compare(findings) returns the conflicts and the changes over time; [0] keeps the conflicts.
+    # compare(findings) returns the conflicts and the changes over time; [0] keeps the conflicts (provenance/conflicts.py).
     conflicts = compare(findings)[0]
 
-    # An f-string builds the prompt: every saved finding in full, with its id (json.dumps writes them as JSON), the conflicts, and it asks for gaps only where no finding covers the question.
+    # An f-string builds the prompt: every saved finding in full, with its id, the conflicts, and it asks for gaps only where no finding covers the question.
+    #   f"..." f"..." "..."        texts side by side make one text
+    #   json.dumps(findings, ...)  the findings written as JSON
+    #   ensure_ascii=False         keeps "°C" as it is, not "\u00b0C"
     prompt = (f"Question: {QUESTION}\n<findings>{json.dumps(findings, ensure_ascii=False)}</findings>\n"
               f"<conflicts>{conflicts}</conflicts>\n"
               "Code has already checked each excerpt against its source. Give the conclusions with finding ids; "
@@ -129,20 +145,20 @@ def conclude(client, findings: dict, no_answer: list[str], log=quiet) -> dict:
 
     # We ask for up to MAX_DRAFTS drafts (`_` because the draft number isn't used).
     for _ in range(MAX_DRAFTS):
-        # run_subagent(client, SYNTHESIS, prompt + sent_back, CONCLUSIONS_AND_GAPS) asks synthesis for points and gaps in that JSON format.
+        # run_subagent() asks synthesis, with the prompt and then any problems sent back (prompt + sent_back), for points and gaps in the CONCLUSIONS_AND_GAPS JSON format.
         result = run_subagent(client, SYNTHESIS, prompt + sent_back, CONCLUSIONS_AND_GAPS)
 
-        # We log how many points and gaps it gave.
+        # We log how many points and gaps it gave: "[3] synthesis: 3 points, 1 gap(s)".
         log(f"[3] synthesis: {len(result['points'])} points, {len(result['gaps'])} gap(s)")
 
-        # one_sided(points, conflicts) lists the conflicts that no single point shows with both of its findings.
+        # one_sided() lists the conflicts that no single point shows with both of its findings.
         problems = one_sided(result["points"], conflicts)
 
         # If there is no problem, break ends the loop and this draft stands.
         if not problems:
             break
 
-        # We log the problems that go back.
+        # We log the problems that go back, joined with "; ".
         log(f"[3]   sent back: {'; '.join(problems)}")
 
         # We set sent_back to a line that names the problems; the next round adds it to the end of the prompt.
@@ -152,26 +168,37 @@ def conclude(client, findings: dict, no_answer: list[str], log=quiet) -> dict:
     return result
 
 
-# We define research_until_covered(): it researches in rounds and returns the conclusions with finding ids and the gaps still open after the last round (-> tuple[list, list]).
+# research_until_covered(): researches in rounds until no gap is left or the follow-up rounds run out.
+#   def research_until_covered(...)  makes a function with this name; run()
+#                                    below calls it
+#   client                           the connection to the model
+#   manifest: Manifest               input: the run's manifest and its tasks
+#   log=quiet                        where the log goes; quiet: nowhere
+#   -> tuple[list, list]             returns the points with finding ids and
+#                                    the gaps still open at the end
 def research_until_covered(client, manifest: Manifest, log=quiet) -> tuple[list, list]:
     # while True repeats the rounds until the return below ends them.
     while True:
         # do_open_tasks(client, manifest, log) runs only the tasks that are still open.
         do_open_tasks(client, manifest, log)
 
-        # no_answer holds the prompts of the failed tasks, plus the searches that were never answered (manifest.not_reached()).
+        # no_answer holds the prompts of the failed tasks, plus the searches that were never answered.
+        #   [t["prompt"] for t in ...]    the failed tasks' prompts
+        #   ... + manifest.not_reached()  then the unanswered searches
         no_answer = [t["prompt"] for t in manifest.failed_tasks()] + manifest.not_reached()
 
-        # We call conclude() with every saved finding, numbered F1, F2 ... by with_ids(), and the list of what got no answer; result holds its points and gaps.
-        result = conclude(client, with_ids(manifest.findings()), no_answer, log)
+        # We read every finding saved in the manifest so far.
+        saved = manifest.findings()
+
+        # with_ids() numbers them F1, F2 ...: {"F1": {...}, "F2": {...}}.
+        numbered = with_ids(saved)
+
+        # We call conclude() with the numbered findings and the list of what got no answer; result holds its points and gaps.
+        result = conclude(client, numbered, no_answer, log)
 
         # If no gap is left, or (`or`) MAX_FOLLOW_UPS rounds are already done, we return the points and the gaps.
         if not result["gaps"] or manifest.data["follow_ups"] == MAX_FOLLOW_UPS:
             return result["points"], result["gaps"]
-
-        #   Good practice: turn each gap into a new, narrow task, run only the tasks still open, and cap the follow-up rounds so the research loop always ends.
-
-        #   Bad practice: re-running the whole research for one gap repeats finished tasks and pays twice; with no cap on rounds, the loop may never stop.
 
         # Step 4:
 
@@ -181,7 +208,9 @@ def research_until_covered(client, manifest: Manifest, log=quiet) -> tuple[list,
         # manifest.add(result["gaps"]) saves each gap as an open task, and do_open_tasks() in the next round runs only open tasks.
         manifest.add(result["gaps"])
 
-        # We log the follow-up round and, joined with "; ", the prompt of each new task.
+        # We log the follow-up round and the prompt of each new task: "[4]   follow-up 1: Read eastvale-budget.pdf: ...".
+        #   g["prompt"] for g in ...  a short for loop: each gap's prompt
+        #   "; ".join(...)            one text, with "; " between them
         log(f"[4]   follow-up {manifest.data['follow_ups']}: " + "; ".join(g["prompt"] for g in result["gaps"]))
 
 

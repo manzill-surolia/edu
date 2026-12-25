@@ -29,6 +29,16 @@ RULES = json.loads((PROJECT / ".claude" / "settings.json").read_text(encoding="u
 SYSTEM = ("You help a developer of Quillgate Books, an online bookshop, in a terminal. Your tools work on a copy of the "
           "shop's code. Paths start from the project's folder. Answer in a few sentences, or in the form you are asked for.")
 
+# Names for the types below, from the inside out.
+# One message: {"role": "user", "content": ...}
+Message = dict
+
+# The messages of one conversation, in order.
+Messages = list[Message]
+
+# One tool call: the tool, what it was for, and what Claude Code did.
+Call = tuple[str, str, str]
+
 
 class ShellLineFailed(Exception):
     """A !`...` line of a command could not run, so Claude never gets the command's text."""
@@ -40,9 +50,9 @@ class Conversation:
     disk: dict[str, str]
     accept_edits: bool = False  # the permission mode "accept edits": no question for changes to files in the project
     files: dict[str, str] = field(default_factory=copy_of_the_shop)
-    messages: list[dict] = field(default_factory=list)
-    forks: list[list[dict]] = field(default_factory=list)  # the messages of each subagent
-    calls: list[tuple[str, str, str]] = field(default_factory=list)  # tool, what for, what Claude Code did
+    messages: Messages = field(default_factory=list)
+    forks: list[Messages] = field(default_factory=list)  # the messages of each subagent
+    calls: list[Call] = field(default_factory=list)  # tool, what for, what Claude Code did
 
     def __post_init__(self):
         self.commands = find(self.disk)
@@ -78,7 +88,7 @@ def user(content) -> dict:
     return {"role": "user", "content": content}
 
 
-def work(client, talk: Conversation, messages: list[dict], command: Command | None = None, tools: list[dict] = TOOLS) -> str:
+def work(client, talk: Conversation, messages: Messages, command: Command | None = None, tools: list[dict] = TOOLS) -> str:
     """One turn of Claude: it calls tools until it has an answer. Everything it does is added to `messages`."""
     for _ in range(MAX_ROUNDS):
         response = client.messages.create(model=MODEL, max_tokens=16000, system=SYSTEM, tools=tools, messages=messages)
@@ -96,17 +106,29 @@ def work(client, talk: Conversation, messages: list[dict], command: Command | No
     return f"[stopped: {MAX_ROUNDS} rounds without an end]"
 
 
-# We define type_in(): it is what happens when somebody types a line, and it returns the answer, as text (-> str).
+# type_in(): handles one typed line: a plain message or a /command.
+#   def type_in(...)    makes a function with this name
+#   client              the connection to the model
+#   talk: Conversation  input: this person's conversation and files
+#   line: str           input: the typed line, "/codebase-scan src/api"
+#   -> str              returns the answer, as text
 def type_in(client, talk: Conversation, line: str) -> str:
     # If the line doesn't start with "/", it is a plain message: we append it to the conversation and return what work() answers.
     if not line.startswith("/"):
         # We append the line to the conversation's messages as the user's message.
+        #   user(line)    the message: {"role": "user", "content": line}
+        #   .append(...)  adds it at the end of talk.messages
         talk.messages.append(user(line))
 
         # work() lets the model call tools until it answers, and we return that answer.
         return work(client, talk, talk.messages)
 
     # partition(" ") cuts the line after the slash at its first space: the command's name, and what is typed after it.
+    #   line[1:]         the line without its first character, the "/"
+    #   .partition(" ")  gives three parts: before, the space, after
+    #   name             the part before: "codebase-scan"
+    #   _                the space itself, which we don't use
+    #   typed            the part after: "src/api"
     name, _, typed = line[1:].partition(" ")
 
     # If this person has no command of that name in talk.commands, we return the message "Unknown command".
@@ -116,7 +138,13 @@ def type_in(client, talk: Conversation, line: str) -> str:
     # We take the command from talk.commands by its name.
     command = talk.commands[name]
 
-    # prompt_for() gives the command's text with the typed words filled in, and talk.shell_line() runs each !`...` line in it (lambda passes the command along).
+    # prompt_for() gives the command's text with the typed words filled in, and talk.shell_line() runs each !`...` line in it.
+    #   try:                  runs the next line; an error goes to except
+    #   command               the command's file: its fields and its text
+    #   typed.strip()         the typed words, without spaces at the ends
+    #   lambda shell: ...     a small function without a name; prompt_for()
+    #                         calls it with each !`...` line as shell
+    #   talk.shell_line(...)  what it does: runs that line, gives its output
     try:
         text = prompt_for(command, typed.strip(), lambda shell: talk.shell_line(shell, command))
 
@@ -126,13 +154,11 @@ def type_in(client, talk: Conversation, line: str) -> str:
 
     # If the command's context field is not "fork", it runs in your own conversation.
     if command.fields.get("context") != "fork":
-        #   Good practice: run a skill that reads little in your own conversation and fork one that reads a lot, because all it reads stays there and goes with every later message.
-
-        #   Bad practice: running a codebase scan without context: fork: every file it read stays in your conversation, filling the context your own work needs.
-
         # Step 3:
 
         # We append the command's text to your conversation's messages, as a user message.
+        #   user(text)    the message: {"role": "user", "content": text}
+        #   .append(...)  adds it at the end of talk.messages
         talk.messages.append(user(text))
 
         # work(client, talk, messages, command) lets the model call tools until it answers; each tool result is added to the same messages.
@@ -141,23 +167,34 @@ def type_in(client, talk: Conversation, line: str) -> str:
     # With `context: fork` a subagent does the work, in messages of its own; we read its kind from the agent field, "general-purpose" when there is none (get).
     agent = command.fields.get("agent", "general-purpose")
 
-    # Its messages start with this text and nothing else for Explore and Plan; any other subagent also gets the CLAUDE.md files (talk.instructions).
-    own = [user(text)] if agent in ("Explore", "Plan") else [user(talk.instructions), user(text)]
+    # If the kind is Explore or Plan, we start the subagent's messages (own) with the command's text alone: these two kinds skip the CLAUDE.md files.
+    if agent in ("Explore", "Plan"):
+        own = [user(text)]
+    else:
+        # If not, we give any other subagent the CLAUDE.md files (talk.instructions) too, as a first message before the command's text.
+        #   [..., user(text)]  two messages, the CLAUDE.md files first
+        own = [user(talk.instructions), user(text)]
 
     # We append the subagent's messages (own) to talk.forks, which keeps them apart from your conversation.
     talk.forks.append(own)
 
     # work() runs the subagent in its own messages, with the tools of its kind (AGENT_TOOLS: Explore and Plan get no Edit or Write).
+    #   own                   its own messages, in place of talk.messages
+    #   command               the skill, whose fields limit its tools
+    #   AGENT_TOOLS.get(...)  the tools of this kind of subagent, or all
+    #                         of TOOLS for a kind that the dict doesn't have
     answer = work(client, talk, own, command, AGENT_TOOLS.get(agent, TOOLS))
 
-    # Your conversation gets only the line you typed and the answer (+= adds both to the list).
+    # Your conversation gets only the line you typed and the answer.
+    #   [user(line), user(answer)]  a list of two user messages
+    #   talk.messages += ...        adds both at the end of your messages
     talk.messages += [user(line), user(answer)]
 
     # We return the subagent's answer.
     return answer
 
 
-def size(messages: list[dict]) -> int:
+def size(messages: Messages) -> int:
     """The characters that Claude reads: texts, tool calls and tool results."""
     def of(part) -> int:
         if isinstance(part, dict):

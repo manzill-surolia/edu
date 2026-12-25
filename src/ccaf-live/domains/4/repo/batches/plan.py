@@ -18,9 +18,10 @@ from datetime import timedelta
 from backend.workloads import Work
 
 NOW, BATCH = "now", "batch"
-# The Message Batches API in numbers: a batch ends within 24 hours, at half price (BATCH_PRICE),
-# and no guaranteed latency SLA. way() and slack() always count with the full 24 hours.
-# Sent in batches/send.py as client.messages.batches.create(requests=[...]), one custom_id each.
+# BATCH_LIMIT: the Message Batches API in numbers: a processing window of up to 24 hours, half the price (BATCH_PRICE), and no guaranteed latency SLA. send.py sends a batch: messages.batches.create().
+#   timedelta(...)  a length of time, to count with and to compare
+#   hours=24        the full 24 hours: way() and slack() always count
+#                   with them, however fast most batches are
 BATCH_LIMIT = timedelta(hours=24)  # a batch has ended by then. Most end within an hour, but nobody promises that
 REPAIR = timedelta(hours=1)  # kept free behind it: ordinary calls for what failed, and a person's look
 PRICE_IN, PRICE_OUT = 4.00, 20.00  # dollars for a million tokens: Claude Opus 5.6 in December 2026
@@ -28,16 +29,27 @@ BATCH_PRICE = 0.5  # of the price, for the text that goes in and the text that c
 GAPS = (24, 12, 8, 6, 4, 3, 2, 1)  # hours between two batches, so that they leave at the same times every day
 
 
-#   Good practice: send work to the Batch API only when it can wait up to 24 hours and needs no tool calls along the way; send the rest as normal calls.
-
-#   Bad practice: batching a task where the model calls your tools: a batch request gets one answer, so each tool turn would need a new batch and a new wait.
-
-# We define way(): it decides how one kind of work is sent, "now" or "batch", as text (-> str).
+# way(): decides how one kind of work is sent: now, or in a batch.
+#   def way(...)             makes a function with this name
+#   needed_in: timedelta     input: the time until the result is needed
+#   own_tools: bool = False  input: True when the model calls our tools
+#                            on the way; False when it is left out
+#   -> str                   returns a text: "now" or "batch"
 def way(needed_in: timedelta, own_tools: bool = False) -> str:
     # Step 2:
 
-    # If the work calls our own tools (own_tools), or needs its result sooner than BATCH_LIMIT (24 hours) plus REPAIR (1 hour), we return NOW; else BATCH (`if ... else`).
-    return NOW if own_tools or needed_in < BATCH_LIMIT + REPAIR else BATCH
+    # If the work calls our own tools, or needs its result in less than 25 hours, we return NOW ("now"): a batch can't wait for our tools, and it may take 24 hours.
+    #   own_tools             true when the model calls our tools on the
+    #                         way: a batch request gets one answer, so
+    #                         no tool of ours can run in the middle
+    #   or                    one true side is enough
+    #   needed_in < ...       true when the result is needed sooner than
+    #   BATCH_LIMIT + REPAIR  24 hours plus 1 hour for repairs: 25 hours
+    if own_tools or needed_in < BATCH_LIMIT + REPAIR:
+        return NOW
+
+    # Otherwise the work can wait for a batch at half the price, so we return BATCH ("batch").
+    return BATCH
 
 
 def cost(work: Work, go: str) -> float:
@@ -46,11 +58,13 @@ def cost(work: Work, go: str) -> float:
     return work.times * each * (BATCH_PRICE if go == BATCH else 1)
 
 
-#   Good practice: plan how often to send batches by counting back from the deadline: the wait for the next batch, plus the full 24 hours, plus time to repair failures.
-
-#   Bad practice: planning with the hour a batch usually takes: the API only promises 24 hours, so one slow batch breaks the deadline.
-
-# We define slack(): it gives the time left for repairs (-> timedelta) when a batch may take the full 24 hours.
+# slack(): the time left for repairs when a batch takes its full 24 hours.
+#   def slack(...)        makes a function with this name
+#   needed_in: timedelta  input: the time until the deadline, 30 hours
+#   waits: timedelta      input: the wait for the next batch, 4 hours
+#   = timedelta(0)        no wait at all when it is left out
+#   -> timedelta          returns the time left: 30 - 4 - 24 = 2 hours.
+#                         Below zero, a batch can't keep the deadline
 def slack(needed_in: timedelta, waits: timedelta = timedelta(0)) -> timedelta:
     # Step 7:
 

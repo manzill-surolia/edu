@@ -36,14 +36,14 @@
    "title": "The claims loop: stop_reason ends it, not a word or a count",
    "tasks": ["1.1"],
    "guide": {
-    "k1": {"step": 2, "words": ["inspecting stop_reason"], "why": "Each reply is read by inspecting stop_reason first, never its text: only \"tool_use\" goes round again"},
-    "k2": {"step": 4, "words": ["tool results are appended to conversation history", "reason about the next action"], "why": "Claude's reply, then all tool results in one user message, so Claude can reason about the next action"},
-    "k3": {"step": 6, "words": ["model-driven decision-making", "pre-configured decision trees or tool sequences"], "why": "Model-driven decision-making: no tool order in code, each description says when to use or skip the tool"},
-    "s1": {"step": 5, "words": ["agentic loop control flow", "terminates when stop_reason is \"end_turn\""], "why": "The loop terminates when stop_reason is \"end_turn\"; any other stop is reported unfinished"},
-    "s2": {"step": 4, "words": ["tool results to conversation context", "incorporate new information"], "why": "Tool results go to conversation context between iterations, so Claude can incorporate new information"},
-    "s3": {"file": "loop/old_loops.py", "at": "reads_the_words", "words": ["parsing natural language signals", "arbitrary iteration caps", "assistant text content as a completion indicator"], "why": "Earlier loops: reads_the_words parses natural language signals, stops_at_five lets an arbitrary cap end the run"}
+    "k1": {"file": "loop/agent_loop.py", "at": "run_agent", "words": ["inspecting stop_reason"]},
+    "k2": {"step": 4, "words": ["tool results are appended to conversation history", "reason about the next action"]},
+    "k3": {"step": 6, "words": ["model-driven decision-making", "pre-configured decision trees or tool sequences"]},
+    "s1": {"file": "loop/agent_loop.py", "at": "run_agent", "words": ["agentic loop control flow", "terminates when stop_reason is \"end_turn\""]},
+    "s2": {"step": 4, "words": ["tool results to conversation context", "incorporate new information"]},
+    "s3": {"file": "loop/old_loops.py", "at": "reads_the_words", "words": ["parsing natural language signals", "arbitrary iteration caps", "assistant text content as a completion indicator"]}
    },
-   "say": {"sending requests to Claude": 1, "executing requested tools": 3, "returning results for the next iteration": 3, "arbitrary iteration caps": 7},
+   "say": {"sending requests to Claude": 1, "executing requested tools": 3, "returning results for the next iteration": 3, "arbitrary iteration caps": 7, "inspecting stop_reason": 2, "agentic loop control flow": 5, "terminates when stop_reason is \"end_turn\"": 5},
    "files": ["loop/agent_loop.py", "loop/old_loops.py", "tools/claim_tools.py"],
    "covers": [
     {"name": "Loop Termination Logic", "step": 2},
@@ -57,16 +57,16 @@
    "title": "The risk coordinator: judge the claim, then choose the subagents",
    "tasks": ["1.2"],
    "guide": {
-    "k1": {"step": 1, "words": ["Hub-and-spoke architecture", "inter-subagent communication", "information routing"], "why": "Hub-and-spoke: the coordinator gets only hub tools (judge, start a subagent, call a person), no search"},
-    "k2": {"step": 4, "words": ["isolated context", "inherit the coordinator's conversation history automatically"], "why": "Isolated context: each subagent runs its own loop from its brief; only its last message comes back"},
-    "k3": {"file": "coordinator/README.md", "at": "coordinator · Task 1.2: a coordinator and its subagents", "words": ["the coordinator"], "why": "Diagram: the coordinator judges the claim, starts who it needs, collects results, re-asks on a gap"},
-    "k4": {"step": 7, "words": ["overly narrow task decomposition", "incomplete coverage"], "why": "Incomplete coverage is shown: code notes what each report was made from, and what is missing"},
-    "s1": {"step": 2, "words": ["analyze query requirements", "dynamically select which subagents to invoke", "always routing through the full pipeline"], "why": "The claim is judged routine or unusual first, then the coordinator selects which subagents to invoke"},
-    "s2": {"file": "coordinator/team.py", "at": "TEAM", "words": ["Partitioning research scope across subagents", "minimize duplication", "source types"], "why": "Each subagent owns its own source types (incident archive, policy) with its own tools only"},
-    "s3": {"step": 5, "words": ["iterative refinement loops", "evaluates synthesis output for gaps", "re-invokes synthesis"], "why": "The coordinator evaluates synthesis output for gaps: one targeted question, then it re-invokes synthesis"},
-    "s4": {"step": 6, "words": ["Routing all subagent communication through the coordinator", "consistent error handling"], "why": "Consistent error handling: a failed source comes back to the coordinator as an error written by code"}
+    "k1": {"file": "coordinator/risk_desk.py", "at": "RiskDesk.start", "words": ["Hub-and-spoke architecture", "inter-subagent communication", "information routing"]},
+    "k2": {"step": 4, "words": ["isolated context", "inherit the coordinator's conversation history automatically"]},
+    "k3": {"file": "tools/risk_tools.py", "at": "coordinator_tools", "words": ["the coordinator"]},
+    "k4": {"step": 7, "words": ["overly narrow task decomposition", "incomplete coverage"]},
+    "s1": {"step": 2, "words": ["analyze query requirements", "dynamically select which subagents to invoke", "always routing through the full pipeline"]},
+    "s2": {"file": "coordinator/team.py", "at": "TEAM", "words": ["Partitioning research scope across subagents", "minimize duplication", "source types"]},
+    "s3": {"step": 5, "words": ["iterative refinement loops", "evaluates synthesis output for gaps", "re-invokes synthesis"]},
+    "s4": {"step": 6, "words": ["Routing all subagent communication through the coordinator", "consistent error handling"]}
    },
-   "say": {"controlled information flow": 3},
+   "say": {"controlled information flow": 3, "Hub-and-spoke architecture": 1},
    "files": ["coordinator/risk_desk.py", "coordinator/team.py", "coordinator/brief.py", "coordinator/old_desk.py", "tools/risk_tools.py"],
    "covers": [
     {"name": "Coordinator Decomposition Strategy", "step": 2},
@@ -79,14 +79,14 @@
    "title": "The approval note: subagents know only what their prompt says",
    "tasks": ["1.3"],
    "guide": {
-    "k1": {"step": 2, "words": ["mechanism for spawning subagents", "allowedTools must include"], "why": "The Agent tool (formerly Task) is the mechanism for spawning subagents: it must be on the coordinator's allowed tools"},
-    "k2": {"step": 4, "words": ["explicitly provided in the prompt", "do not automatically inherit parent context", "share memory between invocations"], "why": "Each subagent starts with a one-message history: its context is explicitly provided in the prompt"},
-    "k3": {"step": 1, "words": ["AgentDefinition configuration", "tool restrictions"], "why": "Four definitions: a description, a system prompt and tool restrictions to one job; none has Agent"},
-    "k4": {"file": "sessions/saved_sessions.py", "at": "fork", "words": ["Fork-based session management", "divergent approaches", "shared analysis baseline"], "why": "fork() copies a saved session under a new name: divergent approaches from a shared analysis baseline"},
-    "s1": {"step": 6, "words": ["complete findings from prior agents", "directly in the subagent's prompt"], "why": "The writer's start is refused unless complete findings from prior agents are in its prompt"},
-    "s2": {"step": 5, "words": ["structured data formats", "separate content from metadata"], "why": "Structured data formats separate content from metadata: claim, evidence, source and date fields"},
-    "s3": {"step": 3, "words": ["parallel subagents", "single coordinator response", "rather than across separate turns"], "why": "Parallel subagents: all Agent calls of a single coordinator response run side by side"},
-    "s4": {"file": "subagents/approval_note.py", "at": "SYSTEM", "words": ["research goals and quality criteria", "step-by-step procedural instructions", "subagent adaptability"], "why": "SYSTEM asks for prompts with research goals and quality criteria, not step-by-step procedural instructions"}
+    "k1": {"step": 2, "words": ["mechanism for spawning subagents", "allowedTools must include"]},
+    "k2": {"step": 4, "words": ["explicitly provided in the prompt", "do not automatically inherit parent context", "share memory between invocations"]},
+    "k3": {"step": 1, "words": ["AgentDefinition configuration", "tool restrictions"]},
+    "k4": {"file": "sessions/saved_sessions.py", "at": "fork", "words": ["Fork-based session management", "divergent approaches", "shared analysis baseline"]},
+    "s1": {"step": 6, "words": ["complete findings from prior agents", "directly in the subagent's prompt"]},
+    "s2": {"step": 5, "words": ["structured data formats", "separate content from metadata"]},
+    "s3": {"step": 3, "words": ["parallel subagents", "single coordinator response", "rather than across separate turns"]},
+    "s4": {"file": "subagents/approval_note.py", "at": "SYSTEM", "words": ["research goals and quality criteria", "step-by-step procedural instructions", "subagent adaptability"]}
    },
    "say": {"preserve attribution": 7},
    "files": ["subagents/approval_note.py", "subagents/definitions.py", "subagents/findings.py", "subagents/old_team.py", "subagents/sdk_team.py", "tools/note_tools.py"],
@@ -102,14 +102,14 @@
    "title": "The email desk: no payment until every check is done",
    "tasks": ["1.4"],
    "guide": {
-    "k1": {"step": 2, "words": ["programmatic enforcement", "prompt-based guidance", "workflow ordering"], "why": "Programmatic enforcement: every call passes a gate in code; prompt-based guidance only makes the order likely"},
-    "k2": {"file": "workflow/old_desk.py", "at": "only_a_prompt", "words": ["deterministic compliance is required", "identity verification before financial operations", "non-zero failure rate"], "why": "only_a_prompt: \"ALWAYS verify\" in the prompt, yet an unknown sender gets $250: a non-zero failure rate"},
-    "k3": {"file": "workflow/handover.py", "at": "HandOver", "words": ["mid-process escalation", "customer details", "root cause analysis", "recommended actions"], "why": "HandOver: fixed fields for customer details, claim, findings, root cause analysis and recommended actions"},
-    "s1": {"step": 3, "words": ["programmatic prerequisites", "block downstream tool calls until prerequisite steps have completed"], "why": "Programmatic prerequisites: payment stays closed until verify_customer returned verified_status true"},
-    "s2": {"step": 1, "words": ["multi-concern customer requests into distinct items"], "why": "A separate call decomposes the email into distinct items in a fixed shape; Steps 4-5 look up and combine them"},
-    "s3": {"step": 7, "words": ["structured handoff summaries", "lack access to the conversation transcript"], "why": "Structured handoff summaries: code fills who, claim, amount paid and why a person; Claude adds root cause and range"}
+    "k1": {"step": 2, "words": ["programmatic enforcement", "prompt-based guidance", "workflow ordering"]},
+    "k2": {"file": "workflow/old_desk.py", "at": "only_a_prompt", "words": ["deterministic compliance is required", "identity verification before financial operations", "non-zero failure rate"]},
+    "k3": {"file": "workflow/handover.py", "at": "HandOver", "words": ["mid-process escalation", "customer details", "root cause analysis", "recommended actions"]},
+    "s1": {"file": "workflow/gate.py", "at": "Gate.call_tool", "words": ["programmatic prerequisites", "block downstream tool calls until prerequisite steps have completed"]},
+    "s2": {"step": 1, "words": ["multi-concern customer requests into distinct items"]},
+    "s3": {"step": 7, "words": ["structured handoff summaries", "lack access to the conversation transcript"]}
    },
-   "say": {"using shared context": 4, "synthesizing a unified resolution": 5, "escalating to human agents": 6},
+   "say": {"using shared context": 4, "synthesizing a unified resolution": 5, "escalating to human agents": 6, "programmatic prerequisites": 3},
    "files": ["workflow/email_desk.py", "workflow/gate.py", "workflow/concerns.py", "workflow/handover.py", "workflow/old_desk.py", "tools/email_tools.py"],
    "covers": [
     {"name": "Enforcement vs. Prompt-Based Guidance", "step": 2},
@@ -122,14 +122,14 @@
    "title": "The payout desk: hooks fix what comes back and stop what goes out",
    "tasks": ["1.5"],
    "guide": {
-    "k1": {"step": 2, "words": ["intercept tool results for transformation", "before the model processes them"], "why": "PostToolUse hooks intercept tool results for transformation before Claude sees them; updatedToolOutput replaces them"},
-    "k2": {"step": 5, "words": ["intercept outgoing tool calls", "enforce compliance rules"], "why": "A PreToolUse hook intercepts outgoing pay_out calls and checks the claim's total against the cap before money moves"},
-    "k3": {"file": "hooks/payout_rules.py", "at": "PayoutCap", "words": ["deterministic guarantees", "probabilistic compliance"], "why": "The cap is a hook for deterministic guarantees; the reason's quality is probabilistic compliance plus a review list"},
-    "s1": {"step": 3, "words": ["normalize heterogeneous data formats", "Unix timestamps"], "why": "One hook per system normalizes heterogeneous data formats: Unix timestamps, ISO and month-first dates to one day"},
-    "s2": {"step": 6, "words": ["block policy-violating actions", "redirect to alternative workflows", "human escalation"], "why": "A denied call is skipped and its reason redirects to an alternative workflow: human escalation with hand_to_person"},
-    "s3": {"file": "hooks/old_hooks.py", "at": "cap_in_the_prompt", "words": ["hooks over prompt-based enforcement", "guaranteed compliance"], "why": "cap_in_the_prompt: \"NEVER pay more than $2,500\" in the prompt, and $4,200 goes out: hooks give guaranteed compliance"}
+    "k1": {"step": 2, "words": ["intercept tool results for transformation", "before the model processes them"]},
+    "k2": {"step": 5, "words": ["intercept outgoing tool calls", "enforce compliance rules"]},
+    "k3": {"file": "hooks/payout_rules.py", "at": "PayoutCap", "words": ["deterministic guarantees", "probabilistic compliance"]},
+    "s1": {"file": "hooks/desk_format.py", "at": "DeskFormat.__call__", "words": ["normalize heterogeneous data formats", "Unix timestamps"]},
+    "s2": {"step": 6, "words": ["block policy-violating actions", "redirect to alternative workflows", "human escalation"]},
+    "s3": {"file": "hooks/old_hooks.py", "at": "cap_in_the_prompt", "words": ["hooks over prompt-based enforcement", "guaranteed compliance"]}
    },
-   "say": {"Hook patterns": 1, "numeric status codes": 4, "probabilistic compliance": 7},
+   "say": {"Hook patterns": 1, "normalize heterogeneous data formats": 3, "numeric status codes": 4, "probabilistic compliance": 7},
    "files": ["hooks/payout_desk.py", "hooks/run_hooks.py", "hooks/desk_format.py", "hooks/payout_rules.py", "hooks/old_hooks.py", "hooks/sdk_desk.py", "tools/payout_tools.py"],
    "covers": [
     {"name": "Hook Implementation Trade-offs", "step": 1},
@@ -144,14 +144,14 @@
    "title": "The audit desk: a chain when the steps are known, a plan when not",
    "tasks": ["1.6"],
    "guide": {
-    "k1": {"step": 1, "words": ["fixed sequential pipelines", "dynamic adaptive decomposition based on intermediate findings"], "why": "Two questions choose fixed sequential pipelines or dynamic adaptive decomposition: can a finding change the next step?"},
-    "k2": {"step": 4, "words": ["break reviews into sequential steps", "cross-file integration pass"], "why": "After the per-document calls, a cross-file integration pass gets only the linked facts between documents"},
-    "k3": {"step": 6, "words": ["adaptive investigation plans", "generate subtasks based on what is discovered at each step"], "why": "Adaptive investigation plans: Claude plans again when a result changes what is worth doing; new steps appear"},
-    "s1": {"file": "decomposition/audit_desk.py", "at": "JOBS", "words": ["task decomposition patterns appropriate to the workflow", "predictable multi-aspect reviews", "open-ended investigation tasks"], "why": "JOBS: the claim files become a chain or one pass, the open question an adaptive plan"},
-    "s2": {"step": 2, "words": ["per-file local analysis passes", "avoid attention dilution"], "why": "Per-file local analysis passes: each document gets a call of its own with the same instructions"},
-    "s3": {"step": 5, "words": ["first mapping structure", "identifying high-impact areas", "prioritized plan"], "why": "First mapping structure: code maps the rise per kind of damage, and Claude's prioritized plan starts from it"}
+    "k1": {"step": 1, "words": ["fixed sequential pipelines", "dynamic adaptive decomposition based on intermediate findings"]},
+    "k2": {"file": "decomposition/file_review.py", "at": "FileReview.run", "words": ["break reviews into sequential steps", "cross-file integration pass"]},
+    "k3": {"step": 6, "words": ["adaptive investigation plans", "generate subtasks based on what is discovered at each step"]},
+    "s1": {"file": "decomposition/audit_desk.py", "at": "handle", "words": ["task decomposition patterns appropriate to the workflow", "predictable multi-aspect reviews", "open-ended investigation tasks"]},
+    "s2": {"step": 2, "words": ["per-file local analysis passes", "avoid attention dilution"]},
+    "s3": {"step": 5, "words": ["first mapping structure", "identifying high-impact areas", "prioritized plan"]}
    },
-   "say": {"prompt chaining": 3, "open-ended investigation tasks": 7},
+   "say": {"prompt chaining": 3, "cross-file integration pass": 4, "open-ended investigation tasks": 7},
    "files": ["decomposition/audit_desk.py", "decomposition/file_review.py", "decomposition/open_question.py", "decomposition/old_desk.py", "tools/audit_tools.py"],
    "covers": [
     {"name": "Recognizing the Boundary", "step": 1},
@@ -164,14 +164,14 @@
    "title": "The long claim: resume it, start fresh, or fork it",
    "tasks": ["1.7"],
    "guide": {
-    "k1": {"file": "sessions/README.md", "at": "The same in Claude Code and in the Agent SDK", "words": ["Named session resumption", "continue a specific prior conversation"], "why": "Named session resumption: claude --resume cl-313, and resume=session_id in the Agent SDK"},
-    "k2": {"file": "sessions/sdk_sessions.py", "at": "sdk_options", "words": ["fork_session", "independent branches", "shared analysis baseline", "divergent approaches"], "why": "sdk_options(): a fork is resume=session_id plus fork_session=True, an independent branch"},
-    "k3": {"file": "sessions/old_desk.py", "at": "wednesday", "words": ["informing the agent about changes to previously analyzed files"], "why": "Resumed with no word on the change: it settles from a quote that was replaced"},
-    "k4": {"step": 4, "words": ["structured summary", "stale tool results"], "why": "The fresh session starts from a structured summary of findings that still hold, with no stale tool results"},
-    "s1": {"step": 3, "words": ["--resume with session names", "continue named investigation sessions", "across work sessions"], "why": "The saved session is loaded by name, its messages first, then the new question"},
-    "s2": {"step": 6, "words": ["fork_session", "parallel exploration branches"], "why": "Parallel exploration branches: each way to settle gets its own copy of the session; the original stays"},
-    "s3": {"step": 2, "words": ["prior context is mostly valid", "starting fresh with injected summaries", "prior tool results are stale"], "why": "Code counts what was replaced: nothing resume, a part resume and name it, half or more start fresh with a summary"},
-    "s4": {"step": 5, "words": ["specific file changes", "targeted re-analysis", "full re-exploration"], "why": "The resume message names the specific file changes, so only those are read again: targeted re-analysis"}
+    "k1": {"file": "sessions/long_claim.py", "at": "LongClaim.ask", "words": ["Named session resumption", "continue a specific prior conversation"]},
+    "k2": {"file": "sessions/long_claim.py", "at": "LongClaim.compare", "words": ["fork_session", "independent branches", "shared analysis baseline", "divergent approaches"]},
+    "k3": {"file": "sessions/old_desk.py", "at": "wednesday", "words": ["informing the agent about changes to previously analyzed files"]},
+    "k4": {"step": 4, "words": ["structured summary", "stale tool results"]},
+    "s1": {"step": 3, "words": ["--resume with session names", "continue named investigation sessions", "across work sessions"]},
+    "s2": {"step": 6, "words": ["fork_session", "parallel exploration branches"]},
+    "s3": {"step": 2, "words": ["prior context is mostly valid", "starting fresh with injected summaries", "prior tool results are stale"]},
+    "s4": {"step": 5, "words": ["specific file changes", "targeted re-analysis", "full re-exploration"]}
    },
    "say": {"Named session resumption": 1},
    "files": ["sessions/long_claim.py", "sessions/way_on.py", "sessions/saved_sessions.py", "sessions/summary.py", "sessions/old_desk.py", "sessions/sdk_sessions.py", "tools/folder_tools.py"],

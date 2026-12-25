@@ -106,14 +106,9 @@ hold a comment: its folder README and the page's program explain it. The build c
 - **Tied by step number.** The page's `files` have the comments `# Step 1:`, `# Step 2:` and so on, each number
   once and nothing after the colon (`<!-- Step 2: -->` in Markdown), and the run prints at least one line starting `[n]`
   for each. Put a step on the application's code, not on demo data.
-- **A step in the code is three lines** (the owner's layout; `domains/3/repo/refine/next_message.py` `one_message()` is
-  the example): `Good practice:`, an empty line, `Bad practice:`, an empty line, right above where the step starts,
-  then `# Step N:` alone with an empty line after it. When the step opens a function, the two practice lines go above
-  the function's comment line and its `def`; otherwise right above `# Step N:`:
-
-      #   Good practice: send related bugs in one detailed message so the first fix fits them all, and independent bugs one at a time so each change is clear.
-
-      #   Bad practice: sending related bugs one per message, or every bug at once: the first fix may break the next, or you can't tell which change moved which result.
+- **A step in the code is one line** (the owner's layout; `domains/3/repo/refine/next_message.py` `one_message()` is
+  the example): `# Step N:` alone with an empty line after it. No `Good practice:` / `Bad practice:` lines (the owner,
+  2026-12-25: the comments explain the code themselves); the build fails on one:
 
       # We define one_message(): it builds one repair request, as text (-> str), for a group of bugs in the same file.
       def one_message(path: str, bugs: list[str], shared: list[str], reports: dict[str, dict]) -> str:
@@ -122,13 +117,9 @@ hold a comment: its folder README and the page's program explain it. The build c
           # For each bug in bugs, an f-string writes one line: what the customer saw ('seen') and the rule it breaks ('rule'); "\n".join puts the lines one under another.
           text = "\n".join(f"- {bug}: {reports[bug]['seen']} The rule: {reports[bug]['rule']}" for bug in bugs)
 
-  - `Good practice:` one instruction a learner can reuse on their own project, starting with a verb; `Bad practice:` the
-    wrong way and what goes wrong (naming the `old_*` file or "before" run that shows it, if there is one). Plain English,
-    no project ids, at most 220 characters each, true of the code and of the current docs. Not the word "Claude" (say
-    "the model"; the product name Claude Code may stay). The right pane shows both first, in the step.
-  - In Markdown, which programs read as data, the three are comment lines one under the other, with no empty lines:
-    `<!-- Good practice: ... -->`, `<!-- Bad practice: ... -->`, `<!-- Step 2: -->`.
-  - **A click on the step lights** from Good practice to the step's last line: up to the next step, or to the end of
+  - In Markdown, which programs read as data, the step is the comment line `<!-- Step 2: -->`.
+  - **A click on the step lights** from the step's first line (the comment above its `def` when the step opens a
+    function, else `# Step N:`) to its last line: up to the next step, or to the end of
     its block (a step at the top of a file: up to the next `def` or `class`). In Markdown and YAML: up to the first
     empty line under the step.
   - **What the right pane says about the step** is in `steps.json` beside `pages.json`, by page id and step number:
@@ -136,7 +127,38 @@ hold a comment: its folder README and the page's program explain it. The build c
     in plain English a beginner follows, with a small example), `fix` (what the fix is, ending with the function that runs
     it and its parameters) and `how` (how the code does it, a line for each part, naming real code). `say` and a
     bullet's `words` in `pages.json` are checked against that text.
-- **One teacher line above every line of code** in a function that holds a step, and in a file-level step's code:
+- **A breakdown above every `def` and every hard line** in a function that holds a step (the owner's choice, 2026-12-25;
+  **the example to copy is `style/GOOD_COMMENTS.md`**, the owner's pick, and files still in the older style move to it):
+
+      # across(): one call that compares the documents with each other.
+      #   def across(...)      makes a function with this name
+      #   self                 the FileReview object it works on
+      #   linked: LinkedFacts  input: each subject -> the facts about it
+      #   -> None              returns nothing: it adds to self.points
+      def across(self, linked: LinkedFacts) -> None:
+
+  - The first line says what the line does; then one line per piece of its syntax, `#   piece  what it is`, the pieces as
+    they stand in the code (`...` for what is left out), the second column aligned, at most 76 characters with the indent.
+  - A hard line has a Python shortcut: a short for loop, `if … else` in one line, `:=`, `*` or `**`, `a | b`, `or` for a
+    value, two names filled at once, or a call inside a call. Break down what is on the line, not Python in general.
+  - Say what a piece does here, in plain words with a real value (`"dates, ovens"`), true of the code.
+- **One line does one thing** (the owner's choice, 2026-12-25: "unnested as far as possible"), in a function that holds a
+  step or that a bullet lights. A line that does several things at once becomes several simple lines, each with its one
+  teacher line. No file has this yet; every file moves to it. Split:
+  - two results on one line, `a, b = X, Y`; and a call in a call in a call;
+  - `A if test else B`: a plain `if` and `else`; `if x := …`: the assignment, then the `if`;
+  - a loop in brackets with an `if` or two `for`s: a plain `for` loop that fills a list; look-ups in a chain,
+    `d.get("a", {}).get("b")`.
+
+  A new name is a plain word for what it holds (`args_as_text`). The code does exactly what it did: the same order of work,
+  nothing worked out that wasn't before, the same function names, inputs and results. Data (a `TOOLS` list, a prompt) stays.
+  A line that still has several pieces keeps its breakdown; a line that was split no longer needs it.
+  `python check_unnest.py domains/1` compares with `origin/main` and lists the lines still nested.
+- **Nested types get names.** A type with a type inside a type (`dict[str, list[dict]]`) is built up at the top of the
+  file, under the imports or constants, from the inside out, each with one comment line: `Fact = dict`,
+  `Facts = list[Fact]`, `LinkedFacts = dict[str, Facts]`. Names from the project, not `Record`; `list[str]` stays as it
+  is. Never "Step 1:" in those comments: that marks the program's steps.
+- **One teacher line above every other line of code** in a function that holds a step, and in a file-level step's code:
   - One `#` line per statement, never two (a statement over several lines gets one; an `if` or `for` whose body is one
     simple statement shares its line). An empty line before each comment, so each comment and its code read as one
     block (not needed right under a line that ends with `:`).
@@ -146,8 +168,7 @@ hold a comment: its folder README and the page's program explain it. The build c
     writes it)". `common/READING_PYTHON.md` explains each shortcut once.
   - Only what the line does, true of the code: read it, and what it calls, first. At most 200 characters, no "Claude"
     (say "the model"), no exam ids or notes. No comment at the end of a code line, except a pragma (`# noqa`).
-  - Such a function has no docstring: one plain `#` line above its `def` ("We define name(): it …") says what it is
-    for. The docstring at the top of each file stays, and so does one that a program reads as data (`__doc__`).
+  - Such a function has no docstring: the breakdown above its `def` says what it is for. The docstring at the top of each file stays, and so does one that a program reads as data (`__doc__`).
   - Files that are wrong on purpose (`old_*.py`) keep their comments, except that their steps follow the layout above.
 - **The run explains itself.** Above the first `[n]` line of every step the program prints 1-3 comment lines (`# ...`, at
   most 48 characters, which fits a phone) that say what happens there and why. `main()` makes a print function with
@@ -189,20 +210,26 @@ domain, in the exam guide's order (`tasks.json`). Check with `python build_live.
   folder at least once (the build checks it). The task's problem, fix and lectures are in the library, not here.
 - **Every bullet links to its code.** Each page has `guide`: for every Knowledge (`k1`, `k2`, …) and Skills (`s1`, …)
   bullet of its task, in `tasks.json` order, where it shows: a step of this program, `{"step": 2, "words": ["access
-  failures", "valid empty results"], "why": "…"}`, or a place in a file of the project, `{"file": "loop/old_loops.py",
-  "at": "loop_by_text", "words": […], "why": "…"}` (an anti-pattern's "before" file, a README). `at` names the function,
+  failures", "valid empty results"]}`, or a place in a file of the project, `{"file": "loop/old_loops.py",
+  "at": "loop_by_text", "words": […]}` (an anti-pattern's "before" file, a README). `at` names the function,
   class or `NAME =` (Python), heading (Markdown) or key (YAML, JSON) that shows the bullet: the link lights those lines,
   the comment above them included, and the build fails a file link without one (a folder needs none). That comment
   says in plain English what the code is for and who calls it (`# Called as self.saved.fork(name, new_name) in
   sessions/long_claim.py.`), with the Claude Code or Agent SDK equivalent where there is one. `words` are the bullet's
   own words, word for word, that the step's text in `steps.json` (or the file's header or folder README) says too.
-  The bullet becomes a link that opens it (a step lights up), with "Step 2 · agent_loop.py" after it; `why` is its
-  tooltip. The build fails on a bullet with none, a step the program doesn't have, or a file that isn't there.
+  The bullet becomes a link that opens it (a step lights up), with "Step 2 · agent_loop.py" after it.
+  The build fails on a bullet with none, a step the program doesn't have, or a file that isn't there.
+- **Nothing is written under a bullet** (the owner's choice, 2026-12-25: "the code themselves are self-explanatory").
+  A click on a bullet lights its code and opens nothing: no rule, no line-by-line text, no proof, no "Expand all".
+  What the reader needs is in the code: the breakdown above the `def`, and the comment
+  above each line. So a bullet must light the code that shows the exam's line: **if the lit code can't show it, move
+  the bullet** (`step`, or `file` and `at`) to the code that can. The build fails on a bullet with `explain`.
 - **One page per task** is written beside the domain's, at the task's own address from the CCAF library's
   `site/data/index.json` (`…/agentic-loop-implementation/task1a`; `--only domains/N` before a full build skips them).
   It is the same project with `focus` on that task: the tree shows only its folder, the shared folders, the folders
   its bullets link to and its own lectures; the page opens on its folder's README; the right pane is its statement
-  and "How this task works" (only its steps of the logic, no tags) with a link to the whole domain project.
+  and "How this task works" (only its steps of the logic, no tags). It has no link to the whole domain project and no
+  "From the exam guide · program …" line above the statement (the owner's choices); the domain page keeps its address.
 - **`course/` is added by the build**, in the page and in the download: the samples of those lectures, from
   `../ccaf/course/samples/`, with a README. Don't create it in `repo/`; just keep its line in the README's tree.
 

@@ -30,6 +30,25 @@ from refine.interview import Talk, ask_first
 MAX_REPAIRS = 3  # after that a person has to read the code, and the cases
 WE_TEST = "Use only Python's standard library. I run the cases myself and send you what fails."
 
+# Names for the types below, from the inside out.
+# One version of the code: what each case says about it, a Result per case.
+Version = list[Result]
+
+# Every version of one job, in the order they came.
+Versions = list[Version]
+
+# One group: the bugs that go into one message, ["QB-261", "QB-263"].
+Group = list[str]
+
+# Several groups, in a list.
+Groups = list[Group]
+
+# One message's bugs and the fields they share: (["QB-261", "QB-263"], ["company_id"]).
+InOneMessage = tuple[Group, list[str]]
+
+# One of these for each message to send, in the order they are sent.
+MessagePlan = list[InOneMessage]
+
 
 @dataclass
 class Work:
@@ -37,7 +56,7 @@ class Work:
     job: Job
     talk: Talk
     approve: Callable[[str], None] | None = None  # --live: a person reads the code before it runs
-    versions: list[list[Result]] = field(default_factory=list)
+    versions: Versions = field(default_factory=list)
     answer: str = ""
 
     def send(self, message: str) -> list[Result]:
@@ -54,11 +73,11 @@ class Work:
         return [result for result in self.versions[-1] if not result.right]
 
 
-#   Good practice: tell the model what the right result is, with an example, when its output is wrong, instead of describing what looks wrong.
-
-#   Bad practice: correcting with more description, such as "some dates are still wrong": the model guesses again, and here a date is still wrong after three messages.
-
-# We define only_words(): it refines a job with messages in words alone, one after another, and returns nothing (-> None).
+# only_words(): refines a job with messages in words alone.
+#   def only_words(...)  makes a function with this name
+#   work: Work           input: one job in one conversation
+#   messages: list[str]  input: the messages, one after another
+#   -> None              returns nothing: work keeps each version
 def only_words(work: Work, messages: list[str]) -> None:
     # Step 1:
 
@@ -67,15 +86,20 @@ def only_words(work: Work, messages: list[str]) -> None:
         work.send(message)
 
 
-#   Good practice: give the model 2 or 3 exact input-to-output examples, each settling a different question, when the result must have one exact form.
-
-#   Bad practice: describing the format in prose, such as "dates are ISO 8601": it doesn't say whether 04/03/2021 is March or April, so the model has to guess.
-
-# We define with_examples(): it adds the examples page to a request, as text (-> str).
+# with_examples(): adds the page with the three examples to a request.
+#   def with_examples(...)  makes a function with this name
+#   request: str            input: what to write, in words
+#   -> str                  returns the message to send, as one text
 def with_examples(request: str) -> str:
     # Step 2:
 
-    # We return one f-string: the request, WE_TEST, a line that the rule behind the examples holds for every record, and examples_page(), the page with its three examples.
+    # We return one text: the request first, then the page with the examples that show the result.
+    #   f"..."                 a text; each { } is filled with a value
+    #   {request}              what to write, in words
+    #   {WE_TEST}              standard library only, and we run the cases
+    #   \n\n                   two line breaks: an empty line between
+    #   The examples show ...  says that their rule holds for every record
+    #   {examples_page()}      the page with its three examples, as text
     return f"{request} {WE_TEST}\n\nThe examples show the exact result. The rule behind them holds for every record.\n\n{examples_page()}"
 
 
@@ -99,54 +123,159 @@ def until_right(work: Work, say=print) -> None:
     print("      not finished: " + (work.answer if work.answer.startswith("[stopped") else "read the code and the cases yourself"))
 
 
-#   Good practice: group the bugs whose fixes touch the same data before you report them, because fixing one of them can break another.
-
-#   Bad practice: treating every bug as separate without checking: two fixes to the same field, made one at a time, can undo each other.
-
-# We define belong_together(): it says which bugs go into one message, the independent ones first, as [(bugs, the fields they share)]; for a bug alone, these are the fields of its own rule.
-def belong_together(rules: dict[str, str], names: list[str]) -> list[tuple[list[str], list[str]]]:
+# belong_together(): says which bugs go into one message.
+#   def belong_together(...)  makes a function with this name
+#   rules: dict[str, str]     input: each bug -> its rule, as text
+#   names: list[str]          input: the field names, ["customer_id", ...]
+#   -> MessagePlan            returns pairs: (bugs, the fields they share),
+#                             the bugs that stand alone first
+def belong_together(rules: dict[str, str], names: list[str]) -> MessagePlan:
     # Step 5:
 
-    # For each bug we keep the set of field names its rule mentions as whole words (re.search with \b); a rule that is None counts as an empty text.
-    reads = {bug: {name for name in names if re.search(rf"\b{name}\b", rule or "")} for bug, rule in rules.items()}
+    # We start the dict reads empty: it will lead from each bug to the set of the fields that its rule names, {"QB-262": {"paid_on"}, ...}.
+    reads = {}
 
-    # A rule that names no field can't be placed in a group, so we raise an error instead of a guess (:= keeps those bugs in unclear).
-    if unclear := [bug for bug, its in reads.items() if not its]:
+    # We go through the rules one by one: rules.items() gives each pair, a bug and the text of its rule.
+    for bug, rule in rules.items():
+        # We start an empty set for this bug's fields: set() keeps each name once.
+        fields = set()
+
+        # We go through the field names one by one, in the order of names.
+        for name in names:
+            # If re.search() finds the name as a whole word in the rule, we add it to the bug's fields.
+            #   rf"\b{name}\b"  the name as a whole word:
+            #                   "net" is not found in "internet"
+            #   rule or ""      an empty text when the rule is None
+            if re.search(rf"\b{name}\b", rule or ""):
+                fields.add(name)
+
+        # We keep the set in reads, under the bug's name.
+        reads[bug] = fields
+
+    # We start the list unclear empty: it will hold the bugs whose rule names no field.
+    unclear = []
+
+    # We go through reads one pair at a time: a bug and the set of its fields.
+    for bug, fields in reads.items():
+        # If the set is empty (not fields), the rule names no field, so we add the bug to unclear.
+        if not fields:
+            unclear.append(bug)
+
+    # A rule that names no field can't be placed in a group, so we stop with an error (raise ValueError) instead of a guess.
+    #   if unclear          true when the list has anything in it
+    #   ', '.join(unclear)  the bugs as one text: "QB-261, QB-263"
+    if unclear:
         raise ValueError(f"the rule of {', '.join(unclear)} names no field, so nobody can tell what it touches")
 
-    # We start with no groups: a list of lists of bugs.
-    groups: list[list[str]] = []
+    # We start with no groups: [] is an empty list, and Groups says that it will hold lists of bugs.
+    groups: Groups = []
 
     # We go through the bugs one by one; each joins every group that it shares a field with, and so these groups become one.
     for bug in reads:
-        # near keeps the groups with a bug whose fields overlap with this bug's (& gives the fields two sets have in common).
-        near = [group for group in groups if any(reads[bug] & reads[other] for other in group)]
+        # We start the list near empty: the groups that have a bug whose fields overlap with this bug's.
+        near = []
 
-        # We keep the other groups, and add one new group: all of near put together (sum(near, []) joins the lists) with this bug.
-        groups = [group for group in groups if group not in near] + [[*sum(near, []), bug]]
+        # We go through the groups we have so far, one by one.
+        for group in groups:
+            # We go through the other bugs of the group, one by one.
+            for other in group:
+                # If & finds a field that both rules name (the set isn't empty), the group shares a field with this bug.
+                #   reads[bug] & reads[other]  the fields both rules name
+                if reads[bug] & reads[other]:
+                    # We add the group to near.
+                    near.append(group)
 
-    # We define shared(): it gives the fields that at least two bugs of a group read; for a group of one bug, the fields of its rule.
-    def shared(group: list[str]) -> list[str]:
-        # We keep each field that min(2, len(group)) or more of the group's rules mention (the brackets are a short for loop).
-        return [name for name in names if sum(name in reads[bug] for bug in group) >= min(2, len(group))]
+                    # One shared field is enough, so we stop looking in this group: break leaves the loop over its bugs.
+                    break
 
-    # We return each group, smallest first (sorted by len), its bugs in their first order, with the fields they share.
+        # We start the list apart empty: the groups that share no field with this bug.
+        apart = []
+
+        # We go through the groups again; a group that is not in near goes into apart, in the same order.
+        for group in groups:
+            # If the group is not one of the near groups, we add it to apart.
+            if group not in near:
+                apart.append(group)
+
+        # The mistake would be to keep the near groups apart: their fixes touch the same fields, so we put their bugs into one list.
+        #   sum(near, [])  starts from [] and adds each near group to it
+        merged = sum(near, [])
+
+        # The new group: the bugs of the near groups, then this bug.
+        #   [*merged, bug]  a new list: merged's bugs one by one, then bug
+        new_group = [*merged, bug]
+
+        # The groups apart stay, and the new group comes behind them: [new_group] is a list with one group in it, and + joins the two lists into one.
+        groups = apart + [new_group]
+
+    # shared(): the fields that two or more bugs of a group read.
+    #   def shared(...)  a function inside the function: it can read
+    #                    reads and names
+    #   group: Group     input: the bugs of one group
+    #   -> list[str]     returns the field names; for a bug alone,
+    #                    the fields of its own rule
+    def shared(group: Group) -> list[str]:
+        # We start the list common empty: the field names that enough rules of the group mention.
+        common = []
+
+        # We go through the field names one by one, in the order of names.
+        for name in names:
+            # We start the list mentions empty: a True or False for each bug of the group.
+            mentions = []
+
+            # For each bug of the group, we add True when its rule names the field (name in reads[bug]), else False.
+            for bug in group:
+                mentions.append(name in reads[bug])
+
+            # sum() counts the bugs whose rule names the field: each True counts as 1.
+            count = sum(mentions)
+
+            # How many bugs must name it: min() gives the smaller one, 2, or 1 for a bug alone.
+            enough = min(2, len(group))
+
+            # If enough rules of the group name the field, we add it to common.
+            if count >= enough:
+                common.append(name)
+
+        # We return the field names in common, in the order of names.
+        return common
+
+    # We return a pair for each group, the smallest group first.
+    #   [(..., ...) for ...]     a short for loop: a list of pairs
+    #   sorted(group, key=...)   the group's bugs, put in order
+    #   key=list(reads).index    by a bug's place in reads: QB-261 first
+    #   shared(group)            the fields that the group's bugs share
+    #   for group in ...         goes through the groups
+    #   sorted(groups, key=len)  the groups, the shortest first
     return [(sorted(group, key=list(reads).index), shared(group)) for group in sorted(groups, key=len)]
 
 
-#   Good practice: send related bugs in one detailed message so the first fix fits them all, and independent bugs one at a time so each change is clear.
-
-#   Bad practice: sending related bugs one per message, or every bug at once: the first fix may break the next, or you can't tell which change moved which result.
-
-# We define one_message(): it builds one repair request, as text (-> str), for a group of bugs in the same file.
+# one_message(): builds one repair request for a group of bugs.
+#   def one_message(...)      makes a function with this name
+#   path: str                 input: the file to repair
+#   bugs: list[str]           input: the bugs of this message, ["QB-262"]
+#   shared: list[str]         input: the fields they share, ["paid_on"]
+#   reports: dict[str, dict]  input: each bug -> its report, a dict
+#   -> str                    returns the message, as one text
 def one_message(path: str, bugs: list[str], shared: list[str], reports: dict[str, dict]) -> str:
     # Step 6:
 
-    # For each bug in bugs, an f-string writes one line: what the customer saw ('seen') and the rule it breaks ('rule'); "\n".join puts the lines one under another.
+    # One line of text for each bug, the lines one under another.
+    #   for bug in bugs       goes through the bugs of this message
+    #   f"- {bug}: ..."       the line made for each one: "- QB-262: ..."
+    #   reports[bug]['seen']  what the customer saw, from the bug's report
+    #   reports[bug]['rule']  the rule that it breaks
+    #   "\n".join(...)        puts a line break between the lines
     text = "\n".join(f"- {bug}: {reports[bug]['seen']} The rule: {reports[bug]['rule']}" for bug in bugs)
 
-    # If there is more than one bug (len(bugs) > 1), we use join to list the fields they share and say why they go together; one bug gets an empty text ("").
-    why = f"\nThey belong together: {', '.join(shared)} is in more than one of these rules. Repair them in one change." if len(bugs) > 1 else ""
+    # If there are two or more bugs (len(bugs) > 1), we say why they go together: the model must fix them in one change, or one fix can undo another.
+    #   f"\nThey belong ..."  a new line with the reason
+    #   ', '.join(shared)     the fields as one text: "company_id"
+    if len(bugs) > 1:
+        why = f"\nThey belong together: {', '.join(shared)} is in more than one of these rules. Repair them in one change."
+    else:
+        # If not, the bug is alone, so we set why to "" and the message adds nothing.
+        why = ""
 
     # We return the whole message as one f-string: the file to repair (path), the bug lines (text), the reason (why) and WE_TEST.
     return f"Repair this in {path}, and nothing else:\n{text}{why}\n{WE_TEST}"

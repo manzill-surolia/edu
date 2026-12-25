@@ -26,19 +26,37 @@ NOTE = ("These examples show how to read each format. They leave out confidence:
         "judge it for each document yourself.")
 
 
-#   Good practice: wrap few-shot examples in their own XML tags, apart from the real input, so the model can tell an example's values from the input's own.
-
-#   Bad practice: pasting examples straight above the real input with no tags: the model can't see where they end, and values from an example leak into the answer.
-
-# We define with_examples(): it builds the prompt of every document on its way to the ledger, the examples first and then the document (-> str).
+# with_examples(): builds the prompt of one document: the examples in tags first, then the document.
+#   def with_examples(...)  makes a function with this name; main() hands it
+#                           to compare() in evals/field_scores.py, and
+#                           validation/retry.py runs it
+#   text: str               input: the document's text, as read from
+#                           documents/inbox/
+#   -> str                  returns the whole prompt, as one text
 def with_examples(text: str) -> str:
     # Step 2:
 
-    # For each example in EXAMPLES, an f-string puts it in <example> tags: its document, its reason (<why>) and its record as JSON (json.dumps); "\n".join puts them one under another.
-    shots = "\n".join(f"<example>\n<document>\n{e['document']}\n</document>\n<why>{e['why']}</why>\n"
-                      f"<record>{json.dumps(e['record'])}</record>\n</example>" for e in EXAMPLES)
+    # We start an empty list for the examples, each one in its <example> tags.
+    blocks = []
 
-    # We wrap NOTE and the examples in <examples> tags; NOTE says they leave out confidence, so the model judges that itself, and as_document(text) adds the real document after them.
+    # We go through the worked examples in EXAMPLES one at a time, in their order.
+    for e in EXAMPLES:
+        # We add the example to blocks with append(): an f-string puts its document, its reason (<why>) and its record as JSON (json.dumps) in <example> tags.
+        #   e['document']            the example's text, such as the email
+        #   e['why']                 why the record reads the document so
+        #   json.dumps(e['record'])  the right record, written as JSON
+        #   \n                       a line break between the tags
+        blocks.append(f"<example>\n<document>\n{e['document']}\n</document>\n<why>{e['why']}</why>\n"
+                      f"<record>{json.dumps(e['record'])}</record>\n</example>")
+
+    # "\n".join() puts the examples one under another, as one text.
+    shots = "\n".join(blocks)
+
+    # We return NOTE and the examples in <examples> tags, then the real document after them: NOTE says the examples leave out confidence, so the model judges that itself.
+    #   {NOTE}               the line about confidence
+    #   {shots}              the three examples, one under another
+    #   {as_document(text)}  the document in <document> tags, then the
+    #                        line that asks for the tool call
     return f"<examples>\n{NOTE}\n{shots}\n</examples>\n\n{as_document(text)}"
 
 

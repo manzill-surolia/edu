@@ -4,7 +4,7 @@ The audit desk: a chain when the steps are known, a plan when not.
 Each job gets the shape that fits it, before any call to Claude.
   - A chain: one call per document, then one across them.
   - A plan: map, plan, look, and plan again after a finding.
-JOBS shows task decomposition patterns appropriate to the workflow:
+handle() picks task decomposition patterns appropriate to the workflow:
 prompt chaining for predictable multi-aspect reviews (a claim file),
 dynamic decomposition for open-ended investigation tasks (Q-1).
 
@@ -34,31 +34,44 @@ class Job:
     checks: tuple[str, ...] = ()  # the different kinds of check it needs
 
 
-#   Good practice: before you write a prompt, ask whether you could list every step now: if yes, build a fixed pipeline; if each result changes the next step, let the model plan.
-
-#   Bad practice: forcing an open question into a fixed pipeline, or letting the model plan a routine check: the first misses what turns up, the second varies from run to run.
-
-# We define shape_of(): it picks the shape of a job's work before any call, and returns (-> tuple) the shape and why.
+# shape_of(): picks the shape of a job's work, before any call.
+#   def shape_of(...)   makes a function with this name
+#   job: Job            input: one job, an object of the class Job
+#   -> tuple[str, str]  returns two texts: the shape, and why
 def shape_of(job: Job) -> tuple[str, str]:
     # Step 1:
 
-    # If the steps can't be listed now (job.steps_known is False), we return an adaptive plan, because each finding can change the next step.
+    # "not" turns True and False around: this runs when nobody can list the steps yet. return A, B gives back both texts.
     if not job.steps_known:
         return "adaptive plan", "each finding can change the next step"
 
-    # If the steps are known and there is more than one kind of check (len(job.checks) > 1), inside and between documents, we return a chain: a pass for each kind.
+    # len(job.checks) counts the kinds of check. With more than one, the work is a chain: a pass for each kind.
     if len(job.checks) > 1:
         return "chain", f"known steps, {len(job.checks)} kinds of check"
 
-    # Otherwise the steps are known with one kind of check, so we return a single pass, as for the one document of CL-304.
+    # We only get here when no if above returned: known steps with one kind of check, so one pass is enough.
     return "single pass", "known steps, one kind of check"
 
 
+# handle(): takes one job from start to end, in the shape that fits it.
+#   def handle(...)  makes a function with this name
+#   client           the connection to the model
+#   job: Job         input: one job, an object of the class Job
+#   log=quiet        where the log goes; quiet writes it nowhere
+#   -> dict          returns what was filed in store.AUDITS
 def handle(client, job: Job, log=quiet) -> dict:
-    """One job from start to end. Returns what was filed in store.AUDITS."""
+    # shape_of() gives back two texts. "_" takes the one we don't use here.
     shape, _ = shape_of(job)
+
+    # An open question: the model plans, and plans again after a finding.
+    #   Investigation(client, log)  makes the object for the question
+    #   .run()                      starts it; gives back what was filed
     if shape == "adaptive plan":
         return Investigation(client, log).run()
+
+    # A claim file: code holds the steps, the same ones every time.
+    #   FileReview(...)          makes the object for this claim file
+    #   across=shape == "chain"  True for a chain: compare the documents
     return FileReview(client, job.subject, log).run(across=shape == "chain")
 
 
@@ -69,8 +82,12 @@ def claim_job(claim_id: str) -> Job:
     return Job(claim_id, task, True, (INSIDE, BETWEEN) if count > 1 else (INSIDE,))
 
 
-# The desk's three jobs: CL-306's file is a chain, the open question Q-1 an adaptive plan, CL-304 one pass.
-# main() below runs each one through handle(client, job); shape_of(job) picks the pattern before any call.
+# The desk's three jobs. main() runs each one with handle(client, job).
+#   (..., ..., ...)        a tuple: a list that never changes
+#   claim_job("CL-306")    describes a file of 7 documents: a chain
+#   Job(QUESTION_ID, ...)  describes the open question Q-1
+#   steps_known=False      nobody can list its steps: adaptive plan
+#   claim_job("CL-304")    describes one document: a single pass
 JOBS = (claim_job("CL-306"), Job(QUESTION_ID, f"answer a question. {question()}", steps_known=False), claim_job("CL-304"))
 
 

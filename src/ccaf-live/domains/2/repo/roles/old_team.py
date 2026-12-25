@@ -15,14 +15,26 @@ from errors.recovery import Recovery
 from roles.team import TOOLBOX, fitted
 from roles.team_tools import Work, file_report
 
-#   Good practice: Give one agent only the handful of tools its job needs, because every extra tool is one more choice the model has to weigh on every call.
-
-#   Bad practice: Handing one agent every tool, as ALL_TOOLS does: the writer does the research again and writes $2,000 and $200, figures no colleague had found.
-
 # Step 1:
 
+# NAMES: the name of every tool there is, in one list of ten.
+#   *lookups.HANDLERS      lays out the names of the six look-ups
+#   *payout_tools.SCHEMAS  lays out the names of the payout desk's three
+#   "file_report"          the tenth name
+#   [..., ..., ...]        one new list with all of them
 NAMES = [*lookups.HANDLERS, *payout_tools.SCHEMAS, "file_report"]
-# fitted(tool, NAMES) keeps each NOT FOR that points at a tool on this list, so the writer reads all ten texts in full.
+
+# ALL_TOOLS: the ten tools themselves, as the old writer gets them: every tool there is, in one list.
+#   TOOLBOX[name] for name in ...  finds each look-up's tool by its name
+#   *(...)                         lays those six out in the inner list
+#   *payout_tools.TOOLS            lays out the payout desk's three tools
+#   TOOLBOX["file_report"]         the tenth tool
+#   [... for tool in [...]]        a short for loop: goes through the ten
+#                                  tools and makes a new list
+#   fitted(tool, NAMES)            what goes into the new list: the tool,
+#                                  with each NOT FOR that points at a tool
+#                                  in NAMES; one that names a tool the
+#                                  writer doesn't have is left out
 ALL_TOOLS = [fitted(tool, NAMES) for tool in [*(TOOLBOX[name] for name in lookups.HANDLERS), *payout_tools.TOOLS, TOOLBOX["file_report"]]]
 
 

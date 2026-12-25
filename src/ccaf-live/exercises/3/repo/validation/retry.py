@@ -22,18 +22,30 @@ from validation.rules import problems
 MAX_RETRIES = 2
 
 
-#   Good practice: put the document, the model's failed answer and the exact error message in a retry, because each request is new and the model remembers nothing of the last one.
-
-#   Bad practice: a retry that only says "try again": the model can't look at the document again, may change fields that were right, and can only guess what was wrong.
-
-# We define retry_prompt(): it writes the message for a retry, as text (-> str): the paper (document), the failed record (failed) and the exact errors.
+# retry_prompt(): writes the message for a retry: the paper, the failed record and the exact errors.
+#   def retry_prompt(...)  makes a function with this name;
+#                          extract_checked() calls it for each retry
+#   document: str          input: the paper's text
+#   failed: dict           input: the record that failed the rules, such
+#                          as one with "published": "March 2024"
+#   errors: dict           input: field -> (kind, message), such as
+#                          "published" -> ("format", "'March 2024' does
+#                          not match ...")
+#   -> str                 returns the retry's message, as text
 def retry_prompt(document: str, failed: dict, errors: dict) -> str:
     # Step 2:
 
-    # For each error, an f-string writes one line with the field and its message (the _ skips the error's kind); "\n".join puts the lines one under another.
+    # For each error, an f-string writes one line with the field and its message; "\n".join puts the lines one under another.
+    #   for field, (_, message) in ...  fills field and message from each
+    #                                   error; _ skips the error's kind
+    #   f"- {field}: {message}"         one line: "- published: ..."
+    #   "\n".join(...)                  the lines, one under another
     listed = "\n".join(f"- {field}: {message}" for field, (_, message) in errors.items())
 
-    # ask(document) puts the paper first; then come the failed extraction as JSON (json.dumps), the errors in <validation_errors>, and what to do about them.
+    # We return the retry's message: the paper first, then the failed extraction, the errors, and what to do about them.
+    #   ask(document)                 the paper and the request, as at first
+    #   json.dumps(failed, indent=1)  the failed record as JSON text
+    #   <validation_errors>           the exact errors, the lines in listed
     return (f"{ask(document)}\n\nAn earlier extraction of this document failed validation.\n"
             f"<failed_extraction>\n{json.dumps(failed, indent=1)}\n</failed_extraction>\n"
             f"<validation_errors>\n{listed}\n</validation_errors>\n"
@@ -41,12 +53,25 @@ def retry_prompt(document: str, failed: dict, errors: dict) -> str:
             "guess.")
 
 
-# We define extract_checked(): it extracts one paper, checks the record, and retries with the exact errors; it returns the record, what happened to each error, and the prompts sent (-> dict).
+# extract_checked(): extracts one paper, checks the record, and retries with the exact errors, up to MAX_RETRIES times.
+#   def extract_checked(...)   makes a function with this name; main()
+#                              calls it for each paper
+#   client                     input: the connection to the model
+#   paper: dict                input: one paper, such as "desk-trial",
+#                              with its text
+#   draft: dict | None = None  input: a record to start from, such as
+#                              the broken DRAFT; None: extract one first
+#   log=lambda line: None      input: where the log lines go (main()
+#                              passes say); by default nowhere
+#   -> dict                    returns the record, the errors fixed,
+#                              absent and open, and the prompts sent
 def extract_checked(client, paper: dict, draft: dict | None = None, log=lambda line: None) -> dict:
     # We take the paper's text.
     document = paper["text"]
 
-    # We start from the draft if one is given (`or` takes the first that is not empty); otherwise extract(client, content) asks the model for a record.
+    # We start from the draft if one is given; otherwise extract() asks the model for a record.
+    #   draft or ...  draft when one is given, else what extract() gives
+    #   extract(...)  runs only with no draft: a record, or None
     found = draft or extract(client, ask(document))
 
     # result holds the record, the errors fixed, the ones absent from the paper, the ones still open, and the retry prompts sent.
@@ -65,14 +90,14 @@ def extract_checked(client, paper: dict, draft: dict | None = None, log=lambda l
 
     # We retry while there are errors and fewer than MAX_RETRIES retries have been sent.
     while errors and len(result["prompts"]) < MAX_RETRIES:
-        # We print each error's field and message.
+        # We log each error's field and message.
         for field, (kind, message) in errors.items():
             log(f"[1]   {field}: {message}")
 
         # retry_prompt(document, failed, errors) writes the retry, and we append it to the prompts.
         result["prompts"].append(retry_prompt(document, found, errors))
 
-        # We print the retry's number and how many errors it carries.
+        # We log the retry's number and how many errors it carries.
         log(f"[2]   retry {len(result['prompts'])}: document + last answer + {len(errors)} error(s)")
 
         # extract(client, content) sends the newest prompt ([-1] is the last in the list) as a whole new request.
@@ -85,12 +110,17 @@ def extract_checked(client, paper: dict, draft: dict | None = None, log=lambda l
         # We collect the fields already found absent from the paper in given_up (the braces make a set in a short for loop).
         given_up = {field for field, _ in result["absent"]}
 
-        # We check the retry's record with problems() again, and keep the errors on fields not given up (the braces are a short for loop that builds a dict).
-        later = {f: e for f, e in problems(again, document).items() if f not in given_up}
+        # We check the retry's record with problems() again.
+        new_errors = problems(again, document)
 
-        #   Good practice: sort each failed check into a format slip a retry can fix or a fact missing from the source, and stop retrying the missing ones.
+        # We start an empty dict, later, for the errors the next retry carries.
+        later = {}
 
-        #   Bad practice: asking again and again for a value the document never states: the model can only return null or invent one, and each retry costs a call.
+        # We go through the new errors, field by field.
+        for broken_field, error in new_errors.items():
+            # A field given up as absent is never asked for again, so we keep only the errors of the other fields.
+            if broken_field not in given_up:
+                later[broken_field] = error
 
         # Step 3:
 
@@ -104,7 +134,7 @@ def extract_checked(client, paper: dict, draft: dict | None = None, log=lambda l
                 # We append the field and its kind to the fixed list.
                 result["fixed"].append((field, kind))
 
-                # We print the field and its new value.
+                # We log the field and its new value.
                 log(f"[3]   {field}: fixed -> {again.get(field)}")
 
             # A missing value still null after being asked for by name is not in the source: it is absent, and no retry asks for it again.
@@ -115,43 +145,53 @@ def extract_checked(client, paper: dict, draft: dict | None = None, log=lambda l
                 # pop() takes the field out of later, the errors the next retry carries.
                 later.pop(field)
 
-                # We print that the field stays null and we stop asking for it.
+                # We log that the field stays null and we stop asking for it.
                 log(f"[3]   {field}: still null, so not in the source. Stop.")
 
             # A lost value goes round again, with an error that shows the value it had (`!r` prints a value the way Python writes it).
             elif lost:
                 later[field] = ("format", f"the last answer dropped this value: {found[field]!r}")
 
-        # The retry's answer and the errors left are what the next round works on, up to MAX_RETRIES retries.
-        found, errors = again, later
+        # The retry's answer is the record the next round works on.
+        found = again
+
+        # The errors left are what the next retry carries, up to MAX_RETRIES retries.
+        errors = later
 
     # The last record is the one we keep.
     result["record"] = found
 
-    # The errors still left after the last retry are open (the brackets are a short for loop).
+    # The errors still left after the last retry are open: we add each one's field and kind to result["open"].
+    #   [(field, kind) for ...]      a list: one (field, kind) per error
+    #   for field, (kind, _) in ...  fills field and kind; _ skips the text
+    #   +=                           adds them at the end of the list
     result["open"] += [(field, kind) for field, (kind, _) in errors.items()]
 
     # We return the whole result.
     return result
 
 
-#   Good practice: send a record to a person when the missing fact lies outside the document you gave the model; a person can find the full source, the model cannot.
-
-#   Bad practice: retrying until the record passes: pressed for a fact that is not in the text, the model may make one up just to satisfy the rule.
-
-# We define destination(): it says where a checked record goes, as text (-> str): "human review" or "accepted".
+# destination(): where a checked record goes, "human review" or "accepted".
+#   def destination(...)  makes a function with this name; main() calls it
+#   result: dict          input: what extract_checked() gave for one paper
+#   -> str                returns "human review" or "accepted"
 def destination(result: dict) -> str:
     # Step 4:
 
-    # A record with a field absent from the paper or an error still open goes to a person; only a clean one is accepted (`a if … else b` picks one).
-    return "human review" if result["absent"] or result["open"] else "accepted"
+    # A field absent from the paper, or an error still open, sends the record to a person: a person can find the full source, a retry cannot.
+    if result["absent"] or result["open"]:
+        return "human review"
+
+    # Otherwise the record is clean, and we return "accepted".
+    return "accepted"
 
 
-#   Good practice: count which kinds of errors your retries fix; many format fixes mean the prompt or schema should state the format more clearly up front.
-
-#   Bad practice: leaving retries to fix the same format slip in every document: each fix costs a second call that a clearer schema or prompt would save.
-
-# We define tally(): it counts, over all results, how often each kind of error ended fixed, absent or open, in a Counter.
+# tally(): counts, over all results, how often each kind of error ended fixed, absent or open.
+#   def tally(...)       makes a function with this name; main() calls it
+#   results: list[dict]  input: the result of extract_checked() for
+#                        every paper
+#   -> Counter           returns (kind, outcome) -> how many, such as
+#                        ("format", "fixed") -> 2
 def tally(results: list[dict]) -> Counter:
     # Step 5:
 

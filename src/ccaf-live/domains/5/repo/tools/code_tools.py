@@ -25,9 +25,16 @@ SAVE = tool("save_finding", "Write one finding into the notes that every later q
             "something that helps to answer the question, before you read on.", file="The file that shows it",
             where="The function, class or constant in that file", quote="One line of the file, copied exactly",
             finding="What this code does, in one short sentence")
-# Spawning subagents to investigate specific questions: the coordinator's only tool,
-# so it keeps the high-level coordination and never reads code itself.
-# Given as tools=[EXPLORE] in Exploration.ask; in Claude Code, the built-in Explore subagent does this.
+# The coordinator's only tool: spawning subagents to investigate specific questions, so it keeps the high-level coordination.
+#   tool("explore", ...)    makes the tool's definition, a dict;
+#                           in Claude Code, the built-in Explore subagent
+#                           does this job
+#   "Send an explorer ..."  the description: what the tool does, what the
+#                           explorer gets, and what comes back
+#   question="One ..."      the tool's one input, a text, and what to
+#                           put in it
+#   EXPLORE = ...           Exploration.ask() gives it as tools=[EXPLORE],
+#                           so the coordinator never reads code itself
 EXPLORE = tool("explore", "Send an explorer into the code with one question. It gets the notes and your question, nothing else. "
                "Returns its answer and the findings it has saved.", question="One narrow question, with the names you know already")
 

@@ -24,6 +24,25 @@ from criteria.score import Score, by_category, decision_for, score
 QUEUE = ["PR-61", "PR-62", "PR-63", "PR-64", "PR-65", "PR-66"]  # the team has decided on every line of these
 MIN_JUDGED = 3  # one dismissed finding is no reason to switch a category off
 
+# Names for the types below, from the inside out.
+# One finding: what the model reports about one line of a change.
+Finding = dict
+
+# Several findings, in a list.
+Findings = list[Finding]
+
+# Each pull request -> its findings: {"PR-61": [finding, finding]}
+Reviews = dict[str, Findings]
+
+# A pull request that a person takes over: {"what": "PR-63", "reason": ...}
+Handover = dict
+
+# Several of those, in a list.
+Handovers = list[Handover]
+
+# One pull request scored twice: ("PR-61", Score before, Score after)
+Comparison = tuple[str, Score, Score]
+
 
 def review(client, pr: str) -> list[dict]:
     """One pull request, reviewed by the rules. The names under "Report" are the only categories there are."""
@@ -32,7 +51,7 @@ def review(client, pr: str) -> list[dict]:
     return read_findings(response)
 
 
-def review_all(client, reviewer=review) -> tuple[dict[str, list[dict]], list[dict]]:
+def review_all(client, reviewer=review) -> tuple[Reviews, Handovers]:
     """Review the whole queue on an empty desk. Returns what was posted, and what a person has to review instead."""
     store.reset()
     for pr in QUEUE:
@@ -43,28 +62,64 @@ def review_all(client, reviewer=review) -> tuple[dict[str, list[dict]], list[dic
     return dict(store.COMMENTS), list(store.HANDOVERS)
 
 
-#   Good practice: switch off a category whose comments are mostly dismissed while you write better rules for it, so people keep reading the comments that matter.
-
-#   Bad practice: switching a noisy category off and forgetting it: its real problems stay hidden too, so turn it back on once its rules are written.
-
-# We define switch_off(): it returns the categories to switch off for now (-> list of names).
-def switch_off(reviews: dict[str, list[dict]]) -> list[str]:
+# switch_off(): names the categories to switch off for now.
+#   def switch_off(...)  makes a function with this name
+#   reviews: Reviews     input: each pull request -> its findings
+#   -> list[str]         returns a list of names: ["style", "comments"]
+def switch_off(reviews: Reviews) -> list[str]:
     # Step 3:
 
-    # by_category() counts each category's posted and dismissed comments; we keep one with at least MIN_JUDGED (3) posted and over half dismissed (the brackets are a short for loop).
-    return [category for category, (posted, noise) in by_category(reviews).items() if posted >= MIN_JUDGED and noise * 2 > posted]
+    # by_category() counts each category's comments: how many were posted, and how many were no problem.
+    counts = by_category(reviews)
+
+    # We start an empty list for the categories to switch off.
+    noisy = []
+
+    # We go through each category with its two counts.
+    #   counts.items()             each category with its two counts
+    #   category, (posted, noise)  fills three names: "comments", 3, 2
+    for category, (posted, noise) in counts.items():
+        # One dismissed finding is no reason to switch a category off: with fewer than MIN_JUDGED (3) comments, we go on to the next category (continue).
+        if posted < MIN_JUDGED:
+            continue
+
+        # If over half of its comments were no problem (noise * 2 > posted, true for 2 of 3), we add the category to the list.
+        if noise * 2 > posted:
+            noisy.append(category)
+
+    # We return the names of the categories to switch off: ["style", "comments"].
+    return noisy
 
 
-#   Good practice: test a prompt change on the same inputs, scored the same way, before and after, and leave out anything one of the runs didn't finish.
-
-#   Bad practice: comparing runs on different pull requests, or with some categories still off: the numbers change for reasons other than the prompt.
-
-# We define compare(): it returns, for each pull request, its score before and its score after (-> list of tuples).
-def compare(before: dict[str, list[dict]], after: dict[str, list[dict]]) -> list[tuple[str, Score, Score]]:
+# compare(): scores each pull request before and after, side by side.
+#   def compare(...)     makes a function with this name
+#   before: Reviews      input: the reviews made with the vague prompt
+#   after: Reviews       input: the reviews made with the rules
+#   -> list[Comparison]  returns a list: a pull request's name and its
+#                        two scores, for each one that both runs finished
+def compare(before: Reviews, after: Reviews) -> list[Comparison]:
     # Step 7:
 
-    # We go through QUEUE in its order, skip a pull request that one of the runs didn't finish, and score() each run of it alone (the brackets are a short for loop).
-    return [(pr, score({pr: before[pr]}), score({pr: after[pr]})) for pr in QUEUE if pr in before and pr in after]
+    # We start an empty list for the comparisons.
+    pairs = []
+
+    # We go through the queue in its order: "PR-61" to "PR-66".
+    for pr in QUEUE:
+        # If one of the runs didn't finish this pull request, there is nothing to compare it with, so we skip it and go on to the next (continue).
+        if pr not in before or pr not in after:
+            continue
+
+        # score() counts this pull request alone ({pr: ...} is a dict with one key), as the vague prompt reviewed it.
+        score_before = score({pr: before[pr]})
+
+        # score() counts the same pull request as the rules reviewed it.
+        score_after = score({pr: after[pr]})
+
+        # We append the three together, as a tuple: ("PR-61", Score before, Score after).
+        pairs.append((pr, score_before, score_after))
+
+    # We return the comparisons, in the queue's order.
+    return pairs
 
 
 def in_words(s: Score) -> str:

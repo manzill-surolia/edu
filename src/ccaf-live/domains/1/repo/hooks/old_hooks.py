@@ -33,11 +33,34 @@ def dates_in_the_prompt(client, claim_id: str) -> str:
     return f"Claude's reason: \"{said}\"\n    but {raw} is {day_from_month_first(raw)}, after the damage: this claim may be paid twice"
 
 
-# An old version: "NEVER pay more than $2,500" stands only in the prompt; the PreToolUse cap is left out.
-# Called as old_hooks.cap_in_the_prompt(client, "CL-311") in hooks/payout_desk.py and tests/test_hooks.py.
+# cap_in_the_prompt(): an old version. WRONG: the cap is only a request.
+#   def cap_in_the_prompt(...)  makes a function with this name; main()
+#                               in hooks/payout_desk.py runs it on CL-311
+#   client                      the connection to the model
+#   claim_id: str               input: the claim's number, "CL-311"
+#   -> str                      returns a line saying what it did: no code
+#                               looked at the amount before it went out
 def cap_in_the_prompt(client, claim_id: str) -> str:
-    """WRONG: the cap is a request, and no code looks at the amount before it goes out."""
-    run = handle(client, claim_id, system=JOB + RULES, hooks=[h for h in desk_hooks() if h.matcher != "pay_out"])
+    # We start an empty list, hooks_without_cap, for the hooks this old version keeps.
+    hooks_without_cap = []
+
+    # We go through today's five hooks, as desk_hooks() gives them, one hook at a time.
+    for hook in desk_hooks():
+        # The mistake: if a hook's matcher is not "pay_out", we append it to hooks_without_cap, so both pay_out hooks, the PreToolUse cap among them, are left out.
+        if hook.matcher != "pay_out":
+            hooks_without_cap.append(hook)
+
+    # We run the claim with the cap in the prompt and no hook for the cap.
+    #   handle(...)              takes one claim from start to end
+    #   system=JOB + RULES       the prompt: the job, then the text with
+    #                            "NEVER pay more than $2,500.00"
+    #   hooks=hooks_without_cap  the three hooks kept above
+    run = handle(client, claim_id, system=JOB + RULES, hooks=hooks_without_cap)
+
+    # We return one line that names the last tool the model asked for.
+    #   f"..."     a text; each { } is filled with a value
+    #   run.calls  the tools the model asked for, in order
+    #   [-1]       the last one in the list: "pay_out"
     return f"the last call: {run.calls[-1]}, and nothing looked at its amount"
 
 

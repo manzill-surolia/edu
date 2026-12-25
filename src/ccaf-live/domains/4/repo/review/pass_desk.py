@@ -27,7 +27,26 @@ from review.routing import CLOSES, COMMENT, DROPPED, PERSON, TWO, by_id, join, r
 CHANGE = "PR-68"
 VERDICT_TARGET, VERDICTS_ENOUGH = 0.95, 20  # a wrong verdict costs a developer some minutes
 VALUE_TARGET = 0.98  # a wrong value costs money
-A_MAIL = {"supplier": 0.93, "number": 0.97, "date": 0.88, "total": 0.75}  # how sure Claude was about one record
+A_MAIL = {"supplier": 0.93, "number": 0.97, "date": 0.88, "total": 0.75}  # how sure the model was about one record
+
+# Names for the types below, from the inside out.
+# Where a finding goes, and why: ("a person first", "no verdict")
+End = tuple[str, str]
+
+# Each finding's id -> its end: {"F2": ("a comment", "")}
+Ends = dict[str, End]
+
+# The problems found, then the problems missed, by their names.
+FoundAndMissed = tuple[list[str], list[str]]
+
+# A place that was reported, then the same line elsewhere that was not.
+SameLine = tuple[str, str]
+
+# Several such pairs: [("abroad_file.py:8", "transfer_file.py:8")]
+SameLines = list[SameLine]
+
+# An old review: its findings, then why there are none: ([...], "")
+Attempt = tuple[list[dict], str]
 
 
 @dataclass
@@ -38,7 +57,7 @@ class Review:
     missing: dict[str, str] = field(default_factory=dict)  # a pass without an answer -> why
     findings: list[dict] = field(default_factory=list)  # of both, each with an id
     verdicts: dict[str, dict] = field(default_factory=dict)  # id -> what the check said
-    ends: dict[str, tuple[str, str]] = field(default_factory=dict)  # id -> (where it goes, why)
+    ends: Ends = field(default_factory=dict)  # id -> (where it goes, why)
 
     def going(self, *ends: str) -> list[dict]:
         """The findings that go to one of these places."""
@@ -85,14 +104,14 @@ def file_review(pr: str, done: Review) -> None:
         store.hand_over(pr, f"{short(f)}, {done.ends[f['id']][1]}")
 
 
-def problems(pr: str, found: list[dict]) -> tuple[list[str], list[str]]:
+def problems(pr: str, found: list[dict]) -> FoundAndMissed:
     """(problems found, problems missed), by the decisions of the team. A problem between two files counts at either place."""
     turned = [f | {"file": f["other_file"], "line": f["other_line"]} for f in found if f.get("other_file")]
     counted = score({pr: found + turned})
     return list(counted.found), counted.missed
 
 
-def same_line(pr: str, found: list[dict]) -> list[tuple[str, str]]:
+def same_line(pr: str, found: list[dict]) -> SameLines:
     """[(a reported place, the same line in another file that nobody reported)]: one line, judged in two ways."""
     reported = {(f["file"], f["line"]) for f in found} | {(f.get("other_file"), f.get("other_line")) for f in found}
     code = {(file, number): text.strip() for file, number, _, text in lines_of(pr)}
@@ -174,7 +193,7 @@ def main() -> None:
         print("\nScripted replies (demo/pass_day.py), made-up counts: they\nshow what the code does, not how good Claude is.")
 
 
-def attempt(reviewer, client) -> tuple[list[dict], str]:
+def attempt(reviewer, client) -> Attempt:
     """(the findings of an old review, why there is none)"""
     try:
         return reviewer(client, CHANGE), ""

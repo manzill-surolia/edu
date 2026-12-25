@@ -45,31 +45,55 @@ def find_commands(home: Path) -> list[dict]:
     return found
 
 
-#   Good practice: add disable-model-invocation: true to any command or skill whose effects can't be undone, so only a person can start it.
-
-#   Bad practice: leaving a release command open to the model: when a request matches its description, the model may start it and push a tag that can't be taken back.
-
-# We define who_starts(): it reads one command or skill and returns, as text (-> str), who may start it.
+# who_starts(): reads one command or skill and says who may start it.
+#   def who_starts(...)  makes a function with this name; main() runs it
+#                        for each command and skill
+#   command: dict        input: one command or skill, as find_commands()
+#                        gives it: {"name": "release", "fields": {...}}
+#   -> str               returns who may start it: "only you"
 def who_starts(command: dict) -> str:
     # Step 1:
 
-    # If the frontmatter sets disable-model-invocation to true (get gives None when it is missing), we return "only you"; otherwise the text says you or the model may start it (`if … else`).
-    return "only you" if command["fields"].get("disable-model-invocation") else "you or Claude"
+    # If the frontmatter sets disable-model-invocation to true, only a person may start it, so we return "only you" (a guard clause: the function stops here).
+    #   command["fields"]                 the frontmatter, as a dict
+    #   .get("disable-model-invocation")  its value: True, or None
+    #                                     when the field is missing
+    if command["fields"].get("disable-model-invocation"):
+        return "only you"
+
+    # Otherwise the model may start it too, when a request matches its description, so we return the text that says you or the model may start it.
+    return "you or Claude"
 
 
-#   Good practice: give a personal variant of a team skill its own name, so typing the team's name always runs the team's version, the same one your teammates get.
-
-#   Bad practice: copying a team skill into ~/.claude/skills/ under the same name: your old copy runs instead, without the team's later fixes, and you won't notice.
-
-# We define hidden_by_personal(): it returns the names of the team's commands and skills that one person's own copies hide.
+# hidden_by_personal(): lists the team's commands and skills that one person's own copies hide.
+#   def hidden_by_personal(...)  makes a function with this name; main()
+#                                runs it on Priya's commands
+#   commands: list[dict]         input: her commands and skills and the
+#                                project's, as find_commands() gives them
+#   -> list[str]                 returns the hidden names: ["map-legacy"]
 def hidden_by_personal(commands: list[dict]) -> list[str]:
     # Step 2:
 
-    # We keep the names of the team's commands and skills, the ones whose scope is "project" (the brackets are a short for loop).
-    team = [c["name"] for c in commands if c["scope"] == "project"]
+    # We start an empty list for the names of the team's commands and skills.
+    team = []
 
-    # We return the name of each personal command or skill that is also in team: it hides the team's version, for this one person.
-    return [c["name"] for c in commands if c["scope"] == "personal" and c["name"] in team]
+    # We go through the commands and skills one at a time, in their order.
+    for c in commands:
+        # If its scope is "project", it is the team's, and append() adds its name to team.
+        if c["scope"] == "project":
+            team.append(c["name"])
+
+    # We start an empty list for the names that a personal copy hides.
+    hidden = []
+
+    # We go through the commands and skills again, in the same order.
+    for c in commands:
+        # If it is personal and the team has one of the same name, the person's copy hides the team's version, so append() adds its name to hidden.
+        if c["scope"] == "personal" and c["name"] in team:
+            hidden.append(c["name"])
+
+    # We return the hidden names, for this one person.
+    return hidden
 
 
 def only_theirs(person: list[dict], other: list[dict]) -> list[str]:

@@ -30,13 +30,23 @@ from tools import folder_tools
 from tools.folder_tools import WAYS
 
 
-# Turns a way to go on into ClaudeAgentOptions fields: resume=session_id, plus fork_session=True for a fork.
-# Called as ask(desk, branch, settle(way), **sdk_options(FORK, first)) in work() below.
-# In Claude Code the same fork is claude --resume cl-313 --fork-session.
+# sdk_options(): what a way to go on is in ClaudeAgentOptions.
+#   def sdk_options(...)  makes a function; work() below calls it as
+#                         **sdk_options(FORK, first)
+#   way: str              input: the way to go on, such as FORK ("fork")
+#   session_id: str       input: the id the SDK gave the saved session
+#   -> dict               returns the fields to set; for a fork
+#                         {"resume": session_id, "fork_session": True}
 def sdk_options(way: str, session_id: str) -> dict:
-    """What a way to go on is in ClaudeAgentOptions. A fork is a resume that gets an id of its own."""
+    # A fresh session resumes nothing, so we return {}, an empty dict: no field is set.
     if way == FRESH:
         return {}
+
+    # Every other way resumes the saved session; a fork also gets an id of its own, as claude --resume cl-313 --fork-session does in Claude Code.
+    #   {"resume": session_id}      the field that every resume needs
+    #   a | b                       a new dict with the keys of both
+    #   {"fork_session": True}      the extra field that makes it a fork
+    #   ... if way == FORK else {}  for a fork only; else {} adds nothing
     return {"resume": session_id} | ({"fork_session": True} if way == FORK else {})
 
 
@@ -68,7 +78,7 @@ async def ask(desk: LongClaim, session: Session, message: str, **how) -> tuple[s
 
 
 async def work(question: str) -> None:
-    desk, monday = LongClaim(client=None), Session(NAME)  # the SDK calls Claude; the desk keeps versions and findings
+    desk, monday = LongClaim(client=None), Session(NAME)  # the SDK calls the model; the desk keeps versions and findings
     first, _ = await ask(desk, monday, START)
     print(f"new session: {first}")
     same, answer = await ask(desk, monday, question, **sdk_options(RESUME, first))

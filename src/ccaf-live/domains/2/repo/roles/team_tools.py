@@ -16,6 +16,13 @@ from dataclasses import dataclass, field
 from backend import public_web, store
 from descriptions.contracts import schema
 
+# Names for the types below, from the inside out.
+# One checked figure: its source and its words, ("TC-127", "$90").
+CheckedFigure = tuple[str, str]
+
+# All checked figures of one report; a set holds each of them once.
+CheckedFigures = set[CheckedFigure]
+
 RECORD_EVENT = {
     "name": "record_event",
     "description": """PURPOSE: Takes down the facts of an event from its claim form. All other look-ups depend on them.
@@ -64,7 +71,7 @@ class Work:
     document_id: str  # the claim form that starts the report
     event: dict = field(default_factory=dict)  # what record_event has taken down
     sources: dict[str, str] = field(default_factory=dict)  # source -> its text: everything the team has opened
-    verified: set[tuple[str, str]] = field(default_factory=set)  # (source, words) that verify_fact has found
+    verified: CheckedFigures = field(default_factory=set)  # (source, words) that verify_fact has found
     report_id: str = ""  # the report that was filed
 
     def keep(self, opened: dict[str, str]) -> None:
@@ -118,31 +125,62 @@ def record_event(work: Work, flight: str, date: str, place: str, cause: str) -> 
     return work.event
 
 
-#   Good practice: For a routine check, give an agent a narrow tool that does just that, such as checking one figure in a known source, not an open look-up it could wander with.
-
-#   Bad practice: Letting the writer check one figure with a general web or document look-up: it can open any page and start the research again, outside its job.
-
-# We define verify_fact(): the writer's narrow tool; it checks that one figure stands in one source of the findings, and returns the answer as a dict (-> dict).
+# verify_fact(): the writer's narrow tool: it checks that one figure stands in one source of the findings.
+#   def verify_fact(...)  makes a function with this name
+#   work: Work            input: the report in work, with the sources that
+#                         the team has opened
+#   source: str           input: the name of a source, "TC-127"
+#   words: str            input: the figure with its unit, "$90"
+#   -> dict               returns the answer: is_verified, True or False,
+#                         and what the source says
 def verify_fact(work: Work, source: str, words: str) -> dict:
     # Step 5:
 
     # If the source is not one of the findings' sources (work.sources), we raise a LookupError that names them and sends anything new to ask_coordinator.
+    #   source not in work.sources  True when the team hasn't opened it
+    #   raise LookupError(f"...")   stops here with an error; its text
+    #                               goes back to the writer
+    #   ', '.join(work.sources)     the names of the opened sources, as one
+    #                               text: "DOC-34, ..., TC-118, TC-127"
     if source not in work.sources:
         raise LookupError(f"{source} is not a source of these findings. They are: {', '.join(work.sources)}. For anything new use ask_coordinator")
 
-    # A bare number such as 90 (only digits, spaces, dots and commas, by re.fullmatch) could stand for anything, so we raise a ValueError: the figure needs its unit.
+    # A bare number such as 90 could stand for anything, so we raise a ValueError: the figure needs its unit.
+    #   re.fullmatch(..., words)  a match only when all of words fits
+    #                             the pattern
+    #   r"[\d\s.,]+"              the pattern: only digits, spaces, dots
+    #                             and commas, one or more of them
+    #   raise ValueError(f"...")  stops here with an error; its text
+    #                             goes back to the writer
     if re.fullmatch(r"[\d\s.,]+", words):
         raise ValueError(f"{words} alone can stand for anything. Give the figure with its unit, as the report will say it")
 
     # plain() writes the source's figures one way, so $1,180.00 and $1180 are the same.
     text = plain(work.sources[source])
 
-    # whole(words) finds $90 but not $900 (finditer goes through every match), and in_full() refuses half of a figure; any() is True as soon as one match passes in_full().
-    found = any(in_full(text, match) for match in whole(words).finditer(text))
+    # whole() makes a search pattern that finds the figure only as a whole: $90, but not inside $900.
+    pattern = whole(words)
+
+    # We start with found set to False: it becomes True only when we find the figure in the text, in full.
+    found = False
+
+    # We go through every place in the text where the pattern fits (pattern.finditer() gives one match for each).
+    for match in pattern.finditer(text):
+        # If in_full() says this place holds the whole figure, we count it; it is False for half of one: "10 minutes" where the text says "7 hours 10 minutes".
+        if in_full(text, match):
+            # We set found to True: the figure stands in the text in full.
+            found = True
+
+            # One place is enough, so we leave the for loop with break and look at no more places.
+            break
 
     # Only a figure that was found goes into work.verified, which must_wait() reads before file_report.
     if found:
-        work.verified.add((source, plain(words).strip()))
+        # We write the figure one way, as the sources are, with plain(), and cut the spaces at its ends with .strip(): "$90".
+        figure = plain(words).strip()
+
+        # We put the pair (source, figure), ("TC-127", "$90"), into the set work.verified with .add(); a set holds the same pair only once.
+        work.verified.add((source, figure))
 
     # We return the source, the words, is_verified, and what the source says, as a note.
     return {"source": source, "words": words, "is_verified": found, "note": f"The source says: {text}"}

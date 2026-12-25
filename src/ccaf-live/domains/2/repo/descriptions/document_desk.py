@@ -26,31 +26,81 @@ from descriptions.prompts import PULLING, REPAIRED, SYSTEM
 class Outcome:
     """One question, judged by what was called and what came back, not by the words of the answer."""
     run: Run
-    first: str  # the tool Claude called first, by the name it had; "" when it called none
+    first: str  # the tool the model called first, by the name it had; "" when it called none
     right: bool  # that was the tool the question is labelled with
     answered: bool  # what the question asks for is in the results
 
 
-#   Good practice: Measure the model's tool choice with test questions, each labelled with the right tool, and score the first tool called, not only how the answer reads.
-
-#   Bad practice: Judging only the final answer: a wrong tool often returns a neat result, such as a summary without the limit asked for, and the mistake goes unseen.
-
-# We define ask(): it puts one labelled question to the model in a conversation of its own, and judges the run as an Outcome.
+# ask(): puts one labelled question to the model, in a conversation of its own, and judges the run.
+#   def ask(...)          makes a function with this name
+#   client                the connection to the model
+#   item: dict            input: one question, with the tool that fits
+#                         it and the words its answer needs
+#   *                     the inputs after it are passed by name: tools=
+#   tools: list[dict]     input: the set of tools the model picks from
+#   run_tool              input: the function that runs a tool of the set
+#   system: str = SYSTEM  input: the system prompt; SYSTEM if left out
+#   -> Outcome            returns the run and how it was judged
 def ask(client, item: dict, *, tools: list[dict], run_tool, system: str = SYSTEM) -> Outcome:
     # Step 5:
 
-    # We run the question (item["ask"]) through run_agent(), with this set of tools and run_tool behind them.
+    # run_agent() is the loop: the model asks for tools until it is done.
+    #   item["ask"]         the question, as the first message
+    #   system=system       the system prompt for this run
+    #   tools=tools         the tools that the model may ask for
+    #   call_tool=run_tool  the function that runs a tool (no () behind
+    #                       it: we pass it on, not call it)
     run = run_agent(client, item["ask"], system=system, tools=tools, call_tool=run_tool)
 
-    # We take the name of the first tool the model called, by the name it had in that set, or "" when it called none (`if … else`).
-    first = run.calls[0].name if run.calls else ""
+    # If the model made any calls (run.calls, in order), first is the tool of the first call: "analyze_content".
+    if run.calls:
+        first = run.calls[0].name
 
-    # We join into one text every block of every result that came back without an error, to look for the needed words in.
-    came_back = " ".join(part["text"] for c in run.calls if not c.result["isError"] for part in c.result["content"])
+    # Else the model called no tool, and first is "".
+    else:
+        first = ""
 
-    # We return the Outcome: right if RENAMED.get() (old name to new) gives the labelled tool, answered if every item["needs"] is in came_back, commas taken out.
-    return Outcome(run, first, right=RENAMED.get(first, first) == item["tool"],
-                   answered=all(words in came_back.replace(",", "") for words in item["needs"]))
+    # We start an empty list, texts, for everything that came back without an error.
+    texts = []
+
+    # We go through the calls that the model made, in order.
+    for call in run.calls:
+        # If the call failed (its result's "isError" is True), we skip it with continue: its error text doesn't count as an answer.
+        if call.result["isError"]:
+            continue
+
+        # We go through the blocks of the call's result, its "content".
+        for part in call.result["content"]:
+            # We append the text of each block to texts.
+            texts.append(part["text"])
+
+    # " ".join() puts the texts together into one text, a space between them, to look for the needed words in.
+    came_back = " ".join(texts)
+
+    # RENAMED.get() gives the new name of an old tool, so both sets meet the same label; any other name stays as it is (first is the default).
+    first_by_new_name = RENAMED.get(first, first)
+
+    # right is True when that is the tool the question is labelled with, item["tool"]; it is judged by the call, not the words.
+    right = first_by_new_name == item["tool"]
+
+    # We start with answered as True: with no word missing, the answer came back.
+    answered = True
+
+    # We go through the words that the answer needs, item["needs"]: "2000".
+    for words in item["needs"]:
+        # We take the commas out of what came back with replace(), so that 2,000 reads 2000.
+        without_commas = came_back.replace(",", "")
+
+        # If the text doesn't hold the words (not in), the answer didn't come back.
+        if words not in without_commas:
+            # We set answered to False.
+            answered = False
+
+            # We stop the loop with break: one missing word is enough, so we don't look for the others.
+            break
+
+    # We return the Outcome, with its four fields: the run, the first tool, was it right, and did the answer come back.
+    return Outcome(run, first, right=right, answered=answered)
 
 
 def with_old_name() -> list[dict]:

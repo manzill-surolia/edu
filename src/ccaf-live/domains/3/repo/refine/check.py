@@ -80,7 +80,7 @@ def load(job: Job, files: dict[str, str], approve: Callable[[str], None] | None 
     space = {"__name__": "refine.cases", "__builtins__": safe}
     try:
         exec(code, space)  # noqa: S102 - read the docstring at the top
-    except (Exception, SystemExit) as problem:  # noqa: BLE001 - whatever is wrong with it, Claude has to hear about it
+    except (Exception, SystemExit) as problem:  # noqa: BLE001 - whatever is wrong with it, the model has to hear about it
         raise NotRun(f"it stops while it loads: {plain(problem)}") from None
     if not callable(space.get(job.name)):
         raise NotRun(f"it has no {job.name}")
@@ -115,10 +115,20 @@ def plain(value: object) -> str:
     return text if len(text) <= 300 else text[:297] + "..."
 
 
-# We define failures(): it writes the next message to the model, as text (-> str): for each failing case, what went in, what has to come out, and what came out.
+# failures(): writes the next message to the model from the failing cases.
+#   def failures(...)      makes a function with this name
+#   job: Job               input: the job, with its file and its name
+#   results: list[Result]  input: what came out, a Result for each case
+#   -> str                 returns the message, or "" when no case failed
 def failures(job: Job, results: list[Result]) -> str:
-    # We go through every result and keep only the failed ones in `wrong` (the brackets are a short for loop).
-    wrong = [result for result in results if not result.right]
+    # We start the list wrong empty: it will hold only the results whose case failed.
+    wrong = []
+
+    # We go through the results one by one, in the order of the cases.
+    for result in results:
+        # If the case of this result failed (result.right is False), we add the result at the end of wrong.
+        if not result.right:
+            wrong.append(result)
 
     # If nothing failed, there is nothing to report, so we return an empty text.
     if not wrong:
@@ -128,17 +138,25 @@ def failures(job: Job, results: list[Result]) -> str:
     if isinstance(wrong[0].got, NotRun):
         return f"I could not run {job.path}: {wrong[0].got}."
 
-    #   Good practice: send back each failing case with its input, expected and actual output, and ask the model to fix the rule behind them, not only those inputs.
-
-    #   Bad practice: replying "it still gets some titles wrong": the model can't see which cases fail or how, so it guesses again.
-
     # Step 4:
 
-    # For each failed case we write one block: the job's name, what the case shows, its input and the expected result (`!r` prints a value the way Python writes it), and what came out (plain()).
+    # One block of text for each failed case: what went in, what has to come out, and what came out.
+    #   [f"..." for ... in wrong]  a text for each failed result
+    #   {job.name}                 the function or class: "slug"
+    #   {result.case.shows}        what the case settles
+    #   \n                         a line break: a block has four lines
+    #   {result.case.given!r}      the input; !r writes it as Python does,
+    #                              a text with its quote marks
+    #   {result.case.want!r}       the expected result, written the same way
+    #   {plain(result.got)}        what came out, as a short text
     blocks = [f"{job.name}: {result.case.shows}\n  input:    {result.case.given!r}\n  expected: {result.case.want!r}\n  got:      {plain(result.got)}"
               for result in wrong]
 
-    # We return the message: the count comes first, then the blocks, and it asks for the rule behind the cases, not a patch for these inputs only.
+    # We return the message as one text: the count, the blocks, and what to repair.
+    #   "\n".join([...])        puts a line break between the list's parts
+    #   f"{len(wrong)} of ..."  the count comes first: "2 of 11 cases fail:"
+    #   *blocks                 lays the blocks out one by one in the list
+    #   "Repair the rule ..."   asks for the rule behind the cases
     return "\n".join([f"{len(wrong)} of {len(results)} cases fail:", *blocks,
                       "Repair the rule behind them, not only these inputs. Keep the other cases right."])
 

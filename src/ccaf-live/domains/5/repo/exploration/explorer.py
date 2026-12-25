@@ -49,10 +49,18 @@ class Explorer:
             self.manifest.opened(self.entry, file)
         return result
 
-    # We define save(): it runs the save_finding tool: it checks one finding against the file and writes it into the notes, and returns a tool result dict.
+    # save(): runs the save_finding tool: one finding, checked, into the notes.
+    #   def save(...)  makes a function with this name
+    #   self           the Explorer object it works on
+    #   args: dict     input: what the model sent with the tool call:
+    #                  file, where, quote and finding
+    #   -> dict        returns a tool result: saved, or not saved and why
     def save(self, args: dict) -> dict:
-        # missing(SAVE, args) names the first input that isn't there, or ''; if one is missing (`:=` stores it and checks it), nothing is saved.
-        if wrong := missing(SAVE, args):
+        # missing() gives the first of the four inputs that is missing, such as "quote is missing", or '' when all are there.
+        wrong = missing(SAVE, args)
+
+        # If an input is missing (wrong is not ''), nothing is saved: we return fail(), a tool result marked as an error.
+        if wrong:
             return fail(f"Not saved: {wrong}")
 
         # We give the code folder a short name, code.
@@ -65,29 +73,45 @@ class Explorer:
             # No such file: we return fail() with the reason, and nothing is saved.
             return fail(f"Not saved: {no}")
 
-        # one_line() puts each input on one line; removesuffix("()") drops brackets after a function name (three names set on one line).
-        where, quote, finding = one_line(args["where"]).removesuffix("()"), one_line(args["quote"]), one_line(args["finding"])
+        # We read the place in the file as one line of text, without the brackets of a function.
+        #   args["where"]        reads an input: "find_double()"
+        #   one_line(...)        line breaks in it become spaces
+        #   .removesuffix("()")  cuts "()" off: "find_double"
+        where = one_line(args["where"]).removesuffix("()")
 
-        #   Good practice: have the model save each finding to a notes file the moment it is made, with a quote that code checks is really in the file.
+        # one_line() gives the quote as one line of text: line breaks in it become spaces.
+        quote = one_line(args["quote"])
 
-        #   Bad practice: keeping findings only in the conversation, or saving them unchecked: a break loses them, and a guess about "such code" passes as a fact.
+        # one_line() gives the finding as one line of text too.
+        finding = one_line(args["finding"])
 
         # Step 3:
 
         # self.problem() checks the finding: the file was read and is unchanged, the quote is long enough and stands in it, so does `where`, and the finding is short enough; it returns why not, or ''.
         wrong = self.problem(file, where, quote, finding)
 
-        # We log whether it was saved (an `if … else` inside the f-string picks the words), with the file and the place.
-        self.log(f"[3] {f'NOT saved, {wrong}' if wrong else 'saved'}: {file}, {where}")
+        # If wrong holds a reason, the outcome for the log is "NOT saved, " and the reason (an f-string fills it in).
+        if wrong:
+            outcome = f"NOT saved, {wrong}"
+        else:
+            # If not, the outcome is "saved".
+            outcome = "saved"
+
+        # We log the outcome, with the file and the place: "[3] saved: orders/double.py, find_double".
+        self.log(f"[3] {outcome}: {file}, {where}")
 
         # A finding without proof goes back to the model as fail(...) with the reason, and stays out of the notes.
         if wrong:
             return fail(f"Not saved: {wrong}.")
 
-        # manifest.add({...}) writes it to disk at once, with code.version(file), so a later run can tell whether it still holds.
+        # The finding goes into the notes, and so onto disk, at once.
+        #   self.manifest.add(...)  adds it, and writes both note files
+        #   {"file": file, ...}     the finding as a dict with five keys
+        #   code.version(file)      a fingerprint of the file as it is now,
+        #                           so a later run can tell if it changed
         self.manifest.add({"file": file, "version": code.version(file), "where": where, "quote": quote, "finding": finding})
 
-        # self.saved is what this explorer hands up to the coordinator at the end.
+        # append() adds the finding, as one text, to self.saved: what this explorer hands up to the coordinator at the end.
         self.saved.append(f"{file}, {where}: {finding}")
 
         # We return ok() with the file and place that were saved.
@@ -109,44 +133,76 @@ class Explorer:
         return f"the finding has {len(finding)} characters, {LONGEST_FINDING} at most" if len(finding) > LONGEST_FINDING else ""
 
 
-#   Good practice: start each new subagent with the findings so far in its first message, because a subagent sees only the prompt it is given.
-
-#   Bad practice: sending a new subagent only its question: it repeats the reading earlier agents already did, and spends time and tokens on what is known.
-
-# We define explore(): it sends one explorer with one question, and returns the tool result for the coordinator (a dict).
+# explore(): sends one explorer into the code with one question.
+#   def explore(...)    makes a function with this name
+#   client              the connection to the model
+#   manifest: Manifest  input: the notes of this exploration
+#   question: str       input: one narrow question about the code
+#   log=quiet           where the log goes; quiet writes it nowhere
+#   -> dict             returns a tool result for the coordinator
 def explore(client, manifest: Manifest, question: str, log=quiet) -> dict:
     # Step 2:
 
-    # manifest.text() is the notes so far, as text; manifest.start(question) gives the question's entry (a question that broke off keeps its number).
-    notes, entry = manifest.text(), manifest.start(question)
+    # manifest.text() gives the notes so far, as one text.
+    notes = manifest.text()
 
-    # We log the question's number, how long the notes in front of it are (`:,` writes 1,234), and the question.
+    # manifest.start() gives the question's entry in the manifest, a dict; a question that broke off before keeps its number.
+    entry = manifest.start(question)
+
+    # We log the question's number, the size of the notes, and the question.
+    #   entry['number']  the question's number: 1, 2, 3
+    #   len(notes)       how many characters the notes have
+    #   :,               writes a big number with commas: 1,234
     log(f"[2] question {entry['number']}, {len(notes):,} characters of notes in front: {question}")
 
     # Explorer(manifest, entry, log) runs the explorer's tools: it notes each file read, and saves findings through save_finding.
     explorer = Explorer(manifest, entry, log)
 
-    # run_agent(client, notes and question, system=EXPLORER, tools=[*LOOK, SAVE], ...) is the explorer's own conversation, MOST_ROUNDS (25) replies at most.
+    # run_agent() is the explorer's own conversation with the model.
+    #   f"{notes}\n\n...{question}"   the first message: the notes, an
+    #                                 empty line, the words YOUR QUESTION,
+    #                                 then the question
+    #   system=EXPLORER               the instructions for an explorer
+    #   tools=[*LOOK, SAVE]           a new list: the three tools of LOOK
+    #                                 (* unpacks them), then save_finding
+    #   call_tool=explorer.call_tool  the function that runs a tool (no ()
+    #                                 behind it: we pass it on, not call it)
+    #   max_rounds=MOST_ROUNDS        25 replies at most, then it breaks off
     run = run_agent(client, f"{notes}\n\nYOUR QUESTION\n{question}", system=EXPLORER, tools=[*LOOK, SAVE],
                     call_tool=explorer.call_tool, max_rounds=MOST_ROUNDS)
 
-    # An explorer that broke off still hands up what it saved, as fail() with the reason and its findings, so nothing it found is lost.
+    # An explorer that broke off still hands up what it saved, so nothing it found is lost.
+    #   not run.finished     true when the model didn't end with an answer
+    #   run.stopped_by       why it stopped, such as "round limit"
+    #   {"error": ..., ...}  a dict: the reason, and the findings saved
+    #   json.dumps(...)      writes that dict as JSON text
+    #   fail(...)            a tool result that is marked as an error
     if not run.finished:
         return fail(json.dumps({"error": f"the explorer broke off: {run.stopped_by}", "findings": explorer.saved}))
 
-    #   Good practice: let a subagent do the heavy reading in its own context and return only a short answer and its findings, so the coordinator's context stays small.
-
-    #   Bad practice: handing a subagent's whole transcript up to the coordinator: it undoes the point of delegating, and the coordinator's context fills with raw files.
-
     # Step 4:
 
-    # The result is ok() with the short answer (manifest.answer() saves it, cut to LONGEST_ANSWER) and the findings saved, or NOTHING_SAVED if there are none.
+    # The result holds the explorer's short answer and its findings, and no file that it read.
+    #   manifest.answer(...)   saves the answer in the notes, cut at 400
+    #                          characters, and gives it back
+    #   explorer.saved or ...  the findings; with none, NOTHING_SAVED:
+    #                          a text that says so
+    #   ok({...})              wraps the dict as a tool result
     result = ok({"answer": manifest.answer(entry, run.answer), "findings": explorer.saved or NOTHING_SAVED})
 
-    # Code measures what the explorer read (the texts of all its tool results) against what it hands over (this one result), from the calls it really made.
+    # We count two sizes, in characters: what the explorer read, and what it hands over.
+    #   read, handed = (...)        fills two names, one for each list
+    #   for results in (A, B)       goes through two lists of tool results
+    #   [call.result for call ...]  A: the result of every tool call that
+    #                               the explorer really made
+    #   [result]                    B: a list with only the result above
+    #   r["content"][0]["text"]     the text inside one tool result
+    #   sum(len(...) for r in ...)  adds up the lengths of those texts
     read, handed = (sum(len(r["content"][0]["text"]) for r in results) for results in ([call.result for call in run.calls], [result]))
 
     # We log both sizes.
+    #   {read:,}  the number with commas: 2,319
+    #   {handed}  the number as it is: 312
     log(f"[4] its explorer has read {read:,} characters and hands over {handed}")
 
     # We return the result for the coordinator.

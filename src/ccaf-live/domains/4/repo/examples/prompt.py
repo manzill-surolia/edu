@@ -57,22 +57,34 @@ def gaps(text: str) -> list[str]:
     return found
 
 
-#   Good practice: put few-shot examples in <example> tags after an unchanged instruction, and the real input on its own, so the model never takes a sample's values for today's.
-
-#   Bad practice: rewriting the instruction while adding examples: if the results change, nobody can tell whether the words or the examples did it.
-
-# We define with_examples(): it builds the system prompt for one kind of work, the same text in every request of that kind (-> str).
+# with_examples(): builds the system prompt for one kind of work: the instruction, then the examples.
+#   def with_examples(...)  makes a function with this name
+#   system: str             input: the instruction, such as INVOICE_TASK
+#   path: Path              input: the example file, examples/invoices.md
+#   -> str                  returns the system prompt, the same text in
+#                           every request of that kind
 def with_examples(system: str, path: Path) -> str:
     # Step 4:
 
     # without_notes(path) reads the example file and takes out the <!-- notes for people -->.
     text = without_notes(path)
 
-    # gaps(text) finds an example without its reason or answer (`:=` keeps the list in `missing`); then SystemExit stops the run.
-    if missing := gaps(text):
-        raise SystemExit(f"{path.name} is not complete: {'; '.join(missing)}")
+    # gaps(text) lists what is missing in the examples: an example without its reason or answer gives ["example 2 has no why"].
+    missing = gaps(text)
+
+    # If the list has anything in it, we can't send the examples: one without its reason teaches nothing that fits another case.
+    if missing:
+        # We put the gaps together into one text with "; ".join(), "; " between them: "example 1 has no why; example 2 has no answer".
+        missing_as_text = "; ".join(missing)
+
+        # We stop the run with SystemExit, and its message names the file (path.name, "invoices.md") and what is missing (an f-string).
+        raise SystemExit(f"{path.name} is not complete: {missing_as_text}")
 
     # We return the instruction as it was, an empty line, then the examples (an f-string).
+    #   f"..."    a text; each { } is filled with a value
+    #   {system}  the instruction, word for word
+    #   \n\n      two line breaks: an empty line between
+    #   {text}    the examples, without the notes for people
     return f"{system}\n\n{text}"
 
 

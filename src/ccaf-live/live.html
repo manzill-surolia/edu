@@ -166,6 +166,8 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .ln .no { flex: none; width: 52px; padding-right: 14px; text-align: right; color: var(--gutter); user-select: none; -webkit-user-select: none; }
 .ln .tx { flex: 1; min-width: 0; padding-right: 10px; white-space: pre; }
 .wrap .ln .tx { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: calc(var(--in) * 1ch); text-indent: calc(var(--in) * -1ch); }
+.wrap .ln .tx.bd { padding-left: calc(var(--col) * 1ch); text-indent: calc(var(--col) * -1ch); }
+@media (max-width: 900px) { .wrap .ln .tx.bd { padding-left: calc(var(--in) * 1ch + 4ch); text-indent: calc(var(--in) * -1ch - 4ch); } }
 .editor:not(.wrap) { width: max-content; min-width: 100%; }
 .empty { padding: 40px 24px; color: var(--soft); }
 /* As in the CCAF library's code blocks: code white, comments and explanations blue. The tokenizer still marks keywords,
@@ -188,7 +190,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .ph:hover, .ph.on { background: var(--clay-soft); text-decoration-color: var(--clay); }
 .step { display: block; margin: 0 -6px; padding: 0 6px; border-radius: 6px; color: inherit; text-decoration: none; }
 .step:hover { background: var(--hover); color: var(--ink); }
-.step.on { background: var(--active); color: var(--ink); }
+.step.on { background: var(--clay-soft); color: var(--ink); box-shadow: inset 3px 0 0 var(--clay); }
 .step ul { margin: 4px 0 0; padding: 0 0 0 16px; }
 /* Under the exam's text: how the project works, in four short parts. */
 .about { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
@@ -253,7 +255,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .prog > .wf { padding: 6px 10px 0; }
 .out { white-space: nowrap; }
 /* Walk-through: the explained lines are lit, the rest dimmed, the words in a bar under the code. */
-.ln.is-step { background: rgb(121 184 255 / .16); }
+.ln.is-step { background: rgb(121 184 255 / .3); box-shadow: inset 3px 0 0 #79b8ff; }
 .editor.wt-on .ln:not(.is-step) { opacity: .35; }
 .wt-bar { display: flex; align-items: flex-start; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--surface); font-size: 13.5px; flex: none; }
 .wt-bar .wt-count { flex: none; color: var(--clay-text); font-weight: 650; }
@@ -591,8 +593,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   }
   var lead = FOCUS
     ? '<p class="lead">Domain ' + DATA.brief.domain + ": " + esc(DATA.title) + " \u00b7 <b>" + DATA.brief.weight + "% of the exam.</b> " +
-      "Each line below is the exam guide's text: click it to see the code that does it, then press Run. " +
-      '<a class="out" ' + 'href="' + DATA.domainHref + '">The whole Domain ' + DATA.brief.domain + " project \u2197</a></p>"
+      "Each line below is the exam guide's text: click it to see the code that does it, then press Run.</p>"
     : DATA.kind === "domains"
     ? '<p class="lead"><b>' + DATA.brief.weight + "% of the exam.</b> " + DATA.brief.tasks + " task statements, one program each, in one project. Open a task, read what the exam guide asks of it, then press Run.</p>"
     : "";
@@ -622,9 +623,9 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     // Each bullet opens the code that shows it, as an exercise's steps do: a step of the task's program lights up.
     var bullets = function (xs, pg) { return '<ol class="points">' + xs.map(function (x) {
       if (!x.to) return "<li>" + esc(x.text) + "</li>";
-      var tip = (x.step ? "Step " + x.step + " in " : "Open ") + x.to + (x.why ? ": " + x.why : "");
-      return '<li><a class="step" ' + 'href="#/' + x.to + '"' + (x.step ? ' data-page="' + pg + '" data-step="' + x.step + '"' : "") +
-        (x.lines ? ' data-lines="' + x.lines.join("-") + '"' : "") +
+      var tip = (x.step ? "Step " + x.step + " in " : "Open ") + x.to, at = (x.step ? ' data-page="' + pg + '" data-step="' + x.step + '"' : "") +
+        (x.lines && !x.step ? ' data-lines="' + x.lines.join("-") + '"' : "");
+      return '<li><a class="step" ' + 'href="#/' + x.to + '"' + at +
         ' title="' + esc(tip).replace(/"/g, "&quot;") + '">' + esc(x.text) + ' <span class="to">' + (x.step ? "Step " + x.step + " \u00b7 " : "") +
         esc(x.to.split("/").pop()) + "</span></a></li>"; }).join("") + "</ol>"; };
     if (i < 0) {
@@ -633,7 +634,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       return;
     }
     var s = SECTIONS[i];
-    stmtEl.innerHTML = '<p class="stmt-k">From the exam guide \u00b7 program ' + link("ph", s.program, esc(s.program)) + "</p>" + (FOCUS ? "" : "<h2>" + esc(title(s)) + "</h2>") +
+    stmtEl.innerHTML = (FOCUS ? "" : "<h2>" + esc(title(s)) + "</h2>") +
       "<h3>Knowledge of:</h3>" + bullets(s.statement.knowledge, s.page) + "<h3>Skills in:</h3>" + bullets(s.statement.skills, s.page);
   }
   statement(FOCUS ? DATA.focus : -1);
@@ -760,7 +761,9 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     if (lines.length > 1 && lines[lines.length - 1] === "") lines.pop();
     // A wrapped line continues under its own text: its indent, plus the "- " or "# " in front of the words.
     var raw = text.replace(/\r\n/g, "\n").split("\n"), hang = function (l) { return Math.min(16, /^ *(?:(?:[-*]|\d+\.|#+|\/\/) )?/.exec(l)[0].length); };
-    return { html: lines.map(function (l, i) { return '<div class="ln"><span class="no">' + (i + 1) + '</span><span class="tx" style="--in:' + hang(raw[i]) + '">' + (l || " ") + "</span></div>"; }).join(""), count: lines.length };
+    // A row of a breakdown ("#   piece  what it is") continues under its second column (on a phone, a little further in).
+    var col = function (l) { var m = /^ *#(?:   \S.*?\S {2,}| {12,})(?=\S)/.exec(l); return m ? ";--col:" + Math.min(48, m[0].length) : ""; };
+    return { html: lines.map(function (l, i) { var c = col(raw[i]); return '<div class="ln"><span class="no">' + (i + 1) + '</span><span class="tx' + (c ? " bd" : "") + '" style="--in:' + hang(raw[i]) + c + '">' + (l || " ") + "</span></div>"; }).join(""), count: lines.length };
   }
   var langOf = function (p) { var e = ext(p.split("/").pop()); return e === "jsonl" ? "json" : e === "yaml" ? "yml" : e; };
 
@@ -1103,7 +1106,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   /* ---------- Start: the file in the address, else no file ---------- */
   // "← CCAF library" is the way back; a domain's and a scenario's pages link nowhere else (a scenario is one project).
   if (DATA.kind === "domains" || DATA.kind === "scenarios") $("#lib-link").hidden = true;
-  $("#lib-link").textContent = "CCAF library";
+  $("#lib-link").textContent = DATA.libraryLabel || "CCAF library";
   var fromHash = function () {
     if (/^#\//.test(location.hash)) return decodeURIComponent(location.hash.slice(2));
     var lec = FOCUS && (FOCUS.lectures || []).filter(function (l) { return "#" + l.id === location.hash; })[0];

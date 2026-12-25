@@ -21,11 +21,14 @@ from roles.team_tools import Work, plain, whole
 LOOK_UPS = ("retrieve_external_url", "retrieve_internal_document", "query_document_index")
 
 
-#   Good practice: When tools must run in a set order, enforce it in code that checks earlier results before each call runs; a prompt or a forced first call only makes it likely.
-
-#   Bad practice: Trusting the prompt to keep the order: in the run the researcher opens a page before record_event, and the writer tries to file with four figures unchecked.
-
-# We define must_wait(): it checks a call before its tool runs, and returns as text (-> str) why it must wait, or "" when it may go on.
+# must_wait(): checks a call before its tool runs: does it have to wait, and for what?
+#   def must_wait(...)  makes a function with this name
+#   work: Work          input: the report in work, with what the team has
+#                       recorded, opened and checked so far
+#   name: str           input: the name of the called tool, "file_report"
+#   args: dict          input: the call's input, {"text": "TA214 left ..."}
+#   -> str              returns why the call must wait, as text, or ""
+#                       when it may go on
 def must_wait(work: Work, name: str, args: dict) -> str:
     # Step 4:
 
@@ -37,12 +40,22 @@ def must_wait(work: Work, name: str, args: dict) -> str:
     if name == "file_report" and work.report_id:
         return f"{work.report_id} is filed already. Nothing is left to do"
 
-    # unchecked(work, text) lists every figure of the report that verify_fact hasn't found in its own line's source (`:=` keeps that list in left).
-    if name == "file_report" and (left := unchecked(work, args["text"])):
-        return f"not checked yet: {', '.join(left)}. Use verify_fact, with the source in the brackets of that line"
+    # If the call is not file_report, we return "" and its tool may run: only file_report waits for checked figures.
+    if name != "file_report":
+        return ""
 
-    # Nothing speaks against the call, so its tool may run.
-    return ""
+    # We ask unchecked() for the figures of the report's text (args["text"]) that verify_fact hasn't found in their own line's source.
+    left = unchecked(work, args["text"])
+
+    # If no figure is left (the list is empty), nothing speaks against the call, so we return "" and file_report may run.
+    if not left:
+        return ""
+
+    # We put the figures into one text with ", ".join(): "7 hours, 30 minutes, $565, $90".
+    figures = ", ".join(left)
+
+    # The report has to wait: we return the figures that aren't checked yet, and say how to check them with verify_fact.
+    return f"not checked yet: {figures}. Use verify_fact, with the source in the brackets of that line"
 
 
 def unchecked(work: Work, text: str) -> list[str]:

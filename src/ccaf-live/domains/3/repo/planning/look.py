@@ -19,6 +19,16 @@ IMPORTED = re.compile(r'\bfrom "([^"]+)"')
 SHARED_VALUE = re.compile(r"\bstate\.(\w+)(\s*(?:[-+]=|=(?!=)))?")  # the object that the payment checks share is called `state`
 EXPORTED = re.compile(r"^export (?:async )?function (\w+)", re.M)
 
+# Names for the types below, from the inside out.
+# The paths of some files, each one once: {"src/checkout/payment/card.ts"}
+Paths = set[str]
+
+# For one value: (the files that write it, the files that read it)
+WritersReaders = tuple[Paths, Paths]
+
+# Each shared value -> its two sets: {"cardOk": ({...}, {...})}
+SharedValues = dict[str, WritersReaders]
+
 
 def is_test(path: str) -> bool:
     return ".test." in path
@@ -64,9 +74,9 @@ def touched(ticket: dict, files: dict[str, str]) -> list[str]:
     return sorted(found)
 
 
-def shared_values(files: dict[str, str]) -> dict[str, tuple[set[str], set[str]]]:
+def shared_values(files: dict[str, str]) -> SharedValues:
     """{value: (the files that write it, the files that read it)}. `-=` does both."""
-    found: dict[str, tuple[set[str], set[str]]] = {}
+    found: SharedValues = {}
     for path, text in files.items():
         for name, writes in SHARED_VALUE.findall(code_of(text)):
             writers, readers = found.setdefault(name, (set(), set()))
@@ -86,29 +96,64 @@ def short(paths) -> str:
     return ", ".join(sorted(map(posixpath.basename, paths)))
 
 
-#   Good practice: check a change by reading the files it touched and the files that still read each shared value, not by the model's summary of what it did.
-
-#   Bad practice: starting a change that spans files with one file "for now": that file looks right, while files reading its old values break, and the type check can miss it.
-
-# We define loose_ends(): it compares the files before and after a change and gives each loose end it left as a line of text (-> list[str]).
+# loose_ends(): lists what a change left behind in the other files.
+#   def loose_ends(...)     makes a function with this name
+#   before: dict[str, str]  input: each file's path -> its text, before
+#   after: dict[str, str]   input: the same files after the change
+#   -> list[str]            returns a list of texts, one line per loose end
 def loose_ends(before: dict[str, str], after: dict[str, str]) -> list[str]:
     # Step 1:
 
-    # shared_values(before) gives, for each shared value, the files that wrote and read it before the change; found starts as an empty list.
-    old, found = shared_values(before), []
+    # We take the shared values as they were before the change, from shared_values(): each value -> the files that wrote it and the files that read it.
+    old = shared_values(before)
 
-    # We go through each shared value after the change, with the files that write it and the files that read it.
+    # We start found as an empty list: no loose end is found yet.
+    found = []
+
+    # We go through each shared value as it is after the change.
+    #   shared_values(after)  the same look at the files after the change
+    #   .items()              pairs: a value's name and its two sets
+    #   name                  the value's name: "cardOk"
+    #   (writers, readers)    takes the two sets apart: the files that write
+    #                         the value now, and the files that read it now
     for name, (writers, readers) in shared_values(after).items():
-        # A value that is still read, and that a file wrote before but doesn't any more (old writers minus writers, kept in gone with :=), is a loose end.
-        if readers and (gone := old.get(name, (set(), set()))[0] - writers):
+        # If no file reads the value now, nothing can break on it, so we go on (continue) to the next value.
+        if not readers:
+            continue
+
+        # We take the value's two sets from before the change with old.get(); a value that is new gets two empty sets.
+        #   old.get(name, (...))  the value's (writers, readers) before
+        #   (set(), set())        two empty sets, when it wasn't there
+        old_sets = old.get(name, (set(), set()))
+
+        # We take the first of the two sets ([0]): the files that wrote the value before.
+        old_writers = old_sets[0]
+
+        # gone is the set of files that wrote the value before and no longer write it (the - takes one set away from the other).
+        gone = old_writers - writers
+
+        # The mistake we look for: a value that is still read, and that a file no longer writes, is a loose end; we add a line about it to found.
+        #   short(readers)     the readers as one text: "postcode.ts"
+        #   found.append(...)  adds the line at the end of the list
+        if gone:
             found.append(f"{name} is still read in {short(readers)}, and {short(gone)} no longer writes it")
 
     # We go through every file after the change.
+    #   after.items()  pairs: a file's path and its text
+    #   path, text     takes each pair apart into two names
     for path, text in after.items():
-        # IMPORTED.findall() gives each name the file imports, in its code without comments (code_of).
+        # We go through each name that the file imports.
+        #   code_of(text)          the file's text without its comments
+        #   IMPORTED.findall(...)  every imported name: "./state"
         for name in IMPORTED.findall(code_of(text)):
-            # An import of a file that isn't there any more is a loose end too: imported_file(after, path, name) says where it leads.
-            if (target := imported_file(after, path, name)) and target not in after:
+            # imported_file() gives the path the name leads to, such as "src/checkout/payment/state.ts", or None for a package such as "moment".
+            target = imported_file(after, path, name)
+
+            # An import of a file that isn't there any more is a loose end too; a package (None) is never one.
+            #   target and ...       false for None: a package is skipped
+            #   target not in after  true when no file has that path
+            #   short([path])        the file's name without its folders
+            if target and target not in after:
                 found.append(f"{short([path])} imports {name}, and there is no such file")
 
     # We return the loose ends; an empty list means the change left none.

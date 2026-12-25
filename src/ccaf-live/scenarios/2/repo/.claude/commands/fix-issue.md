@@ -11,17 +11,9 @@
 #   that item 2 makes.
 description: Fix a GitHub issue, test first, on its own branch
 
-#   Good practice: list in allowed-tools only the exact commands a command needs, because it pre-approves them without asking and does not restrict any other tool.
-
-#   Bad practice: believing allowed-tools limits a command to the tools it lists, as older docs said: every other tool is still available, under your usual permission rules.
-
 # Step 6:
 
 allowed-tools: Bash(git switch -c fix-*)
-
-#   Good practice: when a command takes several words, give each its own place ($0, $1) and add an argument-hint, so the menu shows what to type and in which order.
-
-#   Bad practice: leaving the order of the words to memory: someone types the priority first, and the model uses "high" as the issue number.
 
 # Step 4:
 

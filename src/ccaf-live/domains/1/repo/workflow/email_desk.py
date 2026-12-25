@@ -67,33 +67,60 @@ class EmailDesk:
             store.review(case.claim_id, "paid, but the customer got no answer")
         return case
 
-    #   Good practice: collect every look-up of one request into one shared record, so you and the model can see where separate concerns overlap before anything is paid.
-
-    #   Bad practice: looking into each concern in a context of its own: each finding looks right alone, and the same work found under two concerns goes unnoticed.
-
-    # We define run_calls(): it runs the calls of one reply in their order and returns (-> list) their results; the gate has to know the result of one before it judges the next.
+    # run_calls(): runs the calls of one reply, in their order.
+    #   def run_calls(...)  makes a function with this name
+    #   self                the EmailDesk object it works on
+    #   case: EmailCase     input: the record of this email
+    #   call_tool           input: the function that runs one call; here
+    #                       the gate's call_tool
+    #   calls: list         input: the calls that the model asked for
+    #   -> list[dict]       returns their results, in the same order
     def run_calls(self, case: EmailCase, call_tool, calls: list) -> list[dict]:
         # Step 4:
 
-        # We run the calls one after the other with one_by_one(call_tool, calls).
+        # We run the calls one after the other with one_by_one(call_tool, calls): the gate has to know the result of one before it judges the next.
         results = one_by_one(call_tool, calls)
 
-        # We list the look-ups of this reply that worked: zip() pairs each call with its result (the brackets are a short for loop).
-        read = [c.name for c, r in zip(calls, results) if c.name in LOOK_UPS.values() and not r["isError"]]
+        # We start an empty list for the look-ups of this reply that worked, by name.
+        read = []
+
+        # We go through each call together with its result.
+        #   zip(calls, results)  pairs each call with its result
+        #   for c, r in ...      takes each pair apart: c and r
+        for c, r in zip(calls, results):
+            # If the call is a look-up tool and it worked, we keep its name: "read_damage".
+            #   c.name in LOOK_UPS.values()  true only for the look-up tools
+            #   not r["isError"]             true when it worked
+            if c.name in LOOK_UPS.values() and not r["isError"]:
+                read.append(c.name)
 
         # If any look-up worked, we log them and what each concern's look-up found to pay.
         if read:
-            # We log how many look-ups the reply had (`'s' * (n > 1)` adds the s only for more than one) and their names.
+            # We log how many look-ups the reply had, and their names.
+            #   len(read)              how many there are: 3
+            #   's' * (len(read) > 1)  adds "s" for more than one
+            #   ', '.join(read)        the names with ", " between them
             self.log(f"[4] one reply, {len(read)} look-up{'s' * (len(read) > 1)}: {', '.join(read)}")
 
-            # We go through the concerns, numbered from 1 by enumerate().
+            # We go through the concerns, numbered from 1.
+            #   enumerate(case.concerns, 1)  gives each concern a number
+            #   for n, concern in ...        two names: number and concern
             for n, concern in enumerate(case.concerns, 1):
                 # If this concern's look-up is among those read, we log what it found to pay.
+                #   concern["kind"]    the concern's kind: "damage"
+                #   LOOK_UPS.get(...)  its tool: "read_damage"
+                #   in read            true when it worked in this reply
                 if LOOK_UPS.get(concern["kind"]) in read:
-                    # We write each piece of open work from case.to_pay(n) with its amount in dollars.
+                    # Each piece of open work with its amount.
+                    #   case.to_pay(n).items()   pairs: "drying", 250.0
+                    #   for name, amount in ...  two names for a pair
+                    #   {amount:,.2f}            250.00; a comma from 1,000
+                    #   f"{name} ${...}"         the text "drying $250.00"
                     work = [f"{name} ${amount:,.2f}" for name, amount in case.to_pay(n).items()]
 
-                    # We log the concern's number, its kind and the work to pay, or 'nothing'.
+                    # We log the concern's number, its kind and the work to pay.
+                    #   ', '.join(work)  with ", " between the pieces
+                    #   or 'nothing'     when the list is empty
                     self.log(f"[4]   {n}. {concern['kind']}, to pay: {', '.join(work) or 'nothing'}")
 
         # We return the results, in the order of the calls.

@@ -27,6 +27,12 @@ RULE = re.compile(r"(\w+)(?:\((?:\./)?([^)]*)\))?")  # the tool, and the calls i
 READ_ONLY = {"Read", "Grep", "Glob"}  # never ask for a path in the project folder
 READ_ONLY_COMMANDS = {"ls", "cat", "head", "tail", "grep", "find", "wc"}  # some of Claude Code's built-in read-only set
 
+# What each tool call of a skill was told: ["Grep: runs without asking (read-only)"].
+Decisions = list[str]
+
+# One run of a skill: the messages it worked in, then its Decisions.
+SkillRun = tuple[list, Decisions]
+
 
 def permission(tool: str, call: str, skill: dict) -> str:
     """What happens when the skill's subagent asks for a tool.
@@ -51,42 +57,79 @@ def permission(tool: str, call: str, skill: dict) -> str:
     return "runs without asking (allowed-tools)" if on(skill.get("allowed-tools", "")) else "asks you first"
 
 
-# We define run_skill(): it runs the /impact skill on argument, with a fork or without, and returns (-> tuple) the messages it worked in and what each tool call was told.
-def run_skill(argument: str, conversation: list, script: list, files: dict[str, str], fork: bool = True) -> tuple[list, list[str]]:
+# run_skill(): runs the /impact skill on an argument, with a fork or
+# without, and gives back the messages it worked in and what each tool
+# call was told.
+#   def run_skill(...)     makes a function with this name; main()
+#                          runs it twice, with a fork and without
+#   argument: str          input: what is typed after /impact, "moment"
+#   conversation: list     input: your conversation so far; the run
+#                          adds to it
+#   script: list           input: the scripted replies of the subagent
+#   files: dict[str, str]  input: a copy of the project's files in
+#                          memory, path -> text
+#   fork: bool = True      input: run in a fork; True when left out
+#   -> SkillRun            returns the messages and the decisions:
+#                          ([memory, task, ...], ["Grep: runs ..."])
+def run_skill(argument: str, conversation: list, script: list, files: dict[str, str], fork: bool = True) -> SkillRun:
     # read_frontmatter(SKILL) splits SKILL.md into its settings (skill) and its text (body).
     skill, body = read_frontmatter(SKILL)
 
     # decisions starts empty and collects what each tool call was told.
     decisions = []
 
-    #   Good practice: write a forked skill as a complete brief (what to find, where, what to reply), because its subagent never sees your conversation.
-
-    #   Bad practice: a forked skill that says 'check the file we just discussed': the subagent has no idea which file, so it guesses or searches blindly.
-
     # Step 2:
 
     # The skill's text becomes the task message, with $ARGUMENTS replaced by what was typed after /impact (argument).
     task = {"role": "user", "content": body.replace("$ARGUMENTS", argument)}
 
-    # memory_at_launch("carla") gives the project's CLAUDE.md, which a fork still gets, joined into one message; the rules that always load would come too, left out here.
-    memory = {"role": "user", "content": "\n".join(t for _, _, t in memory_at_launch("carla"))}
+    # memory_at_launch("carla") gives the CLAUDE.md files loaded at launch: the project's one, which a fork still gets; the rules that always load would come too, left out here.
+    launch_files = memory_at_launch("carla")
 
-    # With a fork the subagent works in a new list of two messages, memory and task; without one it works in the conversation itself (an if … else).
-    work = [memory, task] if fork else conversation
+    # memory_texts starts empty; it will hold the text of each of those files.
+    memory_texts = []
+
+    # We go through the files; each is a level, a path and a text, and we need only the text.
+    for _, _, text in launch_files:
+        # We add the file's text to memory_texts.
+        memory_texts.append(text)
+
+    # We join the texts into one message, one under another ("\n".join).
+    memory = {"role": "user", "content": "\n".join(memory_texts)}
+
+    # With a fork the subagent works in a new list of two messages, memory and task.
+    if fork:
+        work = [memory, task]
+    else:
+        # Without one it works in the conversation itself.
+        work = conversation
 
     # Without a fork we append the skill's text to your own conversation, and all its searches and reads follow it there.
     if not fork:
         conversation.append(task)
 
-    # We define use_tool(): it handles each tool call the subagent makes and returns the tool's text and whether it went wrong (-> tuple[str, bool]).
+    # use_tool(): handles each tool call the subagent makes.
+    #   def use_tool(...)    makes a function with this name; agent_loop()
+    #                        calls it for each tool call
+    #   name: str            input: the tool's name, "Grep"
+    #   args: dict           input: the call's input,
+    #                        {"file_path": "src/lib/nights.ts"}
+    #   -> tuple[str, bool]  returns the tool's text and True when it
+    #                        went wrong
     def use_tool(name: str, args: dict) -> tuple[str, bool]:
-        # permission() says what happens to this call; args.get("file_path", "") gives its file, or "" when the call has none.
-        verdict = permission(name, args.get("file_path", ""), skill)
+        # args.get("file_path", "") gives the call's file, or "" when the call has none.
+        file_path = args.get("file_path", "")
+
+        # permission() says what happens to this call.
+        verdict = permission(name, file_path, skill)
 
         # We record the tool's name and its verdict in decisions.
         decisions.append(f"{name}: {verdict}")
 
         # If the verdict does not start with "runs without asking", the tool does not run: we return why, with True for went wrong.
+        #   f"{name} did not run: ..."  why, as text: "Edit did not run:
+        #                               blocked."
+        #   , True                      the second value: it went wrong
         if not verdict.startswith("runs without asking"):
             return f"{name} did not run: {verdict}.", True
 
@@ -98,13 +141,11 @@ def run_skill(argument: str, conversation: list, script: list, files: dict[str, 
 
     # With a fork, only the command and the answer go back to your conversation.
     if fork:
-        #   Good practice: run search-heavy work in a fork or a subagent and ask for a short reply, so only the answer enters your conversation and the model's context stays clear.
-
-        #   Bad practice: running a big search in the main conversation: every result and file it reads stays in context, crowds out what matters and brings compaction sooner.
-
         # Step 3:
 
         # We add two messages to your conversation with +=: the command you typed (/impact and the argument) and the subagent's answer; nothing it read comes along.
+        #   f"/impact {argument}"  the command: "/impact moment"
+        #   answer                 the subagent's closing answer
         conversation += [{"role": "user", "content": f"/impact {argument}"}, {"role": "user", "content": answer}]
 
     # We return the messages the skill worked in, and the decisions.
@@ -123,7 +164,11 @@ def size(messages: list) -> int:
     return sum(part(m["content"]) if isinstance(m["content"], str) else sum(map(part, m["content"])) for m in messages)
 
 
-# We define main(): it runs the scripted check of the /impact skill, prints each step with its note, then the PASS or FAIL lines.
+# main(): runs the scripted check of the /impact skill, prints each step
+# with its note, then the PASS or FAIL lines.
+#   def main()  makes a function with this name; it runs when the file
+#               is run: python -m checks.skill_isolation
+#   -> None     returns nothing: it prints
 def main() -> None:
     # We import the scripted replies and texts from demo.impact_replies; only main() needs them.
     from demo.impact_replies import ANSWER, ARGUMENT, EARLIER, SCRIPT
@@ -148,14 +193,30 @@ def main() -> None:
 
     # We ask permission() about each call in turn.
     for tool, call in calls:
-        # We write the start of the line, such as "[1] Read src/lib/nights.ts:", and ask permission(tool, call, skill) for its verdict.
-        line, verdict = f"[1] {tool} {call}".rstrip() + ":", permission(tool, call, skill)
+        # We write the start of the line, such as "[1] Read src/lib/nights.ts:"; rstrip() takes off the space left when call is "".
+        line = f"[1] {tool} {call}".rstrip() + ":"
 
-        # We print line and verdict on one line if they fit in under 60 characters (the terminal is about 60 wide), else the verdict goes on the next line.
-        say(f"{line} {verdict}" if len(line + verdict) < 60 else f"{line}\n      {verdict}")
+        # We ask permission(tool, call, skill) for its verdict.
+        verdict = permission(tool, call, skill)
 
-    # We make two copies of the earlier conversation with list(), one for the run with a fork and one without, and read the app's files with project_files().
-    main_chat, inline_chat, files = list(EARLIER), list(EARLIER), project_files()
+        # If line and verdict fit in under 60 characters (the terminal is about 60 wide), they go on one line.
+        if len(line + verdict) < 60:
+            shown = f"{line} {verdict}"
+        else:
+            # If not, the verdict goes on the next line.
+            shown = f"{line}\n      {verdict}"
+
+        # We print it with say().
+        say(shown)
+
+    # We make a copy of the earlier conversation with list(), for the run with a fork.
+    main_chat = list(EARLIER)
+
+    # We make a second copy, for the run without a fork.
+    inline_chat = list(EARLIER)
+
+    # project_files() reads the app's files into memory.
+    files = project_files()
 
     # run_skill() runs /impact in a fork, adding to main_chat, and gives back the fork's messages and its decisions.
     work, decisions = run_skill(ARGUMENT, main_chat, SCRIPT, files)
@@ -163,28 +224,42 @@ def main() -> None:
     # We print that the fork starts with the project memory and SKILL.md, and how many earlier messages stay out.
     say(f"[2] fork starts with project memory and SKILL.md\n      {len(EARLIER)} earlier messages stay out")
 
-    # We print each different decision once, one per line (dict.fromkeys() drops repeats and keeps the order).
-    say("[2] " + "\n[2] ".join(dict.fromkeys(decisions)))
+    # dict.fromkeys() makes a dict of the decisions, which drops repeats and keeps the order.
+    different = dict.fromkeys(decisions)
 
-    # We print how many lines and characters the answer that comes back has.
-    say(f"[3] comes back in this scripted run:\n      {len(ANSWER.splitlines())} lines, {len(ANSWER)} characters")
+    # We join them, so each goes on a line of its own after "[2] ".
+    joined = "\n[2] ".join(different)
 
-    #   Good practice: fork a skill only when its work is bulky (searches, many files read) and needs nothing from your chat; /context shows what a run adds to your conversation.
+    # We print each different decision once, one per line.
+    say("[2] " + joined)
 
-    #   Bad practice: adding context: fork to every skill: a forked skill can't see your conversation, so a quick skill that needs what you just said loses it.
+    # splitlines() cuts the answer that comes back into its lines.
+    answer_lines = ANSWER.splitlines()
+
+    # We count them with len().
+    answer_line_count = len(answer_lines)
+
+    # We print how many lines and characters the answer has.
+    say(f"[3] comes back in this scripted run:\n      {answer_line_count} lines, {len(ANSWER)} characters")
 
     # Step 4:
 
     # run_skill(..., fork=False) runs the same skill again without a fork, in inline_chat.
     run_skill(ARGUMENT, inline_chat, SCRIPT, files, fork=False)
 
-    # size(messages) counts the characters a model would read; taking off size(EARLIER) leaves what each run added.
-    forked, inline = size(main_chat) - size(EARLIER), size(inline_chat) - size(EARLIER)
+    # size(messages) counts the characters a model would read; taking off size(EARLIER) leaves what the run with a fork added.
+    forked = size(main_chat) - size(EARLIER)
+
+    # The same for the run without a fork.
+    inline = size(inline_chat) - size(EARLIER)
 
     # We print both numbers; they are from this scripted run: they show what the fork keeps out, not how a real session would search.
     say(f"[4] added to the main conversation in this scripted run:\n      with fork {forked} characters, without {inline}")
 
     # check() prints PASS or FAIL: SKILL.md is in the project and its context is "fork".
+    #   SKILL.is_file()          True when SKILL.md is there
+    #   and                      both sides must be true
+    #   skill["context"] == ...  True when its context is "fork"
     check("the skill is in the project, so the team shares it", SKILL.is_file() and skill["context"] == "fork")
 
     # We check that the earlier conversation's "Ben is on holiday" is nowhere in the fork's messages (work).
@@ -194,9 +269,15 @@ def main() -> None:
     check("the main conversation got only the command and answer", len(main_chat) == len(EARLIER) + 2)
 
     # We check that the file text "import moment" reached the conversation of the run without a fork, but not the main one.
+    #   str(main_chat)    the conversation with a fork, as one text
+    #   and               both sides must be true
+    #   str(inline_chat)  the conversation without a fork, as one text
     check("no file content reached the main conversation", "import moment" not in str(main_chat) and "import moment" in str(inline_chat))
 
     # We check that the Edit was blocked and that the copy of the files still equals what project_files() reads.
+    #   "Edit: blocked" in decisions  True when that decision is there
+    #   and                           both sides must be true
+    #   files == project_files()      True when the copy equals the files
     check("the edit was blocked and no file changed", "Edit: blocked" in decisions and files == project_files())
 
 

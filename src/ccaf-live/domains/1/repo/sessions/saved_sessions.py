@@ -40,15 +40,22 @@ class SavedSessions:
     def __init__(self) -> None:
         self.texts: dict[str, str] = {}
 
-    #   Good practice: save a long task's full message history together with the version of each document it read, so you can tell later which of its results have gone stale.
-
-    #   Bad practice: saving only the messages: when a document is replaced, nothing shows that the conversation still works from its old numbers.
-
-    # We define save(): it stores the whole session (its messages, the versions it read and its findings) as one JSON text under its name.
+    # save(): stores a whole session as one JSON text, under its name.
+    #   def save(...)     makes a function with this name
+    #   self              the SavedSessions object it works on
+    #   session: Session  input: the session, with its messages, the
+    #                     versions it read and its findings
+    #   -> None           returns nothing: the text is kept in self.texts
     def save(self, session: Session) -> None:
         # Step 1:
 
-        # We turn the session's fields (vars) into JSON text with json.dumps and keep it in self.texts under its name; default=as_data turns each block of a reply into plain data.
+        # We keep the session as JSON text in self.texts, under its name.
+        #   self.texts[...] = ...  stores the text under a key
+        #   session.name           the key: the session's name, "cl-313"
+        #   vars(session)          the session's fields, as one dict
+        #   json.dumps(...)        writes that dict as JSON text
+        #   default=as_data        as_data() makes plain data of what JSON
+        #                          can't write: a block of a reply
         self.texts[session.name] = json.dumps(vars(session), default=as_data)
 
     def load(self, name: str) -> Session:
@@ -61,19 +68,24 @@ class SavedSessions:
         """This name, or one with a number behind it when there is such a session already: a new one never replaces it."""
         return next(n for n in (name, *(f"{name}-{i}" for i in range(2, len(self.texts) + 3))) if n not in self.texts)
 
-    #   Good practice: fork a session (--fork-session, or fork_session in the Agent SDK) to compare options, so each branch starts from the same work and neither sees the other.
-
-    #   Bad practice: working out two options one after the other in one conversation: the second borrows from the first, as the third old version gave replacing the repair's 30 days.
-
-    # We define fork(): it copies a saved session under a new name (-> Session); sessions/long_claim.py calls it once for each way to settle. In Claude Code: claude --resume cl-313 --fork-session.
+    # fork(): copies a saved session under a new name, like --fork-session.
+    #   def fork(...)  makes a function with this name
+    #   self           the SavedSessions object it works on
+    #   name: str      input: the saved session to copy, "cl-313-fresh"
+    #   new_name: str  input: the copy's name, "cl-313-fresh-repair"
+    #   -> Session     returns the copy; sessions/long_claim.py works out
+    #                  one way to settle in each
     def fork(self, name: str, new_name: str) -> Session:
         # Step 6:
 
         # We load a new copy of the saved session with load(name).
         branch = self.load(name)
 
-        # free_name(new_name) gives the fork a name that no session has yet, and parent records where it came from.
-        branch.name, branch.parent = self.free_name(new_name), name
+        # We give the copy a name of its own with free_name(new_name): new_name, with a number behind it when a session has that name already, so a fork never replaces a saved session.
+        branch.name = self.free_name(new_name)
+
+        # We note where the copy came from: branch.parent gets the name of the saved session it was forked from.
+        branch.parent = name
 
         # save(session) stores the fork as a session of its own, which can be resumed by its name.
         self.save(branch)

@@ -38,40 +38,63 @@ class LongCase:
         self.facts = CaseFacts(log)
         self.tools: list[dict] = []  # picked with the first message, then the same
         self.messages: list[dict] = []
-        self.last_request = ""  # what Claude was sent with the newest message, as text
+        self.last_request = ""  # what the model was sent with the newest message, as text
 
     def use_tool(self, name: str, args: dict) -> dict:
         result = call_tool(name, args)
         self.facts.after_tool(name, args, result)
         return trim(name, result)
 
-    # We define send(): it sends one message of the customer, with the facts block, and returns the answer as text (-> str).
+    # send(): sends one message of the customer, with the facts block.
+    #   def send(...)  makes a function with this name
+    #   self           the LongCase object it works on
+    #   message: str   input: the customer's words
+    #   -> str         returns the answer, as text
     def send(self, message: str) -> str:
-        # Only our code writes a facts block, so re.sub() turns any "case_facts" the customer typed into "case facts" (IGNORECASE: in any letter case).
+        # Only our code writes a facts block, so any "case_facts" that the customer typed becomes "case facts".
+        #   re.sub(A, B, message)  a copy of message, every A turned into B
+        #   flags=re.IGNORECASE    in any letter case: "CASE_FACTS" too
         message = re.sub("case_facts", "case facts", message, flags=re.IGNORECASE)
-
-        #   Good practice: send a fresh block of key facts, written by code, with every user message, right above their words, where the model reads a long request best.
-
-        #   Bad practice: stating the facts once, early, and hoping the model keeps them: in a long history they get buried, and a later answer can blur amounts or dates.
 
         # Step 4:
 
         # The request is two text blocks: first the facts block from self.facts.block(), then the customer's words.
+        #   [{...}, {...}]      a list of two dicts, in this order
+        #   "type": "text"      says that the block is text
+        #   self.facts.block()  the facts as text, written fresh by code
+        #   "text": message     the customer's words
         request = [{"type": "text", "text": self.facts.block()}, {"type": "text", "text": message}]
 
         # The tools are picked once, with the first message (while self.tools is still empty), by fit_tools() of Step 8.
         if not self.tools:
-            # We build the conversation as it will be sent: the earlier messages (`*` lays the list out) and this request as a user message.
+            # The conversation as it will be sent, so that fit_tools() can measure it.
+            #   [*self.messages, {...}]  a new list, built from two parts
+            #   *self.messages           the earlier messages, one by one
+            #   {"role": "user", ...}    this request, as the user's message
             first = [*self.messages, {"role": "user", "content": request}]
 
             # fit_tools(client, job, system, messages, log) picks the support job's tools for that conversation, and we keep them in self.tools.
             self.tools = fit_tools(self.client, "support", SUPPORT, first, self.log)
 
-        # run_agent(..., history=self.messages) sends the whole earlier conversation, then this message with its block; call_tool=self.use_tool runs each tool.
+        # run_agent() is the loop: it sends the whole earlier conversation, then this message with its block.
+        #   self.client              the connection to the model
+        #   request                  the facts block and the message
+        #   system=SUPPORT           the instructions for the support desk
+        #   tools=self.tools         the tools picked above
+        #   call_tool=self.use_tool  our function that runs a tool (no ()
+        #                            behind it: we pass it on, not call it)
+        #   history=self.messages    the whole earlier conversation
         run = run_agent(self.client, request, system=SUPPORT, tools=self.tools, call_tool=self.use_tool, history=self.messages)
 
-        # We keep in self.last_request, as one text (as_text()), what the model was sent last: every message but its answer if the run finished ([:-1] leaves out the last one), else all.
-        self.last_request = as_text(run.messages[:-1] if run.finished else run.messages)
+        # If the run finished, its last message is the answer, so what the model was sent is every message but that one (run.messages[:-1]).
+        if run.finished:
+            sent_last = run.messages[:-1]
+        else:
+            # If the run broke off, it has no answer at the end, so we keep all of its messages (run.messages).
+            sent_last = run.messages
+
+        # as_text() writes those messages as one text, and we keep it in self.last_request.
+        self.last_request = as_text(sent_last)
 
         # Only a finished run becomes the history; the facts of a run that broke off are kept all the same, in self.facts.
         if run.finished:
@@ -80,11 +103,10 @@ class LongCase:
         # We return the run's answer text.
         return run.answer
 
-    #   Good practice: start a new conversation from facts checked again at the source, not from a recap of yesterday's talk, since yesterday's words may no longer be true.
-
-    #   Bad practice: carrying the old history, or a summary of it, into a new day: it keeps growing, and still says D-503 is open after it was paid back.
-
-    # We define next_day(): it goes on with a new conversation and returns what has changed at the bank meanwhile, as a list of texts.
+    # next_day(): goes on with a new conversation, from facts read again.
+    #   def next_day(self)  a function whose only input is the object
+    #   -> list[str]        returns what has changed at the bank meanwhile:
+    #                       ["D-503 is now paid back"]
     def next_day(self) -> list[str]:
         # Step 5:
 

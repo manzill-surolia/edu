@@ -16,12 +16,14 @@ from descriptions.lookups import call_tool, fail, ok, read_result
 
 TEXT = {"type": "string"}
 
-#   Good practice: Write each tool's description as the model's only manual, because it picks a tool by its name, description and input fields alone, never by its code.
-
-#   Bad practice: One short sentence per tool, as OLD_TOOLS has: tools that all say "document" look alike, and the model picks one that returns no figure for the question.
-
 # Step 1:
 
+# OLD_TOOLS: the six tools as they were, one short sentence each.
+#   OLD_TOOLS = [{...}, ...]  a list of six dicts, one for each tool
+#   "name"                    the name that the model calls the tool by
+#   "description"             the one sentence that says what it does
+#   "input_schema"            the input's fields
+#   schema(content=TEXT)      one field, content, which takes any text
 OLD_TOOLS = [
     # analyze_content and extract_coverage_terms both work on documents and take any text: neither sentence says which gives figures, or what goes in.
     {"name": "analyze_content", "description": "Analyzes document content and returns findings", "input_schema": schema(content=TEXT)},
@@ -34,6 +36,8 @@ OLD_TOOLS = [
 ]
 
 # The old name -> the name it has now. The other two kept theirs.
+#   RENAMED = {...}                       a dict: a key leads to a value
+#   "fetch_url": "retrieve_external_url"  the old name, then the new one
 RENAMED = {"analyze_content": "analyze_document", "fetch_url": "retrieve_external_url",
            "load_document": "retrieve_internal_document", "search_documents": "query_document_index"}
 
