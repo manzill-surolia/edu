@@ -32,10 +32,6 @@ def load_shop() -> dict[str, str]:
     return {f.relative_to(PROJECT).as_posix(): f.read_text(encoding="utf-8") for f in files}
 
 
-#   Good practice: before you choose how to work with the model on a request, measure how many files it touches; a short title can hide a change to most of the code.
-
-#   Bad practice: judging the size from the title: 'migrate to Fastify' sounds like one job, and the model starts editing a 47-file change directly.
-
 # affected(): finds every file of the shop that Express touches, and what kind of file it is.
 #   def affected(...)     makes a function with this name; check_plan(),
 #                         size_of() and session/migrate.py run it

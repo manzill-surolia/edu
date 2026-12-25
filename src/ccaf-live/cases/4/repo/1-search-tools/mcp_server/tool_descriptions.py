@@ -22,10 +22,6 @@ def definitions(words: dict[str, str]) -> list[dict]:
             for name, text in words.items()]
 
 
-#   Good practice: Write each tool description so it alone tells the model when to pick that tool, because the model chooses a tool by reading its name and description.
-
-#   Bad practice: One-line descriptions like these (BEFORE) let all three tools fit one question, so the model may pick a text search for a question about uses.
-
 # Step 1:
 
 # We build BEFORE with definitions(), one line per tool: search_codebase's "Searches for symbols" also fits uses, grep_files never warns it matches comments, find_references never says it is for uses.
@@ -34,10 +30,6 @@ BEFORE = definitions({
     TEXT: "Greps for text patterns in files",
     USED: "Finds references to a symbol",
 })
-
-#   Good practice: Give each tool its purpose, input, output, examples and limits, and say when to use another tool instead, so only one tool fits each question.
-
-#   Bad practice: Descriptions that never say when another tool is better leave the tools overlapping, and the model has to guess between them.
 
 # Step 3:
 

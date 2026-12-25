@@ -66,10 +66,6 @@ def doubts(form: dict, record: object) -> list[str]:
     return found
 
 
-#   Good practice: try the model's code on real data too, and add each wrong result as a new test case, so every later version is checked against it.
-
-#   Bad practice: trusting the code because the few examples pass: real input such as 31/02/2010 was never tested, and the same bug can come back in a later version.
-
 # import_forms(): runs the function over the club's real forms and sorts each person into "clean", "ask again" or "wrong".
 #   def import_forms(...)  makes a function with this name; main() in
 #                          refine/loop.py calls it: BEFORE, then AFTER

@@ -45,10 +45,6 @@ def find_commands(home: Path) -> list[dict]:
     return found
 
 
-#   Good practice: add disable-model-invocation: true to any command or skill whose effects can't be undone, so only a person can start it.
-
-#   Bad practice: leaving a release command open to the model: when a request matches its description, the model may start it and push a tag that can't be taken back.
-
 # who_starts(): reads one command or skill and says who may start it.
 #   def who_starts(...)  makes a function with this name; main() runs it
 #                        for each command and skill
@@ -68,10 +64,6 @@ def who_starts(command: dict) -> str:
     # Otherwise the model may start it too, when a request matches its description, so we return the text that says you or the model may start it.
     return "you or Claude"
 
-
-#   Good practice: give a personal variant of a team skill its own name, so typing the team's name always runs the team's version, the same one your teammates get.
-
-#   Bad practice: copying a team skill into ~/.claude/skills/ under the same name: your old copy runs instead, without the team's later fixes, and you won't notice.
 
 # hidden_by_personal(): lists the team's commands and skills that one person's own copies hide.
 #   def hidden_by_personal(...)  makes a function with this name; main()

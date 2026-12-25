@@ -64,10 +64,6 @@ def called(record: dict) -> str:
     return f'"{(record["kind_detail"] or "").strip() or "a kind without a name"}"'
 
 
-#   Good practice: have the model copy printed values as they are and check in code that they agree, because a schema checks each value's type, never that values fit together.
-
-#   Bad practice: trusting a record because it passed the strict schema: a total that isn't the sum of its lines is still a valid number, and it gets paid.
-
 # with_sum(): adds the sum of a record's lines to it, worked out in code.
 #   def with_sum(...)  makes a function with this name
 #   record: dict       input: one record, as the model wrote it

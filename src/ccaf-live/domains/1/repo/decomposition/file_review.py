@@ -125,10 +125,6 @@ class FileReview:
         self.facts: Facts = []
         self.calls = 0
 
-    #   Good practice: review many documents one per call, with the same instructions each time, so the last document gets as much of the model's attention as the first.
-
-    #   Bad practice: sending all seven documents in one prompt, the old way: missing labour hours were questioned on the first invoice and let through on two later ones.
-
     # one_document(): checks one document in a call of its own.
     #   def one_document(...)  makes a function with this name
     #   self                   the FileReview object it works on
@@ -205,10 +201,6 @@ class FileReview:
         #   asked or 'no points'  'no points' when asked is empty
         self.log(f"[2] {name}: {len(facts)} fact{'s' * (len(facts) != 1)}, {asked or 'no points'}")
 
-    #   Good practice: do the joining between chained calls in code, and pass the next call only the facts where documents overlap, so it works from a small, exact input.
-
-    #   Bad practice: asking the model to collect and match up all the facts as well: a mechanical join becomes a guess, and the next call gets everything, not just the overlaps.
-
     # links(): finds the subjects that two or more documents mention.
     #   def links(self)  a function whose only input is the object
     #   -> LinkedFacts   returns a dict: each subject -> its facts
@@ -245,10 +237,6 @@ class FileReview:
 
         # We return the map of linked facts.
         return linked
-
-    #   Good practice: give the cross-check call only the linked facts, not the points found so far, so it looks for itself instead of anchoring on earlier findings.
-
-    #   Bad practice: showing the integration pass the earlier points: it tends to look where the others already looked, and misses mismatches between documents.
 
     # across(): one call that compares the documents with each other.
     #   def across(...)      makes a function with this name

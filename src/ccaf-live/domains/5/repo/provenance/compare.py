@@ -43,10 +43,6 @@ def origins(findings: list[Finding]) -> set[str]:
     return found
 
 
-#   Good practice: when sources disagree, keep every figure with its source and date, and let code use the dates to tell a conflict from a change; never let the model pick or average.
-
-#   Bad practice: asking the model for one answer: it may take the newest or average 3.1% and 2.4%, and the reader never learns that the sources disagree.
-
 # part_of(): picks the part of the report in which a question belongs.
 #   def part_of(...)         makes a function with this name
 #   findings: list[Finding]  input: the findings of one question, in a list

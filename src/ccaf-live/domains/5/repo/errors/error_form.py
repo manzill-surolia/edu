@@ -79,10 +79,6 @@ def error(category: str, tool: str, args: dict, raw_error: str, attempts: int = 
             "attempts": attempts, "raw_error": one_line(raw_error)[:200], "partial_results": [*partial_results], "alternatives": instead}
 
 
-#   Good practice: make your tool tell "the source did not answer" apart from "it answered: nothing found", because the model can only report what the tool result says.
-
-#   Bad practice: returning an empty list on a timeout: the model then reports "no results" for a source that never answered, and nobody tries again.
-
 # after_tool(): decides what the model gets from one call to a source.
 #   def after_tool(...)  makes a function with this name
 #   name: str            input: the tool's name, "search_rates"

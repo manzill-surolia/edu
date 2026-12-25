@@ -28,10 +28,6 @@ class WriteGuard:
     def target(self, event: dict) -> Path:
         return (self.root / event["tool_input"]["file_path"]).resolve()
 
-    #   Good practice: enforce a rule the agent must never break with a PreToolUse hook, because it runs before every matching tool call, while a rule in the prompt can still be missed.
-
-    #   Bad practice: writing "never change existing files" only in the prompt: the model usually follows it, but nothing stops the one call that doesn't.
-
     # before_tool(): the PreToolUse hook; it lets a write go on, or refuses it before it runs.
     #   def before_tool(...)  makes a method with this name; guarded() in
     #                         agent/boilerplate.py ties it to Write|Edit,
@@ -70,10 +66,6 @@ class WriteGuard:
         if allowed:
             return {}
 
-        #   Good practice: give every hook refusal a reason and an allowed next step; the model reads the reason as the tool's result and can change course.
-
-        #   Bad practice: refusing with a bare "not allowed": the model learns only that this call failed, and may try another way to make the same change.
-
         # Step 3:
 
         # reason says why the write is refused and what to do instead: give the change as a snippet in the answer.
@@ -92,10 +84,6 @@ class WriteGuard:
         #   "permissionDecisionReason": reason  the words the model reads
         return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                        "permissionDecisionReason": reason}}
-
-    #   Good practice: check every file the agent writes with code in a PostToolUse hook, because a prompt asking for good code is followed most of the time, not every time.
-
-    #   Bad practice: trusting the prompt alone: the model copies the old modules' habits too, like labels.py's import of shop.compat, and nothing catches it.
 
     # after_tool(): the PostToolUse hook; it checks the file the tool just wrote.
     #   def after_tool(...)  makes a method with this name; guarded() in
@@ -126,10 +114,6 @@ class WriteGuard:
         # If nothing was found, we return an empty dict: nothing to add.
         if not found:
             return {}
-
-        #   Good practice: send the exact problems back with the tool result from a PostToolUse hook, so the model fixes them on its next turn; the hook runs after the write and can't undo it.
-
-        #   Bad practice: only logging the problems for a person to read: the model never sees them, so it ends the run believing the file is fine.
 
         # Step 5:
 

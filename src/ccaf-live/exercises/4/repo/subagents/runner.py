@@ -55,10 +55,6 @@ def run_subagent(client, name: str, brief: str, run_tool=tools.run_tool, **extra
         # We return the results, all sent back in one message.
         return results
 
-    #   Good practice: start each subagent with a complete brief, its own system prompt and only its tools, because it sees none of the coordinator's conversation.
-
-    #   Bad practice: a brief that assumes the subagent knows the question or the other agents' results: it starts with nothing else, so it guesses or searches the wrong thing.
-
     # Step 3:
 
     # talk() starts a new conversation: the agent's own prompt, only its tools (looked up in tools.TOOLS), and the brief as the one first message; extra goes to the API.

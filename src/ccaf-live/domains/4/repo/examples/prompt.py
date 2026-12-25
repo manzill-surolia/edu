@@ -57,10 +57,6 @@ def gaps(text: str) -> list[str]:
     return found
 
 
-#   Good practice: put few-shot examples in <example> tags after an unchanged instruction, and the real input on its own, so the model never takes a sample's values for today's.
-
-#   Bad practice: rewriting the instruction while adding examples: if the results change, nobody can tell whether the words or the examples did it.
-
 # with_examples(): builds the system prompt for one kind of work: the instruction, then the examples.
 #   def with_examples(...)  makes a function with this name
 #   system: str             input: the instruction, such as INVOICE_TASK

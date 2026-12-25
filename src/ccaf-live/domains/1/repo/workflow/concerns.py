@@ -62,10 +62,6 @@ class EmailCase:
         return {line["work"]: line["amount"] for line in found.get("to_pay", [])}
 
 
-#   Good practice: split a multi-part request into a numbered list in a call of its own first, with a fixed JSON schema, so code can see which part nobody has handled yet.
-
-#   Bad practice: handling a multi-part email in one pass: the model easily drops a part, as the second old version never looked up the account and missed the double premium.
-
 # split(): lists the concerns of an email, in a call of its own.
 #   def split(...)   makes a function with this name
 #   client           the connection to the model
@@ -154,10 +150,6 @@ def combine(case: EmailCase, findings: list[dict]) -> dict:
     if silent:
         raise ValueError(f"The finding for concern {', '.join(silent)} says nothing. A person may have to decide from it.")
 
-    #   Good practice: combine all findings into one plan before acting, check it in code for work listed twice, and take the amounts from the records, not from the model's text.
-
-    #   Bad practice: paying concern by concern, as the second old version did: the same drying work was paid twice, $870 instead of $620.
-
     # Step 5:
 
     # We start an empty dict: each piece of work -> the concerns it stands under.
@@ -222,10 +214,6 @@ def combine(case: EmailCase, findings: list[dict]) -> dict:
     return {"total": total, "lines": lines, "why_a_person": why_a_person(case, total),
             "findings": [f["finding"] for f in sorted(findings, key=lambda f: f["concern"])]}
 
-
-#   Good practice: check limits in code on the total of the whole plan, not on each payment, and hand the case to a person, with the reason, when it is over.
-
-#   Bad practice: checking the limit payment by payment: two payments under the limit each pass, and together they go over it with nobody asked.
 
 # why_a_person(): the reason why this desk can't decide alone.
 #   def why_a_person(...)  makes a function with this name

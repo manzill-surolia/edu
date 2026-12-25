@@ -118,10 +118,6 @@ class Session:
         # We keep the project's rules in self.rules, so use() can look for the path rules later.
         self.rules = setup.rules
 
-        #   Good practice: Keep CLAUDE.md to what every session needs, because Claude Code loads all of it when the session starts, before the model opens any file.
-
-        #   Bad practice: One CLAUDE.md with every area's test conventions puts the API and database rules into a session about a React button.
-
         # Step 1:
 
         # self.context starts as a dict that holds the whole CLAUDE.md, which loads at the start of every session.
@@ -150,10 +146,6 @@ class Session:
     def use(self, tool: str, path: str) -> list[str]:
         # We find the path rules whose patterns match this file with rules_for().
         found = rules_for(path, self.rules)
-
-        #   Good practice: Let the file's path choose which conventions load, with paths in a rule's frontmatter, instead of asking the model to work out the area itself.
-
-        #   Bad practice: Writing "for model tests, use the database set" in CLAUDE.md leaves the model to infer the area from the file name, and it can pick the wrong set.
 
         # Step 4:
 

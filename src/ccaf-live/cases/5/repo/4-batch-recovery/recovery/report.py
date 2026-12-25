@@ -13,10 +13,6 @@ from recovery.night import Night
 from recovery.request import custom_id
 
 
-#   Good practice: Report success per real work item, not per request, and list what is still open with its reason, so a missing result is never taken for a finished one.
-
-#   Bad practice: Counting succeeded requests counts chunks and cut-off answers as done, so a pull request with a missing test file looks finished.
-
 # report(): sums up the night per pull request: the numbers, and what is still open with its reason.
 #   def report(...)  makes a function with this name; main() in
 #                    recovery/run.py and ci/job.py call it

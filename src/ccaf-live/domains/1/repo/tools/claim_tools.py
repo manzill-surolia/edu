@@ -33,10 +33,6 @@ TOOLS = [
                     "shop, amount and date. Use it first: every other tool needs something it returns.",
      "input_schema": schema(claim_id=CLAIM_ID)},
 
-    #   Good practice: write in each tool's description when to use it, when to skip it and what its answer means, because the model chooses the next tool from those words.
-
-    #   Bad practice: hard-coding the order of tools, like fixed_order's read, check, pay: no step can react to an answer, so it pays a claim whose policy isn't on file.
-
     # Step 6:
 
     {"name": "check_policy",

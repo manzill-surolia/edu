@@ -71,10 +71,6 @@ def judge(finding: dict, labels: list[dict]) -> dict | None:
     return bug or next((label for label in here if not label["bug"]), None)
 
 
-#   Good practice: Grade the model's reviews against what people decided on past pull requests, and count the missed bugs next to the false positives.
-
-#   Bad practice: Counting only "fewer comments" as success can hide a review that now also misses real bugs.
-
 # score(): compares the findings of each review with the labels and adds them all up in one Score.
 #   def score(...)              makes a function with this name; main()
 #                               below calls it
@@ -375,10 +371,6 @@ def main() -> None:
 
     # We say that sentence too.
     say(f"[7] AFTER:  {in_words(after_score)}")
-
-    #   Good practice: After each prompt change, read every false positive that is left, write or reword the rule it needs, and measure again.
-
-    #   Bad practice: Calling the prompt finished after one good comparison: the false positives left, like a safe ORDER BY read as SQL injection, keep coming back.
 
     # Step 8:
 

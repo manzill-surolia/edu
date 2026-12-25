@@ -35,10 +35,6 @@ class Checked:
     retries: int = 0
 
 
-#   Good practice: send the original input, the model's failed answer and the exact errors in a retry, and ask it to keep what the source really says.
-
-#   Bad practice: retrying with the document alone, or the errors alone: the model can't see what it got wrong, or may change a number just to make the sum fit.
-
 # retry_prompt(): writes the text of a retry, for the model to read again.
 #   def retry_prompt(...)  makes a function with this name;
 #                          extract_checked() below runs it
@@ -93,10 +89,6 @@ def extract_checked(client, document: str, tools: list[dict] | None = None, reco
 
     # We try the whole path; when a reply gives no usable record, extract() raises NoRecord and the except part at the end runs.
     try:
-        #   Good practice: treat output that fits the schema as unchecked: tool use and strict schemas guarantee the shape, not that the values are right.
-
-        #   Bad practice: accepting a record because it fits the schema: a wrong total is still a number in a number field, and it goes straight through.
-
         # Step 1:
 
         # We keep the record the batch brought, or else extract one with with_examples(document) and the tools.
@@ -122,10 +114,6 @@ def extract_checked(client, document: str, tools: list[dict] | None = None, reco
             # We log each gap under step [3].
             for gap in missing:
                 log(f"[3]   {gap}")
-
-            #   Good practice: stop retrying when no fixable error is left, the same errors come back or a set limit is reached, and hand the rest to a person.
-
-            #   Bad practice: retrying until the checks pass: a document whose own sum is wrong never passes, and every retry costs another call for the same errors.
 
             # Step 5:
 

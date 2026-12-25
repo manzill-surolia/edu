@@ -31,10 +31,6 @@ BEFORE = [
     },
 ]
 
-#   Good practice: Write each tool's description with its purpose, input, result, an example request and the similar tool to use instead, because the description is what the model chooses by.
-
-#   Bad practice: Hoping the tool names explain the rest of a short description: for a question about one order, the model can pick the long, expensive list instead.
-
 # Step 2:
 
 # AFTER has BEFORE's names and inputs with new descriptions: lookup_order is ONE order with its tracking number, the history MANY orders without it, and each names the other tool for the other case.

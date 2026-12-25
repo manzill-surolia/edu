@@ -32,10 +32,6 @@ class Answer:
     delegated: int  # how many Agent calls it made
 
 
-#   Good practice: write every fact a subagent needs, such as a budget or a deadline, into the prompt you give it, because a subagent sees only that prompt, not the coordinator's chat.
-
-#   Bad practice: assuming a subagent heard the user's chat with the coordinator: it researches without the budget, and its findings may not fit the user's limits.
-
 # delegate(): runs the subagent of one Agent call and gives back its tool result; a subagent that stops early gives a failed result, and the other calls still run.
 #   def delegate(...)  makes a function with this name; run_coordinator()
 #                      below and coordinator/decompose.py call it
@@ -89,10 +85,6 @@ def run_coordinator(client, request: str, *, system: str, tool: dict, run_calls=
     if not run_calls:
         run_calls = lambda calls: [delegate(client, call, log) for call in calls]
 
-    #   Good practice: give a coordinator only the Agent tool when its job is to delegate, so the one way it can gather evidence is through the subagents it starts.
-
-    #   Bad practice: giving the coordinator a search tool as well, "to save time": it can answer from one quick search of its own, and the team you built goes unused.
-
     # Step 1:
 
     # We start the messages list with one user message: the request.
@@ -136,10 +128,6 @@ def run_coordinator(client, request: str, *, system: str, tool: dict, run_calls=
 
         # We add this round's number of calls to delegated.
         delegated += len(calls)
-
-    #   Good practice: count the subagent calls in code and warn when an answer came with none; never take a confident answer as proof that any research was done.
-
-    #   Bad practice: accepting the coordinator's final text without checking that it started any subagent: an answer from memory then passes as research.
 
     # Step 6:
 

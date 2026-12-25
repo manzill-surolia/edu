@@ -84,10 +84,6 @@ def after(client, brief: Brief, log=quiet) -> Outcome:
     # We log how many fields the format has (its "properties") and how many of them are "required".
     log(f"[1] one format for all: {len(finding['properties'])} fields, {len(finding['required'])} of them required")
 
-    #   Good practice: build each subagent's prompt from a template that code fills in with the topic, its scope and the fields to return, so no subagent is sent off missing a detail.
-
-    #   Bad practice: writing "research the trial domain" and assuming the subagent knows the topic and format: it can't see the coordinator's conversation, so it guesses both.
-
     # Step 2:
 
     # files.sections() reads prompts/coordinator_subagent_context.md and cuts it at its ## headings: one prompt template per subagent.
@@ -186,10 +182,6 @@ def merge(client, brief: Brief, found: list[dict], out: Outcome, log) -> Outcome
 
         # We return out as it is, without claims.
         return out
-
-    #   Good practice: give synthesis the findings with short ids and have it cite only the ids; let code put the urls and dates back, so the model never retypes a source.
-
-    #   Bad practice: handing synthesis summaries to rewrite: it merges them into claims of its own, and a writer that has to retype urls and dates can drop or invent them.
 
     # Step 5:
 

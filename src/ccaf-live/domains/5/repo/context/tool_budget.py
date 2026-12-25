@@ -38,10 +38,6 @@ def count_tokens(client, **request) -> tuple[int, bool]:
     return counter(model=MODEL, **request).input_tokens, True
 
 
-#   Good practice: give each job only the tools it needs, because every tool definition is sent with every request and takes context, used or not.
-
-#   Bad practice: giving every job the full list of tools: the unused definitions take room in every request, and the model has more wrong tools to choose from.
-
 # fit_tools(): measures what the tool definitions take of a request, logs it, and returns only the job's tools.
 #   def fit_tools(...)    makes a function with this name
 #   client                input: the connection to the model

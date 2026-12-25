@@ -44,10 +44,6 @@ class Manifest:
             self.tasks.append({"id": f"T{len(self.tasks) + 1}", **task, "status": "open"})
         self.save()
 
-    #   Good practice: write a task's results to disk before you mark it done, so a crash between the two can never leave a finished task with nothing saved.
-
-    #   Bad practice: marking the task done first: if the process dies before its findings are written, the next run skips the task and those findings are gone.
-
     # finish(): saves a task's findings to a file of their own first, and only then marks the task done.
     #   def finish(...)       makes a method with this name;
     #                         do_open_tasks() in coordinator/pipeline.py

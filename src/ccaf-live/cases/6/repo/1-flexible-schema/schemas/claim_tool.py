@@ -14,10 +14,6 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 TOOL_NAME = "extract_claim"
 
-#   Good practice: require only the fields every document really has, and offer an "unclear" value for what can be read two ways, so the model never has to force a value to fit.
-
-#   Bad practice: requiring every field and one strict format, as RIGID_TOOL does: valid claims are rejected, and a form with no date gets a made-up one so the record passes.
-
 # Step 1:
 
 # RIGID_TOOL, the old schema: all four fields required, none may be null, no "unclear" value, and "format": "date" lets only an ISO date such as 2024-01-15 through (01/15/2024 is refused).
@@ -44,10 +40,6 @@ DATE_OR_NULL = {"anyOf": [{"type": "string", "format": "date"}, {"type": "null"}
 
 # CONFIDENCE_OR_NULL: the enum certain, probable, unclear, with null again as the 2nd branch of an anyOf.
 CONFIDENCE_OR_NULL = {"anyOf": [{"type": "string", "enum": ["certain", "probable", "unclear"]}, {"type": "null"}]}
-
-#   Good practice: allow null for any field the source may lack, and ask the model to copy the raw text beside each converted value, so code can check the conversion.
-
-#   Bad practice: asking only for the converted value: when it is wrong nothing shows what the form printed, and a field the form lacks gets a likely value instead of null.
 
 # Step 2:
 

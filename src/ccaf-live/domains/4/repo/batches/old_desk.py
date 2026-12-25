@@ -36,10 +36,6 @@ def send_everything(client, pr: str, documents: list[str]) -> Everything:
     return Everything([pr, *documents], batch, came, again)
 
 
-#   Good practice: match every batch result to its request by custom_id, never by position, because a batch returns results in any order.
-
-#   Bad practice: pairing results with requests in the order they came, as by_position does: records end up on the wrong documents, and no error warns you.
-
 # by_position(): gives each name the result that came at its place. WRONG: results come back in any order.
 #   def by_position(...)  makes a function with this name
 #   names: list[str]      input: what was sent, in the order it was sent

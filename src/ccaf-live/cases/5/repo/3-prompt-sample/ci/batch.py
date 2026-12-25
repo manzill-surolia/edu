@@ -35,10 +35,6 @@ Problems = list[Problem]
 Round = dict[int, Problems]
 
 
-#   Good practice: Send the batch with the exact prompt text that passed the sample, and a custom_id of its own on each request, as results come back in any order.
-
-#   Bad practice: Editing the standards between the sample and the batch: the batch then sends a prompt nobody tested, and the sample's result says nothing about it.
-
 # batch_requests(): builds the batch, one request per pull request, each with a custom_id of its own.
 #   def batch_requests(...)  makes a function with this name; submit()
 #                            here and main() in refine/loop.py run it
@@ -54,10 +50,6 @@ def batch_requests(pulls: list[Pull], text: str) -> list[dict]:
     #   request_for(pull, text)    the request: model, system prompt, diff
     return [{"custom_id": f"pr-{pull.number}", "params": request_for(pull, text)} for pull in pulls]
 
-
-#   Good practice: Refine a prompt on a few direct requests before sending a big batch: a gap in the prompt is repeated in every request of the batch.
-
-#   Bad practice: Iterating on the full batch pays for all 200 requests each round and can wait up to 24 hours per round for the results.
 
 # cost(): compares, as text, the cost of refining on the sample with the cost of refining on full batches.
 #   def cost(...)        makes a function with this name; main() in

@@ -42,10 +42,6 @@ FIRST_MODEL = os.environ.get("CLAUDE_FIRST_MODEL") or "claude-haiku-5-5"  # smal
 NO_FORCING = ("claude-opus-5-6", "claude-opus-5-5", "claude-sonnet-5-6", "claude-sonnet-5-5", "claude-fable-5-2",
               "claude-fable-5-1", "claude-mythos-5-2", "claude-mythos-5-1")  # a 400 error for "any" and for a named tool
 
-#   Good practice: give each document type its own tool with a clear description, let the model choose, and check that exactly one tool call came back before reading it.
-
-#   Bad practice: assuming tool_choice "auto" always brings a tool call: the model may answer in words instead, and the document gets no record unless you ask again.
-
 # Step 5:
 
 # TOOL_CHOICE: the tool_choice that tool_request() puts in each request.
@@ -66,10 +62,6 @@ def tool_request(document: str, tools: list[dict], ask: str = ASK) -> dict:
     return {"model": MODEL, "max_tokens": 16000, "system": SYSTEM, "tools": tools, "tool_choice": TOOL_CHOICE,
             "messages": [{"role": "user", "content": f"<document>\n{text_of(document)}\n</document>\n\n{ask}"}]}
 
-
-#   Good practice: read a record only from a finished tool_use block (stop_reason "tool_use"), and treat any other stop as "no record", so a cut-off reply is never filed.
-
-#   Bad practice: cutting JSON out of the reply text, or reading a call after max_tokens or a refusal: a half-written or missing record is filed as real data.
 
 # read_call(): takes the one finished tool call out of a reply.
 #   def read_call(...)  makes a function with this name
@@ -116,10 +108,6 @@ def record_of(client, document: str, tools: list[dict]) -> Recorded:
             break
     raise NoRecord(why)
 
-
-#   Good practice: when one extraction must come first, send only that tool and force it with tool_choice where the model allows, then pick the next tool from its answer.
-
-#   Bad practice: forcing a tool (tool_choice "any" or a named tool) together with manual extended thinking (a thinking budget): the API returns an error, so no record comes.
 
 # choice_for(): picks the tool_choice for a model and the tools it gets.
 #   def choice_for(...)  makes a function with this name

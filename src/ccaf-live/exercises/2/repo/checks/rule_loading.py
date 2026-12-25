@@ -66,10 +66,6 @@ def matches(pattern: str, file: str) -> bool:
         # No option fits, so we return False.
         return False
 
-    #   Good practice: write a rule's paths with **/ to follow a file type anywhere (such as **/*.test.*), so the model gets the rule wherever such a file lives.
-
-    #   Bad practice: writing paths from memory and never testing them: a glob that misses a folder fails silently, and the model works on those files without the rule.
-
     # Step 2:
 
     # If the pattern has no "/", we put "**/" in front of it, so a bare name such as *.md matches in any folder.
@@ -152,10 +148,6 @@ def run_session(actions: SessionCalls, rules: dict = RULES, log=print) -> list[s
 
     # We go through the session's tool calls one by one: the tool's name and the file it works on.
     for tool, file in actions:
-        #   Good practice: let the model change files with its own Read and Edit tools, not sed or other shell commands, so the rules scoped to those files load first.
-
-        #   Bad practice: asking the model to 'just run a sed over the API files': no API rule loads, so the change can break conventions the model was never shown.
-
         # Step 3:
 
         # new starts empty: a tool other than Read, Edit or Write, such as sed in Bash, loads no rule.
@@ -189,10 +181,6 @@ def run_session(actions: SessionCalls, rules: dict = RULES, log=print) -> list[s
     # We return the rules in context at the end, in the order they arrived.
     return context
 
-
-#   Good practice: test rule globs with files that must get no rule as well as files that must, because a glob that is too wide fills the model's context silently.
-
-#   Bad practice: checking only the files a rule should match: a too-wide glob would load the API rule during work on the booking form, and nobody would notice.
 
 # Step 4:
 

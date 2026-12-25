@@ -33,10 +33,6 @@ def quiet(line: str) -> None:
     """The default log: say nothing."""
 
 
-#   Good practice: start each subagent as a new conversation whose first message is its task, because the API keeps no memory: a subagent knows only the messages you send it.
-
-#   Bad practice: expecting a subagent to remember earlier calls or share memory with other subagents: each one knows only the messages in its own request.
-
 # run_subagent(): runs one subagent in a conversation of its own and returns only its last message: data when output is a JSON format, else text.
 #   def run_subagent(...)  makes a function with this name; delegate() in
 #                          coordinator/loop.py and the pipeline run it
@@ -76,10 +72,6 @@ def run_subagent(client, who: Subagent, prompt: str, output: dict | None = None,
 
     # We go round at most MAX_ROUNDS times (`_` because the round number isn't used).
     for _ in range(MAX_ROUNDS):
-        #   Good practice: give each subagent its own loop, system prompt and tools, so the pages it reads stay in its own context and don't fill the coordinator's.
-
-        #   Bad practice: running every search in the coordinator's own conversation: all the pages pile up in its context, and each request grows and costs more.
-
         # Step 4:
 
         # We send the request with this subagent's own messages to the model with client.messages.create().
@@ -123,10 +115,6 @@ def run_subagent(client, who: Subagent, prompt: str, output: dict | None = None,
         # Any stop_reason other than "end_turn" (such as max_tokens or refusal) means no answer, so we raise AgentStopped with it.
         if response.stop_reason != "end_turn":
             raise AgentStopped(response.stop_reason)
-
-        #   Good practice: return only a subagent's final answer to the coordinator, so what it read on the way doesn't fill the coordinator's context.
-
-        #   Bad practice: passing the subagent's whole conversation up: the coordinator pays for every page it read in each later request, and must dig the answer out.
 
         # Step 5:
 

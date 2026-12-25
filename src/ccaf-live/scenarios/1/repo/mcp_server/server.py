@@ -24,10 +24,6 @@ from mcp_server.errors import fail, ok
 from mcp_server.schemas import SCHEMAS, TOOLS
 
 
-#   Good practice: check tool inputs in code before touching the backend, and answer a bad one with the right format, so the model can correct the call instead of guessing.
-
-#   Bad practice: passing a malformed id straight to the backend, or replying only "invalid input": the model can't tell what to fix, so it repeats or guesses.
-
 # input_problem(): checks a call's input before the backend is touched, and says what is wrong with it.
 #   def input_problem(...)  makes a function with this name; call_tool()
 #                           runs it before each call, and so do
@@ -74,10 +70,6 @@ def input_problem(name: str, args: dict) -> str | None:
     # We return None: the call is well formed and may go on to the backend.
     return None
 
-
-#   Good practice: return "nothing found" as a normal result (an empty list, isError false), so the model asks the user for other details instead of retrying.
-
-#   Bad practice: marking an empty search as an error: the model treats it as a failure and may retry a search that will keep finding nothing.
 
 # get_customer(): finds customers by email, or by name when there is no email, and says how they were found.
 #   def get_customer(...)  makes a function with this name; call_tool() runs
@@ -132,10 +124,6 @@ def call_tool(name: str, args: dict) -> dict:
     # If there is a problem, we return it as a validation error that no retry fixes (fail() with False).
     if problem:
         return fail("validation", False, problem)
-
-    #   Good practice: label each tool error with its kind and whether a retry can help, so the model knows whether to retry, fix the call or explain it to the user.
-
-    #   Bad practice: a bare "Operation failed" for every error: the model can't tell a timeout from a broken rule, so it retries what can't work or gives up too soon.
 
     # Step 4:
 
@@ -288,10 +276,6 @@ def main() -> None:
         else:
             # Otherwise we print ok and the result's data, written as JSON by json.dumps().
             print(f"      ok: {json.dumps(data)}")
-
-    #   Good practice: send a tool failure back to the model as a tool result with isError true and the reason, so the model can decide what to do next.
-
-    #   Bad practice: letting the exception crash the agent, or returning the error as a normal result: the agent stops, or the model takes the error text for real data.
 
     # traced(): runs call_tool() and prints the kind of result each call got, for the [6] lines.
     #   def traced(...)  makes a function inside main(); run_agent() below

@@ -60,10 +60,6 @@ def decision_for(pr: str, finding: dict) -> dict | None:
     return problem or next((d for d in here if not d["problem"]), None)
 
 
-#   Good practice: before changing a review prompt, score its comments against your team's own decisions, counting false positives and missed problems.
-
-#   Bad practice: judging a new prompt by fewer comments: it can look better only because it now misses real problems too.
-
 # score(): counts the findings of reviews against the team's decisions.
 #   def score(...)    makes a function with this name
 #   reviews: Reviews  input: each pull request -> its findings

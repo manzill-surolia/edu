@@ -25,10 +25,6 @@ def cost_a_day(in_batches: int) -> float:
     return each * (CLAIMS_A_DAY - in_batches) + each * BATCH_PRICE * in_batches
 
 
-#   Good practice: price each plan beside its waiting time before you choose, because the Message Batches API halves the cost, but a batch can take up to 24 hours to finish.
-
-#   Bad practice: choosing the cheapest plan on price alone: all in batches saves the most on paper, and the cost moves to reviewers who wait a day for their claims.
-
 # plans(): prices the three plans, each beside when a reviewer gets a same-day claim back.
 #   def plans(...)  makes a function with this name; main() in
 #                   routing/day.py and the tests call it

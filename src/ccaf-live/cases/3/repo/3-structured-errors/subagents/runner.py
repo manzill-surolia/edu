@@ -143,10 +143,6 @@ def run_subagent(client, section: str, task: str, log=quiet) -> HandOver:
         # After an empty reply, we ask the subagent to go on and write down what the documents say.
         messages.append({"role": "user", "content": "Please go on: write down what the documents say."})
 
-    #   Good practice: build a subagent's hand-over in code from its recorded tool calls, so a timeout or a partial result can't fall out of the model's own summary.
-
-    #   Bad practice: passing on only the subagent's final text: the model may leave out the timeout or call a failed search "nothing found", and the gap is hidden.
-
     # Step 3:
 
     # hand_over() builds the HandOver in code from the recorded searches, the text, the stop_reason and wrong_call.

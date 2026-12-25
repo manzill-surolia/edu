@@ -21,10 +21,6 @@ from review.sources import FIRST_PUSH, as_text, python_files
 from runner.claude_cli import SOURCE, load_prompt, load_schema, note
 
 
-#   Good practice: Give the model the existing tests and fixtures when you ask for new tests, because it only knows what is in its context and can't skip tests it never saw.
-
-#   Bad practice: Asking for tests with only the code: the model is likely to suggest tests you already have, and someone has to spot and delete the repeats by hand.
-
 # suggest_tests(): in one headless claude -p run, asks for new tests for one file, showing the tests the shop already has.
 #   def suggest_tests(...)  makes a function with this name;
 #                           show_suggestions() runs it
@@ -61,10 +57,6 @@ def existing_names() -> set[str]:
     code = "\n".join((FIRST_PUSH / file).read_text(encoding="utf-8") for file in python_files(FIRST_PUSH, "tests"))
     return {n.name for n in ast.walk(ast.parse(code)) if isinstance(n, ast.FunctionDef)}
 
-
-#   Good practice: Check the model's generated tests in code before a person reads them: valid Python, a name not already used, and at least one assert or pytest.raises.
-
-#   Bad practice: Passing every suggested test straight to people: one that asserts nothing always passes, so it looks like coverage and proves nothing.
 
 # why_reject(): checks one suggested test in code, and returns the reason to reject it, or None to keep it.
 #   def why_reject(...)  makes a function with this name;

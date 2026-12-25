@@ -45,10 +45,6 @@ def waits_for_a_word(client, question: str, log=quiet) -> Exploration:
         # We note the reply's text in run.answer, which words(response) joins from its text blocks; stop_reason is never read.
         run.answer = words(response)
 
-        #   Good practice: End an agent loop on stop_reason, never on words in the model's text, because a reply can say "Summary" and still ask for tools.
-
-        #   Bad practice: Stopping when "summary" appears (waits_for_a_word) skips the calls of that reply and returns half a trace as the answer.
-
         # Step 1:
 
         # The mistake: if the text holds the word "summary" (lower() makes it lower case first), the loop stops here, whatever stop_reason says.
@@ -70,10 +66,6 @@ def waits_for_a_word(client, question: str, log=quiet) -> Exploration:
 
             # We return the run as if it were done.
             return run
-
-        #   Good practice: Read stop_reason on every reply: "end_turn" means the model has finished, so return its answer instead of asking it to go on.
-
-        #   Bad practice: Sending "Continue." after a finished answer, as the old loop does, makes the model repeat its searches with small changes until the cap is hit.
 
         # Step 2:
 

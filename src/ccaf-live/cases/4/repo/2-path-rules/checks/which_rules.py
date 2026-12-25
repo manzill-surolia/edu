@@ -52,10 +52,6 @@ def write_a_new_test(setup: Setup, file: str, create_first: bool) -> WritingCont
     # We start a new session with this setup (Session): only CLAUDE.md and the rules without paths are in context.
     session = Session(setup)
 
-    #   Good practice: Get a path rule into context before the model writes what it governs: have your slash command create the file first, then fill it, so the rule arrives in time.
-
-    #   Bad practice: Writing a new test file in one go (create_first=False here): its rule arrives with that Write, after the tests are already written.
-
     # Step 5:
 
     # If create_first is True, the first call is a Write that only creates the file, so session.use() brings its path rule in before the tests are written.
@@ -137,10 +133,6 @@ def main() -> None:
     #   {len(text):>4}  its length, right-aligned in 4 places: " 469"
     for area, text in old_sets.items():
         print(f"      {area:<9}{len(text):>4} characters")
-
-    #   Good practice: Load only the conventions that apply to the file at hand, so the model never has to choose between rule sets that contradict each other.
-
-    #   Bad practice: With "Mock the models" and "Never mock a model" both in context, the model has to guess from the file name which one applies, and can guess wrong.
 
     # Step 2:
 
@@ -288,10 +280,6 @@ def main() -> None:
 
         # We print the areas, or NO RULE when nothing came in (`or` takes the second text when the first is empty).
         say(f"[6] {file} -> {found or 'NO RULE'}")
-
-    #   Good practice: Measure what each setup puts in the model's context: every loaded line costs tokens in each request and is one more instruction the model may misapply.
-
-    #   Bad practice: Keeping every area's rules in CLAUDE.md pays for them in every session, even one that touches no test at all.
 
     # Step 7:
 

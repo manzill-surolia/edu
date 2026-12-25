@@ -14,10 +14,6 @@ WORST_CASE = COLLECT_HOURS + BATCH_LIMIT
 MAX_WINDOW = SLA_HOURS - BATCH_LIMIT  # collect for longer than this, and a slow batch misses the SLA
 
 
-#   Good practice: use the Message Batches API, at half price, when up to 24 hours fits your deadline, and send urgent or late work through the Messages API.
-
-#   Bad practice: sending a late retry as another batch: it can take up to 24 hours again, so the documents miss the deadline you promised.
-
 # retry_route(): picks the route for a retry from the hours left.
 #   def retry_route(...)  makes a function with this name; process() in
 #                         batch/pipeline.py and main() run it

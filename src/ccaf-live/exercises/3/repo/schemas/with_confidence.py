@@ -10,10 +10,6 @@ from schemas.study_record import FIELDS, SCHEMA, TOOL
 
 SCORED = ("study_type", "published", "sample_size", "funder")
 
-#   Good practice: ask for a confidence score per field inside the same tool call, so a person checks only the doubtful values; calibrate the scores on labelled data first.
-
-#   Bad practice: one score for the whole record: one doubtful month sends every field to a person, and values that were plain to read get checked again.
-
 # Step 1:
 
 # CONFIDENCE asks for a number from 0 to 1 for each field in SCORED, all required; its description says the score is for the value or the null, so a field the model left empty is scored as well.

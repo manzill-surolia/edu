@@ -56,10 +56,6 @@ class LongCase:
         #   flags=re.IGNORECASE    in any letter case: "CASE_FACTS" too
         message = re.sub("case_facts", "case facts", message, flags=re.IGNORECASE)
 
-        #   Good practice: send a fresh block of key facts, written by code, with every user message, right above their words, where the model reads a long request best.
-
-        #   Bad practice: stating the facts once, early, and hoping the model keeps them: in a long history they get buried, and a later answer can blur amounts or dates.
-
         # Step 4:
 
         # The request is two text blocks: first the facts block from self.facts.block(), then the customer's words.
@@ -106,10 +102,6 @@ class LongCase:
 
         # We return the run's answer text.
         return run.answer
-
-    #   Good practice: start a new conversation from facts checked again at the source, not from a recap of yesterday's talk, since yesterday's words may no longer be true.
-
-    #   Bad practice: carrying the old history, or a summary of it, into a new day: it keeps growing, and still says D-503 is open after it was paid back.
 
     # next_day(): goes on with a new conversation, from facts read again.
     #   def next_day(self)  a function whose only input is the object

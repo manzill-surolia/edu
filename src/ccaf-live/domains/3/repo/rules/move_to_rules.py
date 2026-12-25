@@ -72,10 +72,6 @@ def move(repo: dict[str, str], part: str, rule: str, paths: list[str]) -> dict[s
     return repo | {CLAUDE_MD: repo[CLAUDE_MD].replace("\n" + part, ""), rule: f"---\npaths:\n{front}---\n{part}"}
 
 
-#   Good practice: move one part of CLAUDE.md into a rule with paths: at a time, then check which files load it, so a wrong pattern shows before the model misses a standard.
-
-#   Bad practice: moving every part at once: when a pattern such as src/api/*.py misses subfolders, nobody can tell which rule left which files without their standards.
-
 # move_and_check(): moves one part of CLAUDE.md into a rule, and checks it.
 #   def move_and_check(...)  makes a function with this name
 #   repo: dict[str, str]     input: the set-up, each file's name -> its text
@@ -117,10 +113,6 @@ def load_together(repo: dict[str, str], files: list[str]) -> RulesThatMeet:
             meet.setdefault(rules, []).append(path)
     return meet
 
-
-#   Good practice: count, for a sample file, how many loaded standards are meant for it, so you can see that path-scoped rules keep the model's context to what applies.
-
-#   Bad practice: judging a set-up only by whether the standards load: one long CLAUDE.md gives every file all of them, here 18 for a Terraform file that needs 6.
 
 # carries(): counts the team's standards that one file has in context.
 #   def carries(...)      makes a function with this name

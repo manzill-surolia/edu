@@ -58,10 +58,6 @@ class Conversation:
         if not self.send_facts or block == self.sent_block:
             return []
 
-        #   Good practice: Send a facts block written by code with every request, in the newest user turn, outside any recapped history, so the model always sees the exact values.
-
-        #   Bad practice: Leaving the facts in old messages or trusting the recap to carry them: once the history is condensed, the values are gone from what the model reads.
-
         # Step 3:
 
         # We remember this block in self.sent_block, so the same block is not sent again while nothing changes.

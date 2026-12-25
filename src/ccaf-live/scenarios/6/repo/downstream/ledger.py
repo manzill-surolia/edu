@@ -15,10 +15,6 @@ class Ledger:
     def __init__(self):
         self.entries: dict[tuple, dict] = {}
 
-    #   Good practice: make every post safe to repeat: key it on the sender and the document number (an id beats a name the model may spell two ways), and skip keys already posted.
-
-    #   Bad practice: posting each record as it arrives, with no key to check: a bill the supplier sends again, or a job that runs twice, gets paid twice.
-
     # post(): posts one record to the ledger, at most once per key, and says what it did.
     #   def post(...)  makes a function with this name; review/routing.py
     #                  calls it as self.ledger.post(done.record)

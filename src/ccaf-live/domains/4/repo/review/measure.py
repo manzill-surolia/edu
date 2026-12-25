@@ -53,10 +53,6 @@ def limit(rows: list[Rows], target: float, enough: int = ENOUGH) -> float | None
     return None
 
 
-#   Good practice: measure how often the model's confidence is right on answers a person has checked, per document kind and per field, before letting any value skip review.
-
-#   Bad practice: trusting one overall accuracy figure, or one 0.80 limit everywhere: a rare kind, like scans, can be wrong half the time behind a good average.
-
 # limits(): turns the counts into a rule: a limit for each kind and field.
 #   def limits(...)     makes a function with this name
 #   values: KindCounts  input: each kind of document -> its fields ->
@@ -106,10 +102,6 @@ def as_share(confidence: object) -> float:
     fits = isinstance(confidence, (int, float)) and not isinstance(confidence, bool) and 0 <= confidence <= 1
     return float(confidence) if fits else 0.0
 
-
-#   Good practice: keep a person checking a small sample of the values the model now handles alone, and stop automating a field as soon as its errors jump.
-
-#   Bad practice: stopping all checks once a field looks safe: a new supplier, form or model can break it, and the model's confidence stays high while it is wrong.
 
 # alarms(): finds the kinds and fields whose errors jumped this month.
 #   def alarms(...)   makes a function with this name

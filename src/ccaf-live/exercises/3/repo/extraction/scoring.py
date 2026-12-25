@@ -22,10 +22,6 @@ def same(field: str, value, label) -> bool:
     return str(value).casefold().removeprefix("the ") == str(label).casefold()
 
 
-#   Good practice: score the model's output field by field against answers a person wrote, beside each document's layout, so you see which field and format fail.
-
-#   Bad practice: one pass or fail per document: it says something broke, not which field the next example or prompt change has to fix.
-
 # wrong_fields(): the fields where a record differs from the person's label.
 #   def wrong_fields(...)    makes a function with this name;
 #                            correct_fields() in few_shot.py and the

@@ -24,10 +24,6 @@ def ask(document: str) -> str:
     return f"<document>\n{document}\n</document>\n\nCall record_study once with what this document states."
 
 
-#   Good practice: force the call with tool_choice "any" or a named tool when you always need structured output; with "auto", handle a reply that is plain text.
-
-#   Bad practice: using "auto" and assuming a tool call always comes back: the model may answer in words, and code that reads the tool input finds nothing.
-
 # request_for(): builds the arguments of one Messages API call, as a dict.
 #   def request_for(...)  makes a function with this name; extract() calls
 #                         it for each try, batch/submit.py for each paper
@@ -52,10 +48,6 @@ def request_for(content: str, system: str = SYSTEM, tool: dict = TOOL, max_token
             "tool_choice": {"type": "auto", "disable_parallel_tool_use": True},
             "messages": [{"role": "user", "content": content}]}
 
-
-#   Good practice: read the tool input only when stop_reason is "tool_use", and treat every other stop (max_tokens, refusal, end_turn) as no record.
-
-#   Bad practice: taking the tool input whatever the stop_reason: a reply cut off at max_tokens can put a half-written record in your database.
 
 # read_record(): takes the record out of the model's reply, or None.
 #   def read_record(...)  makes a function with this name; extract() calls

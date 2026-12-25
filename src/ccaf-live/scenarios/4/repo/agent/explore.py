@@ -23,18 +23,10 @@ from mcp_server.code_index import find_callers
 
 RULES = [
 
-    #   Good practice: tell the model in the system prompt to start unknown code at its entry point, the file that starts the program, and give it only read-only tools while it explores.
-
-    #   Bad practice: asking only "who calls shipping_fee?" with no rules: the model may open files at random, spending turns and context on code nobody uses.
-
     # Step 1:
 
     # The first rule: begin at the entry point, the file that starts the program, and find it with Grep.
     "Start at the entry point: Grep for it.",
-
-    #   Good practice: tell the model to open a file only when an import or a search points to it, so its context holds only the code that matters.
-
-    #   Bad practice: reading all ten Depot files up front: the context fills with code that has nothing to do with the question.
 
     # Step 2:
 
@@ -42,28 +34,16 @@ RULES = [
     "Read it, and see what it imports. Read a file only when a search or an import points to it. "
     "Never read every file.",
 
-    #   Good practice: have the model search for a function's own name first, and treat callers that should be there but aren't as a sign that something passes it on.
-
-    #   Bad practice: taking a name search as the full list of callers: it finds only compat.py and tests.py, and misses every file that uses another name.
-
     # Step 3:
 
     # The third rule: to find who uses a function, search (Grep) for its own name first.
     "To find who uses a function, Grep its name.",
-
-    #   Good practice: tell the model to collect every other name a file gives a function (aliases, wrapper functions, re-exports) before it searches again.
-
-    #   Bad practice: stopping at the first name: labels.py and nightly.py call it as compat.calc and price_it, so a search for shipping_fee never shows them.
 
     # Step 4:
 
     # The fourth rule: when a file passes the function on under other names, read it and collect all those names.
     "If a file only passes it on under other names (an alias, a wrapper function, a re-export), Read that file and "
     "collect ALL those names.",
-
-    #   Good practice: have the model search for every name it collected and read each hit, because a match on the name alone can be a different function.
-
-    #   Bad practice: counting every match as a caller: tax.calc only shares the name calc, so the answer would name a file that never calls shipping_fee.
 
     # Step 5:
 
@@ -87,10 +67,6 @@ def explore(client, ws: CodingTools, question: str, on_call=None) -> str:
     definitions, functions = ws.toolbox("Grep", "Glob", "Read")
     return run_agent(client, [{"role": "user", "content": question}], SYSTEM, definitions, functions, on_call=on_call)
 
-
-#   Good practice: check the model's answer against a list worked out by code when you can; a confident answer can still miss items or add wrong ones.
-
-#   Bad practice: accepting a sure-sounding list of callers: one missed file or one extra file is a mistake, and the tone of the answer won't show it.
 
 # compare(): checks an answer against the callers that code finds in the syntax tree.
 #   def compare(...)  makes a function with this name; main() and

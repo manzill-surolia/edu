@@ -23,10 +23,6 @@ from review.sources import FIRST_PUSH, SHOP, as_text, labelled, python_files
 from runner.claude_cli import load_prompt, load_schema
 
 
-#   Good practice: Give every batch request a custom_id and put all it needs in its prompt, because results come back in any order and a batch loads no CLAUDE.md.
-
-#   Bad practice: Matching batch results to requests by their position: results come back in any order, so the test ideas for one file land on another.
-
 # build_requests(): makes one batch request for each source file of the shop, or only for the custom_ids that have to be sent again.
 #   def build_requests(...)  makes a function with this name; main()
 #                            below and ci/pipeline.py run it

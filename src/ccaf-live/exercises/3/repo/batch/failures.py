@@ -12,10 +12,6 @@ from extraction.extract import read_record
 MAX_CHARS = 12_000  # a rejected paper longer than this is split. Set low for the demo: real Claude takes these whole
 
 
-#   Good practice: choose each retry from why the request failed: resend server errors and expired requests, raise max_tokens when cut off, split what is too long.
-
-#   Bad practice: resending every failure unchanged: a document that is too long fails the same way every round, until the retries run out.
-
 # next_step(): reads one batch result and says what to do with its paper.
 #   def next_step(...)  makes a function with this name; process() in
 #                       batch/pipeline.py runs it for every request

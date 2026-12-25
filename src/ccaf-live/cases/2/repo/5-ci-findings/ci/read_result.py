@@ -19,10 +19,6 @@ from jsonschema import Draft7Validator
 from ci.claude_cli import SCHEMA_FILE
 
 
-#   Good practice: give the model a JSON schema for its findings (file, line, a severity from a fixed list), and still validate each result in your own code.
-
-#   Bad practice: accepting a prose review (demo/results/before.txt): 'seems open to SQL injection' has no file or line, so no code can post or check it.
-
 # schema_errors(): one line for each place where data breaks the schema,
 # as "files/0/issues/0/line: 'ten' is not of type 'integer'".
 #   def schema_errors(...)  makes a function with this name; read_result()
@@ -64,10 +60,6 @@ def schema_errors(data: object) -> list[str]:
     # We return the lines in order (sorted), so the same review always gives the same list.
     return sorted(lines)
 
-
-#   Good practice: check that a headless run ended in success before reading its result; a run stopped early has no review, which is not the same as no issues.
-
-#   Bad practice: reading a run stopped by --max-turns (demo/results/max_turns.json) as an empty review: the pull request passes as clean, SQL injection and all.
 
 # read_result(): the review and "", or None and the reason. A review with
 # no issues is a review; a run that failed is not.

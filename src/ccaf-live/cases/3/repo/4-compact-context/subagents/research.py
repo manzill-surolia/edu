@@ -119,10 +119,6 @@ def research(client, manifest: Manifest, kind: str, prompt: str, domains: list[s
         # Any other call is an error that says which tools and domains it may use.
         return {"isError": True, "error": f"Use save_findings, or search with one of these domains: {', '.join(domains)}"}
 
-    #   Good practice: give the subagent a tool that saves its findings to a file as it works, and pass on only where they are, so the detail is kept without filling the coordinator.
-
-    #   Bad practice: returning every finding in the hand-over: each one rides along in all the coordinator's later requests, though only synthesis needs them.
-
     # save(): checks the findings of one save_findings call and saves them into the subagent's file.
     #   def save(...)  makes a function inside research(); call() runs it
     #                  for a save_findings call

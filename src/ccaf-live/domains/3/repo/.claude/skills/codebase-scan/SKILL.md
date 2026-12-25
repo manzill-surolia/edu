@@ -9,10 +9,6 @@ name: codebase-scan
 description: Map a folder of the code. Its modules, what each one offers, who imports what. Use before a change that touches many files.
 argument-hint: "[folder]"
 
-#   Good practice: give a reading-heavy skill context: fork, and put all it needs in its text: a subagent reads in its own context and only its answer comes back.
-
-#   Bad practice: leaving the fork off, or assuming the fork sees your chat: without it the reading fills your context; with it, the skill knows only its own text.
-
 # Step 6:
 
 context: fork

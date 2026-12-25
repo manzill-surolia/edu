@@ -58,10 +58,6 @@ def use_tool(block, call_tool, before_tool, after_tool) -> dict:
     return result
 
 
-#   Good practice: send the whole conversation, as a list of messages, on every API call, because the model keeps no memory between calls: the list is all it knows.
-
-#   Bad practice: sending only the newest message each time: the model forgets what the customer said earlier and the tool results it already got.
-
 # run_agent(): asks the model, and goes round while it asks for tools, at most MAX_ROUNDS times.
 #   def run_agent(...)  makes a function with this name;
 #                       Conversation.send() and main() run it
@@ -107,10 +103,6 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
             # continue starts the next round, which asks once more with the same messages.
             continue
 
-        #   Good practice: decide what to do next from stop_reason (the API's label for why the model stopped), not from the reply's text, and keep each whole reply in the history.
-
-        #   Bad practice: ending the loop because the reply has text in it: "checking both orders" comes with tool requests, and the agent stops before they run.
-
         # Step 2:
 
         # We keep the whole reply, tool requests included, in the history as an assistant message.
@@ -123,10 +115,6 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
         if response.stop_reason == "tool_use":
             # results collects this reply's tool results; it starts empty.
             results = []
-
-            #   Good practice: run every tool_use block in the model's reply and return each result with its tool_use_id; the model only asks for tools, and your code runs them.
-
-            #   Bad practice: running only the first tool call of a reply: the other calls get no tool_result, and the API refuses the next request.
 
             # Step 3:
 
@@ -156,10 +144,6 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
                 # We log the [3] line: the tool, its input as JSON (json.dumps), and the status: 'lookup_order({"order_id": "A-1001"}) -> ok'.
                 log(f"[3]   {block.name}({json.dumps(block.input)}) -> {status}")
 
-            #   Good practice: send all the tool results of one reply together in the very next user message, then call the model again, so it decides with every answer in front of it.
-
-            #   Bad practice: calling the model again before the tool results are in the history: the API refuses the request, and the model never sees the details it asked for.
-
             # Step 4:
 
             # All the results go back together, as the next user message.
@@ -170,10 +154,6 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
 
             # continue starts the next round: the model reads the results and decides what to do next.
             continue
-
-        #   Good practice: treat only stop_reason "end_turn" as a finished answer; report max_tokens (the reply ran out of room), a refusal or a round limit as unfinished.
-
-        #   Bad practice: showing whatever text came back as the answer: a reply cut off by max_tokens reaches the customer as half a sentence.
 
         # Step 5:
 

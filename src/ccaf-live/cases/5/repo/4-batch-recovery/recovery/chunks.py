@@ -54,10 +54,6 @@ def chunks(source: str, of: int) -> list[Chunk]:
     if not 1 <= of <= len(public):
         raise ValueError(f"{len(public)} functions can't make {of} chunks")
 
-    #   Good practice: Split input that is too long at natural boundaries (functions, sections), and repeat the shared context, such as imports, in every chunk.
-
-    #   Bad practice: Cutting a file every N lines (split -l) splits functions in half, and the model can't write a test for code it never sees whole.
-
     # Step 5:
 
     # We start groups as a list with one empty chunk in it: the functions of the first chunk go there.

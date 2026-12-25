@@ -60,10 +60,6 @@ def by_id(judged: list[dict], claims: list[dict]) -> dict[str, dict]:
             for entry in judged if entry["id"] in known}
 
 
-#   Good practice: let the severity level decide where a finding goes, and use the model's self-reported confidence only to send unsure ones to a person, never to hide them.
-
-#   Bad practice: filtering findings on one confidence number: it tracks how sure the model is, not how much the problem matters, so serious, hard-to-prove ones get hidden.
-
 # route(): decides where one finding goes, and says why.
 #   def route(...)        makes a function with this name
 #   finding: dict         input: one finding of a pass, with its "level"

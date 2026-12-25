@@ -35,10 +35,6 @@ def findings_shape(questions) -> dict:
                                         value={"type": "number"}, question={"type": "string", "enum": [*questions]})))
 
 
-#   Good practice: have the model return each claim in fixed fields (claim, value, quote, month measured), and let code add the source, which it already knows.
-
-#   Bad practice: leaving the date or source inside a sentence: the next summary shortens it away, and figures from different years look like a conflict.
-
 # Step 2:
 
 # Finding: one figure from one paper, with its words, its dates and its source.
@@ -179,10 +175,6 @@ def read_paper(client, paper: Paper, questions: dict[str, str], first: int = 1, 
         #   message                    the questions, then the paper
         #   findings_shape(questions)  the shape that the answer must have
         answer = ask_in_shape(client, READ, message, findings_shape(questions))
-
-        #   Good practice: check in code that every quote the model gives is in the source word for word and holds its figure; send a failing answer back once with the reason.
-
-        #   Bad practice: trusting a quote because it looks right: the model can misquote a source or give a figure it doesn't hold, and the report cites words nobody wrote.
 
         # Step 3:
 

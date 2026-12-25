@@ -135,10 +135,6 @@ def read_map(args: dict, team: list[str], accepted: TopicMap) -> MapAndProblems:
         else:
             new.domains[name] = {"angle": angle, "scope": scope, "expected_subagent": who}
 
-    #   Good practice: have the model hand in its plan as a tool call with fixed fields, then check it in code: every angle has a domain or a reason, and no subject sits in two domains.
-
-    #   Bad practice: trusting a plan because it has several subtasks: three domains can look thorough while whole angles get nothing and one subject is researched twice.
-
     # Step 2:
 
     # We start an empty set for the angles that the domains of the new map have.
@@ -263,10 +259,6 @@ def check_calls(calls: list, topic_map: TopicMap, team: list[str], done: set[str
 
     # here will hold the domains that the calls of this reply start, an empty set to begin with.
     here = set()
-
-    #   Good practice: check the subagent calls of each reply against the accepted plan before any runs, so a forgotten or doubled domain is caught before the searches are paid for.
-
-    #   Bad practice: running whatever Agent calls the model sends: five subagents for six domains, and the missing one shows up only as a gap after all the work is done.
 
     # Step 3:
 

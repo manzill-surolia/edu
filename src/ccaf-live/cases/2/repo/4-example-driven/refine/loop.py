@@ -77,10 +77,6 @@ def without_examples(client, cases: list[dict], say=quiet, approve=None):
 
     # We ask for at most two versions, numbered 1 and 2.
     for version in (1, 2):
-        #   Good practice: when the model's code is wrong, send examples of the exact result you expect instead of asking again; the same sentence leaves it guessing.
-
-        #   Bad practice: replying 'please fix it' (demo/versions/sentence_1.py, sentence_2.py): one thing gets fixed and another breaks, because the model still has to guess.
-
         # Step 1:
 
         # ask_for_code() sends the message in the same conversation and returns the code the model wrote.
@@ -193,10 +189,6 @@ def with_cases(client, cases: list[dict], say=quiet, approve=None) -> Work:
 
     # We ask for at most MAX_VERSIONS versions, numbered from 1.
     for version in range(1, MAX_VERSIONS + 1):
-        #   Good practice: let the model write the whole function from the examples, and ask for each later version in the same conversation, so it keeps the examples and its last try.
-
-        #   Bad practice: starting a new chat for each fix: the model no longer has the examples or its last version, so every repair starts from a guess again.
-
         # Step 3:
 
         # ask_for_code() sends the message in the same conversation (messages), so the model keeps the examples and its last try, and returns the code.
@@ -243,10 +235,6 @@ def with_cases(client, cases: list[dict], say=quiet, approve=None) -> Work:
 
         # We show how many cases pass, then the notes, one after the other ("".join puts nothing between them).
         say(f"[4]   {pass_count} of {len(results)} cases pass" + "".join(failure_notes))
-
-        #   Good practice: stop iterating when every test passes, not when the model says 'it works now'; if it still fails after a few versions, read the code yourself.
-
-        #   Bad practice: ending on the model's word, or asking for one more try forever: the code may still fail a case, and the same message again won't change that.
 
         # Step 6:
 

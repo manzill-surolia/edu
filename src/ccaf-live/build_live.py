@@ -98,7 +98,7 @@ def embed(data: object) -> str:
     return s.replace("<", "\\u003c").replace(">", "\\u003e").replace("'", "\\u0027").replace("&", "\\u0026")
 
 
-PRACTICE = re.compile(r"(Good|Bad) practice:(.*)")
+PRACTICE = re.compile(r"^[ \t]*(?:#|//|<!--)[ \t]*(Good|Bad) practice:", re.M)  # gone from the code; exam_text() refuses one
 
 
 @lru_cache(maxsize=1)
@@ -149,8 +149,8 @@ def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list
     (the comment above the def when the step opens a function) to its last line: up to the next step, or to the end of
     its block (for a step at the top of a Python file, up to the next def or class). In Markdown and YAML the code under
     the step goes up to the first empty line. What the right pane says about the step (its action, what it means, the
-    fix, how) is in steps.json (step_texts). Good and Bad practice lines are gone from the code (the owner, 2026-12-25);
-    any still there are read so a page mid-change keeps building."""
+    fix, how) is in steps.json (step_texts). "good" and "bad" stay empty: the Good and Bad practice lines are gone
+    from the code (the owner, 2026-12-25), and exam_text() fails a file that has one."""
     steps: dict[int, dict] = {}
     problems = []
     told = step_texts().get(page["id"], {})
@@ -168,23 +168,10 @@ def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list
             if rest:
                 problems.append(f"{where}: the step line is '{mark} Step {n}:' alone; what the step does is in steps.json")
             anchor = opening(text, i) if rel.endswith(".py") else i
-            practice: dict[str, tuple[str, int]] = {}
-            k = anchor - 1
-            while k >= 0 and len(practice) < 2:
-                line = lines[k].strip()
-                if line and not line.startswith(mark):
-                    break
-                rule = PRACTICE.search(line)
-                if rule:
-                    practice[rule.group(1).lower()] = (rule.group(2).replace("-->", "").strip(), k)
-                elif line and practice:
-                    break
-                k -= 1
-            good, bad = practice.get("good", ("", -1)), practice.get("bad", ("", -1))
             if rel.endswith(".py") and i + 1 < len(lines) and lines[i + 1].strip():
                 problems.append(f"{where}: an empty line after '# Step {n}:'")
-            found.append((i, n, mark, min(good[1], bad[1]) if good[0] and bad[0] else anchor, good[0], bad[0]))
-        for x, (i, n, mark, first, good, bad) in enumerate(found):
+            found.append((i, n, mark, anchor))
+        for x, (i, n, mark, first) in enumerate(found):
             stop = found[x + 1][3] if x + 1 < len(found) else len(lines)
             indent = len(lines[i]) - len(lines[i].lstrip())
             j = i + 1
@@ -208,7 +195,7 @@ def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list
                 problems.append(f"{page['id']}: steps.json has no step {n} for this page: what the right pane says about it")
             action, means, fix, how = say.get("action", ""), say.get("means", ""), say.get("fix", ""), list(say.get("how", []))
             steps[n] = {"file": rel, "from": first + 1, "to": j, "action": action, "means": means, "fix": fix, "how": how,
-                        "good": good, "bad": bad, "notes": notes, "comment": " ".join([action, means, fix, *how]),
+                        "good": "", "bad": "", "notes": notes, "comment": " ".join([action, means, fix, *how]),
                         "text": action + (" " + SENTENCE.split(means)[0] if means else "")}
     for n in told:
         if int(n) not in steps:
@@ -368,7 +355,7 @@ def statement_text(page: dict, tasks: dict) -> list[str]:
 def check_step(pid: str, n: int, step: dict, files: dict[str, str] | None = None) -> list[str]:
     """What the right pane says about a step (steps.json): the guide's words, what they mean in plain English, the fix,
     and how the code does it, naming real code. In the code: a comment of at most 200
-    characters above each line of the step's code (see find_steps). Neither practice line says "Claude": the model."""
+    characters above each line of the step's code (see find_steps)."""
     where, problems = f"{pid}: {step['file']}:{step['from']} Step {n}", []
     if not step["action"] or len(step["action"]) > 120:
         problems.append(f"{where}: steps.json: \"action\" is the guide's words, at most 120 characters ({len(step['action'])})")
@@ -437,6 +424,9 @@ def exam_text(files: dict[str, str]) -> list[str]:
         if m := EXAM_TEXT.search(text):
             line = text.count("\n", 0, m.start()) + 1
             problems.append(f"repo/{rel}:{line}: exam text or a page id in the code ({m[0].strip()!r}); the code says only what it does")
+        if m := PRACTICE.search(text):
+            line = text.count("\n", 0, m.start()) + 1
+            problems.append(f"repo/{rel}:{line}: no '{m[1]} practice:' lines in the code (the owner, 2026-12-25: the comments say it)")
         if rel.endswith(".md") and not rel.startswith("course/") and (m := EXAM_NOTE.search(text)):
             line = text.count("\n", 0, m.start()) + 1
             problems.append(f"repo/{rel}:{line}: '{m[0]}' in a README: where the exam's answer differs from today, "

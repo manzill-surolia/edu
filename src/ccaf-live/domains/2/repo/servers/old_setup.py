@@ -12,10 +12,6 @@ from __future__ import annotations
 from backend import issue_tracker
 from descriptions.contracts import schema
 
-#   Good practice: Keep the team's MCP servers in one shared .mcp.json in the project, so every Claude Code session sees the same tools with the same descriptions.
-
-#   Bad practice: Each developer keeping a private server list, as OLD_HOMES does: the copies drift apart, one holds a plain-text token, and one question gets three answers.
-
 # Step 1:
 
 # OLD_HOMES: what stood in each person's own ~/.claude.json, by name.
@@ -43,10 +39,6 @@ OLD_HOMES = {
 ISSUE_TOOLS = [{"name": "find_issue", "description": "Finds an issue in our repository by its words.",
                 "input_schema": schema(words={"type": "string", "description": "One to three words of the title"})}]
 
-
-#   Good practice: Use the maintained MCP server of the vendor or the community for standard services such as GitHub, and build your own only for your team's own workflows.
-
-#   Bad practice: A home-built server like find_issue: it reads only the first page of 30 entries, so an older issue such as #7 is never found, and it still looks right.
 
 # find_issue(): looks for an issue by the words of its title.
 #   def find_issue(...)  makes a function with this name

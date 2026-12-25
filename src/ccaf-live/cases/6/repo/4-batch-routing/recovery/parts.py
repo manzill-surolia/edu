@@ -62,10 +62,6 @@ def split(text: str) -> list[str]:
     # We work out the room for a part's text: MAX_PART_CHARS minus the title and 40 characters for the line that says which part it is.
     room = MAX_PART_CHARS - len(title) - 40
 
-    #   Good practice: split a document too long for one request between paragraphs, and head each part with its title and "part n of m", because the model reads each part alone.
-
-    #   Bad practice: cutting at a fixed character count: an amount can land in one part and the words saying what it is in another, so neither part can be read right.
-
     # Step 7:
 
     # pieces holds the parts' texts; it starts with one empty part.

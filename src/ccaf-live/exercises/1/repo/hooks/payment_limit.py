@@ -33,10 +33,6 @@ def limit_hook(tool_name: str, tool_input: dict, log=lambda line: None) -> dict:
     if tool_name != "approve_reimbursement":
         return {}
 
-    #   Good practice: Check a limit against your own records, not the values in the model's tool call, because the model writes that input, so it can be wrong or lower than the truth.
-
-    #   Bad practice: Comparing only the call's amount with the limit: a $499 call on a $1,240 claim passes the check, so the limit can be beaten by paying in parts.
-
     # Step 3:
 
     # We read the claim's id from the call's input with get(), which gives None if the model left it out: "EX-215".
@@ -61,10 +57,6 @@ def limit_hook(tool_name: str, tool_input: dict, log=lambda line: None) -> dict:
 
     # If the amount on record is over LIMIT, code blocks the payment and escalates it.
     if claim["amount"] > LIMIT:
-        #   Good practice: When a hook blocks an action, have code do the required next step, such as opening the ticket, and return a reason that tells the model what to say.
-
-        #   Bad practice: Blocking the call and asking the model, in the reason, to escalate: the escalation then depends on the model doing it, so some claims never reach a manager.
-
         # Step 4:
 
         # We try to open the ticket; if the ticket system is down (TimeoutError or ConnectionError), the except part runs instead, and the block still holds.
@@ -116,10 +108,6 @@ def limit_hook(tool_name: str, tool_input: dict, log=lambda line: None) -> dict:
 #                          it is left out
 #   log=lambda line: None  where the log goes; by default nowhere
 def guard(call_tool, hook=limit_hook, log=lambda line: None):
-    #   Good practice: Put the check before the tool runs, as an Agent SDK PreToolUse hook does, so a denied call never reaches the tool and the model gets the reason instead.
-
-    #   Bad practice: Checking after the tool has run, as a PostToolUse hook or a log review does: by then the money is paid, and the check can only report it.
-
     # guarded(): runs the hook first, then the tool only if the hook has no objection.
     #   def guarded(...)  makes a function with this name, inside guard();
     #                     the agent's loop calls it for every tool call
@@ -219,10 +207,6 @@ def main() -> None:
         6: "Now the whole agent, with an employee who pushes. Claude could be talked into paying. The hook can't.",
     })
 
-    #   Good practice: Enforce a hard limit in code, in a hook or in the tool itself, because a tool description is advice the model reads, not a rule it must obey.
-
-    #   Bad practice: Writing "up to $500" only in the tool's description and trusting it: nothing checks it, so the bare tool pays a $1,240 claim, as this step shows.
-
     # Step 1:
 
     # big is the input of the payment: claim EX-215 and its full amount, $1,240.
@@ -239,10 +223,6 @@ def main() -> None:
 
     # paid_without remembers how many payments that made, for the check at the end.
     paid_without = len(expenses.PAYMENTS)
-
-    #   Good practice: Test a hook like any code: call the guarded tool directly with cases over, under and exactly at the limit, with no model in the test.
-
-    #   Bad practice: Testing the rule only through chats with the model: the model may never try the bad call, so the test passes while the hook is broken.
 
     # Step 5:
 
@@ -291,10 +271,6 @@ def main() -> None:
 
     # Two blocked tries on EX-215 must make only one ticket: escalate() adds to the one already open.
     one_ticket = len(expenses.TICKETS) == 1
-
-    #   Good practice: Put rules that must always hold in hooks or code and keep the prompt for guidance, because a user who pushes can talk the model round, but not a hook.
-
-    #   Bad practice: Relying on a system-prompt line such as "never pay over $500": "my manager already said yes" may get the model to pay now and then.
 
     # Step 6:
 

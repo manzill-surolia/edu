@@ -33,10 +33,6 @@ class Timing:
     overlap: float  # the subagents' times added up, minus the time that passed (by the made-up clock in a scripted run)
 
 
-#   Good practice: when your code runs the model's tools and one response asks for several, run them at the same time (threads or asyncio): the model only asks, your code runs them.
-
-#   Bad practice: looping over the calls one by one: the model asked for them together, but the waits still add up, and nothing is saved.
-
 # run_together(): with --live, runs every call of one response at the same time.
 #   def run_together(...)  makes a function; run_calls() runs it
 #   calls: list            input: the response's Agent calls, one or two
@@ -122,10 +118,6 @@ def measure(client, question: str, simulated: dict | None = None, log=quiet, **e
     def run_calls(calls: list) -> list[dict]:
         # nonlocal lets this inner function change clock and overlap of measure(), not make new ones.
         nonlocal clock, overlap
-
-        #   Good practice: send a tool_result for every tool_use in the model's response, each with its tool_use_id, all in the very next user message.
-
-        #   Bad practice: sending only some of the results, or one per message: the API refuses the next request, because a tool_use has no tool_result.
 
         # Step 4:
 
@@ -217,10 +209,6 @@ def main() -> None:
         # The unit says that these seconds are made up: " simulated s".
         unit = " simulated s"
 
-    #   Good practice: measure a sequential baseline before tuning for speed, so you can show what a change saves; disable_parallel_tool_use limits the model to one tool call per response.
-
-    #   Bad practice: claiming parallel calls made the team faster without a baseline: with nothing to compare, you can't tell a real saving from a lucky run.
-
     # Step 1:
 
     # We print the heading of the sequential run.
@@ -228,10 +216,6 @@ def main() -> None:
 
     # In demo.ONE_BY_ONE each scripted coordinator reply has one Agent call, and tool_choice=ONE_AT_A_TIME allows at most one call per response; measure() returns the run's Timing as slow.
     slow = measure(get_client(demo.ONE_BY_ONE), demo.QUESTION, seconds, log=say, tool_choice=ONE_AT_A_TIME)
-
-    #   Good practice: tell the model in the prompt to make independent tool calls in the same response, and leave disable_parallel_tool_use off when you want them together.
-
-    #   Bad practice: keeping disable_parallel_tool_use on (ONE_AT_A_TIME here): the model may make only one call per response, so subagents that don't need each other still wait in turn.
 
     # Step 2:
 
@@ -250,10 +234,6 @@ def main() -> None:
 
         # We also say that this scripted run made them one by one, and --live runs them in threads.
         print("      this scripted run calls them one by one; --live runs them in threads")
-
-    #   Good practice: compare the total wait over several live runs, sequential against parallel; the model's speed varies between requests, so one run is only a sample.
-
-    #   Bad practice: taking the scripted run's made-up seconds, or a single live run, as the real speed-up: live timings change from one request to the next.
 
     # Step 5:
 

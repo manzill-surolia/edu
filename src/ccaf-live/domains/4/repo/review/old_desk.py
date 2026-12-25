@@ -21,10 +21,6 @@ def all_rules() -> str:
     return for_claude().replace(f"## {LEAVE_OUT}", f"{between}## {LEAVE_OUT}", 1)
 
 
-#   Good practice: review a large change in focused requests, one per file plus one for the links between files, instead of asking one answer to cover everything.
-
-#   Bad practice: sending a whole large change in one request, as one_pass does, and hoping a bigger context window helps: it doesn't, and the findings contradict each other.
-
 # one_pass(): reviews the whole change in one request, the old way.
 #   def one_pass(...)  makes a function with this name
 #   client             the connection to the model
@@ -44,10 +40,6 @@ def whole_request(pr: str) -> dict:
     rules = all_rules()
     return review_request(pr, rules, two_places(list(parts(rules)[REPORT])))
 
-
-#   Good practice: review the model's work with a fresh call or a separate session that sees only the change and the rules, never the author's task or reasoning.
-
-#   Bad practice: reviewing in the session that wrote the code, as by_author does: the model has already justified each choice there, so its review mostly agrees with itself.
 
 # by_author(): the same review, in the session that wrote the code.
 #   def by_author(...)  makes a function with this name

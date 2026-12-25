@@ -68,10 +68,6 @@ class Conversation:
             self.add("user", ASK_AGAIN)
         raise NoRecord(why)
 
-    #   Good practice: retry in the same conversation: keep the document and the model's failed answer, and return the exact errors as an is_error tool_result for that call.
-
-    #   Bad practice: starting a new request that says "something is wrong": the model has neither its old answer nor the error, so it guesses again.
-
     # send_back(): sends the exact errors back, as the failed call's result.
     #   def send_back(...)  makes a function with this name
     #   self                the Conversation object it works on

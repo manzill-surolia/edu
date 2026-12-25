@@ -36,10 +36,6 @@ class Result:
         return sorted({f["source_id"] for f in self.findings})
 
 
-#   Good practice: write each subagent's prompt so it stands alone, because a subagent never sees the coordinator's conversation: all it knows of the task is in its prompt.
-
-#   Bad practice: expecting a subagent to know the plan or what the others cover: it starts with an empty conversation, so only the coordinator can spot a domain given to nobody.
-
 # run_subagent(): runs one search subagent in a conversation of its own and returns what it brought back.
 #   def run_subagent(...)  makes a function with this name; run_all() in
 #                          coordinator/research.py runs it for each call

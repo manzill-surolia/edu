@@ -38,10 +38,6 @@ def what_it_is(source: str, name: str) -> dict[int, str]:
     #   .readline                 gives that file's lines one at a time
     #   tokenize.generate_tokens  cuts the lines into tokens
     for token in tokenize.generate_tokens(io.StringIO(source).readline):
-        #   Good practice: Run a tool on a typical question and read what it returns, because every false match is text the model must read and may take for an answer.
-
-        #   Bad practice: Giving the model only a plain text search for code questions: it sends back comments, log messages and longer names as matches (grep_files here).
-
         # Step 2:
 
         # If the token is a name (tokenize.NAME), we look at which kind of name it is.

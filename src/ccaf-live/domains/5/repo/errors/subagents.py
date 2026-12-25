@@ -78,10 +78,6 @@ class Sources:
         self.room -= data.get("tokens", 0) if isinstance(data, dict) else 0
         return result
 
-    #   Good practice: retry only transient failures (timeouts, busy servers) in code, with a short wait, and pass any other error up to the model with what was tried.
-
-    #   Bad practice: retrying every error the same way: a wrong input or a missing right to read fails again each time, and only wastes time and tokens.
-
     # ask(): makes one call to the source, and again only when that can help.
     #   def ask(...)  makes a function with this name
     #   self          the Sources object it works on

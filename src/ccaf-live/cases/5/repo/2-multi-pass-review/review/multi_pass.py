@@ -58,10 +58,6 @@ class Reviewer:
         """The text of every request whose run finished."""
         return [text for name, text in self.sent.items() if name not in self.failed]
 
-    #   Good practice: Split a large review into smaller requests instead of asking for one answer over many files: attention thins out in the middle of a long input.
-
-    #   Bad practice: Sending all 14 files in one request, as one_pass() does with ONE_PROMPT, gives the middle files vague remarks like "Consider more error handling".
-
     # one_pass(): the old way, one request that holds every file of the pull request; it returns the issues found.
     #   def one_pass(...)  makes a method with this name; main() runs it
     #   self               the Reviewer that sends the requests
@@ -85,10 +81,6 @@ class Reviewer:
 
         # get() gives the issues of that one request, or [] when its run did not finish.
         return answers.get(TOGETHER, [])
-
-    #   Good practice: Review each file in a request of its own, with the same prompt, so the last file gets the attention of the first and equal code gets equal verdicts.
-
-    #   Bad practice: Packing every file into one request lets the verdict on a line depend on where its file stands in the list.
 
     # local_pass(): pass 1, one request per changed file, all with LOCAL_PROMPT; it returns the issues of every file in one list.
     #   def local_pass(...)  makes a method with this name; main() runs it
@@ -135,10 +127,6 @@ class Reviewer:
         # One file alone has nothing it could disagree with, so with fewer than two files we return an empty list.
         if len(files) < 2:
             return []
-
-        #   Good practice: Give the cross-file pass all the files and one question, what breaks between them, and not pass 1's list, which would steer it to known places.
-
-        #   Bad practice: Relying on per-file passes alone: no request holds both reservations.py and orders.py, so the broken contract between them is never seen.
 
         # Step 5:
 

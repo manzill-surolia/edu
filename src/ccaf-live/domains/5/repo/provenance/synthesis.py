@@ -42,10 +42,6 @@ Reasons = list[str]
 Problems = dict[str, Reasons]
 
 
-#   Good practice: give the model's report a fixed shape with a required list each for established, contested and unknown, so every part must be answered, even if empty.
-
-#   Bad practice: asking for a free-text report: the model can smooth over a conflict or skip what is unknown, and the reader takes the answer as settled.
-
 # report_shape(): builds the fixed shape of the report, a JSON schema.
 #   def report_shape(...)  makes a function with this name
 #   questions              input: the questions; only their keys are used
@@ -139,10 +135,6 @@ def problems(draft: dict | None, questions: dict[str, str], found: FindingsByQue
 
             # continue skips the checks below for this question.
             continue
-
-        #   Good practice: check each entry of the model's structured output against its sources in code; a schema guarantees the fields, not that the numbers are true.
-
-        #   Bad practice: trusting a draft because it fits the schema: a valid draft can still drop figures or add an average that no source has, as draft 1 does.
 
         # Step 6:
 

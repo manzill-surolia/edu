@@ -28,10 +28,6 @@ REPORT = "Always report"  # the part whose ### names are the schema's categories
 LEAVE_OUT = ("Depends on the place", "Never report")  # the parts whose ### names are patterns
 
 
-#   Good practice: Send your team's conventions with the diff: a diff shows only the lines that changed, never the conventions that make them right.
-
-#   Bad practice: Reviewing the diff alone brings back false positives like "Missing error handling" in a route whose errors the middleware already catches.
-
 # for_claude(): .claude/CLAUDE.md as the model gets it, one text without the notes for people and with CONVENTIONS.md put in.
 #   def for_claude(...)     makes a function with this name; main() in
 #                           evals/compare.py and the code at the end
@@ -90,10 +86,6 @@ def history() -> list[dict]:
     return json.loads(HISTORY.read_text(encoding="utf-8"))
 
 
-#   Good practice: Build review rules from the comments your team actually dismissed, most common first: the model can't know what your team accepts unless you tell it.
-
-#   Bad practice: Writing rules from a guess adds rules nobody needs and misses the patterns people wave away most, like error handling the middleware already does.
-
 # dismissed(): counts the old review comments people dismissed, per pattern, most often first.
 #   def dismissed(...)    makes a function with this name; gaps() and
 #                         main() in evals/compare.py call it
@@ -150,10 +142,6 @@ def gaps(text: str) -> list[str]:
         for name, body in part_rules.items():
             # We put the rule into leave_out under its name.
             leave_out[name] = body
-
-    #   Good practice: Define in the prompt every category your JSON schema allows: the schema fixes the names the model may answer with, not what each one means.
-
-    #   Bad practice: A schema category the standards never define leaves the model to guess what it covers, as vague as "potential issue".
 
     # Step 4:
 

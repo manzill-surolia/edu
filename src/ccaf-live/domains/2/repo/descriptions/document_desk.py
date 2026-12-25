@@ -31,10 +31,6 @@ class Outcome:
     answered: bool  # what the question asks for is in the results
 
 
-#   Good practice: Measure the model's tool choice with test questions, each labelled with the right tool, and score the first tool called, not only how the answer reads.
-
-#   Bad practice: Judging only the final answer: a wrong tool often returns a neat result, such as a summary without the limit asked for, and the mistake goes unseen.
-
 # ask(): puts one labelled question to the model, in a conversation of its own, and judges the run.
 #   def ask(...)          makes a function with this name
 #   client                the connection to the model

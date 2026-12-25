@@ -41,10 +41,6 @@ def extract(client, text: str, system: str) -> dict:
     return {}
 
 
-#   Good practice: after changing a prompt, run every labelled item again, not only the ones that were wrong, because a new example can break answers that were right.
-
-#   Bad practice: re-testing only the items that failed: they look fixed, while items the new examples broke go unseen.
-
 # extract_again(): extracts every labelled claim again with a new system prompt, and gives the claims back with their new records.
 #   def extract_again(...)  makes a function with this name; main() in
 #                           calibration/report.py runs it

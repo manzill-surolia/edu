@@ -22,10 +22,6 @@ def absent_fields(gold: dict) -> list[str]:
     return [f for f in OPTIONAL if gold[f] is None]
 
 
-#   Good practice: include test documents that leave facts out, and check that the model returns null there; a value in such a field was guessed or came from outside knowledge.
-
-#   Bad practice: testing only documents that state every fact: you never learn whether the model fills a gap with a guess until real documents with gaps arrive.
-
 # filled_gaps(): the fields the paper leaves out but the record filled in.
 #   def filled_gaps(...)  makes a function with this name; main() in
 #                         extract.py calls it for each paper
@@ -93,10 +89,6 @@ def not_in_source(found: dict, document: str) -> list[str]:
 
         # We return True when there is a match.
         return match is not None
-
-    #   Good practice: check in code that every value the model copies from a document stands in its text, so a made-up number is caught even on documents nobody has labelled.
-
-    #   Bad practice: trusting a value because it looks plausible: a sample size of 120 that stands nowhere in the paper goes into the database unchecked.
 
     # Step 7:
 

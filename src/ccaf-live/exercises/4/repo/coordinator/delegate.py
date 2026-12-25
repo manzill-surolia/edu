@@ -26,10 +26,6 @@ AgentCall = dict
 # AgentCalls: every Agent call of one run, in the order they came.
 AgentCalls = list[AgentCall]
 
-#   Good practice: give the coordinator only the Agent tool, so the only way it can answer is through its subagents.
-
-#   Bad practice: in the Agent SDK, listing tools in allowed_tools and thinking that limits them: it only skips the permission prompt; the tools option decides what the model has.
-
 # Step 1:
 
 # ALLOWED_TOOLS lists the names of the tools the coordinator gets: only "Agent", the tool that starts a subagent.
@@ -95,10 +91,6 @@ def run_team(client, question: str, log=quiet) -> tuple[str, AgentCalls]:
 
         # We go through the calls one by one; each is a tool_use block whose input holds subagent_type, description and prompt.
         for call in calls:
-            #   Good practice: let the model pick the subagent and write each brief, and describe every subagent clearly in the Agent tool, because the model chooses from those descriptions.
-
-            #   Bad practice: fixing in code which subagent runs, or vague descriptions such as "helper": the coordinator can't fit the team to the question, or sends work to the wrong one.
-
             # Step 2:
 
             # We read the subagent the model chose (its subagent_type, "web-search") into name.
@@ -109,10 +101,6 @@ def run_team(client, question: str, log=quiet) -> tuple[str, AgentCalls]:
 
             # The log line shows who got which task, in the three-to-five-word description that the model wrote for it.
             log(f"[2] coordinator -> {name}: {call.input['description']}")
-
-            #   Good practice: put every finding a subagent needs, with its source and date, in its prompt, because a subagent sees only the prompt it is given.
-
-            #   Bad practice: a brief such as "Combine the findings above" (the scripted first try): "above" is a conversation synthesis never sees, so it has no source or number.
 
             # Step 4:
 
@@ -226,10 +214,6 @@ def main() -> None:
     #   get_client(...)       the scripted client, or the real one
     #   answer, record = ...  fills two names from the pair
     answer, record = run_team(get_client(delegate_replies.SCRIPT), delegate_replies.QUESTION, log=say)
-
-    #   Good practice: when you test a team of agents, check what each subagent was given, not only the final answer; a fluent answer can hide a finding lost on the way.
-
-    #   Bad practice: judging the run by the final answer alone: it reads just as well when a source was dropped between subagents, so the loss goes unseen.
 
     # Step 5:
 

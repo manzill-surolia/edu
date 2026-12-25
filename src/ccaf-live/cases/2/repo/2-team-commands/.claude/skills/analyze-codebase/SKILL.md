@@ -11,10 +11,6 @@ name: analyze-codebase
 description: Map the codebase with its entry points, folders and duplicated code. Use it before a bigger change.
 argument-hint: "[area]"
 
-#   Good practice: add context: fork, and agent: Explore for read-only tools, to the frontmatter of an exploring skill, and write everything it needs in the skill's text.
-
-#   Bad practice: forking a skill whose text says 'as discussed above': the subagent never saw your conversation, so it starts without whatever the text leaves out.
-
 # Step 7:
 
 context: fork

@@ -51,10 +51,6 @@ def extract(client, form: str, tool: dict, system: str) -> dict:
 
     # We try at most MAX_TRIES (2) times; the _ means we don't need the try's number.
     for _ in range(MAX_TRIES):
-        #   Good practice: take structured output from a tool_use block's input, and check the reply holds one before using it, because with tool_choice "auto" the model may answer in text.
-
-        #   Bad practice: asking for JSON in plain text and cutting it out of the reply: it breaks when the model adds a sentence, and nothing holds the record to a schema.
-
         # Step 4:
 
         # We send the system prompt, the one tool and the request to the model with client.messages.create(); TOOL_CHOICE is "auto" with one tool call at most.
@@ -109,10 +105,6 @@ def try_rigid(client, form: str, system: str) -> tuple[dict, list[str]]:
         return {}, [f"no record: {why}"]
     return record, schema_errors(RIGID_TOOL, record)
 
-
-#   Good practice: score extraction against values a person read, counting wrong values and false rejections, since a record that passes the schema can still hold a guess.
-
-#   Bad practice: counting every accepted record as right: the rigid run accepted a guessed 2024-03-04 for a date that can mean two days, and the count called it a success.
 
 # outcome(): says what happened to one claim's date, compared with the date a person read.
 #   def outcome(...)   makes a function with this name; run_rigid()

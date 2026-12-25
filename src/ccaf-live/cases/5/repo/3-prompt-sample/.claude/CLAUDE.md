@@ -49,8 +49,6 @@ Test the case that the pull request was made for. In billing it is usually one o
 - Twice: the same invoice paid a second time.
 - Limits: the last try that works and the first one that doesn't, both in one test.
 
-<!-- Good practice: When the model reads a rule more than one way, add an input and output example with values that only the right reading gets right. -->
-<!-- Bad practice: Leaving it as prose ("test rounding") lets the model pick values that give the same result with old and new code, so the test proves nothing. -->
 <!-- Step 5: -->
 <!-- The first line is the rule; each example below gives an input and the output that only the new code gives. -->
 ## Examples

@@ -74,10 +74,6 @@ class Research:
             return {"system": files.prompt("coordinator_before"), "tools": [agent_tool(self.team)],
                     "messages": [{"role": "user", "content": f"Research topic: {self.topic}"}]}
 
-        #   Good practice: ask the model to map the whole topic from named angles before any search starts, because a model told only to break it down lists the first ideas that come to mind.
-
-        #   Bad practice: a prompt that only says "break the topic down into subtasks" (prompts/coordinator_before.md): the model picks a few obvious parts and whole areas are never researched.
-
         # Step 1:
 
         # We start an empty list for the lines that name the angles.
@@ -192,10 +188,6 @@ class Research:
         #   zip(calls, ...)      pairs each call with its Result
         #   for call, result in  fills two names from each pair
         for call, result in zip(calls, self.run_all(calls)):
-            #   Good practice: return each subagent's result labelled with the task it was given, and say plainly when one found nothing or stopped early, so the model can act on it.
-
-            #   Bad practice: pasting all results into one block: a domain whose subagent found nothing, or one cut off by a limit, disappears, and the model never knows to start it again.
-
             # Step 5:
 
             # self.map.find() gives the domain's name as the map writes it; if the map doesn't know it, we keep the name the call gave.

@@ -19,10 +19,6 @@ class Gate:
     def __init__(self, case: EmailCase, run_tool, log=quiet):
         self.case, self.run_tool, self.log = case, run_tool, log
 
-    #   Good practice: enforce a required order of tool calls in code that checks every call before it runs, because a prompt's "ALWAYS do X first" only makes it likely.
-
-    #   Bad practice: relying on the prompt alone for the order, as the first old version did: an unknown sender asked for $250, and the payment ran with no check at all.
-
     # call_tool(): checks every call against the workflow before it runs.
     #   def call_tool(...)  makes a function with this name
     #   self                the Gate object it works on
@@ -107,10 +103,6 @@ class Gate:
 
         # If the tool was verify_customer, we note the check and its own result.
         if name == "verify_customer":
-            #   Good practice: open the next step only from the check's own result (verified true), never from the model's words or from the check merely having been called.
-
-            #   Bad practice: opening the gate once verify_customer was called: a check that failed still lets an unverified sender's request through to payment.
-
             # Step 3:
 
             # We note that the check has answered, one way or the other.

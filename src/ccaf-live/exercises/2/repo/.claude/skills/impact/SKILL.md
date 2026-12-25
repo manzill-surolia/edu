@@ -12,10 +12,6 @@ argument-hint: "[function or library name]"
 context: fork
 agent: general-purpose
 
-#   Good practice: block the tools a skill must never use with disallowed-tools; allowed-tools only lets the tools it lists run without asking you.
-
-#   Bad practice: trusting allowed-tools, or a 'Do not change any file' line, to stop edits: neither blocks a tool, so a report-only skill can still edit files.
-
 # Step 1:
 
 allowed-tools: Bash(npx vitest run *)

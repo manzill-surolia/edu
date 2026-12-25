@@ -16,10 +16,6 @@ from pull_requests.backlog import Pull
 from recovery.request import custom_id, request_for
 
 
-#   Good practice: Give every batch request a custom_id that leads back to its source item: batch results come back in any order, matched only by that id.
-
-#   Bad practice: A custom_id like req-17 needs a lookup table to find its pull request; lose it, and a failure hours later can't be traced back.
-
 # first_batch(): builds the night's requests, one for each pull request.
 #   def first_batch(...)  makes a function with this name; main() in
 #                         recovery/run.py calls it

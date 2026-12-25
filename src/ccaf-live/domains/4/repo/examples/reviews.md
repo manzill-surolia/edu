@@ -15,8 +15,6 @@ A function without a try is not a problem by itself. These examples show how to 
 that looks different too.
 
 <examples>
-<!-- Good practice: give the model pairs of examples, a real problem and a look-alike that is fine, each with its reason, so it learns where the line is. -->
-<!-- Bad practice: showing only examples of problems: the model then reports every function without a try, even when its caller handles the error. -->
 <!-- Step 6: -->
 <example shows="nobody is left to hear of the error">
 <!-- review_change(client, system) sends PR-67 with and without these examples, so the run can show which lines change from reported to left out. -->

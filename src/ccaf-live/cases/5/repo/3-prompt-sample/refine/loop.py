@@ -73,10 +73,6 @@ def refine(client, sample: list[Pull], log=quiet) -> Refined:
         if enough(done.rounds[-1]):
             return done
 
-        #   Good practice: When the same mistake shows up in many of the model's answers, fix the prompt, not each answer: add the section that answers that kind of problem.
-
-        #   Bad practice: Fixing each generated test by hand leaves the gap in the prompt, so the 200-request batch repeats the same mistake in every answer.
-
         # Step 4:
 
         # added starts as an empty list of the sections this round adds.

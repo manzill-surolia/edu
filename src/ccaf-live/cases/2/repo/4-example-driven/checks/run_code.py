@@ -137,10 +137,6 @@ def compare(got: object, want: dict) -> list[str]:
     return differs + [f"{plain(k)} should not be there" for k in got if k not in want]
 
 
-#   Good practice: rerun every example on each new version, the ones that passed too, because a fix in one place can break another.
-
-#   Bad practice: testing only the case you just asked the model to fix: an earlier case that now fails goes unnoticed until real data hits it.
-
 # run_cases(): runs one version of the function on every case and gives back one Result per case, in order.
 #   def run_cases(...)  makes a function with this name; with_cases() in
 #                       refine/loop.py and main() here call it

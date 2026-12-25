@@ -39,10 +39,6 @@ def request(**blanks: str) -> str:
     return Template(text).substitute(blanks).strip()
 
 
-#   Good practice: tie write-guard hooks to every tool that can write files, and leave out tools like Bash that could write around them.
-
-#   Bad practice: giving the guarded agent Bash too: a shell command can write files, and hooks tied to Write|Edit never see it.
-
 # guarded(): builds the hooks that guard every Write and Edit of the agent.
 #   def guarded(...)  makes a function with this name; main() and
 #                     tests/test_boilerplate.py run it
@@ -78,10 +74,6 @@ def write_module_sdk(ws: CodingTools, task: str, hooks: Hooks) -> str:
     return ask(task, hooks=hooks, cwd=ws.root, system_prompt=SYSTEM, max_turns=20,
                tools=TOOLS, allowed_tools=["Read", "Grep", "Glob"], permission_mode="acceptEdits")
 
-
-#   Good practice: check what an agent actually changed on disk, not what its final answer says, because the answer is only the agent's own words about the work.
-
-#   Bad practice: taking "run.py was left alone" as proof: the agent can report its own work wrongly, and only comparing the folder with the original shows the truth.
 
 # report(): prints what the agent really did to the copy, from the files on disk.
 #   def report(...)  makes a function with this name; main() runs it

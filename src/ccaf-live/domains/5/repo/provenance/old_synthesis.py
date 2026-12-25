@@ -64,10 +64,6 @@ def old_report(client, papers: list[Paper], questions: dict[str, str], log) -> d
         #   OLD_READ  the instructions: a claim and its figure
         answer = ask_in_shape(client, OLD_READ, message, answer_shape)
 
-        #   Good practice: keep each claim tied to its source and date through every summary step, because the model can't name a source it was never given.
-
-        #   Bad practice: pooling bare numbers without their sources, as old_synthesis.py does: the report can invent an average and mistake old figures for a conflict.
-
         # Step 1:
 
         # If the model answered, we add this paper's claims to the one list; no field says which paper they are from, or which date.

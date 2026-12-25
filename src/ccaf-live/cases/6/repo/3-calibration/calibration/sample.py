@@ -24,10 +24,6 @@ def every_nth(ids: list, size: int) -> list:
     return [ids[i * len(ids) // size] for i in range(size)]
 
 
-#   Good practice: check a set number of the model's outputs from every type, picked at random, so even a small type has enough checked items to give its own error rate.
-
-#   Bad practice: checking one random sample of all the output: a type with few items gets only a handful checked, too few to tell how often it is wrong.
-
 # stratified(): picks the claims people check, a fixed number from every claim type.
 #   def stratified(...)    makes a function with this name; main() in
 #                          calibration/report.py runs it

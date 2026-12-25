@@ -73,10 +73,6 @@ def write_note(case: EmailCase, said: dict | None = None) -> HandOver:
         # Else the note gives no name, only "NOT VERIFIED": a name nobody checked must not reach the person as a fact.
         who = "NOT VERIFIED"
 
-    #   Good practice: fill a handoff note's facts from the records in code, and let the model write only the judgement fields, because the person taking over can't see the conversation.
-
-    #   Bad practice: a free-text note written by the model, as in the third old version: it left out who wrote, which claim, how much was paid and why a person has it.
-
     # Step 7:
 
     # If the customer wrote before about this claim, the note says how many times and the first day.

@@ -125,10 +125,6 @@ def prompt_for(command: Command, typed: str) -> str:
         # Nothing was typed there, so we return only the backslashes: the name's placeholder becomes empty.
         return backslashes
 
-    #   Good practice: turn a prompt you keep retyping into a command file with $ARGUMENTS where the file name goes; then /review path/to/file asks the same way every time.
-
-    #   Bad practice: retyping the review prompt by hand each time: it costs minutes, and each person's wording asks the model for something slightly different.
-
     # Step 5:
 
     # PLACEHOLDER.sub(fill, command.text) goes over the command's text once and replaces every placeholder with what fill() returns.

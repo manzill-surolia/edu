@@ -109,10 +109,6 @@ class SupportDesk:
         if name == "hand_to_person":
             return self.hand_over(args)
 
-        #   Good practice: block tools that read or change records in code until the user is identified, rather than relying on the prompt, since the model may call a tool early.
-
-        #   Bad practice: relying only on a prompt line such as "identify the customer first": a prompt guides the model but doesn't enforce, and one early call changes the wrong record.
-
         # Step 3:
 
         # If identify() has not made the customer certain (case.customer is None), no tool that reads or changes a record runs.
@@ -248,10 +244,6 @@ class SupportDesk:
 
         # Only a finished run becomes the history.
         self.messages = run.messages
-
-        #   Good practice: count turns that make no progress in code and hand over after a set number, so the agent doesn't keep asking the same thing forever.
-
-        #   Bad practice: leaving it to the model to notice that it is going in circles: it keeps asking for the same thing, and the customer never reaches someone who can help.
 
         # Step 7:
 

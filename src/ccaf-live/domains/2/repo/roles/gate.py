@@ -21,10 +21,6 @@ from roles.team_tools import Work, plain, whole
 LOOK_UPS = ("retrieve_external_url", "retrieve_internal_document", "query_document_index")
 
 
-#   Good practice: When tools must run in a set order, enforce it in code that checks earlier results before each call runs; a prompt or a forced first call only makes it likely.
-
-#   Bad practice: Trusting the prompt to keep the order: in the run the researcher opens a page before record_event, and the writer tries to file with four figures unchecked.
-
 # must_wait(): checks a call before its tool runs: does it have to wait, and for what?
 #   def must_wait(...)  makes a function with this name
 #   work: Work          input: the report in work, with what the team has

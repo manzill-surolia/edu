@@ -21,18 +21,10 @@ def tool(name: str, description: str, **props: dict) -> dict:
                             "additionalProperties": False}}
 
 
-#   Good practice: Give each tool a description that says how it differs from similar tools, because the model chooses between tools mainly by reading their descriptions.
-
-#   Bad practice: Describing two look-up tools both as "Gets expense information" (VAGUE here): the model has to guess, and picks the wrong one for some questions.
-
 # Step 1:
 
 # VAGUE holds two look-up descriptions that say nearly the same; main() prints them and, with --live, tests them against the clear ones.
 VAGUE = {"get_expense": "Gets expense information.", "search_expenses": "Gets expense information for an employee."}
-
-#   Good practice: Write each tool description with its purpose, an example question, the input format, what it returns, its edge cases and which tool to use instead.
-
-#   Bad practice: A one-line description that only restates the tool's name: the model can't tell when to use it or what input it expects.
 
 # Step 2:
 
@@ -51,10 +43,6 @@ SIMILAR = [
          employee_id={"type": "string", "description": "Employee id, format EMP-12"},
          month={"type": "string", "description": "Month as YYYY-MM"}),
 ]
-
-#   Good practice: State the limits of tools that change things, such as an amount or when to hand over, in their descriptions, and enforce the same limits in code.
-
-#   Bad practice: Leaving an action tool's limits unstated: the model learns of the $500 limit only from a blocked payment, so it escalates late or tries again.
 
 # Step 3:
 
@@ -86,10 +74,6 @@ def for_claude(tools: list[dict]) -> list[dict]:
     return [{"name": t["name"], "description": t["description"], "input_schema": t["inputSchema"], "strict": True}
             for t in tools]
 
-
-#   Good practice: Test tool descriptions by sending the model sample questions with all the tools and checking which tool it calls, before you rely on them.
-
-#   Bad practice: Judging descriptions only by reading them yourself: wording that looks clear to you can still send the model to the wrong tool.
 
 # pick_tool(): sends one message to the model with the given tools and returns the name of the tool it picks.
 #   def pick_tool(...)  makes a function with this name; main() below

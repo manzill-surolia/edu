@@ -69,10 +69,6 @@ def read_result(result, check: Check) -> Answer:
     return Answer(call.input, check(call.input), message=result.message) if call else Answer(why=why, message=result.message)
 
 
-#   Good practice: resend only the failed requests, each with a fix for its cause: split a document that was too long, or send the exact error back.
-
-#   Bad practice: resending a failed request unchanged: it works for a busy server, but a too-long document or a wrong record fails the same way again.
-
 # instead(): says what goes out in place of a request that gave no usable record.
 #   def instead(...)         makes a function with this name
 #   custom_id: str           input: the request's name, "PF-9060"

@@ -39,10 +39,6 @@ def normalize_output(name: str, result: dict) -> tuple[str, str]:
     if "error" in result:
         return result["error"], ""
 
-    #   Good practice: Trim long tool results, and say inside the result what was cut and how to get it, because the model can't see what silently went missing.
-
-    #   Bad practice: Sending every long file whole fills the context fast; cutting it with no note makes the model think the rest isn't there and search again.
-
     # Step 5:
 
     # If the tool was Read, the result holds the lines of one file.

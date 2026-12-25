@@ -49,10 +49,6 @@ def shared(a: dict, b: dict) -> tuple[int, int]:
     return len(first & second), len(first | second)
 
 
-#   Good practice: Before rewriting tool descriptions, list what each lacks (input, result, when to use it, which tool instead) and which two read alike, because the model picks by them.
-
-#   Bad practice: Rewriting descriptions by feel, with no written list of what is missing: the new words can still read alike, and the model keeps picking the wrong tool.
-
 # audit(): lists every finding about the tool descriptions, in words; an empty list means the descriptions passed.
 #   def audit(...)     makes a function with this name; main() here and
 #                      main() in evals/compare.py call it

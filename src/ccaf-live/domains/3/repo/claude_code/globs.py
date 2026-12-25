@@ -16,10 +16,6 @@ import posixpath
 import re
 from functools import lru_cache
 
-#   Good practice: scope a rule with a pattern for a kind of file, such as **/*.test.tsx, so Claude Code applies it wherever such a file sits, in new folders too.
-
-#   Bad practice: listing today's folders, or using * where ** is needed: src/api/*.py skips src/api/handlers/, and a folder added next month never gets the rule.
-
 # Step 4:
 
 # PART finds the special parts of a pattern: **/, **, * and ?.

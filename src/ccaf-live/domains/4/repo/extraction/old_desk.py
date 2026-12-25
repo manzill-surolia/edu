@@ -28,10 +28,6 @@ InvoiceRecord = dict
 ReadReply = tuple[InvoiceRecord | None, str]
 
 
-#   Good practice: get structured data through a strict tool or the structured outputs format, so the API holds the model to the schema; a line in the prompt holds nothing.
-
-#   Bad practice: relying on "answer only with JSON", as read_by_words does: nothing enforces it, so some replies fail json.loads or give a number as text.
-
 # read_by_words(): asks for JSON in words only, and reads the reply by hand.
 #   def read_by_words(...)  makes a function with this name
 #   client                  the connection to the model
@@ -94,10 +90,6 @@ def read_by_words(client, document: str) -> ReadReply:
     # Otherwise we return the record, and "" for no reason.
     return record, ""
 
-
-#   Good practice: leave room in a strict schema for the truth (null for "not there", "other" for a new kind), since the model's answer must fit it even when nothing true does.
-
-#   Bad practice: closing the schema, as CLOSED_TOOL does: missing order numbers come back invented, a statement is filed as an invoice, and every record still passes.
 
 # Step 3:
 

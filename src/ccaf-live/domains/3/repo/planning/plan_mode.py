@@ -74,10 +74,6 @@ class PlanSession(Conversation):
         if block.name not in [t["name"] for t in tools]:
             return super().use(block, command, tools)
 
-        #   Good practice: explore an unfamiliar change in plan mode, where the model can read and search but not edit, so its plan rests on the real code before anything changes.
-
-        #   Bad practice: letting the model edit while it is still learning the code: here it reached for card.ts before any plan, so its edits would rest on half the picture.
-
         # Step 4:
 
         # If plan mode is on (self.planning) and the call is Edit or Write, we refuse it.
@@ -137,10 +133,6 @@ class PlanSession(Conversation):
         if approved:  # The model goes on in the same conversation. It still knows what it read and why the plan is as it is
             self.planning, self.accept_edits = False, True
         return answer, not approved
-
-    #   Good practice: hand big read-only searches to the Explore subagent, so the files it reads stay in its own context and only its summary joins your conversation.
-
-    #   Bad practice: thinking plan mode keeps reading out of your context: it only stops edits, and each file the model reads in your conversation stays there for every later message.
 
     # explore(): runs the Explore subagent and gives back only its answer.
     #   def explore(...)     makes a function with this name

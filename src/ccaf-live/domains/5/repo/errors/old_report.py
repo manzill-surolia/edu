@@ -61,10 +61,6 @@ def old_report(client, questions: dict[str, str], log) -> str:
         #                              (no (): passed on, not called)
         run = run_agent(client, f"{question}\nTask: Find out.", system=agent.system, tools=[TOOLS[agent.tool]], call_tool=old_ask)
 
-        #   Good practice: return a failed tool call to the model as an error with its kind and details (timeout, bad input, no access), so it can choose a sensible next move.
-
-        #   Bad practice: answering every failure with the same "search failed", then making it an empty list, as old_report.py does: a failed area reads as "nothing found".
-
         # Step 1:
 
         # If the subagent made a call, we keep the data of its last one: {"error": "search failed"} when it failed.

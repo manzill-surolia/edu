@@ -92,10 +92,6 @@ def settle(record: dict, form: str) -> tuple[str | None, str]:
     if not lines:
         return None, f'"{raw}" is not printed in the form'
 
-    #   Good practice: re-check in code every value the model converted that matters, against the source text, because the model can call an ambiguous reading "certain".
-
-    #   Bad practice: keeping the model's date because it said "certain": a date such as 05/06/2024, which can mean two days, is stored as if somebody knew it.
-
     # Step 5:
 
     # printed_order() finds the order the form prints beside the date: "MM/DD/YYYY", "DD/MM/YYYY", or None when it prints none.

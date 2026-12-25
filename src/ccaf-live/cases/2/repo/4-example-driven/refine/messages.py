@@ -28,10 +28,6 @@ def as_example(number: int, case: dict) -> str:
     return f"Example {number}: {case['shows']}\nInput:  {case['input']!r}\nOutput: {case['output']!r}"
 
 
-#   Good practice: before asking for code, show the model concrete inputs with their exact outputs, an invalid one included, so a word like 'validate' has one meaning.
-
-#   Bad practice: asking in one sentence, such as 'validate email addresses': the model must guess whether a bad one raises an error, returns False or empties the field.
-
 # with_examples(): writes the first message: the sentence, the examples with their exact results, and a request for the rule.
 #   def with_examples(...)  makes a function with this name; with_cases()
 #                           in refine/loop.py calls it
@@ -76,10 +72,6 @@ def failing_cases(results: list[Result], passed_before: set[int]) -> str:
     if isinstance(failed[0].actual, NotRun):
         # We return a short message with the reason, and ask for the whole function again.
         return f"Your code did not run: {failed[0].actual}. Send the complete function again."
-
-    #   Good practice: send each failing case back with its input, expected and actual result, list the cases that pass, and put it all in one message.
-
-    #   Bad practice: vague feedback such as 'the dates are not right': the model has nothing exact to fix, and one issue per message lets each fix undo the last.
 
     # Step 5:
 

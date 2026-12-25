@@ -126,10 +126,6 @@ def load(machine: Machine, path: Path, hops: int = 0) -> list[Loaded]:
 
     # We go through every @path that IMPORT.findall() finds in the text, such as "~/.claude/CLAUDE.md".
     for target in IMPORT.findall(prose):
-        #   Good practice: in a shared CLAUDE.md, import team standards only from files in the repository; an @~/ path reads each reader's own home, so keep it for personal notes.
-
-        #   Bad practice: sharing standards with @~/.claude/CLAUDE.md in the project file: on a teammate's laptop it points at their own home, where the standards are not.
-
         # Step 3:
 
         # If the path starts with ~/, it points into this person's own home: we read it from machine.home, without the "~/" (target[2:]).
@@ -208,10 +204,6 @@ def at_launch(machine: Machine) -> list[Loaded]:
         if not paths:
             always.append(rule)
 
-    #   Good practice: put only your own preferences in ~/.claude/CLAUDE.md: it lives on your machine alone, so a teammate's Claude Code never reads a line of it.
-
-    #   Bad practice: writing team standards in your ~/.claude/CLAUDE.md: the model follows them on your laptop only, and git never copies the file to anyone else.
-
     # Step 1:
 
     # The person's own ~/.claude/CLAUDE.md comes first: load() reads it from machine.home with all it imports, or nothing if this machine has none.
@@ -222,10 +214,6 @@ def at_launch(machine: Machine) -> list[Loaded]:
         # A rule in ~/.claude/rules/ (its name starts with "~/") loads at the start too, and it is just as private to this one machine: we add it.
         if rule.name.startswith("~/"):
             found.append(rule)
-
-    #   Good practice: after moving instructions into the repository, check them from a teammate's fresh clone, not from your machine, which still loads your home files.
-
-    #   Bad practice: checking only on your own laptop, where your ~/.claude/ files still load: a rule missing from the repository, or hidden by .gitignore, goes unnoticed.
 
     # Step 5:
 

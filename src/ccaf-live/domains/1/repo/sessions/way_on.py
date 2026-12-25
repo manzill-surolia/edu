@@ -27,10 +27,6 @@ def replaced_since(session: Session) -> list[str]:
     return [name for name, version in session.versions.items() if claim_folder.version(name) != version]
 
 
-#   Good practice: before you resume a session, check in code which documents changed since it was saved: resume if little changed, start fresh from a summary if most did.
-
-#   Bad practice: deciding by habit, always resume or always restart: you either keep stale results the model can't spot, or throw away work that still holds.
-
 # way_on(): chooses in code how to go on with a saved session.
 #   def way_on(...)        makes a function with this name
 #   session: Session       input: the saved session, with the versions it

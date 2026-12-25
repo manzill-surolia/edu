@@ -96,10 +96,6 @@ def who_gets(standards: Standards, machines: list[Machine]) -> list[Reach]:
 
         # We go through every topic's Reach.
         for one in reached:
-            #   Good practice: when the model follows a rule for some people and not others, check which memory files load on each machine (/memory lists them) before you reword the rule.
-
-            #   Bad practice: blaming the model and repeating the rule louder: a line that never loads on that laptop can't be followed, however it is worded.
-
             # Step 2:
 
             # We keep the topic's lines as a set in want, so we can test whether all of them are present.
@@ -119,10 +115,6 @@ def who_gets(standards: Standards, machines: list[Machine]) -> list[Reach]:
             #   or files       or when some file brings all of it in
             if want <= start or files:
                 one.people.append(machine.name)
-
-            #   Good practice: remember that a rule with paths reaches the model only once it reads a matching file; check which files bring each rule in before you count on it.
-
-            #   Bad practice: assuming a path rule is always loaded: until the model reads a matching file it is not, so a request that opens no test file gets no test standards.
 
             # Step 7:
 

@@ -27,10 +27,6 @@ from policies.escalation import StuckCheck
 class Conversation:
     """One customer's case, over as many messages as it takes."""
 
-    #   Good practice: create new state (the hooks' memory, the facts, the history) for each customer or task, so nothing one case verified or learned can leak into the next.
-
-    #   Bad practice: keeping one guard or facts object for the whole app: the previous customer stays verified, so the next one can reach that customer's orders.
-
     # __init__(): keeps the client and gives each new Conversation its own guard, case facts, failure count (StuckCheck), recap and list of unknown values.
     #   def __init__(...)  makes the function that sets up a new object; it
     #                      runs when Conversation(client) is called

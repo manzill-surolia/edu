@@ -23,10 +23,6 @@ DAY_FIRST = "A date with dots (04.03.2026) puts the day first."
 TOMORROW = f"{SYSTEM}\n{DAY_FIRST}"  # today's prompt with one rule more
 
 
-#   Good practice: try a new prompt on a few hard documents as normal calls before sending a big batch, and send the batch only when they all pass.
-
-#   Bad practice: trusting a changed prompt because it reads well and batching every document with it: a new mistake repeats in every answer you paid for.
-
 # try_on_sample(): tries a new prompt on a few documents, as ordinary calls.
 #   def try_on_sample(...)      makes a function with this name
 #   client                      the connection to the model

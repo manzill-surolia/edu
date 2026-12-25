@@ -175,10 +175,6 @@ class LongClaim:
 
         # If the way is NAME_CHANGES, we resume the session and name what was replaced.
         elif way.way == NAME_CHANGES:
-            #   Good practice: when you resume after files changed, name the changed files in your next message, because the resumed conversation still holds what they said before.
-
-            #   Bad practice: a vague "read it again if anything has changed": the model isn't told which files changed, and the second old version read nothing again.
-
             # Step 5:
 
             # We resume the session with a message that names every replaced document.
@@ -227,10 +223,6 @@ class LongClaim:
     def ask(self, name: str, question: str) -> str:
         # We get the session to go on with from up_to_date(name), which looks at the replaced documents first.
         session = self.up_to_date(name)
-
-        #   Good practice: resume a named session (claude --resume <name>) when nothing it read has changed, so every detail comes back, even ones never saved as findings.
-
-        #   Bad practice: starting a new session for every follow-up question: the model has to read everything again, and details never saved as findings are lost.
 
         # Step 3:
 

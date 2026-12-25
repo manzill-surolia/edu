@@ -73,10 +73,6 @@ class Work:
         return [result for result in self.versions[-1] if not result.right]
 
 
-#   Good practice: tell the model what the right result is, with an example, when its output is wrong, instead of describing what looks wrong.
-
-#   Bad practice: correcting with more description, such as "some dates are still wrong": the model guesses again, and here a date is still wrong after three messages.
-
 # only_words(): refines a job with messages in words alone.
 #   def only_words(...)  makes a function with this name
 #   work: Work           input: one job in one conversation
@@ -89,10 +85,6 @@ def only_words(work: Work, messages: list[str]) -> None:
     for message in messages:
         work.send(message)
 
-
-#   Good practice: give the model 2 or 3 exact input-to-output examples, each settling a different question, when the result must have one exact form.
-
-#   Bad practice: describing the format in prose, such as "dates are ISO 8601": it doesn't say whether 04/03/2021 is March or April, so the model has to guess.
 
 # with_examples(): adds the page with the three examples to a request.
 #   def with_examples(...)  makes a function with this name
@@ -130,10 +122,6 @@ def until_right(work: Work, say=print) -> None:
         work.send(message)
     print("      not finished: " + (work.answer if work.answer.startswith("[stopped") else "read the code and the cases yourself"))
 
-
-#   Good practice: group the bugs whose fixes touch the same data before you report them, because fixing one of them can break another.
-
-#   Bad practice: treating every bug as separate without checking: two fixes to the same field, made one at a time, can undo each other.
 
 # belong_together(): says which bugs go into one message.
 #   def belong_together(...)  makes a function with this name
@@ -261,10 +249,6 @@ def belong_together(rules: dict[str, str], names: list[str]) -> MessagePlan:
     #   sorted(groups, key=len)  the groups, the shortest first
     return [(sorted(group, key=list(reads).index), shared(group)) for group in sorted(groups, key=len)]
 
-
-#   Good practice: send related bugs in one detailed message so the first fix fits them all, and independent bugs one at a time so each change is clear.
-
-#   Bad practice: sending related bugs one per message, or every bug at once: the first fix may break the next, or you can't tell which change moved which result.
 
 # one_message(): builds one repair request for a group of bugs.
 #   def one_message(...)      makes a function with this name

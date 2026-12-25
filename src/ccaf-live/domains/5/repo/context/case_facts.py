@@ -37,10 +37,6 @@ def plain(value) -> str:
     return " ".join(str(value).replace("<", "(").replace(">", ")").split())
 
 
-#   Good practice: cut each tool result down to the fields the task needs before the model sees it, because a tool result stays in the history and is sent again each turn.
-
-#   Bad practice: passing whole tool results into the conversation: the unused fields are sent again with every request, use up tokens and push aside what matters.
-
 # trim(): cuts one tool result down to the NEEDED fields; LongCase.use_tool calls it after every call (in Claude Code a PostToolUse hook can do the same).
 #   def trim(...)  makes a function with this name
 #   tool: str      input: the tool's name, "read_payment"
@@ -78,10 +74,6 @@ class CaseFacts:
         self.disputes: dict[str, dict] = {}  # dispute number -> the needed fields
         self.not_opened: dict[str, str] = {}  # payment number -> why the bank said no
         self.log = log
-
-    #   Good practice: copy exact numbers, dates and ids from tool results into a facts store in code, so they stay exact however often the talk is summarized.
-
-    #   Bad practice: leaving exact amounts and dates to the model's summaries: each retelling can round or drop them, and later answers quote the blurred version.
 
     # after_tool(): after each tool call, copies the exact facts of its result into this CaseFacts.
     #   def after_tool(...)  makes a function with this name

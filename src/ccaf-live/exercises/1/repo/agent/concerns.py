@@ -47,10 +47,6 @@ ToolCalls = list[ToolCall]
 Handled = tuple[Concerns, ToolCalls, str]
 
 
-#   Good practice: Have the model first list the separate requests in a message as structured output, so code holds a checklist to test the final reply against.
-
-#   Bad practice: Letting the agent start answering a message with four requests at once: one is easily lost, and nothing records that there were four.
-
 # split(): asks the model to list the separate requests in one message.
 #   def split(...)  makes a function with this name; handle() calls it
 #   client          the connection to the model, or scripted replies
@@ -138,10 +134,6 @@ def handle(client, message: str, log=quiet) -> Handled:
         #   c['expense_id'] or 'no id'  the claim id, or "no id" when None
         log(f"[1] {i}. {c['request']} ({c['expense_id'] or 'no id'})")
 
-    #   Good practice: Give one agent all the related requests as a numbered checklist, so it can call independent tools in parallel and reuse what it learns.
-
-    #   Bad practice: Handling each request in a separate chat: each one looks up the same facts again, and the user gets four replies that may not agree.
-
     # Step 2:
 
     # We write the checklist: one numbered line per concern (enumerate counts from 1), and "\n".join puts the lines one under another.
@@ -164,10 +156,6 @@ def handle(client, message: str, log=quiet) -> Handled:
 
     # We log how many tool calls the run made (len(run.calls)) and the stop_reason it ended with.
     log(f"[2] {len(run.calls)} tool calls, ended with {run.stop_reason}")
-
-    #   Good practice: Verify what an agent did from its tool calls and their results, not from its reply, because the model can say a payment was made when the call failed.
-
-    #   Bad practice: Trusting the reply's wording, such as "paid": if the payment call failed or never ran, you report work that didn't happen.
 
     # Step 3:
 
@@ -199,10 +187,6 @@ def handle(client, message: str, log=quiet) -> Handled:
         # We log one line per ticket: "[3] ticket M-001 for EX-215: ...".
         #   t['expense_id'] or 'no claim'  the claim, or "no claim" if None
         log(f"[3] ticket {t['ticket_id']} for {t['expense_id'] or 'no claim'}: {t['reason']} {t['recommended_action']}")
-
-    #   Good practice: Check the draft against the checklist in code and, if something is missing, ask once in the same conversation: end_turn means finished, not complete.
-
-    #   Bad practice: Sending the reply as soon as stop_reason is end_turn: this run's scripted draft leaves out one claim, and the employee never hears about it.
 
     # Step 4:
 
@@ -249,10 +233,6 @@ def handle(client, message: str, log=quiet) -> Handled:
 
         # Its reply, if it has text, replaces the draft; else we keep the draft.
         run.answer = again.answer or run.answer
-
-    #   Good practice: Build the reply from the model's text, then add from the tool record any payment or ticket it left out, so the user always hears what really happened.
-
-    #   Bad practice: Sending the model's text as it is: after max_tokens or a forgetful draft, a payment made or a ticket opened goes unmentioned.
 
     # Step 5:
 

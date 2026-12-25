@@ -137,10 +137,6 @@ class PrintSession(Conversation):
 
         # If the tool read, edited or wrote a file and did not fail, the instruction files that load for that file are added.
         if block.name in ("Read", "Edit", "Write") and not failed:
-            #   Good practice: run Claude Code in CI from inside the repository, so CLAUDE.md and the rules load as they do for a person and the prompt never repeats a standard.
-
-            #   Bad practice: pasting the standards into every CI prompt: the copies drift from CLAUDE.md; and a run with --bare loads none of the project's standards.
-
             # Step 3:
 
             # self.context.open_file(file_path) gives one event for each CLAUDE.md or rule that loads now for that file; we go through them.

@@ -66,10 +66,6 @@ class Manifest:
         # code.files() lists the files there now, to notice new ones later.
         self.files_there = code.files()
 
-        #   Good practice: write an agent's progress to a file at a known path as it works, so a new run can load it after a crash and ask only what is still open.
-
-        #   Bad practice: keeping progress only in the running process: a lost connection ends every conversation, and all the findings must be found again.
-
         # Step 5:
 
         # If manifest.json is there from an earlier run (is_file()), we load it.
@@ -146,10 +142,6 @@ class Manifest:
         return entry["answer"]
 
     # --- what is still true
-
-    #   Good practice: store each finding with a fingerprint of the file it came from, and drop it when the file changes, so the model never builds on code that is gone.
-
-    #   Bad practice: reusing yesterday's notes after the code changed: an answer built on them describes a version of orders/double.py that no longer exists.
 
     # drop_changed(): drops what rests on files that have changed since.
     #   def drop_changed(self)  a function whose only input is the object

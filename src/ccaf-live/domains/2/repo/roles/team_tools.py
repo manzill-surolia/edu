@@ -125,10 +125,6 @@ def record_event(work: Work, flight: str, date: str, place: str, cause: str) -> 
     return work.event
 
 
-#   Good practice: For a routine check, give an agent a narrow tool that does just that, such as checking one figure in a known source, not an open look-up it could wander with.
-
-#   Bad practice: Letting the writer check one figure with a general web or document look-up: it can open any page and start the research again, outside its job.
-
 # verify_fact(): the writer's narrow tool: it checks that one figure stands in one source of the findings.
 #   def verify_fact(...)  makes a function with this name
 #   work: Work            input: the report in work, with the sources that

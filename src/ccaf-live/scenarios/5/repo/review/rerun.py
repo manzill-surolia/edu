@@ -21,10 +21,6 @@ from runner.claude_cli import SOURCE, load_prompt, load_schema, note
 Statuses = dict[str, str]
 
 
-#   Good practice: Send the comments already posted along with every re-review, because each claude -p run starts with no memory of the last one.
-
-#   Bad practice: Expecting a new run to remember the last review: it can't, so every push gets the same comments again, and developers stop reading them.
-
 # posted_findings(): reads the findings already posted on the pull request after the first push.
 #   def posted_findings()  makes a function with this name; main() runs it
 #   -> list[dict]          returns the posted findings, one dict each:
@@ -46,10 +42,6 @@ def rerun_schema() -> dict:
     schema["required"] = [*earlier["required"], *schema["required"]]
     return schema
 
-
-#   Good practice: On a re-review, have the model give each earlier finding a status, fixed or open, by its id, apart from the list of new findings.
-
-#   Bad practice: Asking for one flat list of everything wrong: an old problem still open looks like a new one, so its comment is posted a second time.
 
 # review_again(): reviews the next push along with the posted findings, and returns the status of each earlier finding and what this run reports.
 #   def review_again(...)           makes a function with this name;
@@ -93,10 +85,6 @@ def place(finding: dict) -> tuple:
     """What stays the same when lines move. Two problems of one kind in one function would look alike."""
     return finding["file"], finding["symbol"], finding["category"]
 
-
-#   Good practice: Drop repeat comments in code as well, matched on file, function and kind of problem, because a prompt can ask the model not to repeat but can't guarantee it.
-
-#   Bad practice: Trusting the prompt alone, or matching repeats by line number: lines move with every push, so an old finding comes back as a "new" one.
 
 # is_repeat(): says whether a new finding repeats a posted one that is still open.
 #   def is_repeat(...)  makes a function with this name; main() runs it

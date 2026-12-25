@@ -36,10 +36,6 @@ def route(claim_type: str, record: dict, limits: dict[str, float | None]) -> tup
     if not record:
         return DETAILED, "no record"
 
-    #   Good practice: let output skip a person only when its least-sure field clears its type's measured threshold, and send nulls, flags and unknown types to review.
-
-    #   Bad practice: routing on a record's average confidence: one very sure field hides a doubtful amount, and the wrong claim goes through with no person looking.
-
     # Step 8:
 
     # We take the record's flags, or an empty list when it has none.

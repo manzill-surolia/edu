@@ -56,10 +56,6 @@ def with_deadline(partial: list[dict], took, log=quiet):
         #   " ".join(...)  one text: "fully remote tickets per hour"
         query = " ".join(args.values())
 
-        #   Good practice: tell the model plainly when a tool timed out, and for which query, instead of returning an empty result: empty tells it the search ran and found nothing.
-
-        #   Bad practice: returning [] on a timeout: the report can then state that no evidence exists on a topic whose search never finished.
-
         # Step 2:
 
         # If the time used is past DEADLINE, the subagent gets no answer for this query.
@@ -69,10 +65,6 @@ def with_deadline(partial: list[dict], took, log=quiet):
 
             # raise SubagentTimeout(query) ends the subagent's conversation, and run_call(client, call, partial) turns it into the error the coordinator gets.
             raise SubagentTimeout(query)
-
-        #   Good practice: save each tool result outside the subagent as it arrives, so a subagent that is stopped or fails still leaves what it found for the coordinator.
-
-        #   Bad practice: relying on the subagent's final report alone: if it times out there is no report, and the sources it had already read are gone.
 
         # Step 1:
 

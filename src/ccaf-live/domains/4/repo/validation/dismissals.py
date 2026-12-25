@@ -37,10 +37,6 @@ Count = tuple[int, int]
 Counts = dict[str, Count]
 
 
-#   Good practice: ask the model to tag each finding with a pattern from a fixed enum, plus "other", so findings can be counted by what set them off.
-
-#   Bad practice: leaving the cause in free text only: the same mistake gets worded many ways, so you can't see which kind of comment your team keeps dismissing.
-
 # with_detected_pattern(): adds detected_pattern to every finding's shape.
 #   def with_detected_pattern(...)  makes a function with this name
 #   schema: dict                    input: the shape of a review's answer,
@@ -92,10 +88,6 @@ def review_queue(client, prompt: str, categories: list[str]) -> Reviews:
             continue
     return reviews
 
-
-#   Good practice: count which patterns your team dismisses most and write the next prompt rule for that one; keep the patterns that are never dismissed.
-
-#   Bad practice: tuning the prompt from a few annoying comments: you fix what you happen to see, and may switch off findings that are always right.
 
 # dismissed_by_pattern(): counts what the team dismissed, by pattern.
 #   def dismissed_by_pattern(...)  makes a function with this name

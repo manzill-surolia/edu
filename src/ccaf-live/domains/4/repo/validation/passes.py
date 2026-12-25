@@ -60,10 +60,6 @@ def read_by_page(client, document: str) -> ByPage:
     #                             and asks once more after an error
     page1 = checked_record(client, page_request(document, first, DELIVERIES, ASK_DELIVERIES), partial(check_deliveries, text=first))
 
-    #   Good practice: when the model must refer to items, give them ids made in code (D1, D2) and ask it to name the id, so code can check every reference.
-
-    #   Bad practice: letting the model point to items by describing them: two items can share a description, so a link goes to the wrong one and code can't check it.
-
     # Step 6:
 
     # Code gives every delivery an id: D1, D2, D3.

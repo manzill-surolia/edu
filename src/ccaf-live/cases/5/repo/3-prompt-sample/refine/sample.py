@@ -25,10 +25,6 @@ Problems = list[Problem]
 Round = dict[int, Problems]
 
 
-#   Good practice: Test a prompt on a sample that covers every kind of input in the real workload, not on the newest few, so its gaps show before the batch.
-
-#   Bad practice: Testing on the five newest pull requests, all journal fixes, hides how the prompt does on logins, refunds, payments and reports.
-
 # pick(): picks the sample, one pull request of every area of billing.
 #   def pick(...)      makes a function with this name; main() in
 #                      refine/loop.py and submit() in ci/batch.py run it
@@ -84,10 +80,6 @@ def show(found: dict[int, list[Problem]], log) -> None:
         log(f"    {kind}: {', '.join(map(str, texts))}")
         log("      {}: {}".format(*next(iter(texts.items()))))  # one example is enough to write the rule
 
-
-#   Good practice: Write the pass mark down before the first sample round and send the batch only when the sample reaches it, so a deadline can't lower it.
-
-#   Bad practice: Letting 4 of 5 (80%) through carries the prompt's gap into about 40 of the 200 batch requests.
 
 # enough(): says whether the sample passed, so that the batch may go.
 #   def enough(...)  makes a function with this name; refine() in

@@ -49,10 +49,6 @@ def condense(client, messages: list[dict], log) -> str:
     if len(old) <= LIMIT:
         return ""
 
-    #   Good practice: When a long conversation gets shortened (compaction in Claude Code and the Agent SDK), keep exact amounts, IDs, dates and statuses in a block that is never cut.
-
-    #   Bad practice: Counting on a better recap prompt to keep every number: each new recap is made from the last one, so a single dropped amount or reference is gone for good.
-
     # Step 1:
 
     # We send the old history as one user message to the model with client.messages.create(), with the RECAP prompt as the system prompt.

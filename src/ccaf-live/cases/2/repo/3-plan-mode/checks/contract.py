@@ -105,10 +105,6 @@ def read_routes(shop: dict[str, str]) -> dict[str, Route]:
         #   key=lambda m: ...     sorts by m.start(), where a match starts
         starts = sorted([*SHORT.finditer(code), *LONG.finditer(code)], key=lambda m: m.start())
 
-        #   Good practice: before the model changes code, write down from the current code what each part must keep doing, so every phase can be checked against it.
-
-        #   Bad practice: taking the promises from the model's own plan: the plan can miss what the code does today, so a phase that breaks a caller still looks done.
-
         # Step 6:
 
         # We pair each route's start with where the next route starts (len(code) for the last), so each route gets its own piece of the file.
@@ -199,10 +195,6 @@ def packages_missing(shop: dict[str, str]) -> list[str]:
     asked = {name for file, text in shop.items() if file.endswith(".js") for name in re.findall(rf"require\({QUOTED}\)", code_of(text))}
     return [f"package.json doesn't list {name}" for name in sorted(asked - known) if not name.startswith((".", "node:"))]
 
-
-#   Good practice: accept each phase only when a check of the code passes, then move to the next; the model saying 'done' is not a result.
-
-#   Bad practice: moving on as soon as the model reports a phase finished: a stray file change or a broken route turns up phases later, mixed in with new edits.
 
 # check_phase(): lists what is wrong after one phase; an empty list is the only way on to the next phase.
 #   def check_phase(...)  makes a function with this name; migrate() in

@@ -154,10 +154,6 @@ def type_in(client, talk: Conversation, line: str) -> str:
 
     # If the command's context field is not "fork", it runs in your own conversation.
     if command.fields.get("context") != "fork":
-        #   Good practice: run a skill that reads little in your own conversation and fork one that reads a lot, because all it reads stays there and goes with every later message.
-
-        #   Bad practice: running a codebase scan without context: fork: every file it read stays in your conversation, filling the context your own work needs.
-
         # Step 3:
 
         # We append the command's text to your conversation's messages, as a user message.

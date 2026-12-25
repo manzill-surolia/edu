@@ -34,10 +34,6 @@ def load(path) -> dict:
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
 
-#   Good practice: write credentials in .mcp.json as ${VAR}, so the file can be committed and shared while each person's key stays in their own environment.
-
-#   Bad practice: pasting a real token into .mcp.json: anyone who can read the repository has it, and it stays in the git history even after you remove it.
-
 # literal_secrets(): lists the settings whose name looks like a
 # credential (SECRET_NAME) and that hold plain text, also as the default
 # in ${VAR:-default}.
@@ -114,10 +110,6 @@ def expand(value, env: dict, missing: list[str]):
     if isinstance(value, list):
         return [expand(v, env, missing) for v in value]
 
-    #   Good practice: set every ${VAR} the file needs before you start; when Claude Code warns one is unset, fix it then, or the server gets the literal ${VAR} and fails later.
-
-    #   Bad practice: putting a real key in as the default (${TOKEN:-abc123}): it is committed like a pasted token, and every teammate quietly uses yours.
-
     # fill(): gives the text that takes the place of one ${...}.
     #   def fill(...)  makes a function with this name; REFERENCE.sub()
     #                  below calls it for each ${...} it finds
@@ -152,10 +144,6 @@ def expand(value, env: dict, missing: list[str]):
     return REFERENCE.sub(fill, value)
 
 
-#   Good practice: try a new MCP server in your own user or local scope first (claude mcp add --scope user), so teammates' sessions stay unchanged until it is proven.
-
-#   Bad practice: adding an untested server to the shared .mcp.json: every teammate who pulls is asked to approve it, then gets its tools, bugs and all.
-
 # servers_for(): every server one person's session gets, with its scope,
 # and the variables nobody set.
 #   def servers_for(...)  makes a function with this name; main() and
@@ -183,10 +171,6 @@ def servers_for(env: dict, project_file: dict, personal_file: dict) -> SessionSe
     #   ("project", ...)  the team's .mcp.json servers
     #   ("local", local)  this person's servers for this project only
     scopes = [("user", personal_file.get("mcpServers", {})), ("project", project_file["mcpServers"]), ("local", local)]
-
-    #   Good practice: to change a team MCP server for yourself, copy its whole entry into your local scope under the same name, because Claude Code uses one entry whole, never a mix.
-
-    #   Bad practice: a local entry with the team server's name and only the one setting you changed: it replaces the team's whole entry, so the settings you left out are gone.
 
     # Step 4:
 

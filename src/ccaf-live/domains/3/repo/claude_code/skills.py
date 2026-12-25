@@ -66,10 +66,6 @@ def find(disk: dict[str, str]) -> dict[str, Command]:
     # {} is an empty dict. It will hold: a name -> the command of that name.
     found = {}
 
-    #   Good practice: put the team's commands and skills in the project's .claude/commands/ and .claude/skills/ and commit them, so every teammate can type them.
-
-    #   Bad practice: keeping a team command in your own ~/.claude/commands/: only you can run it, and teammates never get it or your updates to it.
-
     # Step 1:
 
     # We go through the four places in PLACES in their order: the project's commands, the home commands, the project's skills, the home skills.
@@ -130,10 +126,6 @@ def find(disk: dict[str, str]) -> dict[str, Command]:
     # We return the commands sorted by name, made a dict again with dict().
     return dict(sorted_pairs)
 
-
-#   Good practice: keep always-true standards in CLAUDE.md and task workflows in skills, because the model sees only a skill's name and description until it is used.
-
-#   Bad practice: pasting every workflow into CLAUDE.md: each session carries all of it whether it needs it or not, and still nobody can type it as a slash command.
 
 # at_start(): writes the lines about commands that a session starts with.
 #   def at_start(...)             makes a function with this name

@@ -25,10 +25,6 @@ def size_of(request: dict, shop: dict[str, str]) -> int:
     return len(affected(shop) if request["finds"] is None else files_with(shop, request["finds"]))
 
 
-#   Good practice: use plan mode when a change spans many files or has more than one valid approach; edit directly for a small fix whose cause is clear.
-
-#   Bad practice: letting the model edit a large migration directly (demo/direct/): it picks an approach on its own, and a missing user now gets a 500 instead of a 404.
-
 # choose(): says "plan" or "direct" for one request, with the reasons, from its number of files and its undecided questions.
 #   def choose(...)  makes a function with this name; agreement() and
 #                    main() in session/migrate.py run it

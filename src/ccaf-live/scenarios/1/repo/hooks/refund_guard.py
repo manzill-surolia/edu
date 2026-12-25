@@ -54,10 +54,6 @@ class RefundGuard:
         if name not in ("lookup_order", "process_refund"):
             return {}
 
-        #   Good practice: enforce a rule that must always hold, such as verifying the customer before a refund, in a PreToolUse hook: a rule in the prompt only makes the model likely to obey.
-
-        #   Bad practice: trusting a customer number typed in the chat, or the model saying it checked: anyone can type someone else's number and get their refund.
-
         # Step 1:
 
         # store.ORDERS.get() finds the order by the order_id in the call, or gives None when there is no such order.
@@ -80,10 +76,6 @@ class RefundGuard:
         if name == "lookup_order":
             return {}
 
-        #   Good practice: when a hook denies a call, say in the reason what the model should do instead, such as hand the case to a person, because the model reads the reason.
-
-        #   Bad practice: a denial that says only "Blocked": the model doesn't know the allowed route, so it may retry, split the amount into smaller refunds or give up.
-
         # Step 3:
 
         # If what this order already got back, store.refunded(), plus the new amount is over REFUND_LIMIT, $500, the refund is denied: counting what was paid stops a split into smaller refunds.
@@ -101,10 +93,6 @@ class RefundGuard:
             return deny(f"Refunds over ${REFUND_LIMIT:.0f} per order need a person. Do not split the amount. Call "
                         "escalate_to_human with the order and the amount, and tell the customer.")
 
-        #   Good practice: let a guard hook stay silent on calls that break no rule, so the model's ordinary work goes ahead and only the risky calls are stopped.
-
-        #   Bad practice: a guard that denies too broadly: the model can't finish simple cases and hands over work it could have done itself.
-
         # Step 4:
 
         # We log the [4] line: the refund is allowed.
@@ -112,10 +100,6 @@ class RefundGuard:
 
         # We return {}: no objection, so the tool runs.
         return {}
-
-    #   Good practice: record facts such as "customer verified" from the tool's own result in a PostToolUse hook, not from what the model writes: the model can state things it never checked.
-
-    #   Bad practice: accepting the model's "the customer is verified", or a match by name alone: two customers can share a name, and the wrong one gets verified.
 
     # after_tool(): a PostToolUse hook that records which customer get_customer verified.
     #   def after_tool(...)  makes a method with this name; use_tool() in
@@ -206,10 +190,6 @@ def main() -> None:
         #   .answer                            the Run's answer, as text
         answer = run_agent(get_client(refund_replies.SCRIPT), refund_replies.REQUEST, system=SYSTEM, tools=TOOLS,
                            call_tool=call_tool, before_tool=guard.before_tool, after_tool=guard.after_tool).answer
-
-    #   Good practice: after a run, check what really happened in the backend (payments made, tickets opened), not the agent's final message, which can claim actions that were denied.
-
-    #   Bad practice: judging the run by the model's answer: "your refund is done" can sit next to a refund the hook denied, and nobody notices the money never went.
 
     # Step 5:
 

@@ -51,10 +51,6 @@ def send_now(client, requests: Requests, clock, log) -> dict:
 
     # We go through the requests one by one: each custom_id with its params.
     for custom_id, params in requests.items():
-        #   Good practice: when sending requests one at a time, catch the API error of each, and record it as that request's result, so one failed call stops none of the others.
-
-        #   Bad practice: letting one SDK exception end the loop: every request after it is never sent, and nothing shows which items were skipped.
-
         # Step 3:
 
         # We try the call; an exception jumps to the except below.
@@ -94,10 +90,6 @@ def send_now(client, requests: Requests, clock, log) -> dict:
     # We return every result, by custom_id.
     return results
 
-
-#   Good practice: give each batch request a unique custom_id, and poll about once a minute until processing_status is "ended"; polling faster doesn't make the batch finish sooner.
-
-#   Bad practice: taking "ended" to mean every request worked: an ended batch can still hold errored, expired or canceled requests.
 
 # send_batch(): sends the requests as one batch (half price, an answer within 24 hours); if the API refuses create(), nothing runs or is paid, and the error stops the program.
 #   def send_batch(...)  makes a function with this name; process()
@@ -139,10 +131,6 @@ def send_batch(client, requests: Requests, clock, log) -> dict:
 
     # We log the time and the batch's status, now "ended".
     log(f"[4] {clock.now():%H:%M}  {batch.processing_status}")
-
-    #   Good practice: match batch results to their inputs by custom_id, never by position, and check each succeeded result for the tool call, since "succeeded" only means the model answered.
-
-    #   Bad practice: pairing results with requests by list order: results can come back in any order, so a record gets saved under the wrong claim.
 
     # Step 5:
 

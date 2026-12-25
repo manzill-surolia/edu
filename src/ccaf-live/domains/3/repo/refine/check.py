@@ -138,10 +138,6 @@ def failures(job: Job, results: list[Result]) -> str:
     if isinstance(wrong[0].got, NotRun):
         return f"I could not run {job.path}: {wrong[0].got}."
 
-    #   Good practice: send back each failing case with its input, expected and actual output, and ask the model to fix the rule behind them, not only those inputs.
-
-    #   Bad practice: replying "it still gets some titles wrong": the model can't see which cases fail or how, so it guesses again.
-
     # Step 4:
 
     # One block of text for each failed case: what went in, what has to come out, and what came out.

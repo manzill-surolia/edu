@@ -77,10 +77,6 @@ def next_requests(custom_id: str, params: dict, outcome: Outcome, claim: Claim) 
     # We set whole to True only when custom_id is the claim's own id, not a part's: a part is never cut again.
     whole = custom_id == claim.claim_id
 
-    #   Good practice: read why each request failed and pick the fix from the cause (resend, ask more firmly, more tokens, split), and send a cause you don't know to a person.
-
-    #   Bad practice: resending every failure as it was: a request the API refused, such as a file in a format it doesn't take, fails again every time.
-
     # Step 6:
 
     # If the cause is in SAME_AGAIN (expired, a server error, a rate limit ...), nothing was wrong with the request, so we send the same params again under the same custom_id.

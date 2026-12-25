@@ -41,10 +41,6 @@ Checks = list[Check]
 TodayAndWaiting = tuple[Checks, Checks]
 
 
-#   Good practice: when reviewers can't check everything, order the doubtful items by priority and let the rest wait; never lower a threshold to make the list fit.
-
-#   Bad practice: sending on unchecked what doesn't fit today, as old_rule.py does, or lowering the threshold: the model's doubtful values go on with nobody looking.
-
 # worklist(): orders the forms to check, and cuts the list to fit the day.
 #   def worklist(...)   makes a function with this name
 #   checks: Checks      input: the forms with a value to check

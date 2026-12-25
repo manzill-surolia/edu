@@ -65,10 +65,6 @@ def usable(field: str, part) -> tuple[str | int | None, float]:
     return (value, float(confidence)) if good and type(confidence) in (int, float) and 0 <= confidence <= 1 else (None, 0.0)
 
 
-#   Good practice: ask the model for a value and a confidence for each field in a fixed shape, and check both in code, so only the doubtful value goes to a person.
-
-#   Bad practice: asking for one confidence per form: either the whole form goes to a person for one unsure field, or a wrong field goes on unchecked.
-
 # read_form(): has the model read one loan form, field by field.
 #   def read_form(...)  makes a function with this name
 #   client              the connection to the model

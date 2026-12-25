@@ -94,10 +94,6 @@ def run_night(client, documents: list[str], needed_in: timedelta, sleep, log=lam
 
     # We go round at most MAX_ROUNDS (3) times, counting the rounds in `tries` from 1.
     for tries in range(1, MAX_ROUNDS + 1):
-        #   Good practice: keep every batch answer that came back and resend only what failed, by batch or normal calls depending on the time left before the deadline.
-
-        #   Bad practice: resubmitting the whole batch: you pay twice for answers you already have, and the new batch may take another 24 hours.
-
         # Step 6:
 
         # way() picks the way for this round from the time left: "batch" when 25 hours or more are left for a batch and its repairs, else "now".

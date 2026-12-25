@@ -29,10 +29,6 @@ Statements = list[Statement]
 # What research_report() gives back: the statements, their open problems, and the findings by id.
 CheckedReport = tuple[Statements, list[str], dict]
 
-#   Good practice: add a required status field (established, contested, single source) to the model's output schema, so it must judge whether its sources agree.
-
-#   Bad practice: asking for a plain summary: nothing makes the model say whether its sources agree, so a disputed figure can read as settled.
-
 # Step 2:
 
 # STATUS_SCHEMA: each statement has its text, a status that must be a key of SECTIONS (enum: the three sections), its finding_ids, and a difference that explains a contested one (null for others).
@@ -49,10 +45,6 @@ INSTRUCTIONS = ("Combine these findings into one statement per topic, and give e
                 "single_source: only one source. Use every finding. Repeat each percentage from the excerpts you cite. "
                 "Leave addresses out: the ids carry them.")
 
-
-#   Good practice: check the model's synthesis in code for silent choices (a finding left uncited, a figure dropped, a number no source gave) and send it back with the problems.
-
-#   Bad practice: trusting a draft because it reads well: picking one study, or averaging two, gives a clean answer that hides the conflict.
 
 # report_problems(): checks a synthesis draft for signs of a silent choice, on top of citation_problems().
 #   def report_problems(...)  makes a function with this name; combine()
@@ -175,10 +167,6 @@ def combine(client, question: str, research: Research) -> list[tuple[list, list]
     return synthesise(client, question, research.findings, INSTRUCTIONS + marked, STATUS_SCHEMA,
                       partial(report_problems, conflicts=research.conflicts))
 
-
-#   Good practice: test research agents with sources that disagree, and tell them to report every value and mark the conflict, so the choice is made later, with all the evidence.
-
-#   Bad practice: testing only with sources that agree: you never see whether your agents keep a conflict or quietly pick one side.
 
 # research_report(): goes from briefs to a checked report.
 #   def research_report(...)  makes a function with this name; main()

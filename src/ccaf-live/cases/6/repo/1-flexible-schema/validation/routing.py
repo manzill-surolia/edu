@@ -82,10 +82,6 @@ def route(record: dict, form: str) -> Routed:
         kept |= {"claimDateNormalized": None, "dateConfidence": confidence,
                  "dateNote": record["dateNote"] or why}
 
-    #   Good practice: route on what your own checks confirmed, not on the model's word alone, and send a gap to a person with its reason instead of rejecting the item.
-
-    #   Bad practice: rejecting a record because one field is empty, as the rigid schema did: a valid claim with no amount yet is sent back, and nobody asks the customer.
-
     # Step 6:
 
     # We start the list of reasons to send the claim to a person; it starts empty.

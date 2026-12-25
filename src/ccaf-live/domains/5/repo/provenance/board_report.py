@@ -57,10 +57,6 @@ class BoardReport:
     def write(self) -> None:
         self.entries = write_entries(self.client, self.questions, self.found, self.not_read, self.log)
 
-    #   Good practice: write each figure's source and date in code from the structured findings, not the model's draft; give people cited text and programs data rows.
-
-    #   Bad practice: copying citations from the model's draft: a source or a date can be dropped or mixed up, and the reader can't tell where a figure came from.
-
     # as_text(): writes the report as lines of text, part by part.
     #   def as_text(self)  a function whose only input is the object
     #   -> list[str]       returns the lines; they are complete without the

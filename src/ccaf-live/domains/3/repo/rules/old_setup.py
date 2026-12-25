@@ -28,10 +28,6 @@ def one_long_file(now: dict[str, str]) -> dict[str, str]:
         if is_rule(name):
             rules.append(name)
 
-    #   Good practice: keep CLAUDE.md to what holds for every file, and move file-specific standards into path-scoped rules, so the model carries only what applies.
-
-    #   Bad practice: one long CLAUDE.md with every area's standards: a Terraform edit still carries the React test rules, using context on text that doesn't apply.
-
     # Step 1:
 
     # The text of every rule, without its frontmatter, in a list.
@@ -75,10 +71,6 @@ def quick_repairs(now: dict[str, str]) -> dict[str, dict]:
         if is_rule(name):
             rules[name] = text
 
-    #   Good practice: scope each rule with a paths: list in its frontmatter and let Claude Code find .claude/rules/ by itself, so the rule loads only for matching files.
-
-    #   Bad practice: leaving paths out, writing globs: instead, or @importing the rule from CLAUDE.md: each way it loads in every session, and nothing warns you.
-
     # Step 2:
 
     # We return three set-ups in a dict, each under the name of its mistake.
@@ -105,10 +97,6 @@ def quick_repairs(now: dict[str, str]) -> dict[str, dict]:
         "paths, and an @import": now | {"CLAUDE.md": now["CLAUDE.md"] + "".join(f"\n@{name}" for name in rules) + "\n"},
     }
 
-
-#   Good practice: delete the text from CLAUDE.md in the same change that moves it into a rule, so a check can show whether the rule really loads.
-
-#   Bad practice: keeping a copy in CLAUDE.md "until the rule works": the copy hides a rule that loads for no file, and with a right rule the model carries the text twice.
 
 # with_a_copy(): the rule is new, and its text also stays in CLAUDE.md, "until we know that the rule works".
 #   def with_a_copy(...)    makes a function with this name

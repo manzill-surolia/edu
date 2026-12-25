@@ -65,10 +65,6 @@ class Investigation:
         """The share of the rise that the look-ups explain so far. A look-up counts once, however often it runs."""
         return sum(result["explains"] for result in self.found.values()) / self.rise
 
-    #   Good practice: before the model plans an open investigation, give it a measured map of the problem, such as the change per category, so its plan starts where the impact is.
-
-    #   Bad practice: asking for a plan before looking at any data, as the old way did: its three guessed steps explained only 14% of the rise.
-
     # run(): draws the map, then lets the model plan and look things up.
     #   def run(self)  a function whose only input is the object
     #   -> dict        returns what was filed for the question
@@ -142,10 +138,6 @@ class Investigation:
         # strip() takes the spaces off both ends. If nothing is left, there is no reason, and we stop with an error.
         if not because.strip():
             raise ValueError("because is empty")
-
-        #   Good practice: let the model rewrite its plan whenever a result changes what is worth doing, and keep every version in code, so you can see why each new step was added.
-
-        #   Bad practice: holding the model to its first plan: a look-up nobody listed at the start, such as finding claims paid twice, never gets done.
 
         # Step 6:
 
@@ -235,10 +227,6 @@ class Investigation:
         # If a cause is filed already in this run, we return fail() with a message that only the last sentence is left.
         if self.filed:
             return fail("The cause is filed already. Only your last sentence is left.")
-
-        #   Good practice: set a measurable goal for "enough" before an open investigation starts, and refuse a conclusion in code until the evidence reaches it.
-
-        #   Bad practice: stopping at the first plausible cause, or only when the plan is empty: one leaves most unexplained, the other spends calls after the answer is clear.
 
         # Step 7:
 

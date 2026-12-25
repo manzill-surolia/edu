@@ -58,10 +58,6 @@ class Review:
     def pass_per_file(self, files: list[str]) -> None:
         # We go through the files one by one.
         for file in files:
-            #   Good practice: Review a large change one file per run, with only that file in the prompt, so the model gives each file its full attention.
-
-            #   Bad practice: Sending a whole large pull request in one prompt and trusting the result: some files get a careful read, others hardly any, and you can't tell which.
-
             # Step 1:
 
             # We print which file is reviewed alone, and SOURCE: "claude -p" or "saved reply".
@@ -75,10 +71,6 @@ class Review:
             #   PurePosixPath(file).stem  the name without .py: "cart"
             #   code                      the file, numbered, on stdin
             self.one_pass(load_prompt("one_file"), PurePosixPath(file).stem, code)
-
-    #   Good practice: After the per-file passes, add one pass with all the files that looks only for problems between them, and don't show it the earlier findings.
-
-    #   Bad practice: Stopping at per-file passes: a bug that takes two files to see, like a percent in one read as a fraction in the other, is invisible to every run.
 
     # pass_across_files(): reviews all the files together in one run that looks only for problems between them, and adds its new findings.
     #   def pass_across_files(...)  makes a method with this name; main()
@@ -98,10 +90,6 @@ class Review:
         #   "across"                     names the saved reply
         #   as_text(FIRST_PUSH, ...)     the files, numbered, as one text
         self.one_pass(load_prompt("across_files"), "across", as_text(FIRST_PUSH, files, numbers=True))
-
-    #   Good practice: Check findings in a fresh claude -p run that gets only the claims and the code, because in the same session the model remembers its reasons and rarely questions them.
-
-    #   Bad practice: Asking the reviewer to double-check its own findings in the same session (--continue or --resume): it tends to confirm what it already believed.
 
     # verify(): has a fresh run check every finding against the code, and returns the verdicts by finding id.
     #   def verify(...)     makes a method with this name; main() runs it
@@ -145,10 +133,6 @@ class Review:
 
 NO_VERDICT = {"verdict": "missing", "confidence": "low", "why": "no verdict returned"}
 
-
-#   Good practice: Act on a sure verdict only and send anything less sure, or missing, to a person; first check on labelled cases how often the model's "high" is right.
-
-#   Bad practice: Posting every finding as fact, or dropping the doubtful ones: a wrong comment costs the team's trust, and a dropped one can hide a real bug.
 
 # route(): decides what happens to one finding from its verdict: post it, drop it, or ask a person.
 #   def route(...)  makes a function with this name; main() runs it

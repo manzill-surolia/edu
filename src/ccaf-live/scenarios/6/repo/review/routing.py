@@ -43,10 +43,6 @@ class Router:
         self.queue: list[dict] = []  # what a person gets: the reasons, the record and the source next to each other
         self.samples: list[dict] = []  # already posted, but a person still compares these with their source
 
-    #   Good practice: send a record to a person when a code check fails, whatever confidence the model gives, or when a field falls below its measured threshold.
-
-    #   Bad practice: trusting a record because the model says it is 0.97 sure: a total that its own lines contradict still goes straight to the ledger.
-
     # route(): sends one checked document to a person or to the ledger.
     #   def route(...)  makes a function with this name; process() below
     #                   runs it as router.route(doc_id, done, source)
@@ -92,10 +88,6 @@ class Router:
             # The decision: return stops here, so a record with a reason is never posted.
             return
 
-        #   Good practice: have a person check a random sample of the records that passed, some of each type, because confident mistakes would otherwise never be seen.
-
-        #   Bad practice: reviewing only low-confidence records: you never learn the error rate of the rest, and a new layout read wrong with high confidence goes unnoticed.
-
         # Step 5:
 
         # We read the record's document type.
@@ -132,10 +124,6 @@ class Router:
         # We log what the ledger said.
         self.log(f"[6]   ledger: {posted}")
 
-
-#   Good practice: ask the model for a confidence on each key field, not one for the whole record, so a reviewer knows which value to check first.
-
-#   Bad practice: one confidence for the whole record: a doubtful total hides behind a sure vendor, and the reviewer has to recheck every field.
 
 # process(): the one path every document takes: extract, check, retry, route.
 #   def process(...)     makes a function with this name; main(), the

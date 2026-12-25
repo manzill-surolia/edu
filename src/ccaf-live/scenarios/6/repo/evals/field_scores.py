@@ -56,10 +56,6 @@ def compare(client, prompts: dict, log=quiet) -> PromptScores:
 
     # We go through each prompt's name and its build function (prompts.items() gives both).
     for name, build in prompts.items():
-        #   Good practice: compare prompts on the same inputs, tool and instructions, changing one thing only, and repeat the runs, because the model's answers vary.
-
-        #   Bad practice: judging a prompt from one run on a few documents, or with other changes mixed in: you can't tell what made the difference, or if it was chance.
-
         # Step 3:
 
         # We start an empty dict for this prompt's scores: each document id -> its wrong fields.
@@ -81,10 +77,6 @@ def compare(client, prompts: dict, log=quiet) -> PromptScores:
 
         # We log the prompt's name under an empty line ("\n").
         log(f"\n[3] {name}")
-
-        #   Good practice: score the model's output field by field against answers a person wrote, per input format, so the wrong fields show what the next example must teach.
-
-        #   Bad practice: counting only how many documents came out wrong: you can't see which fields fail on which format, so you can't tell what example to add.
 
         # Step 4:
 

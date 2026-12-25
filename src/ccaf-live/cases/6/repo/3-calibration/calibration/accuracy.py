@@ -65,10 +65,6 @@ class Score:
         return round(100 * abs(self.stated - self.accuracy))
 
 
-#   Good practice: compare the confidence the model states with how often it is actually right, type by type, before you let that confidence skip a person's review.
-
-#   Bad practice: taking a stated 0.94 to mean 94% right: for one type the model may be right far less often, and those mistakes go through unchecked.
-
 # score(): measures one claim type on its labelled claims: how many, how many right, and the confidence the model stated.
 #   def score(...)          makes a function with this name; main() in
 #                           calibration/report.py and by_confidence() run it
@@ -102,10 +98,6 @@ def score(claims: list[Labelled]) -> Score:
     # We return the Score; its gap is then the calibration error: how far the stated confidence is from the share that was right, in points.
     return Score(len(claims), right, stated)
 
-
-#   Good practice: count the model's mistakes field by field and name their kinds before you change the prompt, so each fix targets a mistake that really happens.
-
-#   Bad practice: rewriting the prompt from one accuracy number: you guess at the cause, and the new instructions may not touch the real mistakes.
 
 # wrong_per_field(): counts, for each field, how many claims got it wrong.
 #   def wrong_per_field(...)  makes a function with this name; mistakes()

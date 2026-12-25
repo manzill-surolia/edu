@@ -116,10 +116,6 @@ class Research:
             # The coordinator gets an error (isError) that says why, so it can choose another way.
             return {"isError": True, "failure_description": f"Not done: {problem}"}
 
-        #   Good practice: let the model choose the recovery through a tool with a fixed set of actions (retry narrower, another source, go on with partial, escalate), and carry it out in code.
-
-        #   Bad practice: hard-coding "retry three times" for every error: a narrower request or another source would have worked, and an expired key is retried for nothing.
-
         # Step 5:
 
         # If there is a new search (source is not ""), what names its source and years, for the log: "register 2023-2024".

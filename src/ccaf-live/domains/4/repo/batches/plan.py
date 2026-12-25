@@ -29,10 +29,6 @@ BATCH_PRICE = 0.5  # of the price, for the text that goes in and the text that c
 GAPS = (24, 12, 8, 6, 4, 3, 2, 1)  # hours between two batches, so that they leave at the same times every day
 
 
-#   Good practice: send work to the Batch API only when it can wait up to 24 hours and needs no tool calls along the way; send the rest as normal calls.
-
-#   Bad practice: batching a task where the model calls your tools: a batch request gets one answer, so each tool turn would need a new batch and a new wait.
-
 # way(): decides how one kind of work is sent: now, or in a batch.
 #   def way(...)             makes a function with this name
 #   needed_in: timedelta     input: the time until the result is needed
@@ -61,10 +57,6 @@ def cost(work: Work, go: str) -> float:
     each = (work.tokens_in * PRICE_IN + work.tokens_out * PRICE_OUT) / 1_000_000
     return work.times * each * (BATCH_PRICE if go == BATCH else 1)
 
-
-#   Good practice: plan how often to send batches by counting back from the deadline: the wait for the next batch, plus the full 24 hours, plus time to repair failures.
-
-#   Bad practice: planning with the hour a batch usually takes: the API only promises 24 hours, so one slow batch breaks the deadline.
 
 # slack(): the time left for repairs when a batch takes its full 24 hours.
 #   def slack(...)        makes a function with this name

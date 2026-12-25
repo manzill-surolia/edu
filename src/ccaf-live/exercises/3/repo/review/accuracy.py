@@ -18,10 +18,6 @@ Segment = tuple[str, str]
 ShareBySegment = dict[Segment, float]
 
 
-#   Good practice: compare the model's confidence scores with answers a person labelled before you act on them; a score is the model's own estimate, not a measured hit rate.
-
-#   Bad practice: reading a confidence of 0.98 as "right 98 times in 100" without labels: the model can be wrong with high confidence, and nothing shows it.
-
 # read_values(): extracts every paper and gives one row per scored field: the value, its confidence, and whether it matches the person's label.
 #   def read_values(...)  makes a function with this name; main() in
 #                         review/routing.py calls it for set A and set B
@@ -84,10 +80,6 @@ def accuracy(rows: list[dict]) -> float:
 def segment(rows: list[dict], kind: str, field: str) -> list[dict]:
     return [r for r in rows if r["kind"] == kind and r["field"] == field]
 
-
-#   Good practice: break accuracy down by document type and field before you trust the model's output; a high average can hide one field it often gets wrong.
-
-#   Bad practice: reporting one overall number: 95% right overall can hide a field, such as a sample size told in a sentence, that is right only 40% of the time.
 
 # by_segment(): the accuracy of each segment, one document type and one field.
 #   def by_segment(...)  makes a function with this name; measure() and

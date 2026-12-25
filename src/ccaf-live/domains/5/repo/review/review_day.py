@@ -87,10 +87,6 @@ class FormDesk:
             self.looked_up[key] = self.person(*key)
         return self.looked_up[key]
 
-    #   Good practice: build your labelled test set with the same number of each kind of document, compared field by field, so a rare kind's errors still show.
-
-    #   Bad practice: labelling a plain random sample of all documents: rare kinds get only a few labels, and their errors disappear in the overall score.
-
     # learn(): reads forms that people have read too, and keeps the labels.
     #   def learn(...)     makes a function with this name
     #   self               the FormDesk object it works on
@@ -153,10 +149,6 @@ class FormDesk:
 
         # We log how many forms the sample has.
         self.log(f"[6] sample, before anything goes on: {len(sampled)} forms")
-
-        #   Good practice: keep a person checking a few of the model's high-confidence answers of each kind every day, to catch new error patterns the old labels can't show.
-
-        #   Bad practice: trusting high-confidence values for good once thresholds are set: when the documents change, the model can be sure and wrong, and nobody sees it.
 
         # Step 6:
 

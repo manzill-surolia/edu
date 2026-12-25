@@ -59,10 +59,6 @@ class ParallelResearch:
         #   ', '.join(areas)  the areas in one text: "greenery, ..."
         self.log(f"[2] the reply has {len(calls)} Agent calls: {', '.join(areas)}")
 
-        #   Good practice: check in code that the coordinator's plan covers every area the question needs before any subagent starts, because the answer of a narrow plan still sounds complete.
-
-        #   Bad practice: starting whatever subagents the coordinator asks for: a plan with every subagent on one area still runs and costs money, and the other areas get no research.
-
         # Step 2:
 
         # We join the areas already covered and the areas of this reply into one set (`|` joins two sets): {"greenery"} for the first plan.
@@ -97,10 +93,6 @@ class ParallelResearch:
             #   failed=True              marked is_error
             return [tool_result(call, note, failed=True) for call in calls]
 
-        #   Good practice: give each subagent its own clearly named slice of the topic, and start the subagents that don't depend on each other at the same time.
-
-        #   Bad practice: vague briefs such as "research cooling" for every subagent: they search the same pages twice, and the run takes as long as all of them one after another.
-
         # Step 3:
 
         # For each call, in their order, we log its area, subagent_type and description: "[3]   greenery: web-search, Trees and air temperature".
@@ -109,10 +101,6 @@ class ParallelResearch:
 
         # We run all the calls with self.side_by_side(calls); done holds each result with the seconds it took.
         done = self.side_by_side(calls)
-
-        #   Good practice: send back one result for every Agent call, all in the next message, each tied to its call's id, and count an area as covered only if its subagent finished.
-
-        #   Bad practice: leaving a call without its result makes the API refuse the next request; counting an area whose subagent stopped early hides a gap.
 
         # Step 5:
 
@@ -138,10 +126,6 @@ class ParallelResearch:
 
         # We return the results, one for each call, in the order of the calls.
         return results
-
-    #   Good practice: let the model put several Agent calls in one reply and run them side by side, so the wait is the slowest subagent, not all of them added up.
-
-    #   Bad practice: running independent subagents one after another: in the scripted run five of them take 160 s in a row instead of 45 s side by side.
 
     # side_by_side(): runs all the calls at the same time (with --live) or with pretended times (scripted) and gives back each result with its seconds.
     #   def side_by_side(...)  makes a function with this name; run_calls()
@@ -194,10 +178,6 @@ class ParallelResearch:
         return delegate(self.client, call), time.perf_counter() - start
 
 
-#   Good practice: name every area a broad question must cover in the coordinator's request, and ask for all subagents in one reply; left alone, the model may split it too narrowly.
-
-#   Bad practice: passing on only the bare question, such as "how do cities cut heat in summer?": the model may split it into tree topics only, and roofs, people and cost get no research.
-
 # research(): has the coordinator answer QUESTION and also gives back the areas that no finished subagent covered.
 #   def research(...)             makes a function with this name; main()
 #                                 below and tests/test_decompose.py call it
@@ -230,10 +210,6 @@ def research(client, log=quiet, pretend_seconds: dict | None = None) -> AnswerAn
 
     # run_coordinator() runs the coordinator with SYSTEM and the AGENT tool; run_calls=team.run_calls checks each plan before a subagent starts.
     answer = run_coordinator(client, request, system=SYSTEM, tool=AGENT, run_calls=team.run_calls)
-
-    #   Good practice: list in code, next to the answer, every area no finished subagent covered, because the tone of the answer never shows a gap.
-
-    #   Bad practice: publishing the coordinator's smooth answer as it is: when one subagent stopped early, nothing in the text says that area has no research.
 
     # Step 6:
 

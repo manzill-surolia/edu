@@ -75,10 +75,6 @@ class Coordinator:
         if not state.outputs:
             return task
 
-        #   Good practice: on resume, start the new conversation with the saved summaries and what is still open, because the model keeps nothing between conversations.
-
-        #   Bad practice: replaying the old conversation in full to resume: it brings back all the bulk the summaries were meant to drop, and the context is full from the start.
-
         # Step 7:
 
         # We take only the summary (compact_output) of every hand-over in the manifest, and json.dumps writes them as one text.
@@ -150,10 +146,6 @@ class Coordinator:
                     # If the block is a tool call (its type is "tool_use"), self.run_call() runs it and we add its tool result to results.
                     if block.type == "tool_use":
                         results.append(self.run_call(block))
-
-                #   Good practice: add only compact summaries as tool results to the coordinator, and watch its context size each round, so a long session stays within budget.
-
-                #   Bad practice: appending each subagent's full output: one long tool result is paid for in every later request, and the model follows its instructions less well as the context fills.
 
                 # Step 5:
 

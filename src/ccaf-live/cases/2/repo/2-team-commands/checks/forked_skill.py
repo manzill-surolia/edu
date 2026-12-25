@@ -85,10 +85,6 @@ def run_skill(client, skill: Command, typed: str, conversation: list) -> Run:
     #   skill.fields.get("context")  the value: "fork", "" or None
     #   != "fork"                    True when it is anything else
     if skill.fields.get("context") != "fork":
-        #   Good practice: run a skill that searches and reads many files with context: fork, so its tool results stay in a subagent and don't fill your own conversation.
-
-        #   Bad practice: running such a skill in your main session: every search and file it reads stays in your context, and each later message carries all of it.
-
         # Step 6:
 
         # We append the skill's prompt to your conversation, as a user message.
@@ -112,10 +108,6 @@ def run_skill(client, skill: Command, typed: str, conversation: list) -> Run:
 
     # agent_loop() runs the subagent (system prompt SUBAGENT) in that new list, and keeps the tools it used in run.calls.
     run.answer = agent_loop(client, SUBAGENT, run.conversation, run.calls)
-
-    #   Good practice: tell a forked skill to end with a short summary in a fixed shape, because only its final message comes back to your conversation.
-
-    #   Bad practice: asking a forked skill to 'look around' with no answer format: its last message may be a passing remark, and the findings stay behind in the subagent.
 
     # Step 8:
 

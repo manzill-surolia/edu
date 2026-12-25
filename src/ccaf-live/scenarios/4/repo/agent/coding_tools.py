@@ -19,10 +19,6 @@ TEST_COMMAND = "python tests.py"
 class CodingTools(Workspace):
     """A copy of the code, and the tools that work on it."""
 
-    #   Good practice: have the model search the contents for a word it expects in the code and get back file names only, so a broad search fills little of its context.
-
-    #   Bad practice: asking for every matching line of the whole project at once: the output floods the model's context before it knows which file matters.
-
     # Grep(): finds the files whose CONTENTS match a regular expression.
     #   def Grep(...)           makes a method with this name; the loop
     #                           runs it when the model asks for Grep
@@ -96,10 +92,6 @@ class CodingTools(Workspace):
         #   ... or "No matches found"  that text, when the join gives ""
         return "\n".join(found) or "No matches found"
 
-    #   Good practice: have the model answer "which files exist?" with a name pattern (Glob), so it finds them without opening a single file.
-
-    #   Bad practice: searching contents or reading files to learn whether tests exist: it spends tool calls and context on text, when the answer is in the file names.
-
     # Glob(): finds the files whose NAMES match a pattern, without opening any.
     #   def Glob(...)  makes a method with this name; the loop runs it when
     #                  the model asks for Glob
@@ -129,10 +121,6 @@ class CodingTools(Workspace):
         #   "\n".join(hits)          the names, one per line
         #   ... or "No files found"  that text, when the join gives ""
         return "\n".join(hits) or "No files found"
-
-    #   Good practice: have the model Read only the file a search pointed to; every file it reads stays in its limited context, and a fuller context costs more and can make it miss details.
-
-    #   Bad practice: reading every file of the project up front: the context fills with code that has nothing to do with the bug.
 
     # Read(): gives one whole file, with a line number in front of each line.
     #   def Read(...)   makes a method with this name; the loop runs it when
@@ -182,20 +170,12 @@ class CodingTools(Workspace):
         if count == 0:
             raise ToolError("old_string was not found in the file")
 
-        #   Good practice: make your own edit tools refuse an ambiguous match and say in the error how to fix the call, because the model reads the error and can retry correctly.
-
-        #   Bad practice: an edit tool that guesses which match was meant, or changes them all: "fee += 9" is also in shipping_fee, which was right, so normal shipping would break.
-
         # Step 4:
 
         # If the old text occurs more than once and replace_all is not set, we raise a ToolError that says how many matches there are and how to fix the call.
         if count > 1 and not replace_all:
             raise ToolError(f"{count} matches of old_string, and replace_all is false.\n"
                             "Add surrounding lines so it matches once,\nor set replace_all to change every match.")
-
-        #   Good practice: retry an edit that matched twice with nearby lines that occur only once; rewrite the whole file only when no unique text exists.
-
-        #   Bad practice: jumping to Write for a small change: rewriting the whole file risks losing or changing lines the model never meant to touch.
 
         # Step 5:
 
@@ -214,10 +194,6 @@ class CodingTools(Workspace):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
         return f"{file_path} written"
-
-    #   Good practice: end every coding task by having the model run the tests, because a successful edit only proves the file changed, not that the fix works.
-
-    #   Bad practice: taking the model's "fixed" at its word with no test run: the edit may change the wrong price or break another one, and nobody sees it.
 
     # Bash(): runs one allowed command, the tests; a real agent needs Bash to run things, this one only the tests.
     #   def Bash(...)  makes a method with this name; the loop runs it when

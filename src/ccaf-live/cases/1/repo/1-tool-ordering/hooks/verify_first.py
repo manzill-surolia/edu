@@ -28,10 +28,6 @@ class VerifyFirst:
         self.denied: list[str] = []  # the calls this hook stopped
         self.log = log
 
-    #   Good practice: Mark a user as verified only from the tool's own result, and only on one match by a unique key such as email, never from what the model says it found.
-
-    #   Bad practice: Verifying by name and taking the first match: when two customers share a name, the refund goes to the wrong person.
-
     # after_tool(): the PostToolUse hook that reads get_customer's result and keeps the customer it verifies.
     #   def after_tool(...)  makes a method with this name; use_tool() in
     #                        agent/loop.py calls it after get_customer ran
@@ -80,10 +76,6 @@ class VerifyFirst:
         # We take the tool's input, a dict such as {"customer_id": "C-102", "order_id": "A-2002", "amount": 64.0}.
         args = event["tool_input"]
 
-        #   Good practice: Enforce a must-happen-first rule in a PreToolUse hook that denies the call, because the model follows a prompt's instructions most of the time, not every time.
-
-        #   Bad practice: Writing "always verify first" in the system prompt and stopping there: on some runs the model skips the check, and money goes to someone nobody verified.
-
         # Step 4:
 
         # If self.verified is still None, get_customer has verified nobody yet, so the call is denied.
@@ -97,10 +89,6 @@ class VerifyFirst:
             # deny(reason) is the Agent SDK's answer for "don't run this tool"; the model reads the reason, which names get_customer as the call to make first, as the tool's error.
             return deny("No customer is verified in this conversation. Call get_customer with the email the "
                         "customer wrote from (ask for it if you don't have it), then make this call again.")
-
-        #   Good practice: Check in code that every ID in a tool call belongs to the verified user, because the model writes those IDs itself and can pass someone else's.
-
-        #   Bad practice: Checking only that someone is verified: a verified customer can then read, or be refunded for, another customer's order.
 
         # Step 6:
 

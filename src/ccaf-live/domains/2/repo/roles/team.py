@@ -28,10 +28,6 @@ class Role:
     tools: tuple[str, ...]
 
 
-#   Good practice: Send each subagent only the tools its role needs, because the model can't call a tool it was never given, so no prompt has to forbid it.
-
-#   Bad practice: Giving every agent the full list and writing "don't search" in its prompt: the tools are still there, and an agent may use them anyway.
-
 # Step 2:
 
 # TEAM: the three agents of the team, each with its job and its own short list of tools.
