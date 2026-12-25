@@ -32,7 +32,12 @@ class HookedTools:
     def __init__(self, run_tool, hooks: list[Hook], log=quiet):
         self.run_tool, self.hooks, self.log = run_tool, hooks, log
 
-    # We define call_tool(): it runs one tool with its hooks around it, and returns (-> dict) the tool result the model gets.
+    # call_tool(): runs one tool, with its hooks before and after it.
+    #   def call_tool(...)  makes a function with this name
+    #   self                the HookedTools object: the tools and the hooks
+    #   name: str           input: the tool's name, "pay_out"
+    #   args: dict          input: its input, {"claim_id": "CL-311", ...}
+    #   -> dict             returns the tool result that the model gets
     def call_tool(self, name: str, args: dict) -> dict:
         # We describe the call as an event: the tool's name and its input.
         event = {"tool_name": name, "tool_input": args}
@@ -63,7 +68,12 @@ class HookedTools:
         if result["isError"]:
             return result
 
-        # We find the PostToolUse hooks for this tool with matching(), and start with the tool's own content as what is sent.
+        # We find this tool's PostToolUse hooks, and what is sent so far.
+        #   hooks, sent = A, B  fills two names at once, in this order
+        #   self.matching(...)  the PostToolUse hooks whose matcher names
+        #                       this tool
+        #   result["content"]   the tool's own answer: it is what is sent
+        #                       when no hook changes it
         hooks, sent = self.matching("PostToolUse", name), result["content"]
 
         #   Good practice: fix ambiguous output of your own tools before the model reads it, in the tool or a PostToolUse hook, because the model reasons from a result exactly as it is given.
@@ -72,11 +82,22 @@ class HookedTools:
 
         # Step 2:
 
-        # If there are PostToolUse hooks, we log that the tool ran with its first input value (next(iter(...)), or '' when there is none) and that our code has the result first.
+        # If this tool has hooks, we log that our code has the result first.
+        #   if hooks       true when the list has any hook in it
+        #   f"..."         a text; each { } is filled with a value
+        #   args.values()  the values of the tool's input, without the keys
+        #   iter(...)      lets us take them one at a time
+        #   next(..., '')  takes the first one, "CL-310"; '' if none
         if hooks:
             self.log(f"[2] {name} {next(iter(args.values()), '')} ran, and our code has the result first")
 
-        # For each hook, ask(hook, event) gives it the tool's own result (`a | b` merges two dicts); its updatedToolOutput, if it returns one, replaces what is sent (get() keeps sent otherwise).
+        # Each hook gets the tool's own result, and may replace what is sent.
+        #   for hook in hooks     goes through this tool's hooks
+        #   event | {...}         a new dict: the event plus one more key
+        #   "tool_response": ...  that key: the tool's own answer
+        #   self.ask(hook, ...)   runs the hook and gives back what it says
+        #   .get(..., sent)       reads "updatedToolOutput" from it; a hook
+        #                         that returned none leaves sent as it was
         for hook in hooks:
             sent = self.ask(hook, event | {"tool_response": result["content"]}).get("updatedToolOutput", sent)
 

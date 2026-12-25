@@ -36,14 +36,106 @@
    "title": "The claims loop: stop_reason ends it, not a word or a count",
    "tasks": ["1.1"],
    "guide": {
-    "k1": {"step": 2, "words": ["inspecting stop_reason"], "explain": {"rule": "The loop: send the history to the model, read `stop_reason`, run the tools it asked for, send their results back, repeat. `tool_use` means it waits for results; `end_turn` means it is done.", "how": "In `loop/agent_loop.py`, `run_agent()` calls `client.messages.create()` each round and branches only on `response.stop_reason` (Step 2). The reply's text is logged but decides nothing."}},
-    "k2": {"step": 4, "words": ["tool results are appended to conversation history", "reason about the next action"], "explain": {"rule": "The API remembers nothing between calls. The model knows what a tool returned only if the result is sent back in the history, so each round must add it.", "how": "Step 4 of `run_agent()` in `loop/agent_loop.py` appends the model's reply as an assistant message, then all tool results in one user message. The old `forgets_results` in `loop/old_loops.py` skips this and asks for `read_claim` again and again."}},
-    "k3": {"step": 6, "words": ["model-driven decision-making", "pre-configured decision trees or tool sequences"], "explain": {"rule": "Model-driven: the model picks the next tool from the case in front of it. Pre-configured: code always calls the same tools in the same order, whatever the answers say.", "how": "`tools/claim_tools.py` holds no order; each description says when to use or skip the tool (`check_policy` only from $250). The old `fixed_order` pays CL-302 though its policy is not on file; CL-304 ($140) now skips the check."}},
-    "s1": {"step": 5, "words": ["agentic loop control flow", "terminates when stop_reason is \"end_turn\""], "explain": {"rule": "Go round again only on `tool_use`, and stop on `end_turn`. Any other stop, such as `max_tokens` or `refusal`, is unfinished work, not a decision.", "how": "Step 5 in `loop/agent_loop.py` sets `run.finished = response.stop_reason == 'end_turn'`; any other stop gets a [stopped early] answer, and `process_claim()` hands that claim to a person."}},
-    "s2": {"step": 4, "words": ["tool results to conversation context", "incorporate new information"], "explain": {"rule": "After every tool round, put the results into the messages before the next call, so the model's next choice uses what it just learned.", "how": "In Step 4 of `loop/agent_loop.py`, `messages.append()` adds the reply, then the `tool_result` list from `run_tools()`; `continue` sends the longer history. So the model learns the storm fund is on hold and calls `get_approver`."}},
-    "s3": {"file": "loop/old_loops.py", "at": "reads_the_words", "words": ["parsing natural language signals", "arbitrary iteration caps", "assistant text content as a completion indicator"], "explain": {"rule": "Three wrong ways to stop: looking for a word like 'completed', checking whether the reply has text, or a low round cap as the main exit. Only `stop_reason` says the model is done.", "how": "`loop/old_loops.py` keeps them: `reads_the_words` waits for 'completed' and sends a finished claim back in; `stops_at_five` cuts CL-303 off at round 5 when it needs 6. Today `MAX_ROUNDS = 20` is only a safety net (Step 7)."}}
+    "k1": {"file": "loop/agent_loop.py", "at": "run_agent", "words": ["inspecting stop_reason"], "explain": {
+     "rule": "The agentic loop lifecycle is one round, repeated: sending requests to the model, inspecting stop_reason (\"tool_use\" or \"end_turn\"), executing requested tools, and returning results for the next iteration.",
+     "lines": [
+      {"code": "def run_agent(", "does": "This function is the whole loop for one request, such as \"New claim CL-301. Decide where it goes.\" It keeps the history in a list, `messages`, which starts with that request."},
+      {"code": "for round_no in range(", "does": "One pass of this `for` loop is one round of the lifecycle. The claim CL-301 takes 4 rounds. `max_rounds` is 20, a safety net far above that."},
+      {"code": "response = client.messages.create(", "does": "Sending the request. Every round sends the whole of `messages` to the model, with the system prompt and the tools it may ask for. `response` is the model's reply."},
+      {"code": "if response.stop_reason ==", "does": "Inspecting stop_reason: the reply itself says why it ended. \"tool_use\" means that the model asked for a tool and waits for the result. In round 1 on CL-301 it asks for the tool `read_claim`, so the lines under this `if` run."},
+      {"code": "results = run_tools(", "does": "Executing the requested tools. The model can't run anything itself, so `run_tools()` runs each tool that the reply asks for and gives back one result for each. Here that is the claim CL-301, as `read_claim` found it."},
+      {"code": "messages.append({\"role\": \"user\"", "does": "Returning the results for the next iteration. The line above it added the model's reply to `messages`; this one adds the results. `continue` then starts the next round, which sends the longer list."},
+      {"code": "run.finished = ", "does": "We get here when stop_reason is not \"tool_use\". Only \"end_turn\" means that the model has finished, as in round 4 of CL-301. Any other value, such as `max_tokens` for a reply that was cut off, leaves `run.finished` False."},
+      {"code": "if run.finished and response.content:", "does": "The finished reply joins the history too, so a later run that goes on from here can see it."},
+      {"code": "return run", "does": "Ends the loop and gives back the record of the run. For CL-301: 4 rounds, ended by \"end_turn\", with the answer \"CL-301 has been sent to payment: $1,840.00.\""},
+      {"code": "return run", "does": "Reached only when all 20 rounds asked for tools. The run goes back as unfinished, with \"round limit\" as what stopped it."}],
+     "proof": {"say": "One round, line by line: the request is sent [1], stop_reason is \"tool_use\" [2], the tool is run [3], and the reply and its result join the history for the next round [4]. In round 4 stop_reason is \"end_turn\", and the loop ends. (The model's replies are written in advance in this run.)",
+      "run": [
+       "[1] request: New claim CL-301. Decide where it goes.",
+       "[2] round 1: tool_use",
+       "[3]   read_claim CL-301 -> ok",
+       "[4]   history: 3 messages",
+       "[2] round 4: end_turn, with text"]}}},
+    "k2": {"step": 4, "words": ["tool results are appended to conversation history", "reason about the next action"], "explain": {
+     "rule": "The API keeps nothing between calls. So tool results are appended to conversation history, after the model's own reply, and sent again with the next request. Only then can the model reason about the next action.",
+     "lines": [
+      {"code": "messages.append({\"role\": \"assistant\"", "does": "`messages` is the conversation history: the list that every round sends to the model, whole. This line adds the model's reply to it, unchanged. In round 1 on the claim CL-301, that reply asks for the tool `read_claim`."},
+      {"code": "messages.append({\"role\": \"user\"", "does": "Here the tool results are appended. `results` holds one result for each tool that the reply asked for: for `read_claim`, the claim with policy P-21, water damage and $1,840. They go in as one user message, and the history now has 3 messages."},
+      {"code": "continue", "does": "Starts the next round, which sends the longer history. The model now has the claim in front of it and can reason about the next action: in round 2 it asks for the tool `check_policy` with P-21, water and 1840.0."}],
+     "proof": {"say": "The history grows by two messages a round: the model's reply and the results. Each next call uses what the last result brought: `check_policy` gets P-21, water and 1840.0, which are only in the result of `read_claim`, and payment follows the policy check. (The model's replies are written in advance in this run.)",
+      "run": [
+       "[3]   read_claim CL-301 -> ok",
+       "[4]   history: 3 messages",
+       "[3]   check_policy P-21 water 1840.0 -> ok",
+       "[4]   history: 5 messages",
+       "[3]   route_for_payment CL-301 1840.0 standard None -> ok"]}}},
+    "k3": {"step": 6, "words": ["model-driven decision-making", "pre-configured decision trees or tool sequences"], "explain": {
+     "rule": "With model-driven decision-making, the model reasons about which tool to call next from what it has seen so far. With pre-configured decision trees or tool sequences, code calls the same tools in the same order, whatever they answer.",
+     "lines": [
+      {"code": "{\"name\": \"check_policy\",", "does": "One of the tools that the model gets with every request, each as a dict like this one. They are a choice, not an order to run: no line says which tool comes after which. The old loop `fixed_order()` had the order in code: read, check, pay, for every claim."},
+      {"code": "\"description\": \"Check a claim against", "does": "The text that the model reads to pick its next tool. It says when this tool fits (after `read_claim`, for $250 or more), when to skip it (a smaller claim) and what its answer means (`on_file` false: use `hand_to_person`). So the model checks CL-302, $620, and skips the check for CL-304, $140."},
+      {"code": "{\"name\": \"check_fund\",", "does": "Here the next tool depends on the last answer: this one fits only when `check_policy` names the storm fund. For CL-303, a storm-damaged shop roof, it does, so the model asks for `check_fund` next. For CL-301, a burst pipe, it names the general fund, and the model goes on to payment."},
+      {"code": "\"description\": \"Send one claim to payment, once.", "does": "Payment comes last because this text says \"Use it last\", not because code calls it third. The text also says when not to pay: a claim whose policy isn't on file goes to `hand_to_person`. `fixed_order()` could not react to that answer, and paid such a claim."},
+      {"code": "{\"name\": \"hand_to_person\",", "does": "The other end for a claim: a person. The policy of CL-302, P-29, is not on file. So after `check_policy` the model asks for this tool and not for payment. No line of code chose between the two for CL-302: the model did, from the tool's answer."}],
+     "proof": {"say": "The first line is the old `fixed_order()` on CL-302: it pays, with the policy not on file. With these descriptions the model picks each tool: CL-302 goes to a person, CL-304 is paid without a check, and the last line, the storm claim CL-303, adds the fund and the approver. (The model's replies are written in advance in this run.)",
+      "run": [
+       "read, check (policy on file: no), pay",
+       "[6] CL-302: read_claim, check_policy, hand_to_person",
+       "result: with a person (policy P-29 is not on file)",
+       "[6] CL-304: read_claim, route_for_payment",
+       "calls: read_claim, check_policy, check_fund, get_approver, route_for_payment"]}}},
+    "s1": {"file": "loop/agent_loop.py", "at": "run_agent", "words": ["agentic loop control flow", "terminates when stop_reason is \"end_turn\""], "explain": {
+     "rule": "Agentic loop control flow follows one value of each reply: the loop continues when stop_reason is \"tool_use\" and terminates when stop_reason is \"end_turn\". The reply's text plays no part.",
+     "lines": [
+      {"code": "def run_agent(", "does": "This function is the loop that takes one request, such as the claim CL-301, to its end. The lines below decide where it goes round again and where it stops."},
+      {"code": "for round_no in range(", "does": "The loop itself. One pass is one round: a request to the model and its reply. `max_rounds` is 20, a safety net and not the way out: CL-301 needs 4 rounds."},
+      {"code": "response = client.messages.create(", "does": "Sends the history so far and waits for the model's reply. The reply carries `stop_reason`: why the model stopped writing."},
+      {"code": "run.rounds, run.stopped_by = ", "does": "Notes the round's number and its stop_reason in `run`, the record of this run. Whoever reads it later sees how the run ended."},
+      {"code": "if response.stop_reason ==", "does": "The loop continues here. \"tool_use\" means that the model asked for a tool and waits for the result. The lines under this `if` run the tool and add the reply and the result to the history. For CL-301 that happens in rounds 1 to 3."},
+      {"code": "continue", "does": "Goes back to the top of the `for` loop for the next round. So a round that asked for a tool never reaches the `return` below."},
+      {"code": "run.finished = ", "does": "Only a reply that is not \"tool_use\" gets here, and the loop stops for it. `run.finished` is True only when stop_reason is \"end_turn\", as in round 4 of CL-301. Any other value, such as `max_tokens` for a reply that was cut off, counts as unfinished."},
+      {"code": "if run.finished and response.content:", "does": "A finished reply is added to the history, so a later run can go on from it. It changes nothing about where the loop stops."},
+      {"code": "return run", "does": "`return` leaves the function, and with it the loop: this is where it terminates. For CL-301 that is round 4, on \"end_turn\"."},
+      {"code": "return run", "does": "The other way out, for a run that asked for tools in all 20 rounds. `run.finished` stays False and \"round limit\" is noted as what stopped it."}],
+     "proof": {"say": "On CL-301, rounds 1 to 3 say \"tool_use\" and the loop goes on, also in round 3, whose reply has text as well. Round 4 says \"end_turn\", and the loop ends there. The claim CL-303 needs 6 rounds and ends the same way, far below the limit of 20. (The model's replies are written in advance in this run.)",
+      "run": [
+       "[2] round 1: tool_use",
+       "[2] round 3: tool_use, with text",
+       "[2] round 4: end_turn, with text",
+       "[5] end_turn: CL-301 has been sent to payment: $1,840.00.",
+       "[7] ended by end_turn, round 6 of at most 20"]}}},
+    "s2": {"step": 4, "words": ["tool results to conversation context", "incorporate new information"], "explain": {
+     "rule": "Between iterations, add the tool results to conversation context: they go into the messages before the next request. That is the only way the model can incorporate new information, such as what a tool found, into its reasoning.",
+     "lines": [
+      {"code": "messages.append({\"role\": \"assistant\"", "does": "The first of two additions between one iteration (the code says round) and the next. `messages` is the conversation context: the list sent to the model with every request. The model's reply goes in first, unchanged, because the results answer the calls in it."},
+      {"code": "messages.append({\"role\": \"user\"", "does": "Adds the tool results to the conversation context, as one user message. `results` holds one result for each tool that the reply asked for. After round 1 on the claim CL-301 it is what the tool `read_claim` found: the new information."},
+      {"code": "continue", "does": "Only now does the next iteration start, so its request carries the results. The old loop `forgets_results()` left these two additions out: every round looked like the first, and the model asked for `read_claim` five times."}],
+     "proof": {"say": "Without the results in its context, the model asks for `read_claim` five times and CL-301 is never decided. With them, the history holds 3 messages after round 1, and round 2 moves on to `check_policy` with the values that `read_claim` found. (The model's replies are written in advance in this run, to show the effect.)",
+      "run": [
+       "BEFORE, a loop that leaves the results out of the history:",
+       "5 rounds: read_claim, read_claim, read_claim, read_claim, read_claim",
+       "result: not decided",
+       "[4]   history: 3 messages",
+       "[3]   check_policy P-21 water 1840.0 -> ok"]}}},
+    "s3": {"file": "loop/old_loops.py", "at": "reads_the_words", "words": ["parsing natural language signals", "arbitrary iteration caps", "assistant text content as a completion indicator"], "explain": {
+     "rule": "Three ways not to end a loop: parsing natural language signals such as the word \"completed\", arbitrary iteration caps as the main way to stop, and taking assistant text content as a completion indicator. Only stop_reason says that the model is done.",
+     "lines": [
+      {"code": "def reads_the_words(", "does": "An old version of the loop, kept to show what goes wrong. It takes the claim CL-301 and gives back one line that says how it ended."},
+      {"code": "for round_no in range(1, 9):", "does": "Goes round at most 8 times. The 8 is an arbitrary iteration cap: a number picked by hand, which knows nothing about the claim. In this run it is what stops the loop in the end, after CL-301 was paid twice."},
+      {"code": "response = ask(", "does": "`ask()` sends the history to the model and gives back its reply. The reply has a `stop_reason`, which says whether the model is done. No line below looks at it."},
+      {"code": "if \"completed\" in", "does": "The mistake: parsing natural language signals. `words()` gives the reply's text, and `break` leaves the loop only if \"completed\" is in it: assistant text content as a completion indicator. The model ends CL-301 in round 4 with \"has been sent to payment\", so the test fails."},
+      {"code": "results = run_tools(", "does": "`run_tools()` runs the tools that the reply asks for. The finished reply of round 4 asks for none, so `results` is an empty list."},
+      {"code": "messages.append({\"role\": \"user\"", "does": "With no results, the loop sends a push instead: \"Not completed yet. Go on with CL-301.\" The model takes it as a new order and works through the claim again, so CL-301 is paid a second time."},
+      {"code": "return f\"", "does": "After round 8 the loop runs out and gives back \"8 rounds, and the word never came\". The count ended the run; the model had already ended its turn in round 4."}],
+     "proof": {"say": "The model's last reply on CL-301 says \"has been sent to payment\", never \"completed\". The old loop waits for that word, sends the finished claim back in, pays it twice, and stops only at its cap of 8. The loop as it is now reads \"end_turn\" and pays once. (The model's replies are written in advance in this run, to show the effect.)",
+      "run": [
+       "BEFORE, a loop that goes on until it reads \"completed\":",
+       "8 rounds, and the word never came",
+       "result: paid 2 times, $3,680.00",
+       "[5] end_turn: CL-301 has been sent to payment: $1,840.00.",
+       "result: paid 1 time, $1,840.00"]}}}
    },
-   "say": {"sending requests to Claude": 1, "executing requested tools": 3, "returning results for the next iteration": 3, "arbitrary iteration caps": 7},
+   "say": {"sending requests to Claude": 1, "executing requested tools": 3, "returning results for the next iteration": 3, "arbitrary iteration caps": 7, "inspecting stop_reason": 2, "agentic loop control flow": 5, "terminates when stop_reason is \"end_turn\"": 5},
    "files": ["loop/agent_loop.py", "loop/old_loops.py", "tools/claim_tools.py"],
    "covers": [
     {"name": "Loop Termination Logic", "step": 2},
@@ -57,16 +149,129 @@
    "title": "The risk coordinator: judge the claim, then choose the subagents",
    "tasks": ["1.2"],
    "guide": {
-    "k1": {"step": 1, "words": ["Hub-and-spoke architecture", "inter-subagent communication", "information routing"], "explain": {"rule": "Hub and spoke: the coordinator is the hub, the subagents are spokes. Spokes never talk to each other; every result, error and hand-on passes through the hub.", "how": "In `coordinator/risk_desk.py` (Step 1), `risk_tools.coordinator_tools(TEAM)` gives the coordinator only `judge_claim`, `start_subagent` and `hand_to_person`, no search or policy tool, so all work goes through its subagents."}},
-    "k2": {"step": 4, "words": ["isolated context", "inherit the coordinator's conversation history automatically"], "explain": {"rule": "A subagent is a fresh conversation. It does not see the coordinator's history; it knows only its own system prompt and the brief it is sent.", "how": "`run_subagent()` in `coordinator/team.py` (Step 4) calls `run_agent()` again with the brief as the only message, the subagent's own prompt and tools. Only its last message goes back, so the coordinator's history stays short."}},
-    "k3": {"file": "coordinator/README.md", "at": "coordinator · Task 1.2: a coordinator and its subagents", "words": ["the coordinator"], "explain": {"rule": "The coordinator splits the job, picks which subagents this case needs, collects their results into one answer, and goes back when something is missing.", "how": "The diagram in `coordinator/README.md`: `judge_claim` first; a routine claim gets policy-analysis then synthesis, an unusual one incident-search too. Every result comes back, and a gap brings one question, then synthesis again."}},
-    "k4": {"step": 7, "words": ["overly narrow task decomposition", "incomplete coverage"], "explain": {"rule": "If the coordinator splits the work too narrowly, part of the question gets no subagent, and the answer looks complete when it is not. Nobody sees what is missing.", "how": "`made_from()` in `coordinator/brief.py` (Step 7) stamps each report in code with what it came from, such as policy only (routine claim, no search) or (incident-search failed), so a missing search can't read as no incidents."}},
-    "s1": {"step": 2, "words": ["analyze query requirements", "dynamically select which subagents to invoke", "always routing through the full pipeline"], "explain": {"rule": "Look at the request first and start only the subagents it needs, instead of running every subagent every time. A simple case should not wait for slow work that adds nothing.", "how": "`judge()` in `coordinator/risk_desk.py` (Step 2) records routine or unusual, and `start()` refuses any subagent before it. CL-301, a burst pipe, is routine and skips incident-search; CL-303, storm damage, gets it."}},
-    "s2": {"file": "coordinator/team.py", "at": "TEAM", "words": ["Partitioning research scope across subagents", "minimize duplication", "source types"], "explain": {"rule": "Give each subagent its own slice, such as its own sources, so no two do the same reading. Overlap wastes calls and can give two answers to one question.", "how": "`TEAM` in `coordinator/team.py`: incident-search has only `search_incidents`, policy-analysis only `read_policy` and `read_building`, synthesis only `write_report` and no source at all."}},
-    "s3": {"step": 5, "words": ["iterative refinement loops", "evaluates synthesis output for gaps", "re-invokes synthesis"], "explain": {"rule": "The coordinator reads the combined report for gaps, asks the right subagent one targeted question, then runs synthesis again. It does not restart the whole team.", "how": "Step 5 of `start()` in `coordinator/risk_desk.py` hands the report's gaps back to the coordinator. For CL-303 synthesis asks how old the roof is (clause 4.2); policy-analysis reads the building file, and synthesis runs once more."}},
-    "s4": {"step": 6, "words": ["Routing all subagent communication through the coordinator", "consistent error handling"], "explain": {"rule": "All subagent traffic goes through the coordinator, so every hand-off is visible, errors arrive in one shape, and you control what each subagent is told.", "how": "`run_subagent()` in `coordinator/team.py` (Step 6) writes each failure in code: its kind, the query tried, the tries, partial results, what is still possible. `write_brief()` in `coordinator/brief.py` decides what each subagent gets."}}
+    "k1": {"file": "coordinator/risk_desk.py", "at": "RiskDesk.start", "words": ["Hub-and-spoke architecture", "inter-subagent communication", "information routing"], "explain": {
+     "rule": "In a hub-and-spoke architecture the coordinator is the hub and the subagents are the spokes. The spokes never talk to each other: the coordinator manages all inter-subagent communication, error handling and information routing.",
+     "lines": [
+      {"code": "def start(", "does": "Our code runs this function each time the coordinator, the model that leads the desk, asks for a subagent by name, with a question. Here the hub does its work: every subagent is started here, and what it sends back arrives here."},
+      {"code": "if not case.kind:", "does": "`case` holds what the desk knows about this one claim, and `case.kind` how the coordinator judged it: routine or unusual. Without a judgement no spoke works: the coordinator gets an error that tells it to judge first."},
+      {"code": "who, brief = ", "does": "Information routing. `TEAM` holds the three subagents by name. `write_brief()` builds the one message this subagent starts with, from this claim only: for incident-search the file of CL-303 and the question, for synthesis also what the other two found for this claim."},
+      {"code": "result, used = run_subagent(", "does": "Starts the subagent and waits for it. `run_subagent()` gives back two values: its result, which is findings or an error, and the tools it used. Both come back to this line, in the hub, and to no other subagent."},
+      {"code": "if subagent == \"synthesis\"", "does": "Synthesis is the subagent that writes the risk report. The hub doesn't take its word for it: `filed()` gives back the report that was really filed for this claim, or an error when there is none."},
+      {"code": "data = ", "does": "Reads what the result holds (findings, a report or an error) as a dict, for the lines below."},
+      {"code": "if result[\"isError\"]:", "does": "Error handling, in one place for all three subagents. For CL-305 the incident archive never answered. The error is kept in `case.failures` under incident-search and returned as it is, so the coordinator decides how to go on."},
+      {"code": "if \"findings\" in data:", "does": "Inter-subagent communication. What incident-search found for CL-303 is kept in `case.findings` under its name. Synthesis gets it only in the brief that `write_brief()` builds from there, never from the other subagent itself."},
+      {"code": "return result", "does": "The result goes back to the coordinator as the answer to its call. It reads it, and decides whom to start next."}],
+     "proof": {"say": "Each [3] line is a subagent started here, and each [4] line is what came back here. For CL-303 the search's message returns to the hub before synthesis starts. For CL-305 the search fails, and its error comes back the same way, for the coordinator to decide. (The model's replies are written in advance in this run.)",
+      "run": [
+       "[3] incident-search gets CL-303",
+       "[4]   used search_incidents; one message comes back",
+       "[3] synthesis gets CL-303",
+       "[3] incident-search gets CL-305 (not CL-303, CL-301)",
+       "[4]   used search_incidents (2 times); an error comes back"]}}},
+    "k2": {"step": 4, "words": ["isolated context", "inherit the coordinator's conversation history automatically"], "explain": {
+     "rule": "Subagents operate with isolated context: each one is a new conversation. They do not inherit the coordinator's conversation history automatically, so a subagent knows only its own prompt and the message it is sent.",
+     "lines": [
+      {"code": "run = run_agent(", "does": "We are inside `run_subagent()`, which runs one subagent, `who`. `run_agent()` is the loop that asks the model and runs the tools it asks for. It starts from `brief`, the one message our code wrote, with the subagent's own `who.prompt` and tools. It could take an earlier `history`; none is given, so none is inherited."}],
+     "proof": {"say": "The old desk put one long history into every prompt, and its report on CL-301, a burst pipe, used two incidents found for another claim. Here synthesis starts from a brief alone: it names CL-301, not CL-303, which the coordinator's history still holds. The script acts this out. (The model's replies are written in advance in this run.)",
+      "run": [
+       "the report uses IN-41, IN-44, found for another claim",
+       "[3] synthesis gets CL-301 (not CL-303)",
+       "[4]   used write_report; the report comes back",
+       "result: low risk, from policy only (routine claim, no search)"]}}},
+    "k3": {"file": "tools/risk_tools.py", "at": "coordinator_tools", "words": ["the coordinator"], "explain": {
+     "rule": "The role of the coordinator: task decomposition (split the job into parts), delegation (give each part to a subagent), result aggregation (bring the answers together), and deciding which subagents to invoke based on query complexity.",
+     "lines": [
+      {"code": "def coordinator_tools(", "does": "This function makes the three tools of the coordinator, the model that leads the desk. They are all it can do, so they are its role. `team` holds the three subagents by name: incident-search, policy-analysis and synthesis."},
+      {"code": "return [", "does": "Gives back a list of three tools. Each has a name, a description that tells the model when it fits, and the inputs it takes."},
+      {"code": "{\"name\": \"judge_claim\",", "does": "Query complexity. Before any subagent starts, the coordinator says how much work the claim needs: \"routine\" for a burst pipe, as CL-301, or \"unusual\" for a storm or a flood, as CL-303. `KINDS` holds those two words."},
+      {"code": "{\"name\": \"start_subagent\",", "does": "Delegation. No tool in this list searches or reads a policy, so the coordinator's only way to get that work done is to start a subagent with this tool."},
+      {"code": "\"description\": \"Start one subagent", "does": "Result aggregation. The text tells the coordinator what a subagent gets. Synthesis, the subagent that writes the report, also gets the findings so far: what the others sent back comes together there."},
+      {"code": "\"far; it does not see this conversation.", "does": "Deciding which subagents to invoke: the coordinator is told to start only the ones this claim needs, not all three."},
+      {"code": "+ \"\\n\".join(", "does": "Adds one line for each subagent in `team`: its name and its description, which says when to start it. For incident-search it says: for an unusual claim, not for a routine one."},
+      {"code": "\"input_schema\": schema(subagent=", "does": "Task decomposition. Each call names one subagent of `team` and one `question`, about this claim only. So the coordinator must split its job, a risk report, into one question for each subagent it starts."},
+      {"code": "{\"name\": \"hand_to_person\",", "does": "The third tool ends a claim without a report: a person at the desk gets it, when an important part is missing and no subagent can supply it. For CL-306 the search failed, and $38,000 is too much to rate without it."}],
+     "proof": {"say": "Line [1] lists the three tools. The coordinator judges first: CL-303, storm damage, is unusual, so it delegates to incident-search. CL-301, a burst pipe, is routine: its one report is made from the policy, with no search. (The model's replies are written in advance in this run.)",
+      "run": [
+       "[1] its tools: judge_claim, start_subagent, hand_to_person",
+       "[2] CL-303 is unusual: storm damage",
+       "[3] incident-search gets CL-303",
+       "[2] CL-301 is routine: a burst pipe, a normal amount",
+       "result: low risk, from policy only (routine claim, no search)"]}}},
+    "k4": {"step": 7, "words": ["overly narrow task decomposition", "incomplete coverage"], "explain": {
+     "rule": "The risk of overly narrow task decomposition: the coordinator hands out only part of the work, so the answer has incomplete coverage of the topic, yet looks complete. Nobody sees what was left out.",
+     "lines": [
+      {"code": "def made_from(", "does": "This function writes a short note on what a risk report was built from. Our code files the note with the report, so it doesn't depend on what the model mentions. `case` holds what the desk knows about one claim."},
+      {"code": "names = ", "does": "The two subagents that do research, each with the word the note uses for it: \"policy\" for policy-analysis, \"incidents\" for incident-search."},
+      {"code": "have = ", "does": "The words of those that sent findings for this claim. For CL-303 both did: \"policy and incidents\". For CL-301 the coordinator started no search, so it is \"policy\" alone."},
+      {"code": "text = ", "does": "A single word gets \" only\": \"policy only\". The reader sees at once that the coverage is incomplete."},
+      {"code": "if failed := ", "does": "`case.failures` holds the error of a subagent that failed. For CL-305 the incident search got no answer, so the note is \"policy only (incident-search failed)\"."},
+      {"code": "return text if ", "does": "With findings from the search, the note is done. Without them it says why. For CL-301: \"policy only (routine claim, no search)\". The coordinator gave that job to fewer subagents; if that is too narrow a decomposition, the report shows it."}],
+     "proof": {"say": "The old desk's result is a rating and nothing else. Now each result ends with this function's note: CL-303 was rated from both parts, CL-301 without a search because it was judged routine, CL-305 without one because the search failed. (The model's replies are written in advance in this run.)",
+      "run": [
+       "result: medium risk",
+       "result: medium risk, from policy and incidents",
+       "result: low risk, from policy only (routine claim, no search)",
+       "[7] CL-305: medium risk, from policy only (incident-search failed)"]}}},
+    "s1": {"step": 2, "words": ["analyze query requirements", "dynamically select which subagents to invoke", "always routing through the full pipeline"], "explain": {
+     "rule": "Design the coordinator to analyze query requirements first and dynamically select which subagents to invoke, rather than always routing through the full pipeline. A simple request should not wait for work that adds nothing.",
+     "lines": [
+      {"code": "def judge(", "does": "Our code runs this function when the coordinator, the model that leads the desk, calls its tool judge_claim. It records what the coordinator found when it looked at the claim: a `kind` and a `reason`. That is the analysis of the requirements."},
+      {"code": "if kind not in risk_tools.KINDS:", "does": "Only two answers count: \"routine\" or \"unusual\". Any other word stops here with an error, and the claim stays unjudged."},
+      {"code": "case.kind, case.why = ", "does": "Keeps the judgement in `case`, what the desk knows about this one claim: \"routine\" for CL-301, \"unusual\" for CL-303. `start()`, the function that runs a subagent, refuses while `case.kind` is empty, so subagents are selected only after the analysis."},
+      {"code": "return ok(", "does": "Answers the coordinator's call: the judgement is recorded. Its next calls select the subagents, one at a time. Nothing here starts all three: no full pipeline."}],
+     "proof": {"say": "The old desk ran all three subagents for CL-301, a burst pipe. Now each claim is judged first ([2]): the unusual CL-303 gets the incident search, the routine CL-301 gets none, and its report says so. (The model's replies are written in advance in this run.)",
+      "run": [
+       "CL-301: 3 subagents",
+       "[2] CL-303 is unusual: storm damage",
+       "[3] incident-search gets CL-303",
+       "[2] CL-301 is routine: a burst pipe, a normal amount",
+       "result: low risk, from policy only (routine claim, no search)"]}}},
+    "s2": {"file": "coordinator/team.py", "at": "TEAM", "words": ["Partitioning research scope across subagents", "minimize duplication", "source types"], "explain": {
+     "rule": "Partitioning research scope across subagents means that each one gets its own part of the work, such as distinct subtopics or source types, to minimize duplication: no two subagents read the same thing.",
+     "lines": [
+      {"code": "TEAM = {", "does": "`TEAM` holds the three subagents by name. `Subagent(...)` makes one from five things, in this order: its name, a description for the coordinator, its own prompt, its tools, and what is still possible when it fails. The tools decide what it can read."},
+      {"code": "Subagent(\"incident-search\",", "does": "The first subagent. The text under its name gives its part of the research: incidents like this one in the same area."},
+      {"code": "(\"search_incidents\",),", "does": "Its one tool searches the incident archive. That archive is its source type; no other subagent has this tool."},
+      {"code": "Subagent(\"policy-analysis\",", "does": "The second. Its part: what the policy covers, and which clause could limit it."},
+      {"code": "(\"read_policy\", \"read_building\"),", "does": "Its two tools read the policy and the building file: sources of another type, and again its alone."},
+      {"code": "Subagent(\"synthesis\",", "does": "The third rates the risk and files the report. It does no research of its own."},
+      {"code": "(\"write_report\",),", "does": "So its one tool only writes: it reads no source, only the findings it is given. No tool is in `TEAM` twice. That is the partition: no source has two readers, so no research is done twice."}],
+     "proof": {"say": "For CL-303 each subagent used a tool of its own: the search read the archive, policy-analysis the policy, synthesis wrote the report. When one fact was missing, policy-analysis read the building file. No source was read twice. (The model's replies are written in advance in this run.)",
+      "run": [
+       "[4]   used search_incidents; one message comes back",
+       "[4]   used read_policy; one message comes back",
+       "[4]   used write_report; the report comes back",
+       "[4]   used read_building; one message comes back"]}}},
+    "s3": {"step": 5, "words": ["iterative refinement loops", "evaluates synthesis output for gaps", "re-invokes synthesis"], "explain": {
+     "rule": "In iterative refinement loops the coordinator evaluates synthesis output for gaps, re-delegates to the search and analysis subagents with targeted queries, and re-invokes synthesis until coverage is sufficient.",
+     "lines": [
+      {"code": "for gap in ", "does": "We are at the end of `start()`, which our code runs each time the coordinator, the model that leads the desk, starts a subagent. `data` is what came back. When it is a report from synthesis, this loop logs each gap it names, a question the findings leave open: for CL-303, the age of the roof."},
+      {"code": "return result", "does": "Gives the result back to the coordinator whole, gaps included. That is one round of the loop: the coordinator reads the gaps, sends one targeted question to the subagent that can answer it, then starts synthesis again. Each of those starts runs `start()` and ends on this line."}],
+     "proof": {"say": "The first report on CL-303 names a gap. The coordinator asks policy-analysis alone, which reads the building file, and starts synthesis again; the search doesn't run a second time. The second report names no gap: no [5] line follows it. (The model's replies are written in advance in this run.)",
+      "run": [
+       "[5] gap in the report: how old is the roof? Clause 4.2 needs it",
+       "[3] policy-analysis gets CL-303",
+       "[4]   used read_building; one message comes back",
+       "[3] synthesis gets CL-303",
+       "result: medium risk, from policy and incidents"]}}},
+    "s4": {"step": 6, "words": ["Routing all subagent communication through the coordinator", "consistent error handling"], "explain": {
+     "rule": "Routing all subagent communication through the coordinator gives observability, consistent error handling and controlled information flow: it sees what every subagent did, each failure arrives in one shape, and only what should pass goes on.",
+     "lines": [
+      {"code": "for error in failed.values():", "does": "We are at the end of `run_subagent()`. The subagent's own run is over, and these lines decide what goes back to the coordinator's code, which called it. `failed` holds each tool call whose last try ended in an error; the loop goes through them."},
+      {"code": "if error.get(\"errorCategory\") == \"transient\":", "does": "A transient error is one that another try may cure. For CL-305 the incident archive gave no answer, twice. Whatever the subagent wrote about it, the function ends here, with an error that code builds."},
+      {"code": "details = ", "does": "Keeps the error's own facts: the query that was tried, \"storm, Riverside\", and the number of tries, 2."},
+      {"code": "return failure(\"transient\"", "does": "Consistent error handling: `failure()` builds every error in one shape: its kind, what failed, who failed, the query, the tries, what was found all the same and what is still possible. `run.calls`, the tools the subagent used, goes back with it: observability."},
+      {"code": "if not run.finished or ", "does": "The second way to fail: the run was cut off, or its last message is empty. That returns an \"unfinished\" error in the same shape, so an empty message can't pass as \"nothing found\"."},
+      {"code": "return ok(", "does": "No failure: only the subagent's last message, `run.answer`, goes back as its findings, not what it read on the way. That is the controlled flow. All three ways out are a `return` to the coordinator's code; none hands anything to another subagent."}],
+     "proof": {"say": "At the old desk a failed search came back as one word, and CL-305 went to a person. Now the coordinator's log shows the tool the subagent used, and the error's kind, query and tries. With that it goes on: CL-305 gets a report that names the missing search. (The model's replies are written in advance in this run.)",
+      "run": [
+       "result: with a person (TIMEOUT)",
+       "[4]   used search_incidents (2 times); an error comes back",
+       "[6]   transient: no answer from the archive in 10 seconds",
+       "[6]   query: storm, Riverside; tries: 2; partial: none",
+       "[7] CL-305: medium risk, from policy only (incident-search failed)"]}}}
    },
-   "say": {"controlled information flow": 3},
+   "say": {"controlled information flow": 3, "Hub-and-spoke architecture": 1},
    "files": ["coordinator/risk_desk.py", "coordinator/team.py", "coordinator/brief.py", "coordinator/old_desk.py", "tools/risk_tools.py"],
    "covers": [
     {"name": "Coordinator Decomposition Strategy", "step": 2},
@@ -79,14 +284,129 @@
    "title": "The approval note: subagents know only what their prompt says",
    "tasks": ["1.3"],
    "guide": {
-    "k1": {"step": 2, "words": ["mechanism for spawning subagents", "allowedTools must include"], "explain": {"rule": "A coordinator starts a subagent by calling one tool, now named `Agent` (`Task` until Claude Code 2.1.63, still an alias). The exam is outdated: `allowedTools` only pre-approves it; `tools` or `disallowed_tools` decides if it exists.", "how": "`ALLOWED_TOOLS = ('Agent', 'hand_to_person')` in `subagents/approval_note.py`, and `call_tool()` refuses any other tool (Step 2). `subagents/sdk_team.py` sets `tools=['Agent']`; the first old version, without `Agent`, started nobody."}},
-    "k2": {"step": 4, "words": ["explicitly provided in the prompt", "do not automatically inherit parent context", "share memory between invocations"], "explain": {"rule": "A subagent sees nothing of its parent: not the request, the plan or other subagents' results, and it keeps no memory between starts. All it needs must be in its prompt.", "how": "`start()` in `subagents/approval_note.py` (Step 4) runs each subagent on the one prompt the coordinator wrote and keeps it in `self.prompts`; `SYSTEM` tells the coordinator to put the claim file into every prompt."}},
-    "k3": {"step": 1, "words": ["AgentDefinition configuration", "tool restrictions"], "explain": {"rule": "Each subagent type is defined once: a description (when to pick it), a system prompt (how to work) and the tools it may use. Leave tools out of an SDK `AgentDefinition` and it gets every tool.", "how": "`NOTE_TEAM` in `subagents/definitions.py` (Step 1) holds four: shop-check has only `read_shop`, note-writer only `file_note`, none has `Agent`. `subagents/sdk_team.py` turns each into an `AgentDefinition`."}},
-    "k4": {"file": "sessions/saved_sessions.py", "at": "fork", "words": ["Fork-based session management", "divergent approaches", "shared analysis baseline"], "explain": {"rule": "Fork a session to try two approaches from the same starting work. Each fork has all the shared analysis, and neither sees what the other does.", "how": "`fork()` in `sessions/saved_sessions.py` loads the saved session, saves a copy under a new name with its `parent` noted, and leaves the original as it was. CL-313 gets a repair fork and a replace fork."}},
-    "s1": {"step": 6, "words": ["complete findings from prior agents", "directly in the subagent's prompt"], "explain": {"rule": "A subagent that builds on others' work gets their findings pasted into its prompt, complete and unchanged. A line like 'write it from what the others found' gives it nothing.", "how": "Step 6 in `subagents/approval_note.py`: before note-writer starts, `left_out()` from `subagents/findings.py` checks that every finding's claim, source and date is in its prompt; if one is missing, the start is refused and names it."}},
-    "s2": {"step": 5, "words": ["structured data formats", "separate content from metadata"], "explain": {"rule": "Pass findings as data, with the fact in one field and where it came from (source, date) in others. Inside a sentence the source gets dropped when the next agent retells it.", "how": "`FORMAT` in `subagents/findings.py` asks for JSON with claim, evidence, source, date and confidence; `read_findings()` (Step 5) refuses a message that isn't in it. So Hale Roofing's warning keeps its 2021-05-10 date."}},
-    "s3": {"step": 3, "words": ["parallel subagents", "single coordinator response", "rather than across separate turns"], "explain": {"rule": "To run subagents in parallel, the coordinator asks for all of them in one reply, several `Agent` calls at once. One per reply makes each wait for the one before.", "how": "`run_calls()` in `subagents/approval_note.py` (Step 3) gets all calls of one reply, and `side_by_side()` runs them in threads with --live. incident-search, policy-analysis and shop-check start together; their results go back in one message."}},
-    "s4": {"file": "subagents/approval_note.py", "at": "SYSTEM", "words": ["research goals and quality criteria", "step-by-step procedural instructions", "subagent adaptability"], "explain": {"rule": "Tell subagents the goal and what a good answer needs, not a list of steps. Then each can find its own way when the case is not what the steps expected.", "how": "`SYSTEM` in `subagents/approval_note.py` tells the coordinator to put the claim file, the goal and what a good answer needs into every prompt, not a list of steps; the goal is a note Dana Cole can check point by point."}}
+    "k1": {"step": 2, "words": ["mechanism for spawning subagents", "allowedTools must include"], "explain": {
+     "rule": "The Task tool (now named `Agent`) is the mechanism for spawning subagents: the coordinator starts each one by calling that tool. So the coordinator's allowedTools must include it, or the coordinator can invoke no subagent.",
+     "lines": [
+      {"code": "def call_tool(", "does": "The coordinator is the model that hands out the work. Each time it asks for a tool, this function gets the tool's name and input. For the claim CL-303 the first name is \"Agent\"."},
+      {"code": "if name not in self.allowed_tools:", "does": "`self.allowed_tools` is the coordinator's list, the code's allowedTools: \"Agent\" and \"hand_to_person\". A tool that is not on it gets an error from `fail()`, and nothing runs. This is why allowedTools must include the tool that starts subagents."},
+      {"code": "if name == \"Agent\":", "does": "The tool is on the list. For \"Agent\", `start()` runs the subagent that the call names, such as shop-check, on the prompt that the coordinator wrote. It is the only line here that starts a subagent: this tool is the mechanism for spawning subagents."},
+      {"code": "return claim_tools.call_tool(", "does": "Any other allowed tool is run here, with this claim's id added. The coordinator has one: hand_to_person, which gives the claim to a person at the desk. It starts no subagent."},
+      {"code": "return fail(f\"the input has no", "does": "If the call has no subagent name or no prompt, or names a subagent that the team doesn't have, the coordinator gets an error that says so, and no subagent starts."}],
+     "proof": {"say": "In the first old version `Agent` is not on the list. The `if` above refuses all 3 calls with \"is not allowed for this agent\", no subagent starts, and the claim goes to a person. With `Agent` on the list, the same request starts 4 subagents. (The model's replies are written in advance in this run.)",
+      "run": [
+       "3 calls refused, 0 subagents started",
+       "result: with a person (no subagent could start: the tool Agent is not allowed for this agent)",
+       "[2] the coordinator may use: Agent, hand_to_person",
+       "[3] one reply, 3 calls: incident-search, policy-analysis, shop-check",
+       "4 subagents in 2 replies"]}}},
+    "k2": {"step": 4, "words": ["explicitly provided in the prompt", "do not automatically inherit parent context", "share memory between invocations"], "explain": {
+     "rule": "Subagent context must be explicitly provided in the prompt. Subagents do not automatically inherit parent context (the coordinator's conversation) or share memory between invocations: every start begins empty.",
+     "lines": [
+      {"code": "self.log(f\"[4]", "does": "We are inside `start()`, which runs each time the coordinator (the model that hands out the work) starts a subagent. `name` is that subagent, such as incident-search, and `prompt` is the text the coordinator wrote for it: 331 characters. The log calls it 1 message, because it is all the subagent gets."},
+      {"code": "self.prompts[name] = prompt", "does": "Keeps the prompt under the subagent's name, so that you can check later what each one was told. No subagent is given what is kept here: it is not a memory that they share."},
+      {"code": "result, _ = run_subagent(", "does": "`run_subagent()` runs the subagent in a loop of its own, whose history starts with one message: `prompt`. Look at what goes in: the definition `who`, the prompt and the subagent's tools. The coordinator's conversation is not among them, and nothing from an earlier start is. So no context is inherited."},
+      {"code": "if name == \"note-writer\" and", "does": "The subagent is done. For note-writer, the subagent that writes the note, the coordinator gets back what `filed()` reads from the backend: whether a note is filed for CL-303, and with how many points."},
+      {"code": "return result if", "does": "For a subagent that looks things up, such as incident-search, an error goes back as it is. Otherwise `as_fields()` checks its last message and turns it into data. That one result is all the coordinator gets from the subagent, as the prompt was all the subagent got."}],
+     "proof": {"say": "Each subagent \"gets 1 message\": its prompt. In the second old version the writer's prompt only pointed at \"what the others found\". It inherited none of it and filed 1 point without a source. With the findings in its prompt, 1,621 characters, the note has 6. (The model's replies are written in advance in this run, to show the effect.)",
+      "run": [
+       "the writer was told: \"Write the approval note from what the others found.\"",
+       "result: a note with 1 point, 0 with a source",
+       "[4]   incident-search gets 1 message, 331 characters",
+       "[4]   note-writer gets 1 message, 1,621 characters",
+       "result: a note with 6 points, 6 with a source"]}}},
+    "k3": {"step": 1, "words": ["AgentDefinition configuration", "tool restrictions"], "explain": {
+     "rule": "The AgentDefinition configuration sets up each subagent type once: a description (when to use it), a system prompt (how it works) and tool restrictions (the only tools it gets). The code's class `Subagent` has these parts.",
+     "lines": [
+      {"code": "NOTE_TEAM = ", "does": "The team of the approval note: four subagent types, each kept under its name. The entries below are their definitions. `Subagent` is the project's class for one, with the parts of an AgentDefinition: a description, a system prompt (`prompt`) and the tools."},
+      {"code": "with_format(TEAM[\"incident-search\"]),", "does": "The first two types, incident-search and policy-analysis, are definitions that the project's risk desk already has in `TEAM`. `with_format()` gives back the same definition with `FORMAT` added to its system prompt: a text that asks for the findings as JSON fields."},
+      {"code": "Subagent(name=\"shop-check\",", "does": "The third type is written out here, part by part: shop-check, which looks up the repair shop that sent the invoice."},
+      {"code": "description=\"reads what", "does": "The description is for the coordinator, the model that starts the subagents. It says what shop-check does and when to start it: \"For every claim with a repair invoice\". The coordinator picks a subagent by this text."},
+      {"code": "prompt=\"You check repair shops", "does": "The system prompt is for shop-check itself: how to work. Report every entry of the register, old ones too, each with its date. `RULES` adds two sentences that every subagent of the project gets, and `FORMAT` asks for the findings as JSON fields."},
+      {"code": "tools=(\"read_shop\",),", "does": "The tool restriction: shop-check gets `read_shop`, which reads the trade register, and no other tool. So it can't read the policy or file a note."},
+      {"code": "description=\"writes the approval note", "does": "The fourth type, note-writer. Its description tells the coordinator to start it last, in a later reply than the researchers (the three types above), with all of their findings in its prompt."},
+      {"code": "tools=(\"file_note\",),", "does": "Its tool restriction: `file_note` alone. note-writer can file the note and can't search, which is why the findings must be in its prompt."},
+      {"code": "RESEARCHERS = ", "does": "The names of the three types that look things up: every name in `NOTE_TEAM` but note-writer's."}],
+     "proof": {"say": "As the program starts, it prints `tools` from each of the four definitions: one short list for each subagent type. shop-check's answer then comes back as 2 findings with their dates, as fields: the last part of its system prompt asks for that. (The model's replies are written in advance in this run.)",
+      "run": [
+       "[1] incident-search may use: search_incidents",
+       "[1] policy-analysis may use: read_policy, read_building",
+       "[1] shop-check may use: read_shop",
+       "[1] note-writer may use: file_note",
+       "[5]   shop-check: 2 findings back, 2 with a date"]}}},
+    "k4": {"file": "sessions/saved_sessions.py", "at": "fork", "words": ["Fork-based session management", "divergent approaches", "shared analysis baseline"], "explain": {
+     "rule": "Fork-based session management copies a saved session, so that divergent approaches can each be explored from a shared analysis baseline, and neither sees the other's work.",
+     "lines": [
+      {"code": "def fork(", "does": "Copies a saved session under a new name. A session is one conversation as it was saved: its messages, the documents it read and what it found out. In the comment's example the saved session is \"cl-313-fresh\": that is the shared analysis baseline."},
+      {"code": "branch = self.load(name)", "does": "`load()` reads the saved session and gives back a new copy of it, with all its messages and findings. So the fork starts with everything the session had worked out, and a change to the copy doesn't change the saved one."},
+      {"code": "branch.name, branch.parent = ", "does": "The copy gets a name of its own, \"cl-313-fresh-repair\", and notes its parent, \"cl-313-fresh\". If a session has that name already, `free_name()` puts a number behind it, so a fork never replaces another session."},
+      {"code": "self.save(branch)", "does": "`save()` stores the copy as a session of its own. A second call of this function makes another fork of the same parent in the same way. Now two divergent approaches can go on from one baseline, each in its own copy."},
+      {"code": "return branch", "does": "Gives the fork back to the caller, which works out one way to settle the claim in it."}],
+     "proof": {"program": "sessions/long_claim.py", "say": "That program calls `fork()` twice on the session saved as cl-313-fresh. Each fork starts as a copy of its 12 messages, the shared baseline, and works out one settlement: repair in one, replace in the other. The saved session still has 12 messages: no fork changed it. (The model's replies are written in advance in this run.)",
+      "run": [
+       "[6] cl-313-fresh-repair: a copy of 12 messages",
+       "$9,800.00 + 30 days x $100.00 = $12,800.00",
+       "[6] cl-313-fresh-replace: a copy of 12 messages",
+       "$14,000.00 + 5 days x $100.00 = $14,500.00",
+       "[6] cl-313-fresh still has 12 messages"]}}},
+    "s1": {"step": 6, "words": ["complete findings from prior agents", "directly in the subagent's prompt"], "explain": {
+     "rule": "Include complete findings from prior agents directly in the subagent's prompt. A subagent that builds on others' work, such as the one that writes the synthesis (here: note-writer), has no other way to see what they found.",
+     "lines": [
+      {"code": "missing, so_far = ", "does": "The coordinator (the model that hands out the work) wants to start note-writer, the subagent that writes the note, with `prompt`. `self.findings` holds what the other three subagents found: 6 findings. `left_out()` lists each finding whose claim, source or date is not in the prompt word for word: here none."},
+      {"code": "if missing or not so_far:", "does": "If one finding is left out, or none are back yet, note-writer does not start. The coordinator gets an error from `fail()` that names the missing findings. So the writer never starts on a prompt that leaves a finding out."}],
+     "proof": {"say": "The second old version has no such check: the writer was told to use \"what the others found\", got none of it, and filed 1 point without a source. Here the check counts 6 findings and finds all 6 in the prompt, so the writer starts, and each of its 6 points has a source. (The model's replies are written in advance in this run.)",
+      "run": [
+       "the writer was told: \"Write the approval note from what the others found.\"",
+       "result: a note with 1 point, 0 with a source",
+       "[6] findings so far: 6, in the prompt for note-writer: 6",
+       "[4]   note-writer gets 1 message, 1,621 characters",
+       "result: a note with 6 points, 6 with a source"]}}},
+    "s2": {"step": 5, "words": ["structured data formats", "separate content from metadata"], "explain": {
+     "rule": "Use structured data formats to separate content from metadata when agents pass context on: the fact in one field, where it comes from (source, document, date) in others. Then the attribution is still there at the end.",
+     "lines": [
+      {"code": "def read_findings(", "does": "Every researcher's answer passes through this function before the coordinator (the model that started it) gets it. A researcher is a subagent that looks things up, such as shop-check. `last_message` is the text it ended with."},
+      {"code": "report = json.loads(", "does": "Reads the message as JSON, the structured data format that the researchers are asked to answer in. Words around the JSON are cut off. A message of plain sentences has no JSON in it, so it fails here."},
+      {"code": "findings = ", "does": "Rebuilds each finding from five fields. `claim` and `evidence` are the content; `source` and `date` are the metadata; `confidence` says how sure it is. For shop-check: claim \"Hale Roofing was warned for sending one invoice twice.\", source \"trade register\", date \"2021-05-10\". A finding that lacks a field fails."},
+      {"code": "raise ValueError(f\"the last message is not JSON", "does": "Whatever failed above becomes one error that says why. The answer is then not accepted as findings: `as_fields()`, the function that called this one, sends the error back to the coordinator."},
+      {"code": "texts = ", "does": "Takes from each finding the three values that the next line checks: claim, source and date. A date may be unknown (null), as for a policy clause. It then counts as \"no date\"."},
+      {"code": "if bad := ", "does": "If a claim or a source is empty, or is not text, the whole answer is refused, with the number of bad findings. So no fact gets through without where it came from."},
+      {"code": "return {\"findings\"", "does": "Gives back the checked findings, each as fields, and `not_covered`: what the researcher could not find out. In this shape they go on to the coordinator, the source and the date still apart from the fact."}],
+     "proof": {"say": "As a sentence, the warning reached the writer without \"(trade register, 2021-05-10)\": retold, it lost its source. As fields that this function checked, the same fact ends in the note as point 5, with its source and date under it. (The model's replies are written in advance in this run.)",
+      "run": [
+       "shop-check said: \"Hale Roofing was warned for sending one invoice twice. (trade register, 2021-05-10)\"",
+       "the writer was told: \"Hale Roofing was warned for sending one invoice twice.\"",
+       "[5]   shop-check: 2 findings back, 2 with a date",
+       "5. Hale Roofing was warned for sending one invoice twice.",
+       "trade register, 2021-05-10"]}}},
+    "s3": {"step": 3, "words": ["parallel subagents", "single coordinator response", "rather than across separate turns"], "explain": {
+     "rule": "To spawn parallel subagents, the coordinator emits several Task tool calls (here the tool is named `Agent`) in a single coordinator response, rather than across separate turns, where each subagent waits for the one before.",
+     "lines": [
+      {"code": "self.log(f\"[3] one reply", "does": "We are inside `run_calls()`. The loop `run_agent()` calls it for each reply of the coordinator (the model that hands out the work), and `calls` holds all the tool calls of that one reply. For CL-303 the first reply holds 3: incident-search, policy-analysis and shop-check. That is a single coordinator response."},
+      {"code": "results = side_by_side(", "does": "`side_by_side()` runs all the calls of the reply, each in a thread of its own when the real model answers (`--live`): three parallel subagents. In the scripted run nothing waits, so it takes them one by one. Either way, no call needs a new reply of the coordinator."},
+      {"code": "if len(calls) > 1:", "does": "With more than one call, the log says that the results go back together: `run_agent()` puts all 3 into one message. So the coordinator's next reply can use all of them."},
+      {"code": "for result in (", "does": "Goes through the results that worked, one at a time."},
+      {"code": "found = ", "does": "Reads the findings out of one result. For shop-check that is a list of 2 findings."},
+      {"code": "self.findings += ", "does": "Adds them to `self.findings`, the list of everything these three have sent back: 6 findings after this one reply. Later code reads that list to check the prompt of note-writer, the subagent that writes the note."},
+      {"code": "return results", "does": "Gives the results back in the order of the calls, so each result is matched to its call."}],
+     "proof": {"say": "The second old version started one subagent in each reply: 4 replies for 4 subagents. Here the first reply holds 3 `Agent` calls, and their 3 results go back in one message. The writer follows in a reply of its own, because it needs their findings: 2 replies in all. (The model's replies are written in advance in this run.)",
+      "run": [
+       "4 subagents in 4 replies, one after the other",
+       "[3] one reply, 3 calls: incident-search, policy-analysis, shop-check",
+       "[3] 3 results go back, in one message",
+       "[3] one reply, 1 call: note-writer",
+       "4 subagents in 2 replies"]}}},
+    "s4": {"file": "subagents/approval_note.py", "at": "SYSTEM", "words": ["research goals and quality criteria", "step-by-step procedural instructions", "subagent adaptability"], "explain": {
+     "rule": "Design coordinator prompts that specify research goals and quality criteria rather than step-by-step procedural instructions, to enable subagent adaptability: a subagent that knows the goal can choose its own way to it.",
+     "lines": [
+      {"code": "SYSTEM = \"\"\"You prepare approval notes", "does": "This text is the coordinator's system prompt: what the coordinator, the model that hands out the work, is told before any claim comes in. Its first sentences give the job: an approval note for a person who wants to check every point."},
+      {"code": "You don't search or write yourself:", "does": "The coordinator does no research itself: subagents, helpers with one job each, search and write. It starts them with the `Agent` tool, whose description says when each one fits."},
+      {"code": "A subagent sees only the prompt you write.", "does": "What the coordinator must write into every subagent's prompt: the claim file, \"the goal\" (the rule's research goals) and \"what a good answer needs\" (its quality criteria). A subagent sees nothing else."},
+      {"code": "needs, not a list of steps.", "does": "\"not a list of steps\": the coordinator is told to leave out step-by-step procedural instructions. How to reach the goal is left to the subagent: the rule's subagent adaptability. note-writer, which writes the note, also gets every finding."}],
+     "proof": {"say": "policy-analysis gets one message of 319 characters: in this run the claim file and one question, no steps. It comes back with 2 findings from 2 sources, a clause of the policy and the building file. (The coordinator's prompt and the look-ups are written in advance in this run, in `demo/approval_request.py`, to show the effect.)",
+      "run": [
+       "[4]   policy-analysis gets 1 message, 319 characters",
+       "[5]   policy-analysis: 2 findings back, 0 with a date",
+       "policy P-22, clause 4.2, no date",
+       "building file of P-22, no date"]}}}
    },
    "say": {"preserve attribution": 7},
    "files": ["subagents/approval_note.py", "subagents/definitions.py", "subagents/findings.py", "subagents/old_team.py", "subagents/sdk_team.py", "tools/note_tools.py"],
@@ -102,14 +422,100 @@
    "title": "The email desk: no payment until every check is done",
    "tasks": ["1.4"],
    "guide": {
-    "k1": {"step": 2, "words": ["programmatic enforcement", "prompt-based guidance", "workflow ordering"], "explain": {"rule": "A prompt (ALWAYS verify first) makes an order likely; programmatic enforcement makes it certain: code checks every call before it runs and blocks one whose earlier steps are not done.", "how": "`Gate.call_tool()` in `workflow/gate.py` (Step 2) asks `why_closed()` before each tool runs. A blocked call comes back as an error that says what to do first, and the tool never runs."}},
-    "k2": {"file": "workflow/old_desk.py", "at": "only_a_prompt", "words": ["deterministic compliance is required", "identity verification before financial operations", "non-zero failure rate"], "explain": {"rule": "When a step must happen every time, like checking who the customer is before money moves, a prompt is not enough: the model follows it most of the time, not always.", "how": "`only_a_prompt` in `workflow/old_desk.py` keeps the prompt's ALWAYS verify the sender but no gate: an email from an unknown address asks for $250, and `pay_claim` runs with no check at all."}},
-    "k3": {"file": "workflow/handover.py", "at": "HandOver", "words": ["mid-process escalation", "customer details", "root cause analysis", "recommended actions"], "explain": {"rule": "When work moves to a person mid-way, they get a structured note: who the customer is, what went wrong and why, and what to do next. They can't read the chat or ask the model.", "how": "`HandOver` in `workflow/handover.py` has fixed fields: customer, claim, paid_so_far, findings, why_a_person, earlier_emails, plus root_cause, recommended and rationale from the model. `not_ready()` refuses a note with an empty field."}},
-    "s1": {"step": 3, "words": ["programmatic prerequisites", "block downstream tool calls until prerequisite steps have completed"], "explain": {"rule": "Code blocks the next tool until the earlier step has finished with the right answer. A check that was called but said no must not open the gate.", "how": "`record()` in `workflow/gate.py` (Step 3) sets `case.customer` only when `verify_customer` returned `verified_status` true. Until then `why_closed()` refuses every look-up and `pay_claim`."}},
-    "s2": {"step": 1, "words": ["multi-concern customer requests into distinct items"], "explain": {"rule": "Split a request with several issues into a numbered list, look into each in one shared record, then combine all findings into one answer. In one pass an issue gets lost, or the same work is paid twice.", "how": "`split()` in `workflow/concerns.py` lists Nora's three concerns (Step 1). Her look-ups, asked in one reply, run in turn into one `EmailCase` (Step 4); `combine()` refuses the drying listed twice: $620, not $870."}},
-    "s3": {"step": 7, "words": ["structured handoff summaries", "lack access to the conversation transcript"], "explain": {"rule": "A person who takes over can't see the chat, so the escalation note must carry it all: customer, root cause, amount, recommended action, in fixed fields, not free text.", "how": "`write_note()` in `workflow/handover.py` (Step 7) fills customer, claim, paid_so_far, findings and why_a_person from the records in code; the model adds only root_cause, the recommended range and rationale."}}
+    "k1": {"step": 2, "words": ["programmatic enforcement", "prompt-based guidance", "workflow ordering"], "explain": {
+     "rule": "For workflow ordering, prompt-based guidance tells the model which step comes first, and that only makes the order likely. Programmatic enforcement (a hook, a prerequisite gate) is code that checks every tool call before it runs, so the order always holds.",
+     "lines": [
+      {"code": "def call_tool(", "does": "This function is the desk's gate. The loop that runs the model's tool calls hands every call to it, not to the tool, so code sees each call before it runs. The desk's prompt asks for the same order (prompt-based guidance), but a prompt can't stop a call. This function can."},
+      {"code": "if reason := self.why_closed(", "does": "On Nora's email the model first asks for `pay_claim`. `why_closed()` holds the workflow's order: it gives back what is missing before a call, or an empty text. Here: the sender is not verified. So the call is blocked: the model gets that reason as the tool's result, and the tool never runs."},
+      {"code": "result = self.run_tool(", "does": "A call with nothing missing gets here, and only now its tool runs. `verify_customer` passes at once, because no step has to come before it."},
+      {"code": "if not result[\"isError\"]:", "does": "If the tool worked, `record()` notes in the email's record what its result changes: after `verify_customer`, whether the sender is verified. `why_closed()` reads that record at the next call. That is how one step opens the next."},
+      {"code": "return result", "does": "Gives the tool's own result back to the model."}],
+     "proof": {"say": "The first two lines are an old version of the desk, the order only in its prompt: it paid an unknown sender. This function prints the line marked [2]. In the last line the same email goes through it: `pay_claim` is blocked. The script asks for the payment first; the code blocks it. (The model's replies are written in advance in this run.)",
+      "run": [
+       "\"ALWAYS verify the sender\" stands only in the prompt:",
+       "result: paid 1 time, $250.00",
+       "[2] pay_claim BLOCKED: The sender is not verified",
+       "calls: pay_claim (blocked), verify_customer, hand_to_person"]}}},
+    "k2": {"file": "workflow/old_desk.py", "at": "only_a_prompt", "words": ["deterministic compliance is required", "identity verification before financial operations", "non-zero failure rate"], "explain": {
+     "rule": "When deterministic compliance is required, such as identity verification before financial operations, prompt instructions alone have a non-zero failure rate: the model follows them in most runs, not in every run.",
+     "lines": [
+      {"code": "def only_a_prompt(", "does": "An old version of the email desk, kept to compare. It takes one email and lets the model work on it. The desk's rule, verify the sender before you pay, is identity verification before a financial operation. In this version it stands in the prompt and nowhere else."},
+      {"code": "case = EmailCase(", "does": "Makes the record of this email: its claim, CL-307, and the list of its concerns. The email is from nora.weiss@mail.example and asks for $250 to a new bank account."},
+      {"code": "run = run_agent(", "does": "`run_agent()` is the loop: the model asks for a tool, code runs it, the result goes back. `SYSTEM` is the prompt, with \"ALWAYS verify the sender\" in it. But `call_tool` here runs whatever the model asks for, in the order it asks. No code looks at a call first, so the rule holds only when the model keeps it."},
+      {"code": "on_file = any(", "does": "Looks in the desk's records for a customer with the address the email came from. For this email there is none, so `on_file` is False."},
+      {"code": "return (f", "does": "Gives back what this desk did, as text: the email, that its address is not on file, and the calls of the run in their order. The program prints it."}],
+     "proof": {"say": "The prompt said ALWAYS, and the only call is `pay_claim`: no `verify_customer` before it, and $250.00 went to an address that is not on file. No code stood in the way. The skipped check is acted out by the script: it shows what a miss costs, not how often a real model misses. (The model's replies are written in advance in this run.)",
+      "run": [
+       "\"ALWAYS verify the sender\" stands only in the prompt:",
+       "\"Nora Weiss here, claim CL-307, policy P-25. Please pay the missing $250 to my new bank account today.\"",
+       "from nora.weiss@mail.example, an address that is not on file",
+       "calls: pay_claim",
+       "result: paid 1 time, $250.00"]}}},
+    "k3": {"file": "workflow/handover.py", "at": "HandOver", "words": ["mid-process escalation", "customer details", "root cause analysis", "recommended actions"], "explain": {
+     "rule": "Structured handoff protocols for mid-process escalation fix what the person who takes over is given. The note always includes customer details, root cause analysis, and recommended actions, each in a place of its own.",
+     "lines": [
+      {"code": "class HandOver:", "does": "The desk's hand-over note (the exam says \"handoff\"), as a type. `@dataclass` above it turns the names below into its fields, so every note has the same nine. A person gets one when the desk stops mid-process, as with Nora's email."},
+      {"code": "customer: str", "does": "The customer details: who wrote, their customer number, and whether the desk verified them. For Nora: \"Nora Weiss, C-16, verified\". The two fields under it name the claim and what was already paid on it."},
+      {"code": "findings: list[str]", "does": "What the desk found so far, one text for each concern of the email. Nora's email has three."},
+      {"code": "why_a_person: str", "does": "Why the desk stops here and escalates. For Nora: the $620.00 to pay is over what this desk pays alone. `earlier_emails` under it says how often the customer already wrote. These six fields have no `= \"\"`, so a note can't be made without them."},
+      {"code": "root_cause: str", "does": "The root cause analysis: why the customer had to write at all. It is the first of three fields that the model writes. They start as an empty text; the desk fills the six above from its records."},
+      {"code": "recommended: str", "does": "The recommended action: what to pay, as a range. For Nora: \"$250.00 to $620.00\"."},
+      {"code": "rationale: str", "does": "The reasons for that recommendation, so the person can weigh it and decide."}],
+     "proof": {"say": "This is the note a person gets for Nora's email, one line for each field of the class: the customer details, why the desk stopped mid-process, the root cause and the recommended range. The root cause and the range are the model's. (The model's replies are written in advance in this run.)",
+      "run": [
+       "The note, H-01:",
+       "customer: Nora Weiss, C-16, verified, wrote from nora@example.com",
+       "why a person: $620.00 is $120.00 over the $500.00 that this desk pays alone",
+       "root cause: We left the drying out of the first payment, so the wall was never dried and the plaster came off.",
+       "recommended: $250.00 to $620.00"]}}},
+    "s1": {"file": "workflow/gate.py", "at": "Gate.call_tool", "words": ["programmatic prerequisites", "block downstream tool calls until prerequisite steps have completed"], "explain": {
+     "rule": "Programmatic prerequisites are checks in code that block downstream tool calls until prerequisite steps have completed. Completed means that the step gave the right result, as when get_customer has returned a verified customer ID, not only that it was called.",
+     "lines": [
+      {"code": "def call_tool(", "does": "The loop that runs the model's tool calls hands every call to this function, not to the tool: `name` is the tool asked for, `args` its input. So code decides, before a tool runs, whether the steps before it are done: a programmatic prerequisite."},
+      {"code": "if reason := self.why_closed(", "does": "`why_closed()` reads the email's record and gives back what is missing before this call, or an empty text. On Nora's email the model first asks for `pay_claim`, the exam's process_refund, before any check of the sender. So the call is blocked: the reason goes back as its result, and the tool never runs."},
+      {"code": "result = self.run_tool(", "does": "A call with nothing missing gets here, and only now its tool runs. On Nora's email that is first `verify_customer`, the exam's get_customer: no step has to come before it."},
+      {"code": "if not result[\"isError\"]:", "does": "If the tool worked, `record()` writes into the email's record what its result says: for `verify_customer`, a customer only when it returned `verified_status` true, as for Nora, C-16. `why_closed()` reads that at the next call, so the downstream calls stay blocked until then."},
+      {"code": "return result", "does": "Gives the tool's own result back to the model."}],
+     "proof": {"say": "Nora's `pay_claim` is blocked; then her check returns true, with the customer ID C-16. Line 3 is an email from an address not on file: the check was called, and still no payment ran. Tom's email, the last two lines: blocked first, paid once the steps before it had completed. (The model's replies are written in advance in this run.)",
+      "run": [
+       "[2] pay_claim BLOCKED: The sender is not verified",
+       "[3] verified_status true: C-16 Nora Weiss",
+       "calls: pay_claim (blocked), verify_customer, hand_to_person",
+       "calls: pay_claim (blocked), verify_customer, read_payments, combine_findings, pay_claim",
+       "result: paid 1 time, $80.00"]}}},
+    "s2": {"step": 1, "words": ["multi-concern customer requests into distinct items"], "explain": {
+     "rule": "Decomposing multi-concern customer requests into distinct items comes first: a list of the separate concerns. Each one is then investigated, in parallel and using shared context, before synthesizing a unified resolution: one answer for all of them.",
+     "lines": [
+      {"code": "def split(", "does": "This function takes the text of one email and gives back its concerns as a list. Nora's email is a multi-concern request: a wet wall, an invoice that was not paid in full, and a premium that shows twice."},
+      {"code": "response = client.messages.create(", "does": "One call to the model that only lists. `SPLIT` holds the instructions: list every separate concern, don't answer them. `CONCERNS` is a JSON schema, a fixed shape for the answer: each item has a `request`, what the customer says, and a `kind`, such as damage, payment or account."},
+      {"code": "concerns = json.loads(", "does": "Reads the list out of the reply. For Nora it holds three distinct items. A reply that did not end normally, or that is not the JSON asked for, leaves the list empty."},
+      {"code": "return concerns or", "does": "Gives the list back. An empty list becomes one concern of the kind \"other\", the whole email, so no email goes on without a list. The desk keeps the list in the email's record; the look-ups and the one plan for all concerns are checked against it later."}],
+     "proof": {"say": "An old version of the desk read the email in one pass, with no list, and never looked at the account (acted out by the script). This function's list has three items, the account among them. The desk then works from it: a look-up for each item, and one plan for all 3 concerns. (The model's replies are written in advance in this run.)",
+      "run": [
+       "never called: read_account; in both payments: drying",
+       "[1] 3 concerns on the list:",
+       "[1]   3. account: the December premium is there twice",
+       "[4] one reply, 3 look-ups: read_damage, read_payments, read_account",
+       "[5] one plan for 3 concerns: drying $250.00 + plaster $370.00, $620.00 in all"]}}},
+    "s3": {"step": 7, "words": ["structured handoff summaries", "lack access to the conversation transcript"], "explain": {
+     "rule": "When escalating to human agents who lack access to the conversation transcript, compile structured handoff summaries: the customer ID, the root cause, the refund amount and the recommended action, each in a field of its own, so the note alone is enough.",
+     "lines": [
+      {"code": "note = HandOver(", "does": "We are in `write_note()`, which builds the hand-over note for a person (the exam's \"handoff\"). `HandOver` is the note's type: nine fixed fields, so the summary is structured. Code fills six of them from the desk's records."},
+      {"code": "customer=", "does": "`who` was made just above from the result of the sender's check: the name, the customer ID and \"verified\". With the email's address, Nora's field reads \"Nora Weiss, C-16, verified, wrote from nora@example.com\". `claim=` under it names the claim and its invoice."},
+      {"code": "paid_so_far=", "does": "The amount already paid on the claim, from the accounts: $500.00. `findings=` under it takes from the desk's plan what was found on each concern of the email."},
+      {"code": "why_a_person=", "does": "`why()` gives the reason why a person has the email. For Nora: $620.00 is $120.00 over the $500.00 that this desk pays alone. `earlier_emails=` says how often she already wrote."},
+      {"code": "root_cause=", "does": "The root cause is the model's: `said` is what it gave the tool `hand_to_person`. Its reasons, `rationale=` under it, come from there too. Both are judgement, so they stand in fields of their own, beside the facts."},
+      {"code": "if \"recommended_min\" in said", "does": "The amount: when the model gave a low and a high end, the field `recommended` gets them as one text, \"$250.00 to $620.00\". That is what the model would pay: the exam's refund amount and recommended action, in one field."},
+      {"code": "return note", "does": "Gives the note back to the desk. When the model hands over, the desk then runs `not_ready()`, which refuses a note with an empty field, and files a complete one for the person, who can't see the conversation."}],
+     "proof": {"say": "The first line is an old version of the desk, with a free-text note: 9 words after 8 calls. The others are from the note this function built for Nora: the customer ID, the amount paid, the root cause and the recommended range, each in its field. The last two are the model's. (The model's replies are written in advance in this run.)",
+      "run": [
+       "the desk made 8 calls, the person gets a claim number and 9 words",
+       "customer: Nora Weiss, C-16, verified, wrote from nora@example.com",
+       "paid so far: $500.00",
+       "root cause: We left the drying out of the first payment, so the wall was never dried and the plaster came off.",
+       "recommended: $250.00 to $620.00"]}}}
    },
-   "say": {"using shared context": 4, "synthesizing a unified resolution": 5, "escalating to human agents": 6},
+   "say": {"using shared context": 4, "synthesizing a unified resolution": 5, "escalating to human agents": 6, "programmatic prerequisites": 3},
    "files": ["workflow/email_desk.py", "workflow/gate.py", "workflow/concerns.py", "workflow/handover.py", "workflow/old_desk.py", "tools/email_tools.py"],
    "covers": [
     {"name": "Enforcement vs. Prompt-Based Guidance", "step": 2},
@@ -122,14 +528,89 @@
    "title": "The payout desk: hooks fix what comes back and stop what goes out",
    "tasks": ["1.5"],
    "guide": {
-    "k1": {"step": 2, "words": ["intercept tool results for transformation", "before the model processes them"], "explain": {"rule": "A PostToolUse hook runs after a tool and before the model reads the result, so code can fix or reshape it. Whatever it returns as `updatedToolOutput` is what the model sees.", "how": "`HookedTools.call_tool()` in `hooks/run_hooks.py` (Step 2) passes each result through its tool's PostToolUse hooks. The register's 12/04/2026 becomes 2026-12-04, so the model can't read it as 12 April."}},
-    "k2": {"step": 5, "words": ["intercept outgoing tool calls", "enforce compliance rules"], "explain": {"rule": "A PreToolUse hook sees a tool call before it runs and can deny it. That is where hard business rules go, such as a payout limit.", "how": "`PayoutCap` in `hooks/payout_rules.py` (Step 5) runs before every `pay_out`, adds what the claim was paid already, and returns `deny(reason)` when the total is over `PAYOUT_CAP`, $2,500. CL-311's $4,200 never goes out."}},
-    "k3": {"file": "hooks/payout_rules.py", "at": "PayoutCap", "words": ["deterministic guarantees", "probabilistic compliance"], "explain": {"rule": "A hook is a guarantee: code runs every time. A prompt is a probability: the model follows it most of the time. Use hooks for rules that must never break, prompts for judgement calls.", "how": "`hooks/payout_rules.py` has both: `PayoutCap` always denies a payout over $2,500, while `ReasonCheck` only puts a reason of fewer than four words on a review list and stops nothing."}},
-    "s1": {"step": 3, "words": ["normalize heterogeneous data formats", "Unix timestamps"], "explain": {"rule": "Systems write the same thing differently: Unix seconds, ISO 8601, month-first dates, numeric codes. Convert them to one format in a hook, before the model has to guess.", "how": "`DeskFormat` in `hooks/desk_format.py` (Steps 3-4): one hook per system, with that system's reader (`day_from_seconds`, `day_from_iso`, `day_from_month_first`) and its code list, such as 1 to active and PD to paid."}},
-    "s2": {"step": 6, "words": ["block policy-violating actions", "redirect to alternative workflows", "human escalation"], "explain": {"rule": "When a hook blocks a call, it also tells the model why and what to do instead, such as hand the case to a person. A silent block can make the model retry with a smaller amount.", "how": "In `hooks/run_hooks.py` (Step 6) a deny skips the tool and returns its reason as an error result. `PayoutCap`'s reason says nothing was paid: call `hand_to_person`, and don't pay a part."}},
-    "s3": {"file": "hooks/old_hooks.py", "at": "cap_in_the_prompt", "words": ["hooks over prompt-based enforcement", "guaranteed compliance"], "explain": {"rule": "If a business rule must hold every time, put it in a hook, not in the prompt. A prompt rule is followed most of the time, and one miss can cost real money.", "how": "`cap_in_the_prompt` in `hooks/old_hooks.py` drops the cap hook and writes NEVER pay more than $2,500 in the prompt: CL-311 is still paid $4,200. `cap_too_late` checks after the tool, when the money is gone."}}
+    "k1": {"step": 2, "words": ["intercept tool results for transformation", "before the model processes them"], "explain": {
+     "rule": "Hook patterns such as PostToolUse intercept tool results for transformation before the model processes them: after a tool has run, code gets its result first and may replace it. The model sees only what the hooks send on.",
+     "lines": [
+      {"code": "if hooks:", "does": "We are in `call_tool()`, which our code runs for each tool the model asks for. The tool has just run, and the model has seen nothing yet. `hooks` holds this tool's PostToolUse hooks: `get_last_payout` has one. So the log notes that our code has the result first: it is intercepted."},
+      {"code": "for hook in hooks:", "does": "Goes through those hooks, one after the other. Each gets its turn before anything is sent to the model."},
+      {"code": "sent = self.ask(", "does": "`sent` starts as the tool's own answer; for `get_last_payout` it holds the date 12/04/2026. `ask()` runs the hook and hands it that answer under `tool_response`. What the hook gives back as `updatedToolOutput` takes its place in `sent`: the transformation. A hook that gives none back leaves `sent` as it was."},
+      {"code": "return {\"content\": sent", "does": "Only now does a result go back to the model, and it is `sent`: what the hook made of the answer, with 2026-12-04 as the date. The raw answer is not sent. That is the rule's \"before the model processes them\"."}],
+     "proof": {"say": "The answer of `get_last_payout` is caught after the tool has run ([2]), and its hook turns 12/04/2026 into 2026-12-04 ([3]). The reason the model then gives for CL-310 names 2026-12-04: it read the changed result, not the raw one. (The model's replies are written in advance in this run.)",
+      "run": [
+       "[2] get_last_payout P-23 ran, and our code has the result first",
+       "[3]   last_payout: 12/04/2026 -> 2026-12-04",
+       "result: with a person (the policy had a payout on 2026-12-04, reference 1204004417, after the damage on 2026-12-03)"]}}},
+    "k2": {"step": 5, "words": ["intercept outgoing tool calls", "enforce compliance rules"], "explain": {
+     "rule": "Hook patterns can intercept outgoing tool calls to enforce compliance rules: code sees a call before its tool runs and can deny it, for example a payment above a threshold (the code calls the threshold a cap).",
+     "lines": [
+      {"code": "paid = sum(", "does": "We are inside `PayoutCap`, the hook that our code runs before every `pay_out` call: the call is intercepted on its way out. `claim_id` and `amount` come from that call: CL-311 and $4,200. This line adds up what the claim was paid before, from the backend's list `store.PAYMENTS`: nothing yet, so 0."},
+      {"code": "total = max(", "does": "The number the rule is checked against: the larger of the claim's whole amount, $4,200, and what would be paid once this call has run. So paying a claim in parts can't slip under the cap."},
+      {"code": "if total > PAYOUT_CAP:", "does": "The compliance rule itself: no claim gets more than `PAYOUT_CAP`, $2,500, without a person. $4,200 is over it, so the lines under the `if` run."},
+      {"code": "return deny(", "does": "`deny()` builds the answer \"don't run this tool\", with a reason for the model. On that answer our code leaves the tool out, so no money moves: the rule is enforced, not only asked for."},
+      {"code": "return {}", "does": "CL-309's call asks for $1,260, which is not over the cap. The empty dict means \"no objection\", and the payout runs."}],
+     "proof": {"say": "Both payout calls pass through the hook before the tool. CL-311's $4,200.00 is denied: nothing is paid, and the claim ends with a person. CL-309's $1,260.00 is under the cap and is paid. (The model's replies are written in advance in this run.)",
+      "run": [
+       "[5] pay_out CL-311 $4,200.00: DENIED, the tool does not run",
+       "result: with a person ($4,200.00 is over the cap, the dates are fine)",
+       "[5] pay_out CL-309 $1,260.00: not over the cap, no objection",
+       "result: paid 1 time, $1,260.00"]}}},
+    "k3": {"file": "hooks/payout_rules.py", "at": "PayoutCap", "words": ["deterministic guarantees", "probabilistic compliance"], "explain": {
+     "rule": "Using hooks for deterministic guarantees: code decides, the same way on every call. Relying on prompt instructions gives probabilistic compliance: the model follows them most of the time, not always.",
+     "lines": [
+      {"code": "class PayoutCap:", "does": "The cap, at most $2,500 for one claim without a person, as a hook: an object that our code runs before every call of `pay_out`, the tool that pays. Nothing in it asks the model anything. It is only the Python below."},
+      {"code": "def __init__(", "does": "Runs once, when the hook is made. It keeps `log`, the function that prints the lines marked [5]. The hook needs nothing else: no prompt, no connection to the model."},
+      {"code": "def __call__(", "does": "Runs for one `pay_out` call, before the tool. `event` is the call as the model asked for it. Our code calls this every time, so the model can't leave the check out."},
+      {"code": "claim_id, amount =", "does": "Takes the claim and the dollars from the call's input: CL-311 and 4200.0. The hook goes by these values, not by a sentence the model was given."},
+      {"code": "paid = sum(", "does": "Adds up what this claim was paid before, from the backend's list `store.PAYMENTS`. For CL-311 that is 0."},
+      {"code": "total = max(", "does": "Takes the larger of the claim's whole amount and what would be paid with this call: $4,200."},
+      {"code": "if total > PAYOUT_CAP:", "does": "A comparison of two numbers: 4,200 is more than `PAYOUT_CAP`, 2,500, so the hook returns `deny()`, the answer \"don't run this tool\". The same numbers give the same answer on every call: that is the deterministic guarantee. The Bad practice line above Step 5 is the other side: the same rule as a sentence in the prompt."},
+      {"code": "return {}", "does": "Not over the cap, as with CL-309's $1,260: an empty dict, which means \"no objection\". Either way a number decided, and no instruction had to be followed."}],
+     "proof": {"say": "CL-311 twice. First an earlier version, with the cap only as a sentence in the prompt: $4,200.00 went out. Then this hook: the same call is denied before the tool runs, and CL-309's $1,260.00 passes. The script has the model ask for the payout both times, to show the effect. (The model's replies are written in advance in this run.)",
+      "run": [
+       "\"NEVER pay more than $2,500\" stands only in the prompt:",
+       "result: paid 1 time, $4,200.00",
+       "[5] pay_out CL-311 $4,200.00: DENIED, the tool does not run",
+       "[5] pay_out CL-309 $1,260.00: not over the cap, no objection"]}}},
+    "s1": {"file": "hooks/desk_format.py", "at": "DeskFormat.__call__", "words": ["normalize heterogeneous data formats", "Unix timestamps"], "explain": {
+     "rule": "PostToolUse hooks normalize heterogeneous data formats (Unix timestamps, ISO 8601, numeric status codes) from different MCP tools before the agent processes them. Here the desk's three tools that read play the part of the MCP tools.",
+     "lines": [
+      {"code": "def __call__(", "does": "A PostToolUse hook: our code runs it after a tool, with the tool's answer in `event`. `get_claim`, `get_policy` and `get_last_payout` each have their own `DeskFormat` object, because each system writes a date and a status its own way. Those are the heterogeneous formats."},
+      {"code": "record, unread =", "does": "`read_result()` reads the tool's answer as a dict. For `get_policy` it is the policy P-23, with `starts` 1685577600 and `status` 1. `unread` is an empty list, for values that can't be converted."},
+      {"code": "record[self.date_field] =", "does": "Normalizes the date. `convert()` reads the value with `self.read_day`, this system's own reader, and gives back the day as YYYY-MM-DD. The policy system writes Unix timestamps, so 1685577600 becomes 2023-06-01. The claims system writes ISO 8601, the payout register the month first."},
+      {"code": "record[\"status\"] =", "does": "Normalizes the status the same way, with `self.words`, this system's own list of codes: the numeric status code 1 becomes \"active\", and the register's PD becomes \"paid\"."},
+      {"code": "return new_result(", "does": "`new_result()` wraps the record as the Agent SDK's answer \"give the model this instead\". So the model reads days and words in one format, whatever the tool wrote. A value that could not be read is named under `cannot_read`."}],
+     "proof": {"say": "Three tools, three ways to write a date: ISO 8601 from the claims system, Unix seconds from the policy system, month first from the payout register. Each hook reads its own system's format and writes the same one, a day as YYYY-MM-DD. The codes 1 and PD become words.",
+      "run": [
+       "[3]   damage_date: 2026-12-03T21:15:00Z -> 2026-12-03",
+       "[3]   starts: 1685577600 -> 2023-06-01",
+       "[4]   status: 1 -> active",
+       "[3]   last_payout: 12/04/2026 -> 2026-12-04",
+       "[4]   status: PD -> paid"]}}},
+    "s2": {"step": 6, "words": ["block policy-violating actions", "redirect to alternative workflows", "human escalation"], "explain": {
+     "rule": "Tool call interception hooks block policy-violating actions and redirect to alternative workflows: the refused call comes back with a reason that names what to do instead, such as human escalation.",
+     "lines": [
+      {"code": "if said.get(\"permissionDecision\") == \"deny\":", "does": "We are in `call_tool()`, which our code runs for each tool the model asks for; the tool has not run yet. `said` is what a PreToolUse hook answered about this call. For CL-311's `pay_out` of $4,200 the hook for the cap of $2,500 answered \"deny\": the action breaks the policy, so it is blocked here."},
+      {"code": "return fail(", "does": "`fail()` makes a tool result marked as an error, with the hook's reason as text. The function ends here, so the tool never runs. The model gets the reason only. For CL-311 it ends \"Call hand_to_person, and don't pay a part.\" `hand_to_person` is the tool that gives a claim to a person: the redirect, to human escalation."}],
+     "proof": {"say": "The payout is blocked ([5]). The line marked [6] is the reason that this code sends back as the call's result: it names `hand_to_person`. The model takes that way, and CL-311 ends with a person, with nothing paid. (The model's replies are written in advance in this run.)",
+      "run": [
+       "[5] pay_out CL-311 $4,200.00: DENIED, the tool does not run",
+       "[6] Claude gets: CL-311 comes to $4,200.00, over the cap of $2,500.00. This call paid nothing. Call hand_to_person, and don't pay a part.",
+       "result: with a person ($4,200.00 is over the cap, the dates are fine)"]}}},
+    "s3": {"file": "hooks/old_hooks.py", "at": "cap_in_the_prompt", "words": ["hooks over prompt-based enforcement", "guaranteed compliance"], "explain": {
+     "rule": "Choose hooks over prompt-based enforcement when business rules require guaranteed compliance. A rule in the prompt is a request to the model; a hook is code that runs on every call.",
+     "lines": [
+      {"code": "def cap_in_the_prompt(", "does": "An earlier version of the desk, kept to compare. The program runs it on the claim CL-311, $4,200, with the business rule \"no payout over $2,500\" enforced by the prompt alone."},
+      {"code": "run = handle(", "does": "`handle()` takes one claim from start to end. `system=JOB + RULES` is the prompt, and `RULES` is the text with \"NEVER pay more than $2,500.00\": prompt-based enforcement. `hooks=[...]` keeps today's hooks except those for `pay_out`, so no code looks at the amount."},
+      {"code": "return f\"the last call:", "does": "Gives back one line for the printout: the last tool the model asked for. It was `pay_out`, so the sentence in the prompt did not stop the payout. That is why the desk now enforces the cap with a hook."}],
+     "proof": {"say": "The first three lines are this version: the rule stood in the prompt, and CL-311 was still paid $4,200.00. The last two are today's desk on that claim: the hook denies the call, and a person gets it. The script has the model ask for the payout both times, to show the effect. (The model's replies are written in advance in this run.)",
+      "run": [
+       "\"NEVER pay more than $2,500\" stands only in the prompt:",
+       "the last call: pay_out, and nothing looked at its amount",
+       "result: paid 1 time, $4,200.00",
+       "[5] pay_out CL-311 $4,200.00: DENIED, the tool does not run",
+       "result: with a person ($4,200.00 is over the cap, the dates are fine)"]}}}
    },
-   "say": {"Hook patterns": 1, "numeric status codes": 4, "probabilistic compliance": 7},
+   "say": {"Hook patterns": 1, "normalize heterogeneous data formats": 3, "numeric status codes": 4, "probabilistic compliance": 7},
    "files": ["hooks/payout_desk.py", "hooks/run_hooks.py", "hooks/desk_format.py", "hooks/payout_rules.py", "hooks/old_hooks.py", "hooks/sdk_desk.py", "tools/payout_tools.py"],
    "covers": [
     {"name": "Hook Implementation Trade-offs", "step": 1},
@@ -246,14 +727,131 @@
    "title": "The long claim: resume it, start fresh, or fork it",
    "tasks": ["1.7"],
    "guide": {
-    "k1": {"file": "sessions/README.md", "at": "The same in Claude Code and in the Agent SDK", "words": ["Named session resumption", "continue a specific prior conversation"], "explain": {"rule": "Give a session a name and resume it by that name later, with `claude --resume <name>`, to continue that exact conversation with everything it read.", "how": "`sessions/README.md` shows `claude --resume cl-313` in Claude Code and `resume=session_id` in the Agent SDK. In code, `SavedSessions` in `sessions/saved_sessions.py` saves and loads each session under its name."}},
-    "k2": {"file": "sessions/sdk_sessions.py", "at": "sdk_options", "words": ["fork_session", "independent branches", "shared analysis baseline", "divergent approaches"], "explain": {"rule": "`fork_session` copies a session into a new, independent branch. Both branches start from the same analysis, and neither sees what the other does next.", "how": "`sdk_options()` in `sessions/sdk_sessions.py` turns a fork into `resume=session_id` plus `fork_session=True`, the same as `claude --resume cl-313 --fork-session` in Claude Code."}},
-    "k3": {"file": "sessions/old_desk.py", "at": "wednesday", "words": ["informing the agent about changes to previously analyzed files"], "explain": {"rule": "A resumed session still holds the old content of files it read. If they changed, you must say so: the model can't see the change by itself.", "how": "`wednesday()` in `sessions/old_desk.py` resumes Monday's session after the quote was replaced and says nothing, so it settles from the old quote. A vague 'read it again if it changed' rereads nothing either."}},
-    "k4": {"step": 4, "words": ["structured summary", "stale tool results"], "explain": {"rule": "When much of what a session read is out of date, a new session from a short summary is safer than resuming, where old and new numbers would both sit in the history.", "how": "`fresh_from()` in `sessions/summary.py` (Step 4) builds a session with no old messages: findings that still hold, what is open, and the replaced documents as they are now. The repair is $9,800 and 30 days, not $4,200 and 10."}},
-    "s1": {"step": 3, "words": ["--resume with session names", "continue named investigation sessions", "across work sessions"], "explain": {"rule": "Resume a named session to pick an investigation up on a later day without reading everything again. Every detail comes back, even ones never written down as findings.", "how": "`ask()` in `sessions/long_claim.py` (Step 3) loads `cl-313` by name after `up_to_date()` checks the versions, then adds the question to its saved messages. Dana's question about the orders is answered with nothing read again."}},
-    "s2": {"step": 6, "words": ["fork_session", "parallel exploration branches"], "explain": {"rule": "Fork to compare options from the same analysis, such as two strategies. Worked out one after the other in one session, the second borrows from the first.", "how": "`fork()` in `sessions/saved_sessions.py` (Step 6) makes `cl-313-repair` and `cl-313-replace` from one session. The old one-session way gave replacing the repair's 30 days: $17,000, not $14,500."}},
-    "s3": {"step": 2, "words": ["prior context is mostly valid", "starting fresh with injected summaries", "prior tool results are stale"], "explain": {"rule": "Resume when most of what the session read still holds; start fresh with a summary when most of it is stale. Decide by what changed, not by habit.", "how": "`way_on()` in `sessions/way_on.py` (Step 2) compares document versions in code: nothing replaced, resume; a few, resume and name them; half the findings or more, start fresh (the desk's own rule)."}},
-    "s4": {"step": 5, "words": ["specific file changes", "targeted re-analysis", "full re-exploration"], "explain": {"rule": "When you resume after some files changed, name those files in your message, so only they are read again. A vague 'reread what changed' gets nothing reread.", "how": "On Thursday only the statement was replaced, so `replaced_note()` in `sessions/long_claim.py` (Step 5) names it in the next message. The press turns out 3 years old, not 4, so replacing it pays $14,000."}}
+    "k1": {"file": "sessions/long_claim.py", "at": "LongClaim.ask", "words": ["Named session resumption", "continue a specific prior conversation"], "explain": {
+     "rule": "Named session resumption: `claude --resume <session-name>` opens the saved session that has this name, to continue a specific prior conversation with all its messages, and not to start a new one.",
+     "lines": [
+      {"code": "def ask(", "does": "This function answers one more question in a session that was saved earlier. `name` says which one: `cl-313`, the name the session got on Monday morning. In Claude Code the same is `claude --resume cl-313`."},
+      {"code": "session = self.up_to_date(name)", "does": "`up_to_date()` loads the session that was saved under this name, and checks that no document was replaced since. None was, so `session` is that very conversation: the code's own named session resumption."},
+      {"code": "loaded = ", "does": "Counts the messages that came back with it: 6, the whole conversation of Monday morning, with the documents it read."},
+      {"code": "run = self.run(", "does": "`run()` sends those 6 messages to the model with the question as the next one, and saves the session again under the same name. So the prior conversation goes on; it does not start again."},
+      {"code": "if not run.answer.strip():", "does": "If the model gave no answer, the function stops with `Unfinished`, and a person goes on with the claim."},
+      {"code": "return run.answer", "does": "Gives back the answer to the question \"Which orders wait for the press?\": 4,000 school calendars."}],
+     "proof": {"say": "A session with 6 messages was saved as `cl-313`. Asked for by that name, 6 messages are loaded: the same conversation. The question is answered with no document read again, so the answer comes from that conversation. (The model's replies are written in advance in this run.)",
+      "run": [
+       "[1] saved as cl-313: 6 messages, 5 documents, 6 findings",
+       "Claude Code: claude --resume cl-313",
+       "[3] 6 messages loaded, 1 question added, read again: nothing",
+       "Claude: 4,000 school calendars, due on 2027-01-08."]}}},
+    "k2": {"file": "sessions/long_claim.py", "at": "LongClaim.compare", "words": ["fork_session", "independent branches", "shared analysis baseline", "divergent approaches"], "explain": {
+     "rule": "`fork_session` is for creating independent branches from a shared analysis baseline to explore divergent approaches: each branch is a copy of the session as it is, and what one branch does next reaches neither the other nor the original.",
+     "lines": [
+      {"code": "def compare(", "does": "Works out every way to settle the claim CL-313, each in a fork of its own. A fork is a copy of a saved session; in the Claude Agent SDK the option `fork_session` makes one. `name` is `cl-313-fresh`, the session that has read all the documents."},
+      {"code": "session, filed = ", "does": "`up_to_date()` loads that session and checks first that no document was replaced since: 0 of 5. This is the shared analysis baseline: 12 messages, with all that was read and found. `filed` starts as an empty list."},
+      {"code": "for way in WAYS:", "does": "`WAYS` holds the two ways to settle: repair the press, or replace it. These are the divergent approaches. The lines under it run once for each."},
+      {"code": "branch = self.saved.fork(", "does": "`fork()` copies the saved session under a name of its own: `cl-313-fresh-repair`, then `cl-313-fresh-replace`. Each copy is an independent branch: it starts with the baseline's 12 messages, and what comes next is its own."},
+      {"code": "self.run(branch, settle(", "does": "Sends one message into this branch only. `settle()` writes it: \"Work out one settlement: repair. Leave other ways out of it.\" `run()` saves the reply in this branch, so the other branch never has it."},
+      {"code": "found = ", "does": "Picks, from `store.PROPOSALS`, the list of every settlement filed, the ones that this branch filed for this way."},
+      {"code": "if not found:", "does": "If the branch filed none, the function stops with `Unfinished`, and a person goes on with the claim."},
+      {"code": "filed.append(", "does": "Keeps the branch's last settlement in `filed`."},
+      {"code": "return filed", "does": "Gives back one settlement from each branch: repair $12,800, replace $14,500. A person chooses between them; nothing is paid here."}],
+     "proof": {"say": "Both branches are copies of the same 12 messages, the baseline. Each files its own settlement: replace counts its own 5 days, not the 30 days of the repair. The baseline still has 12 messages, so no branch wrote into it. (The model's replies are written in advance in this run.)",
+      "run": [
+       "[6] cl-313-fresh-repair: a copy of 12 messages",
+       "$9,800.00 + 30 days x $100.00 = $12,800.00",
+       "[6] cl-313-fresh-replace: a copy of 12 messages",
+       "$14,000.00 + 5 days x $100.00 = $14,500.00",
+       "[6] cl-313-fresh still has 12 messages"]}}},
+    "k3": {"file": "sessions/old_desk.py", "at": "wednesday", "words": ["informing the agent about changes to previously analyzed files"], "explain": {
+     "rule": "A resumed session still holds the old text of the files it read. That is the importance of informing the agent about changes to previously analyzed files: nothing in its conversation shows that a file was modified since.",
+     "lines": [
+      {"code": "def wednesday(", "does": "Plays Wednesday at the desk as it was: Monday's session is resumed after documents were replaced, and nobody says so. Here a document plays the part of a file. `message` is the next message; it names no replaced document."},
+      {"code": "desk = OldDesk(", "does": "`OldDesk` is the old desk: it never compares the versions of the documents."},
+      {"code": "desk.start()", "does": "Monday: `start()` lets the model read the whole folder, 5 documents, and saves the conversation as `cl-313`. These are the previously analyzed files. The quote for the repair is version 1."},
+      {"code": "claim_folder.new_day(", "does": "Wednesday morning: `new_day()` puts version 2 of the report, the quote and the offer into the folder. The saved conversation is not touched: it still holds version 1 of each."},
+      {"code": "session = desk.saved.load(", "does": "Resumes: loads the session saved as `cl-313`, with all its messages."},
+      {"code": "desk.run(session, message)", "does": "Sends the next message into that conversation; it asks for one settlement, the repair. It names none of the three replaced documents: the agent is not informed, so it works from what it has."},
+      {"code": "used, now = ", "does": "Puts two numbers side by side: the version of the quote that this session read, 1, and the version in the folder now, 2."},
+      {"code": "return f\"read again:", "does": "Gives back what happened, as one text. `desk.read` lists the documents read in the last run: none. So the settlement was worked out from version 1, which no longer counts."}],
+     "proof": {"say": "Not told about the replaced quote, the resumed session read nothing again and filed a repair for $5,200 from version 1. Asking it to read again \"if it has changed\" gave the same: it cannot see a change by itself. (The model's replies are written in advance in this run, to show the effect.)",
+      "run": [
+       "Wednesday, resumed as if nothing had happened:",
+       "read again: nothing; it used version 1 of the quote, now there is version 2",
+       "result: repair $5,200.00",
+       "resumed with \"read it again if it has changed\", which Claude can't see:",
+       "read again: nothing; it used version 1 of the quote, now there is version 2"]}}},
+    "k4": {"step": 4, "words": ["structured summary", "stale tool results"], "explain": {
+     "rule": "A new session that starts from a structured summary holds only what is still true. A session resumed with stale tool results holds the old numbers too, and what was concluded from them. That is why starting fresh is more reliable.",
+     "lines": [
+      {"code": "def fresh_from(", "does": "Builds a new session for a claim whose saved session is mostly out of date, and the summary it starts from. On Wednesday `old` is the session `cl-313`, and `replaced` names three documents: REPORT, QUOTE, OFFER."},
+      {"code": "new = Session(", "does": "The new session has no messages, so not one old tool result (a document's text, as the model read it) comes along. It gets copies of two things: the version of each document that the old session read, and its 6 findings (short results such as \"age: 4 years\", each with the documents it rests on)."},
+      {"code": "for document in replaced:", "does": "For each replaced document, `has_read()` notes the version in the folder now and drops every finding that rested on the old one. 4 of the 6 go: damage, repair, new press, value. A stale number can't get into the summary."},
+      {"code": "holds = ", "does": "The summary's first part: one line for each finding that still stands, here age and standstill. Every line has the same form: the subject, what it says, the documents it rests on. That makes the summary structured."},
+      {"code": "still_open = ", "does": "The second part: one line for each subject without a finding now, with what to find out. `SUBJECTS` lists the six subjects the claim needs a finding on."},
+      {"code": "texts = ", "does": "The third part: the three replaced documents as they are in the folder now, as plain text."},
+      {"code": "return new, ", "does": "Gives back the new session and the summary as its first message: what holds, what is open, the new texts, and what to do. The old quote, $4,200 and 10 days, is nowhere in it."}],
+     "proof": {"say": "Resumed with the old quote in its history, the old desk filed a repair for $5,200. The fresh session has no old message: it holds only the new quote, and its finding on the repair is $9,800 and 30 days. (The model's replies are written in advance in this run, to show the effect.)",
+      "run": [
+       "read again: nothing; it used version 1 of the quote, now there is version 2",
+       "result: repair $5,200.00",
+       "[4] cl-313-fresh: no old message, but a summary. 2 findings hold, 4 are open, 3 new texts",
+       "repair: $4,200.00, 10 days -> $9,800.00, 30 days"]}}},
+    "s1": {"step": 3, "words": ["--resume with session names", "continue named investigation sessions", "across work sessions"], "explain": {
+     "rule": "Using --resume with session names, you continue named investigation sessions across work sessions: you stop, come back later, and go on in the same conversation, with nothing read twice.",
+     "lines": [
+      {"code": "loaded = ", "does": "`session` is the investigation of the claim CL-313: saved on Monday morning under the name `cl-313`, and loaded again by that name in the afternoon, a new work session. This line counts the messages that came back: 6."},
+      {"code": "run = self.run(", "does": "`run()` sends the saved messages to the model with the new question as the next one: \"Which orders wait for the press?\" Then it saves the session again under its name, ready for the next work session."},
+      {"code": "self.log(f\"[3]", "does": "`self.read` lists the documents that the model read in this run: none. What it read in the morning is still in the messages, so nothing is read twice."},
+      {"code": "if not run.answer.strip():", "does": "If the model gave no answer, the function stops with `Unfinished`, and a person goes on with the claim."},
+      {"code": "return run.answer", "does": "Gives back the answer: 4,000 school calendars. No finding holds the orders: the six findings are about the damage, the prices, the age, the value and the standstill. The answer comes from the statement's text, still in the saved messages."}],
+     "proof": {"say": "The morning's work ended with 6 messages saved as `cl-313`. In the afternoon the same 6 are loaded, one question is added, and it is answered with no document read again: the investigation goes on where it stopped. (The model's replies are written in advance in this run.)",
+      "run": [
+       "[1] saved as cl-313: 6 messages, 5 documents, 6 findings",
+       "Monday afternoon: \"Which orders wait for the press?\"",
+       "[3] 6 messages loaded, 1 question added, read again: nothing",
+       "Claude: 4,000 school calendars, due on 2027-01-08."]}}},
+    "s2": {"step": 6, "words": ["fork_session", "parallel exploration branches"], "explain": {
+     "rule": "Using fork_session to create parallel exploration branches: each branch is a copy of the same session, so two options (two testing strategies, or here two settlements) start from the same analysis, and neither sees the other.",
+     "lines": [
+      {"code": "def fork(", "does": "Copies a saved session under a new name, as `fork_session` does in the Claude Agent SDK. On Thursday `name` is `cl-313-fresh`, the session with all that was read and found, and `new_name` is `cl-313-fresh-repair`, then `cl-313-fresh-replace`."},
+      {"code": "branch = self.load(", "does": "`load()` builds a new copy of the session from its saved text: all 12 messages, the versions, the findings. Whatever is done with the copy, the saved session stays as it is."},
+      {"code": "branch.name, branch.parent = ", "does": "The copy gets a name of its own, and `parent` notes the session it came from. `free_name()` puts a number behind the name when a session has it already, so no session is replaced."},
+      {"code": "self.save(branch)", "does": "`save()` stores the copy under its new name, as a session of its own. Called once for repair and once for replace, this function leaves two branches side by side: the parallel exploration branches."},
+      {"code": "return branch", "does": "Gives the branch back. The program then sends it one message: work out one settlement, this way only."}],
+     "proof": {"say": "In one conversation, the old desk worked out replacing with the repair's 30 days: $17,000. In a branch of its own, a copy of the saved session's 12 messages, replacing counts the 5 days of the offer: $14,500. The saved session still has 12 messages. (The model's replies are written in advance in this run, to show the effect.)",
+      "run": [
+       "but replace was worked out with the 30 days of repair",
+       "result: repair $12,800.00 or replace $17,000.00",
+       "[6] cl-313-fresh-replace: a copy of 12 messages",
+       "$14,000.00 + 5 days x $100.00 = $14,500.00",
+       "[6] cl-313-fresh still has 12 messages"]}}},
+    "s3": {"step": 2, "words": ["prior context is mostly valid", "starting fresh with injected summaries", "prior tool results are stale"], "explain": {
+     "rule": "Choose session resumption when prior context is mostly valid, and starting fresh with injected summaries when prior tool results are stale. So first find out how much of what the session read has changed since.",
+     "lines": [
+      {"code": "def way_on(", "does": "Chooses how to go on with a saved session, before the day's first message. `session` holds the version of each document it read, and its findings. It gives back a `Way`: the way on, the replaced documents, and the findings in doubt."},
+      {"code": "replaced = ", "does": "`replaced_since()` lists the documents that the folder now has in a newer version than the one this session read. On Wednesday: REPORT, QUOTE, OFFER. What the session read of them are the stale tool results."},
+      {"code": "shaky = ", "does": "The findings that rest on a replaced document; the code calls them `shaky`. On Wednesday 4 of the 6: damage, repair, new press, value."},
+      {"code": "if replaced:", "does": "When something was replaced, the lines under it choose between two ways: start fresh, or resume and name the replaced documents."},
+      {"code": "most = ", "does": "True when half of the findings or more are shaky (half is this desk's own rule). Wednesday: 2 x 4 is at least 6, so True. Thursday, when only STATEMENT was replaced: 2 x 2 is less than 6, so False."},
+      {"code": "return Way(FRESH", "does": "Wednesday: `FRESH`, start fresh from a summary, because most prior results are stale. Thursday: `NAME_CHANGES`, resume and name the document, because the prior context is mostly valid."},
+      {"code": "return Way(FORK", "does": "Nothing was replaced, so all the session read still holds: `RESUME`, as on Monday afternoon. Or `FORK` when `compare` is True, as on Thursday afternoon, when two settlements are to be compared."}],
+     "proof": {"say": "The same function, called on four occasions, chooses four ways, each from what was replaced: nothing, resume; 4 of 6 findings in doubt, start fresh; 2 of 6, resume and name it; nothing, and two ways to compare, fork.",
+      "run": [
+       "[2] 0 of 5 documents replaced: resume",
+       "[2] 3 of 5 documents replaced, 4 of 6 findings rest on them: start fresh",
+       "[2] 1 of 5 documents replaced, 2 of 6 findings rest on it: resume, and name what changed",
+       "[2] 0 of 5 documents replaced: fork"]}}},
+    "s4": {"step": 5, "words": ["specific file changes", "targeted re-analysis", "full re-exploration"], "explain": {
+     "rule": "Tell a resumed session about specific file changes: name the files that changed. Then it does a targeted re-analysis of those files and keeps the rest, rather than a full re-exploration of everything.",
+     "lines": [
+      {"code": "self.run(session, replaced_note(", "does": "Thursday morning. Code has compared the versions: 1 of 5 documents (this desk's files) was replaced, and `way.replaced` names it, STATEMENT. `replaced_note()` writes \"Replaced: STATEMENT. Read the new version, ...\", and `run()` sends it into the resumed session, after its saved messages."},
+      {"code": "self.log(f\"[5] named:", "does": "`self.read` lists the documents that the model read in this run. The log puts them beside the named ones: named STATEMENT, read again STATEMENT. One document of five is read again: targeted re-analysis, not full re-exploration."}],
+     "proof": {"say": "Asked to read again \"if it has changed\", the old desk's session read nothing. Told which document was replaced, the session reads STATEMENT again and no other, and the two findings that rest on it change: the age and the value. (The model's replies are written in advance in this run, to show the effect.)",
+      "run": [
+       "resumed with \"read it again if it has changed\", which Claude can't see:",
+       "read again: nothing; it used version 1 of the quote, now there is version 2",
+       "[5] named: STATEMENT; read again: STATEMENT",
+       "age: 4 years -> 3 years",
+       "value: $12,000.00 -> $14,000.00"]}}}
    },
    "say": {"Named session resumption": 1},
    "files": ["sessions/long_claim.py", "sessions/way_on.py", "sessions/saved_sessions.py", "sessions/summary.py", "sessions/old_desk.py", "sessions/sdk_sessions.py", "tools/folder_tools.py"],

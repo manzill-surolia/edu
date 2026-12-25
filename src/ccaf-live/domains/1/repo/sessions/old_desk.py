@@ -25,17 +25,41 @@ class OldDesk(LongClaim):
         return []
 
 
-# Resumes Monday's session after three documents were replaced, and tells Claude nothing about it.
-# Run by just_resume() and leave_it_to_claude() below, which main() in sessions/long_claim.py calls.
-# In Claude Code this is claude --resume cl-313 with no word on the files that changed.
+# wednesday(): resumes Monday's session, and nobody says what was replaced.
+#   def wednesday(...)  makes a function; just_resume() and
+#                       leave_it_to_claude() below call it
+#   client              the connection to the model
+#   message: str        input: the next message; it names none of the
+#                       three replaced documents
+#   -> str              returns one text: what was read again, and which
+#                       version of the quote was used
 def wednesday(client, message: str) -> str:
-    """Monday's session goes on after three documents were replaced. Nobody says so."""
+    # We make the desk as it was: an OldDesk never compares the versions.
     desk = OldDesk(client)
+
+    # Monday: start() lets the model read the whole folder, and saves the session as "cl-313".
     desk.start()
+
+    # Wednesday morning: new_day() puts new versions of REPORT, QUOTE and OFFER into the folder.
     claim_folder.new_day("Wednesday")
+
+    # We load the saved session by its name, as claude --resume cl-313 does in Claude Code.
     session = desk.saved.load(NAME)
+
+    # We send the next message into the old conversation, and it names no document that was replaced.
     desk.run(session, message)
+
+    # Two versions of the quote: the one this session read, and the one in the folder now.
+    #   used, now = A, B               fills two names, in this order
+    #   session.versions["QUOTE"]      the version this session has read: 1
+    #   claim_folder.version("QUOTE")  the version in the folder now: 2
     used, now = session.versions["QUOTE"], claim_folder.version("QUOTE")
+
+    # We return one text: what was read again, and the two versions of the quote.
+    #   desk.read             the documents read in the last run: none
+    #   ', '.join(desk.read)  their names as one text, ", " between them
+    #   or 'nothing'          'nothing' when the text is empty, as here
+    #   {used} and {now}      filled with the two versions: 1 and 2
     return f"read again: {', '.join(desk.read) or 'nothing'}; it used version {used} of the quote, now there is version {now}"
 
 

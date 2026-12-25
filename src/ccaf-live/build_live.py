@@ -905,14 +905,26 @@ def imported_folders(top: str, files: dict) -> list[str]:
 def row_at(text: str, line: int, python: bool) -> tuple[int, int, str] | None:
     """A row of an explanation, for the code that starts at `line` (0-based): the lines it lights (1-based, inclusive, the
     comment right above included) and the code as the page shows it, copied from the file. A statement is shown whole; a
-    def, an if or a loop by its own line, and an if lights the part that runs when it is true. None when no statement
-    starts on that line."""
+    def, an if or a loop by its own line, and an if lights the part that runs when it is true. A line inside a statement
+    of several lines (an entry of a list or a dict, a named argument) is a row too: the part that starts there, whole.
+    None for a line that holds no code."""
     lines = text.splitlines()
     if not python:
         return line + 1, line + 1, lines[line].strip()
-    starts = [n for n in ast.walk(ast.parse(text)) if isinstance(n, ast.stmt) and n.lineno - 1 == line]
+    tree = ast.parse(text)
+    starts = [n for n in ast.walk(tree) if isinstance(n, ast.stmt) and n.lineno - 1 == line]
     if not starts:
-        return None
+        if not lines[line].strip() or lines[line].strip().startswith("#"):
+            return None
+        # A part of a longer statement: what starts at the line's first character, with a dict key's value.
+        col, ends = len(lines[line]) - len(lines[line].lstrip()), [line]
+        for n in ast.walk(tree):
+            ends += [v.end_lineno - 1 for k, v in zip(n.keys, n.values) if k and (k.lineno - 1, k.col_offset) == (line, col)] if isinstance(n, ast.Dict) else []
+            ends += [n.end_lineno - 1] if isinstance(n, (ast.expr, ast.keyword)) and (n.lineno - 1, n.col_offset) == (line, col) else []
+        first, last = line, max(ends)
+        while lines[first - 1].strip().startswith("#"):
+            first -= 1
+        return first + 1, last + 1, "\n".join([lines[line].strip()] + ["    " + more.strip() for more in lines[line + 1:last + 1]])
     node, first, last = starts[0], line, starts[0].end_lineno - 1
     shown = last
     if hasattr(node, "body"):  # a def, an if, a loop: its own line, up to the colon
@@ -941,13 +953,15 @@ def needs_row(source: str, lo: int, hi: int) -> list[int]:
     return sorted(need)
 
 
-def check_explain(g: dict, at: str, files: dict, problems: list[str], lit: tuple[str, int, int] | None = None, output: str = "") -> dict:
+def check_explain(g: dict, at: str, files: dict, problems: list[str], lit: tuple[str, int, int] | None = None, output: str = "",
+                  others: dict[str, str] | None = None) -> dict:
     """A bullet's explanation, shown under it when it is clicked: only the code that the bullet lights, and proof that it
     does what the exam's line says. "explain": {"rule": what the exam's bullet means, "lines": [{"code", "does"}],
     "proof": {"say", "run"}}. A row's "code" is the start of a lit line; the page shows that line copied from the file, so
     it can't differ from the code. The rows are in the lit lines (`lit`: file, from, to), in their order, and every def, if,
     loop and return there has one (needs_row). "does" says what the line does and which part of the rule it shows. "run"
-    are lines that the program prints (`output`), in their order; "say" says what they show. The explanation says the
+    are lines that the program prints (`output`), in their order; "say" says what they show. When the task's own program
+    never runs the lit code, "program" names the project's program that does (`others`: its output by its file). The explanation says the
     bullet's own "words". A backticked path is a file or folder of the project (the page makes it a link), a backticked
     name() a function of it. Pages not rewritten yet have rule and how alone, 4 sentences in all."""
     e = g.get("explain")
@@ -960,7 +974,7 @@ def check_explain(g: dict, at: str, files: dict, problems: list[str], lit: tuple
         p = e["proof"]
         ok = isinstance(e["lines"], list) and 1 <= len(e["lines"]) <= 10 \
             and all(isinstance(r, dict) and set(r) == {"code", "does"} and all(map(said, r.values())) for r in e["lines"]) \
-            and isinstance(p, dict) and set(p) == {"say", "run"} and said(p["say"]) \
+            and isinstance(p, dict) and set(p) - {"program"} == {"say", "run"} and said(p["say"]) \
             and isinstance(p["run"], list) and 1 <= len(p["run"]) <= 5 and all(map(said, p["run"]))
     if not ok:
         problems.append(f"{at}: \"explain\": {{\"rule\", \"lines\": [{{\"code\", \"does\"}}], \"proof\": {{\"say\", \"run\": [1-5 lines of the output]}}}} (AUTHORING.md)")
@@ -994,17 +1008,27 @@ def check_explain(g: dict, at: str, files: dict, problems: list[str], lit: tuple
     source, python, rows, last = files[path], path.endswith(".py"), [], lo - 2
     code = source.splitlines()
     for r in e["lines"]:
-        line = next((i for i in range(last + 1, hi) if code[i].strip().startswith(r["code"].strip()) and not code[i].strip().startswith("#")), None)
+        # A "#" line of a Python file is a comment, not code; in Markdown it is a heading, which a row may quote.
+        line = next((i for i in range(last + 1, hi) if code[i].strip().startswith(r["code"].strip())
+                     and not code[i].strip().startswith(("#", "<!--") if python else "<!--")), None)
         row = row_at(source, line, python) if line is not None else None
         if not row:
             problems.append(f"{at}: explain: no lit line starts with {r['code']!r} ({path}:{lo}-{hi}, behind the row before it): "
                             "a row is a line that the bullet lights, word for word and in the code's order")
             continue
         last = line
+        # A statement that a later row goes into is shown by its first line: its parts follow, each with its own row.
+        if rows and rows[-1]["lines"][1] > line and "\n" in rows[-1]["code"] and rows[-1]["at"] != line + 1:
+            rows[-1]["code"] = rows[-1]["code"].split("\n")[0]
         rows.append({"code": row[2], "does": r["does"], "lines": [row[0], row[1]], "at": line + 1})
     if python:
         have = {r.pop("at") for r in rows}
         problems += [f"{at}: explain: the bullet lights {code[n - 1].strip()!r} ({path}:{n}), so it needs a row" for n in needs_row(source, lo, hi) if n not in have]
+    if "program" in e["proof"]:
+        if e["proof"]["program"] not in (others or {}):
+            problems.append(f"{at}: explain proof: \"program\" is the program of another task of this project "
+                            f"({', '.join(sorted(others or {}))}), and only when this task's own program doesn't run the lit code")
+        output = (others or {}).get(e["proof"]["program"], "")
     printed, seen = [line.strip() for line in output.splitlines()], -1
     for want in e["proof"]["run"]:
         seen = next((i for i in range(seen + 1, len(printed)) if printed[i] == want.strip()), None)
@@ -1031,7 +1055,7 @@ def statement_links(page: dict, task: dict, files: dict, problems: list[str]) ->
             else:
                 spot = find_anchor(files, g["file"], g["at"]) if "at" in g and g.get("file") in files else None
                 lit = (g["file"], *spot) if spot else None
-            explain = check_explain(g, at, files, problems, lit, page.get("output", ""))
+            explain = check_explain(g, at, files, problems, lit, page.get("output", ""), page.get("others"))
             if not words:
                 problems.append(f"{at}: \"words\": the bullet's own words that the code's comment says too, word for word "
                                 f"(one or more of {text[:60]!r}…)")
@@ -1174,6 +1198,7 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
             if (page.get("tasks") or [""])[0] != t:
                 problems.append(f"{page.get('id')}: its first task must be {t}: one program per task statement, in the exam guide's order")
             elif page in ok:
+                page["others"] = {p["run"]: p.get("output", "") for p in ok if p is not page}  # for a proof that another task's program prints
                 problems += check_covers(page, t)
                 top = page["run"].split("/")[0]
                 if top in tags:

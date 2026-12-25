@@ -264,10 +264,17 @@ domain, in the exam guide's order (`tasks.json`). Check with `python build_live.
     code that can, as `handle()` and `FileReview.run()` were for task 1.6.
   - A row for every `def`, `if`, loop and `return` (an `if` is told with the `return` under it), and for each line that makes
     a value the next ones use. Lines that only log or count need none.
+  - A statement of many lines (a `TOOLS = [...]` list, a dict of subagents, a long call) is told part by part: a row
+    may start on a line inside it (an entry, a named argument), and shows that part whole. The statement's own row then
+    shows its first line only.
+  - A bullet that lights a Markdown or YAML file (a `CLAUDE.md`, a rule, a skill, a workflow) quotes its lines the same
+    way, headings included; `does` says what that line makes Claude Code or the model do.
   - `does`, 1-3 short sentences: what the line does with a real job (Q-1, CL-306), and which part of the rule it shows.
     A function, class or name that is not lit is explained in the sentence that names it.
   - `proof`: `{"say", "run"}`. `run` holds 1-5 lines that the program prints, word for word and in their order; `say`
     says what they show. Where a line is the model's choice, say that the replies are written in advance in this run.
+    When the task's own program never runs the lit code (task 1.3's `fork()`), `"program": "sessions/long_claim.py"`
+    names the project's program that does; the page then says "Proof, when you run sessions/long_claim.py:".
   - "The model" for the model. The build fails when a row is not a lit line or out of order, when a lit `def`, `if`, loop
     or `return` has no row, when the program doesn't print a `run` line, or when the bullet's `words` aren't said.
 
@@ -278,8 +285,8 @@ domain, in the exam guide's order (`tasks.json`). Check with `python build_live.
   `site/data/index.json` (`…/agentic-loop-implementation/task1a`; `--only domains/N` before a full build skips them).
   It is the same project with `focus` on that task: the tree shows only its folder, the shared folders, the folders
   its bullets link to and its own lectures; the page opens on its folder's README; the right pane is its statement
-  and "How this task works" (only its steps of the logic, no tags). It has no link to the whole domain project (the
-  owner's choice); the domain page keeps its address.
+  and "How this task works" (only its steps of the logic, no tags). It has no link to the whole domain project and no
+  "From the exam guide · program …" line above the statement (the owner's choices); the domain page keeps its address.
 - **`course/` is added by the build**, in the page and in the download: the samples of those lectures, from
   `../ccaf/course/samples/`, with a README. Don't create it in `repo/`; just keep its line in the README's tree.
 

@@ -44,11 +44,22 @@ class SavedSessions:
 
     #   Bad practice: saving only the messages: when a document is replaced, nothing shows that the conversation still works from its old numbers.
 
-    # We define save(): it stores the whole session (its messages, the versions it read and its findings) as one JSON text under its name.
+    # save(): stores a whole session as one JSON text, under its name.
+    #   def save(...)     makes a function with this name
+    #   self              the SavedSessions object it works on
+    #   session: Session  input: the session, with its messages, the
+    #                     versions it read and its findings
+    #   -> None           returns nothing: the text is kept in self.texts
     def save(self, session: Session) -> None:
         # Step 1:
 
-        # We turn the session's fields (vars) into JSON text with json.dumps and keep it in self.texts under its name; default=as_data turns each block of a reply into plain data.
+        # We keep the session as JSON text in self.texts, under its name.
+        #   self.texts[...] = ...  stores the text under a key
+        #   session.name           the key: the session's name, "cl-313"
+        #   vars(session)          the session's fields, as one dict
+        #   json.dumps(...)        writes that dict as JSON text
+        #   default=as_data        as_data() makes plain data of what JSON
+        #                          can't write: a block of a reply
         self.texts[session.name] = json.dumps(vars(session), default=as_data)
 
     def load(self, name: str) -> Session:
@@ -65,14 +76,26 @@ class SavedSessions:
 
     #   Bad practice: working out two options one after the other in one conversation: the second borrows from the first, as the third old version gave replacing the repair's 30 days.
 
-    # We define fork(): it copies a saved session under a new name (-> Session); sessions/long_claim.py calls it once for each way to settle. In Claude Code: claude --resume cl-313 --fork-session.
+    # fork(): copies a saved session under a new name, like --fork-session.
+    #   def fork(...)  makes a function with this name
+    #   self           the SavedSessions object it works on
+    #   name: str      input: the saved session to copy, "cl-313-fresh"
+    #   new_name: str  input: the copy's name, "cl-313-fresh-repair"
+    #   -> Session     returns the copy; sessions/long_claim.py works out
+    #                  one way to settle in each
     def fork(self, name: str, new_name: str) -> Session:
         # Step 6:
 
         # We load a new copy of the saved session with load(name).
         branch = self.load(name)
 
-        # free_name(new_name) gives the fork a name that no session has yet, and parent records where it came from.
+        # The copy gets a name of its own, and notes where it came from.
+        #   ..., ... = A, B           fills two fields at once, in order
+        #   branch.name               the copy's name
+        #   branch.parent             the session it was forked from
+        #   self.free_name(new_name)  A: new_name, with a number behind it
+        #                             when a session has that name already
+        #   name                      B: the name of the saved session
         branch.name, branch.parent = self.free_name(new_name), name
 
         # save(session) stores the fork as a session of its own, which can be resumed by its name.
