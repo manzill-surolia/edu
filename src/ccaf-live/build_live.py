@@ -891,8 +891,8 @@ def task_pages(template: str, shared: dict, sections: list[dict], zip_path: str)
         if not re.fullmatch(r"[a-z0-9-]+/[a-z0-9-]+/task\d[a-z]", href):
             continue  # skip a task the library has no task address for
         title = f"{s['kicker']}: {s['title']}"
-        back = (f'<a class="home-link" href="/CCAF/#nav-{slug}" title="Back to this task in the CCAF library\'s menu">'
-                '&larr; CCAF<span class="hide-s"> library</span></a>')
+        back = (f'<a class="home-link" href="/CCAF/#nav-{slug}" title="Back to this task in the CCAF-Architect library\'s menu">'
+                '&larr; <span class="hide-s">CCAF-Architect </span>Library</a>')
         page = shared | {"focus": i, "label": s["kicker"]}
         html = template
         for key, value in {"__TITLE__": s["title"], "__LABEL__": s["kicker"], "__KIND__": "Task", "__TAB__": "Task",
@@ -988,7 +988,7 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, briefs: dict
     # (render_nav and live_nav in ../ccaf/build_site.py). On a domain it follows the open task.
     # A live example has no menu entry of its own: it is reached from its scenario, so it goes back there.
     entry = f"/CCAF/#nav-scenario-{n}" if kind == "scenarios" else sections[0]["href"] if kind == "domains" else f"/CCAF/#nav-{leaf}"
-    back = f'<a class="home-link" href="{entry}" title="Back to this page in the CCAF library\'s menu">&larr; CCAF<span class="hide-s"> library</span></a>'
+    back = f'<a class="home-link" href="{entry}" title="Back to this page in the CCAF-Architect library\'s menu">&larr; <span class="hide-s">CCAF-Architect </span>Library</a>'
     html = template
     for key, value in {"__TITLE__": data["title"], "__LABEL__": shared["label"], "__KIND__": spec["word"], "__TAB__": spec["word"], "__INTRO__": data["intro"].replace('"', "&quot;"),
                        "__BACK__": back, "__ZIP__": zip_path, "__LIBRARY__": "/CCAF/", "__DATA__": embed(shared)}.items():

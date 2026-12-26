@@ -1,0 +1,3383 @@
+{
+  "title": "Practice Assessment 1",
+  "items": [
+    {
+      "id": "2-4-01",
+      "domain": 2,
+      "skill": "2.4",
+      "title": "A Report Becomes a Text Message",
+      "setup": [
+        "Claude has written a detailed two-page notice about a water shutdown. The property manager has to inform 200 tenants by text message. She pastes the first 300 characters of the notice, which explain why pipes age."
+      ],
+      "stem": [
+        "What would have been the right way to adapt it?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Send a text message with the title of the notice, and tell tenants to ask for the full text if needed.",
+          "why": [
+            "Why A fails: Tenants would have to ask in order to learn when their water is off."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Send the two-page notice as a long series of text messages, so that tenants get the full information.",
+          "why": [
+            "Why B fails: Seven messages bury the time of the shutdown and don't suit the channel."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Paste the last 300 characters in place of the first, because notices usually end with the key facts.",
+          "why": [
+            "Why C fails: It cuts by position again instead of choosing by what tenants need."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Ask for a text message that says when the water is off, for how long, and what tenants should prepare.",
+          "why": [
+            "Why D is correct: A new channel needs its own selection of content. Tenants need time, duration and action."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: Adapt to a channel by selecting for the reader, not by cutting to length."
+      ]
+    },
+    {
+      "id": "4-1-01",
+      "domain": 4,
+      "skill": "4.1",
+      "title": "Cited, Current, Actionable",
+      "setup": [
+        "A purchasing team wants to use Claude to prepare a decision on switching to recycled packaging. Its draft workflow is: \"1. Ask Claude for the pros and cons. 2. Decide.\""
+      ],
+      "stem": [
+        "Which two additions strengthen the workflow most? (Select 2.)"
+      ],
+      "select": 2,
+      "options": [
+        {
+          "letter": "A",
+          "text": "A step in which Claude turns the pros and cons into a polished slide deck for management.",
+          "why": [
+            "Why A fails: A good-looking deck adds no facts, so the decision would be no better founded."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "A step in which the pros and cons are asked for again, until the list has at least 20 points.",
+          "why": [
+            "Why B fails: A longer general list doesn't make up for missing facts."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "A step in which Claude decides, so that the personal preferences of the team have no influence on the result.",
+          "why": [
+            "Why C fails: The decision and the accountability stay with the team."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "A step that collects current prices and rules with citations, and checks the ones that matter most.",
+          "why": [
+            "Why D is correct: Prices and rules change. The decision needs current facts that can be verified."
+          ]
+        },
+        {
+          "letter": "E",
+          "text": "A step that calculates the effect on the team's own order volumes from its purchasing file, with code.",
+          "why": [
+            "Why E is correct: General pros and cons say nothing about what the switch means for this team."
+          ]
+        }
+      ],
+      "answers": [
+        "D",
+        "E"
+      ],
+      "why": [
+        "Key principle: Combine cited research with analysis of your own data."
+      ]
+    },
+    {
+      "id": "6-2-01",
+      "domain": 6,
+      "skill": "6.2",
+      "title": "The Column Nobody Needs",
+      "setup": [
+        "An analyst wants Claude to find patterns in 5,000 orders. The export has order date, product, amount, and also names, phone numbers and email addresses. The question is which products are bought together. The policy allows analysis of data that has been minimised."
+      ],
+      "stem": [
+        "What is the best preparation?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Export the data again with only the order number, product and date, and leave out all contact details.",
+          "why": [
+            "Why A is correct: The question can be answered without them. Data that isn't uploaded can't be exposed."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Upload the file as it is, and delete the chat as soon as the analysis is finished and saved.",
+          "why": [
+            "Why B fails: Deleting later doesn't change that personal data was shared without need."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Upload the first 500 rows with all of the columns, because a smaller number of people is affected.",
+          "why": [
+            "Why C fails: Fewer people are affected, but still without any need, and the analysis gets weaker."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Upload the file as it is, and tell Claude in the prompt which of the columns it should leave aside for this.",
+          "why": [
+            "Why D fails: The contact data would be uploaded although nobody needs it."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: Share the minimum that answers the question."
+      ]
+    },
+    {
+      "id": "4-4-01",
+      "domain": 4,
+      "skill": "4.4",
+      "title": "How Much Time Will It Save",
+      "setup": [
+        "A department head asks how many hours Claude will save in answering emails. A four-week trial with six people gave between two and five hours per person a week, more for standard questions and hardly any for complaints."
+      ],
+      "stem": [
+        "Which answer is the most useful?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "\"About three and a half hours a week, since this is the average of the lowest and the highest value.\"",
+          "why": [
+            "Why A fails: The midpoint isn't the measured average, and it conceals what the saving depends on."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "\"In the trial, two to five hours a week per person, mostly on standard questions and little on complaints.\"",
+          "why": [
+            "Why B is correct: It gives the measured range and says what it depends on, so she can plan realistically."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "\"This can't be said, because each email is different, and a trial with six people isn't representative.\"",
+          "why": [
+            "Why C fails: It withholds results that are useful with their limits."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "\"Up to five hours a week per person, which would be almost 260 hours per person in a year, so plan with that.\"",
+          "why": [
+            "Why D fails: It makes the best case the rule and extrapolates it to a year."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: Give ranges and conditions, not the best case."
+      ]
+    },
+    {
+      "id": "2-2-01",
+      "domain": 2,
+      "skill": "2.2",
+      "title": "The Two Totals",
+      "setup": [
+        "In a report that Claude wrote from one spreadsheet, page 1 says 1,240 people were trained and page 4 says 1,420. Both sentences sound equally sure. The report goes to a funder tomorrow."
+      ],
+      "stem": [
+        "What is the right way to settle it?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Remove both numbers, and write \"well over a thousand people\", which is true in either case.",
+          "why": [
+            "Why A fails: The funder needs the figure, and the source for it is at hand."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Look up the number in the spreadsheet, correct the wrong page, and check the other figures in the report.",
+          "why": [
+            "Why B is correct: The source decides. And one inconsistency is a reason to test the other figures from the same draft."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Ask Claude which number is right, and use that one, because Claude has seen the whole spreadsheet.",
+          "why": [
+            "Why C fails: Claude wrote both numbers with equal confidence. The spreadsheet is available and decides."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Use the lower number on both pages, because it is the more cautious claim to make to a funder.",
+          "why": [
+            "Why D fails: Cautious isn't the same as correct. The lower number may be the wrong one."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: Resolve an inconsistency at the source, then look for others."
+      ]
+    },
+    {
+      "id": "1-1-01",
+      "domain": 1,
+      "skill": "1.1",
+      "title": "Training Quiz Below the Level",
+      "setup": [
+        "A training lead asks Claude for \"a quiz on our expense policy\". The ten questions test definitions, such as what \"per diem\" stands for. The course is for managers who approve claims, and the common errors are approving duplicate meals and missing receipts. The policy is attached."
+      ],
+      "stem": [
+        "Which instruction would best align the quiz with its purpose?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "\"Make the quiz harder and more challenging, so that experienced managers have to think hard about each answer.\"",
+          "why": [
+            "Why A fails: \"Harder\" could mean more obscure definitions. It doesn't point to the decisions that managers get wrong."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "\"Use the exact wording of the policy in each question, so that the quiz stays accurate and consistent.\"",
+          "why": [
+            "Why B fails: Exact wording favours recall of the text, which is what the first quiz tested already."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "\"Write twenty questions instead of ten, and cover each section of the attached policy at least twice.\"",
+          "why": [
+            "Why C fails: More coverage of the policy text gives more recall questions, not better practice at approving claims."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "\"Test approval decisions: give short claims, some with duplicate meals or missing receipts, and ask what to do.\"",
+          "why": [
+            "Why D is correct: It states what the quiz must measure and the errors it should catch, so the questions move from recall to judgment."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: Tell Claude what the deliverable has to achieve, not only its topic."
+      ]
+    },
+    {
+      "id": "2-1-01",
+      "domain": 2,
+      "skill": "2.1",
+      "title": "Relevant or Only Related",
+      "setup": [
+        "A museum curator asks for \"facts for a 60-word label on this 1920s loom\". Claude gives nine accurate facts. Six are about the history of weaving in general, two are about the 1920s, and one is about this loom."
+      ],
+      "stem": [
+        "What should the curator's evaluation focus on?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Style: the facts are written as sentences, while labels in museums tend to use short phrases.",
+          "why": [
+            "Why A fails: Style can follow later. The content isn't yet about the loom."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Accuracy: nine facts are too many to be trusted without checking each of them in a reference work.",
+          "why": [
+            "Why B fails: Accuracy will need a check, but even nine confirmed facts wouldn't make this label."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Length: nine facts can't fit in 60 words, so Claude should be asked to shorten each of the facts.",
+          "why": [
+            "Why C fails: Shorter general facts are still general."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Relevance: a label for this loom needs facts about it, so the object file should be given and the facts redone.",
+          "why": [
+            "Why D is correct: The facts are true, but eight of nine aren't about the object. More of the right source solves that."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: Related information isn't the same as relevant information."
+      ]
+    },
+    {
+      "id": "6-3-01",
+      "domain": 6,
+      "skill": "6.3",
+      "title": "The Private Account",
+      "setup": [
+        "A company provides Claude under a contract with rules on data. An audit finds that nine employees use private accounts with another AI tool for client texts. They say that the company account takes two weeks to set up."
+      ],
+      "stem": [
+        "Which action closes the gap most effectively?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Forbid all AI tools for client texts, so that there is a single rule that is easy to understand.",
+          "why": [
+            "Why A fails: It takes away the approved way and may push more people to private accounts."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Stop client work in private accounts, and shorten the wait for the company account that causes it.",
+          "why": [
+            "Why B is correct: It ends the violation and removes the reason for it. Without the second part it would come back."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Allow private accounts for client texts, because employees obviously need a tool for their work.",
+          "why": [
+            "Why C fails: Client data would be outside of the contract and the company's control."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Remind the nine employees of the policy in writing, and check again in the next audit in a year's time.",
+          "why": [
+            "Why D fails: They would face the same two-week wait, and the check comes a year later."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: Correct the violation and its cause."
+      ]
+    },
+    {
+      "id": "4-1-02",
+      "domain": 4,
+      "skill": "4.1",
+      "title": "Plan With Nobody's Name On It",
+      "setup": [
+        "After research and analysis with Claude, a sports club has a plan to win new members. It has good ideas such as \"improve the website\" and \"work with schools\". Three months later nothing has been done."
+      ],
+      "stem": [
+        "What should the synthesis step have asked Claude for?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "More ideas, so that each of the club's volunteers would have found one that suits them personally.",
+          "why": [
+            "Why A fails: More ideas without responsibility would have had the same result."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "More inspiring language, because volunteers have to be convinced before they start on a task.",
+          "why": [
+            "Why B fails: Enthusiasm doesn't replace tasks and dates."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Concrete tasks with a person responsible, a first step, a date, and a way to see if it has worked.",
+          "why": [
+            "Why C is correct: General intentions don't start work. The plan has to say who does what by when."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "A longer explanation of why new members are important for the future of small sports clubs.",
+          "why": [
+            "Why D fails: The club knows why. It lacks the how and who."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: An actionable plan names owner, step, date and measure."
+      ]
+    },
+    {
+      "id": "5-2-01",
+      "domain": 5,
+      "skill": "5.2",
+      "title": "When Upload Is Right",
+      "setup": [
+        "An archivist wants Claude to answer questions on a scanned contract from 1987 that will never change. The original is in a Drive folder in which 30 people constantly move and rename files."
+      ],
+      "stem": [
+        "Which option fits better, and why?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "A connection to the folder, because connected sources are better than uploaded ones in each and every case.",
+          "why": [
+            "Why A fails: It depends on the source. Here, the folder is the unstable part."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "An upload to the Project, because the document is final and shouldn't depend on changes in the folder.",
+          "why": [
+            "Why B is correct: The advantage of a connection is being up to date. For a fixed document, stability counts more."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Neither, because the contract should be pasted into each chat, so that Claude has it in front of it.",
+          "why": [
+            "Why C fails: It would mean repeated work without any benefit."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "A connection to the folder, because an upload of a contract from 1987 would soon be out of date.",
+          "why": [
+            "Why D fails: The contract doesn't change."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: A final document can be uploaded; there's nothing to keep in sync."
+      ]
+    },
+    {
+      "id": "3-2-01",
+      "domain": 3,
+      "skill": "3.2",
+      "title": "Effort Before Model",
+      "setup": [
+        "An analyst uses a mid-tier model for a planning task with several dependent conditions. At a low effort level it misses one condition in about every third plan. The answers are otherwise good and quick."
+      ],
+      "stem": [
+        "What is the most sensible first step?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Raise the effort level, and check if the conditions are then met, before considering another model.",
+          "why": [
+            "Why A is correct: More reasoning is a small change that aims at the fault. If it's enough, no larger model is needed."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Rewrite the prompt so that it asks for plans with fewer conditions, which are easier to meet.",
+          "why": [
+            "Why B fails: The conditions belong to the task, so leaving some out produces plans that don't work."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Keep the settings, and create each plan three times, because one in three is wrong on average.",
+          "why": [
+            "Why C fails: It triples the work and still needs someone to find the wrong plan."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Move to the most capable model at the highest effort level, because one missed condition is too many.",
+          "why": [
+            "Why D fails: It may work, but it changes two things at once and costs more than may be needed."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: Try the smallest change that addresses the fault."
+      ]
+    },
+    {
+      "id": "6-3-02",
+      "domain": 6,
+      "skill": "6.3",
+      "title": "Same Error in Three Teams",
+      "setup": [
+        "In three teams, employees publish texts from Claude without checking sources. All have taken the course and passed the test, in which \"check sources\" was a question. The policy says \"Outputs must be handled responsibly\" and gives no details."
+      ],
+      "stem": [
+        "What is the best diagnosis?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "No gap: errors in three teams are normal, and the teams will learn from them over time anyway.",
+          "why": [
+            "Why A fails: Published errors in three teams form a pattern that calls for action."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "A staffing gap: the three teams need more employees, so that there is time for checking sources.",
+          "why": [
+            "Why B fails: Nothing here points to a lack of time."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "A training gap: the course should be repeated in all three teams until no more errors are found.",
+          "why": [
+            "Why C fails: They know the content already. Repeating it doesn't make the duty any clearer."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "A policy gap: \"responsibly\" doesn't say what to check, so the policy has to state it as a concrete duty.",
+          "why": [
+            "Why D is correct: People have learned the principle, but the rule they work under sets no clear duty."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: Trained people and a vague rule: fix the rule."
+      ]
+    },
+    {
+      "id": "5-3-01",
+      "domain": 5,
+      "skill": "5.3",
+      "title": "Instruction Loses to Prompt",
+      "setup": [
+        "A Project's instructions ask for a table in each comparison. An employee writes in the chat: \"Compare the two offers in a short text for an email.\" Claude gives a short text. He reports this as an error in the Project."
+      ],
+      "stem": [
+        "What is the right assessment?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "It is an error in the prompt: requests in a chat must not say anything about the form of an answer.",
+          "why": [
+            "Why A fails: Form is a normal part of a request."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "It is an error: Claude must follow instructions of a Project in each case, whatever is asked in the chat.",
+          "why": [
+            "Why B fails: He would then get a table for his email, which he doesn't want."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "It isn't an error: the specific request in the chat fits the purpose, and the instruction remains the default.",
+          "why": [
+            "Why C is correct: Persistent instructions set the normal case. A clear request for one task may differ from it."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "It isn't an error, but the instruction should be deleted, as it has no effect on Claude's answers.",
+          "why": [
+            "Why D fails: It has an effect wherever nobody asks for something else."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: Instructions set defaults; the prompt handles the single case."
+      ]
+    },
+    {
+      "id": "2-1-02",
+      "domain": 2,
+      "skill": "2.1",
+      "title": "The Reference Document Changed",
+      "setup": [
+        "A compliance assistant uses Claude to check 30 travel claims against the travel policy. All verdicts are clear and well reasoned. Later she notices that she had attached the 2025 policy. The only change in the 2026 policy is the hotel limits."
+      ],
+      "stem": [
+        "How should the 30 verdicts be treated?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "As invalid in full: the claims should be checked by hand, because Claude used an outdated document.",
+          "why": [
+            "Why A fails: The error was in the input, not in Claude's method. Claims without hotel costs aren't affected."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "As unverified where hotel limits matter: check those claims again with the 2026 policy before using them.",
+          "why": [
+            "Why B is correct: The reasoning was applied to the wrong standard. Only the parts that the new limits touch need another check."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "As valid, because Claude applied the document that it was given correctly and explained each of its verdicts.",
+          "why": [
+            "Why C fails: Correct reasoning from an outdated policy gives wrong results for claims made in 2026."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "As valid if Claude states that the differences between the two policies are small enough to accept.",
+          "why": [
+            "Why D fails: Whether a claim breaks the current limit isn't a matter of how small the change is."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: An evaluation is only as good as the reference it uses."
+      ]
+    },
+    {
+      "id": "6-2-02",
+      "domain": 6,
+      "skill": "6.2",
+      "title": "Which Data for Which Tool",
+      "setup": [
+        "An organisation has three data classes: public, internal, restricted. Claude is approved for the first two. A volunteer wants to translate a list of donors with amounts. She can't find a class on the document."
+      ],
+      "stem": [
+        "What is the best course of action?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Upload the list without the title, because it's then no longer possible to see whom it belongs to.",
+          "why": [
+            "Why A fails: The names and amounts are the sensitive part."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Treat the list as restricted until the person responsible has classified it, and don't upload it until then.",
+          "why": [
+            "Why B is correct: Names with donations are clearly sensitive. If the class is unclear, the stricter one applies until it's settled."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Treat the list as internal, because it has no mark, and restricted documents would have to be marked.",
+          "why": [
+            "Why C fails: A missing mark may be an oversight. The content shows how sensitive it is."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Treat the list as public, because the donors' names could probably be found on the website of the organisation.",
+          "why": [
+            "Why D fails: Some may be there, but not with the amounts, and \"could be\" isn't a classification."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: When in doubt, take the stricter class and ask."
+      ]
+    },
+    {
+      "id": "1-1-02",
+      "domain": 1,
+      "skill": "1.1",
+      "title": "What Good Looks Like",
+      "setup": [
+        "A recruiter asks Claude to improve a job advert. The new version is longer and more enthusiastic. She wanted fewer applicants without a nursing licence; last time they were 140 of 210. The licence is mentioned in the ninth line of the advert."
+      ],
+      "stem": [
+        "Which request would have best served her purpose?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "\"Rewrite this so that people without a nursing licence see at once that they can't apply; last time 140 of 210 did.\"",
+          "why": [
+            "Why A is correct: It gives the problem and the measure of success, so Claude can move the licence up and make it plain."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "\"Shorten this advert to half its length and use bullet points, because applicants do not read long texts.\"",
+          "why": [
+            "Why B fails: It guesses at a solution. The licence could still end up low in the list or be cut."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "\"Improve this advert so that it is more attractive to qualified candidates and stands out from other adverts.\"",
+          "why": [
+            "Why C fails: A more attractive advert may draw even more unqualified applicants. The real problem isn't mentioned."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "\"Rewrite this advert in the style of the best employers in healthcare, with a strong opening statement.\"",
+          "why": [
+            "Why D fails: Style and opening don't address who applies, and Claude would not learn that anything was wrong."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: State the problem you want solved, not a general wish to improve."
+      ]
+    },
+    {
+      "id": "5-4-01",
+      "domain": 5,
+      "skill": "5.4",
+      "title": "Regular Check-Up",
+      "setup": [
+        "A foundation has 14 Projects that are used daily. Problems are found only when an applicant complains. The managing director asks for a simple way to notice declining quality earlier."
+      ],
+      "stem": [
+        "What is the most suitable measure?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Ask Claude in each Project once a month if the quality of its answers has changed recently.",
+          "why": [
+            "Why A fails: Claude has no reliable view of how its answers have developed over time."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Put a few standard questions with known good answers to each Project every month, and compare the results.",
+          "why": [
+            "Why B is correct: Fixed test questions show changes before users notice them, and which Project is affected."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Set up all 14 Projects again each month, so that outdated files and entries can't build up at all.",
+          "why": [
+            "Why C fails: It costs a lot of work and could bring in new errors, without showing where there is a problem."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Count the chats in each Project every month, because fewer chats would point to a lower quality.",
+          "why": [
+            "Why D fails: Usage has many reasons and shows a decline late, if at all."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: Test configurations regularly against known good answers."
+      ]
+    },
+    {
+      "id": "3-3-01",
+      "domain": 3,
+      "skill": "3.3",
+      "title": "Memory With an Old Job",
+      "setup": [
+        "A manager moved from sales to HR in May. In August, Claude still suggests sales examples and signs her drafts \"Regional Sales Lead\". She corrects each draft by hand."
+      ],
+      "stem": [
+        "What would solve the problem at its source?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Add \"I am not in sales\" to each prompt, so that Claude doesn't take the old role into account.",
+          "why": [
+            "Why A fails: It has to be repeated each time, while the entry remains."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Review what is kept in memory, correct or delete the outdated entries about her role, and check a new chat.",
+          "why": [
+            "Why B is correct: Outdated memory causes the suggestions. Correcting it there stops them in all later chats."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Correct the signature in each draft, because Claude will notice the pattern after some more weeks.",
+          "why": [
+            "Why C fails: It treats each symptom and leaves the outdated entry in place."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Use incognito chats for all of her work from now on, because they don't draw on memory.",
+          "why": [
+            "Why D fails: She would lose the useful part of memory along with the outdated entry."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: Memory needs care: review it, correct it, delete what no longer holds."
+      ]
+    },
+    {
+      "id": "1-3-01",
+      "domain": 1,
+      "skill": "1.3",
+      "title": "Right Prompt, Wrong Strategy",
+      "setup": [
+        "A sales analyst pastes 900 rows of orders into a chat and asks for the total per region. The totals are close but wrong in three regions. He rewrites the prompt four times, each time stressing accuracy, and gets four different sets of totals."
+      ],
+      "stem": [
+        "What does this pattern most likely show?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "The prompt still lacks a role, and \"Act as a senior data analyst\" would make the totals reliable.",
+          "why": [
+            "Why A fails: A role changes style and perspective, not how the addition is done."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "The four attempts were made in one chat, and a new chat for each attempt would give the same totals.",
+          "why": [
+            "Why B fails: New chats would estimate as well. The attempts differ because nothing is being calculated exactly."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "The approach is wrong for the task: exact totals should be computed by running code on the data.",
+          "why": [
+            "Why C is correct: Different answers to the same sum show that the totals are being estimated. Rewording can't fix that, but calculation in code can."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "The regions are not described clearly enough, so Claude assigns some of the orders to the wrong one.",
+          "why": [
+            "Why D fails: That would give a stable error. Here the results change with every attempt."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: If better wording doesn't help, question the strategy, not the wording."
+      ]
+    },
+    {
+      "id": "2-3-01",
+      "domain": 2,
+      "skill": "2.3",
+      "title": "Reviewer Who Can't See the Problem",
+      "setup": [
+        "A property firm lets its receptionist approve Claude's translations of rental contracts into Turkish. He speaks no Turkish and checks the layout, names and amounts. Two tenants signed contracts in which the notice period was wrong."
+      ],
+      "stem": [
+        "What should change in the review?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Claude should translate each contract twice, and the receptionist should approve it if both are alike.",
+          "why": [
+            "Why A fails: Two versions can agree on the same wrong notice period, and he couldn't tell."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Someone who reads Turkish and knows the contract terms has to approve the translations before signing.",
+          "why": [
+            "Why B is correct: A review works only if the reviewer can recognise the errors that matter."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Tenants should confirm by signature that they have checked the translation against the original contract.",
+          "why": [
+            "Why C fails: It moves the firm's duty to tenants, who may not read the original."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "The receptionist should take twice as long, and compare the length of each paragraph in both languages.",
+          "why": [
+            "Why D fails: More time doesn't help someone who can't read the text."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: A human in the loop has to be able to judge the output."
+      ]
+    },
+    {
+      "id": "3-2-02",
+      "domain": 3,
+      "skill": "3.2",
+      "title": "Two Good Reasons for the Bigger Model",
+      "setup": [
+        "A bank's communications team normally uses a fast model. It considers a more capable one for certain tasks. Five reasons are named in the meeting."
+      ],
+      "stem": [
+        "Which two reasons justify the more capable model? (Select 2.)"
+      ],
+      "select": 2,
+      "options": [
+        {
+          "letter": "A",
+          "text": "The daily press review is long, and a more capable model writes texts that look more professional.",
+          "why": [
+            "Why A fails: A routine summary doesn't need it, and a professional look isn't a tested benefit."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "In a test on ten past cases, the fast model overlooked key points and the capable one didn't.",
+          "why": [
+            "Why B is correct: Measured results on the team's own cases are the best evidence for a choice."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "The statement to the regulator has to reconcile several documents that partly contradict each other.",
+          "why": [
+            "Why C is correct: Complex reasoning over conflicting sources is where a more capable model makes a difference."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "The fast model answers so quickly that some team members doubt whether it has read the documents.",
+          "why": [
+            "Why D fails: Speed isn't a sign of poor quality. A check of the answers would show it."
+          ]
+        },
+        {
+          "letter": "E",
+          "text": "The capable model is the newer of the two, so it's the safer choice for any task the team has.",
+          "why": [
+            "Why E fails: Age says nothing about whether a task needs more capability."
+          ]
+        }
+      ],
+      "answers": [
+        "B",
+        "C"
+      ],
+      "why": [
+        "Key principle: Complexity and evidence justify a bigger model; habit and budget don't."
+      ]
+    },
+    {
+      "id": "4-2-01",
+      "domain": 4,
+      "skill": "4.2",
+      "title": "A Bottleneck With a Reason",
+      "setup": [
+        "In a city's building authority, a specialist reviews each decision on building permits that Claude has prepared. It takes two days. The new head of department wants to remove the review: \"In six months she has changed only 4% of the drafts.\""
+      ],
+      "stem": [
+        "What is the best response?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Keep the review, and make it faster, for example by having Claude mark the points that need judgment.",
+          "why": [
+            "Why A is correct: Permits have legal effect. 4% is one wrong decision in 25, and better preparation shortens the time without giving up control."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Remove the review, because an error rate of 4% is lower than that of most people doing the same work.",
+          "why": [
+            "Why B fails: Nobody has measured that, and each wrong permit affects people and may be hard to undo."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Keep the review as it is, because processes that involve AI should not be changed once they are running.",
+          "why": [
+            "Why C fails: The review is needed, but the two days aren't a law."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Remove the review, and correct the 4% when the applicants or their neighbours file an objection.",
+          "why": [
+            "Why D fails: It shifts the check to those affected, after a decision has taken effect."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: A low correction rate doesn't make a high-stakes review superfluous."
+      ]
+    },
+    {
+      "id": "3-1-01",
+      "domain": 3,
+      "skill": "3.1",
+      "title": "A Page the Team Can Click Through",
+      "setup": [
+        "An event manager has worked out the programme with Claude in a chat. Now 15 volunteers need a clear overview with a filter by room and time, which can be opened from a link."
+      ],
+      "stem": [
+        "What should she ask Claude for?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "A Project with the programme in its knowledge, to which all of the 15 volunteers are then invited.",
+          "why": [
+            "Why A fails: Volunteers would have to ask Claude for each detail. They need a page to look at."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "An artifact with the programme as a small interactive page, which she then publishes and shares by link.",
+          "why": [
+            "Why B is correct: An artifact can be interactive and shared, so volunteers get the page and not the conversation."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "A longer chat reply with one table per room, which she copies into an email to the volunteers.",
+          "why": [
+            "Why C fails: It has no filter and becomes long in an email."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "A Skill that contains the programme, so that the volunteers can call it up in their own chats.",
+          "why": [
+            "Why D fails: A Skill holds a procedure for Claude. It isn't a page with filters."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: For something people should open and use, make an artifact."
+      ]
+    },
+    {
+      "id": "1-2-01",
+      "domain": 1,
+      "skill": "1.2",
+      "title": "One Task That Needs No Splitting",
+      "setup": [
+        "A team assistant has read that large tasks should be split. To write a 120-word meeting invitation, she sends five prompts: subject line, greeting, purpose, logistics and closing. The parts repeat each other and the tone shifts between them."
+      ],
+      "stem": [
+        "What is the simplest way to get a good invitation?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Split the task further, so that each prompt covers a single sentence with a clearly defined job.",
+          "why": [
+            "Why A fails: More pieces make the joins worse in a text this short."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Keep the five prompts, but state the desired tone in each one so that the parts match in style.",
+          "why": [
+            "Why B fails: It treats the tone but not the repetition, and still spends five steps on 120 words."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Keep the five prompts, and add a sixth that asks Claude to merge the parts and remove the repetition.",
+          "why": [
+            "Why C fails: A sixth step repairs a problem that the splitting created."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Send one request with the purpose, the logistics and the length, because the parts are short and belong together.",
+          "why": [
+            "Why D is correct: Splitting helps when a task is too large or has dependent stages. A short text is more coherent in one pass."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: Decompose when size or dependency calls for it, not as a habit."
+      ]
+    },
+    {
+      "id": "2-1-03",
+      "domain": 2,
+      "skill": "2.1",
+      "title": "Eight Good Rows",
+      "setup": [
+        "Claude classifies 400 customer messages by topic. A team lead reads the first eight rows, finds them all correct, and wants to use the list for staffing decisions. The first eight messages were all about passwords."
+      ],
+      "stem": [
+        "What is the most sensible next step?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Check a sample drawn from across the 400 messages, with several from each of the topics.",
+          "why": [
+            "Why A is correct: Eight easy rows on one topic say little about the rest. A spread sample tests the cases that matter for staffing."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Ask Claude to mark the rows that it is unsure about, and check only the rows it has marked.",
+          "why": [
+            "Why B fails: Claude can be confident and wrong. This leaves confident errors unchecked."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Use the list, because eight correct rows out of eight is an error rate of zero in the sample.",
+          "why": [
+            "Why C fails: The sample covers one topic. It can't show how billing or delivery messages were classified."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Check the next eight rows as well, and use the list if they turn out to be correct too.",
+          "why": [
+            "Why D fails: The next rows may be as similar as the first eight. Order in the file isn't a spread."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: A sample has to reflect the variety of the whole."
+      ]
+    },
+    {
+      "id": "5-1-01",
+      "domain": 5,
+      "skill": "5.1",
+      "title": "Three Requirements, Three Places",
+      "setup": [
+        "An editorial team sets up a Project for its magazine. It needs: a friendly tone in all answers, a 40-page glossary to look terms up in, and a fixed ten-step procedure for turning an interview into a formatted article."
+      ],
+      "stem": [
+        "Which allocation is right?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "All three as files in the knowledge, because everything about the magazine is then in one place.",
+          "why": [
+            "Why A fails: A rule for tone belongs in the instructions, and a procedure works better as a Skill."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Tone in a Skill, glossary in the instructions, interview procedure in the knowledge.",
+          "why": [
+            "Why B fails: It's the wrong way round: tone is needed in all chats, and a glossary is something to look up."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "All three in the instructions, because Claude reads the instructions in each chat of the Project.",
+          "why": [
+            "Why C fails: Forty pages and ten steps would overload the instructions with things that most chats don't need."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Tone in the instructions, glossary in the knowledge, interview procedure in a Skill.",
+          "why": [
+            "Why D is correct: Rules for all answers, reference material, and a procedure used when needed each have their own place."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: Instruction = always; knowledge = look up; Skill = procedure when needed."
+      ]
+    },
+    {
+      "id": "4-4-02",
+      "domain": 4,
+      "skill": "4.4",
+      "title": "Use Case That Doesn't Fit",
+      "setup": [
+        "An association's chair wants Claude to predict which of 400 members will leave next year, and to use this for the budget. The only data are names and joining dates. He is enthusiastic about the idea."
+      ],
+      "stem": [
+        "What is the best answer?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "\"Claude can't work with data on members, so we should leave this subject alone and continue as before.\"",
+          "why": [
+            "Why A fails: It's too general. Claude can help with other questions on members."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "\"We can try it. Claude will give us a list, and we'll see at the end of next year how good it was.\"",
+          "why": [
+            "Why B fails: The budget would rest on a list that has no basis."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "\"With this data, no reliable forecast is possible. Claude could help us with a survey on why members leave.\"",
+          "why": [
+            "Why C is correct: It says clearly what can't be done and why, and offers a realistic next step for the same aim."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "\"It should work if we use the most capable model, because it recognises patterns that we don't see.\"",
+          "why": [
+            "Why D fails: Joining dates contain hardly any pattern on reasons to leave, whichever the model."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: Say no to the unrealistic use, and offer a realistic one."
+      ]
+    },
+    {
+      "id": "1-2-02",
+      "domain": 1,
+      "skill": "1.2",
+      "title": "Follow-Up or Restart the Sequence",
+      "setup": [
+        "A planner is on step 4 of 6 of an event plan with Claude. Steps 1 to 3 (goal, audience, venue) are approved. She now learns that the venue holds 180 people, not 250. Step 4 is the catering plan."
+      ],
+      "stem": [
+        "What is the best next message?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Give the new capacity, ask which approved steps it affects, and update those before going on with catering.",
+          "why": [
+            "Why A is correct: The change touches earlier decisions. Asking for its effect keeps the plan consistent without repeating the steps it doesn't touch."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Continue with catering for 180 people, and correct the earlier steps when the whole of the plan is finished.",
+          "why": [
+            "Why B fails: Audience and invitations would stay at 250 while later steps assume 180, and each step adds to the mismatch."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Start the plan again from step 1 in a new chat, and give the right capacity at the very beginning.",
+          "why": [
+            "Why C fails: The goal and other approved decisions still hold. Starting again repeats work the change didn't affect."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Ask Claude to finish steps 4 to 6 for 250 people, and look for a larger venue at the same time.",
+          "why": [
+            "Why D fails: It plans on a number that is known to be wrong."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: When an input changes mid-sequence, find which steps depend on it and update those."
+      ]
+    },
+    {
+      "id": "2-3-02",
+      "domain": 2,
+      "skill": "2.3",
+      "title": "What to Verify Before a Tender",
+      "setup": [
+        "A construction firm submits a public tender tomorrow. Claude has written the cover letter, the company profile, and a table of guaranteed completion dates with penalties for delay. The bid manager has two hours."
+      ],
+      "stem": [
+        "Which two items need independent verification? (Select 2.)"
+      ],
+      "select": 2,
+      "options": [
+        {
+          "letter": "A",
+          "text": "The length of the cover letter, by asking Claude if a public authority would find it appropriate.",
+          "why": [
+            "Why A fails: Length is low in risk, and Claude's opinion isn't a verification."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "The description of the services in the company profile, by asking Claude to check it for errors.",
+          "why": [
+            "Why B fails: Claude checking its own text isn't independent, and a dull description carries no penalty."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "The completion dates, by comparing each one with the schedule that the site manager has approved.",
+          "why": [
+            "Why C is correct: They are binding and carry penalties, so an error has a direct cost."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "The order of the paragraphs in the company profile, by comparing it with the profiles of competitors.",
+          "why": [
+            "Why D fails: Order has little effect, and competitors' profiles aren't a standard."
+          ]
+        },
+        {
+          "letter": "E",
+          "text": "The certificates named in the company profile, by comparing them with the valid certificates on file.",
+          "why": [
+            "Why E is correct: A false statement about qualifications can exclude the bid or have legal consequences."
+          ]
+        }
+      ],
+      "answers": [
+        "C",
+        "E"
+      ],
+      "why": [
+        "Key principle: Verify what is binding and what can be proved false."
+      ]
+    },
+    {
+      "id": "6-1-01",
+      "domain": 6,
+      "skill": "6.1",
+      "title": "Internal Ideas for a Campaign",
+      "setup": [
+        "A charity's team wants Claude to suggest 40 slogans for an internal workshop. The team will choose, reword and test them. A board member asks if \"such an AI use needs a risk assessment\"."
+      ],
+      "stem": [
+        "Which classification is right?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Appropriate: low stakes, no personal data, and people select and revise the ideas before anything is used.",
+          "why": [
+            "Why A is correct: All of the criteria point to low risk. A short note of the reasons is enough documentation."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Appropriate with safeguards: a lawyer has to approve the 40 slogans before the internal workshop can take place.",
+          "why": [
+            "Why B fails: A legal check may make sense for the final slogan, not for raw ideas."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "No classification needed yet: a use is assessed only after something has gone wrong with it once.",
+          "why": [
+            "Why C fails: The assessment is meant to come before the use. Here it's simply quick."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Inappropriate: slogans have an influence on people, and influence should not be left to an AI tool.",
+          "why": [
+            "Why D fails: People decide which slogan is used. The use itself is ordinary creative work."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: Classifying a use also means recognising when it's harmless."
+      ]
+    },
+    {
+      "id": "1-3-02",
+      "domain": 1,
+      "skill": "1.3",
+      "title": "Generic Answer, Specific Need",
+      "setup": [
+        "A store operations manager asks \"How can we reduce queues at checkout?\" and gets advice on self-service tills and mobile payment. Her stores already have both. Queues form only on Fridays from 16:00 to 18:00, when two of six cashiers are on their break."
+      ],
+      "stem": [
+        "What is the most likely reason the answer didn't help?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "The chat had no earlier messages, so Claude had not yet had time to learn how the manager works.",
+          "why": [
+            "Why A fails: Earlier messages help only if they hold the facts. One complete first message would do the same."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "The model isn't capable of reasoning about shop operations, and a specialised tool is needed for this task.",
+          "why": [
+            "Why B fails: Nothing shows a limit of the model. It got a general question and gave a general answer."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "The question was phrased as a question, and an instruction such as \"List ten ways\" would have worked better.",
+          "why": [
+            "Why C fails: Ten general ways would still include the tills she has, because the facts are still missing."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "The prompt left out the facts that make this case particular: what is in place, and when queues form.",
+          "why": [
+            "Why D is correct: Claude answered the question as asked. The timing, the breaks and the existing tills were never mentioned."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: A generic answer usually points to missing context in the prompt."
+      ]
+    },
+    {
+      "id": "4-2-02",
+      "domain": 4,
+      "skill": "4.2",
+      "title": "Who Does Which Step",
+      "setup": [
+        "A property manager wants to redesign how complaints about noise are handled: log the complaint, sort it by type, draft an answer, decide on a warning to a tenant, send the letter."
+      ],
+      "stem": [
+        "Which division of work is best?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Claude logs, sorts and drafts; a person reviews the draft and decides whether a tenant gets a warning.",
+          "why": [
+            "Why A is correct: Routine steps can be corrected easily. A warning has consequences for someone and needs judgment and accountability."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "A person does all five steps, because complaints about noise affect the relations between people who live side by side.",
+          "why": [
+            "Why B fails: Logging and sorting don't need human judgment, and the gain would be lost."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Claude does all five steps, and a person reads the letters that lead to an objection by a tenant.",
+          "why": [
+            "Why C fails: Tenants would get warnings that nobody has considered."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Claude decides on the warning, and a person logs and sorts, because these steps need more accuracy.",
+          "why": [
+            "Why D fails: It's the wrong way round: people do the routine, and Claude the step with consequences."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: Assign each step by stakes, reversibility and need for judgment."
+      ]
+    },
+    {
+      "id": "1-1-03",
+      "domain": 1,
+      "skill": "1.1",
+      "title": "A Tone That Took Three Tries",
+      "setup": [
+        "A communications manager wants customer letters in the company's voice. She describes it as \"warm but professional, clear but not cold\", and three drafts in a row miss. She has a folder of letters that the head of communications has approved."
+      ],
+      "stem": [
+        "What would most effectively get Claude to the right voice?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "List words that the company avoids, and ask Claude to check that none of them is in the letter.",
+          "why": [
+            "Why A fails: A banned-word list rules out a few mistakes but doesn't describe the voice the letters should have."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Ask Claude to rate its own draft for warmth from 1 to 10 and to rewrite it until the score is 9.",
+          "why": [
+            "Why B fails: Claude would score against its own idea of warmth, which is the thing that doesn't match."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Replace the adjectives with stronger ones, such as \"very warm\", \"highly professional\" and \"extremely clear\".",
+          "why": [
+            "Why C fails: Stronger adjectives are as open to interpretation as the first set, so the drafts keep missing."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Include two or three approved letters as examples, and say what they have in common that must be kept.",
+          "why": [
+            "Why D is correct: Examples show what adjectives leave open. Naming the shared traits tells Claude which features to copy."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: When a quality is hard to describe, show an example of it."
+      ]
+    },
+    {
+      "id": "5-2-02",
+      "domain": 5,
+      "skill": "5.2",
+      "title": "Upload or Connect",
+      "setup": [
+        "A sales manager writes offers in a private Project of his own. The price list is there as an uploaded file, while the original, a Google Doc in his Drive, changes about every two weeks. Twice now, offers have gone out with old prices because he had forgotten to upload the new file."
+      ],
+      "stem": [
+        "What is the best solution?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Keep the upload, and put the date in the file name, so that everyone can see how old the prices are.",
+          "why": [
+            "Why A fails: It makes the age visible, but the prices are still old until someone acts."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Keep the upload, and tell Claude to point out that prices may have changed since the last upload.",
+          "why": [
+            "Why B fails: Offers need the right price, not a warning."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Add the price list from Drive through the connector, so that the Project works with the maintained original.",
+          "why": [
+            "Why C is correct: The source is changed often, so it should be connected. No one has to remember an upload."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Copy the prices into the Project instructions, because these are taken into account in each chat.",
+          "why": [
+            "Why D fails: Instructions would have to be changed every two weeks as well, and they aren't the place for a list."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: Connect sources that change; upload sources that stay the same."
+      ]
+    },
+    {
+      "id": "3-1-02",
+      "domain": 3,
+      "skill": "3.1",
+      "title": "12,000 Rows",
+      "setup": [
+        "A logistics planner has a file with 12,000 deliveries and wants the average delay per route, the ten worst routes, and a chart for a meeting."
+      ],
+      "stem": [
+        "Which capability should do the core of this work?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Memory, so that Claude keeps the delays of each route and can compare them at a later time.",
+          "why": [
+            "Why A fails: Memory keeps facts and preferences across chats. It isn't a store for data or a calculator."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "A normal chat in which the rows are pasted in several parts and Claude is asked for the averages.",
+          "why": [
+            "Why B fails: Pasted rows would be read as text, and averages over thousands of them would be unreliable."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Research, because it can go through large amounts of information before it answers a question.",
+          "why": [
+            "Why C fails: Research works through sources. The data is already in one file and needs calculating."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Code-executed analysis of the uploaded file, which calculates the values and draws the chart.",
+          "why": [
+            "Why D is correct: Averages and rankings over 12,000 rows have to be calculated, not estimated from reading."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: For calculations on data, use executed code."
+      ]
+    },
+    {
+      "id": "4-3-01",
+      "domain": 4,
+      "skill": "4.3",
+      "title": "Fixed and Flexible",
+      "setup": [
+        "A consultancy wants project reports that are alike in structure and figures, while the assessment of each project should be individual. Its first Skill fixes all sentences, and clients complain about \"form letters\"."
+      ],
+      "stem": [
+        "How should the workflow be changed?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Fix the structure, the sources and the calculations, and leave the assessment open, with guiding questions.",
+          "why": [
+            "Why A is correct: What must be the same is fixed. What must be individual gets guidance and no set text."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Keep the Skill, and explain to clients that identical sentences are a sign of high quality and good consistency.",
+          "why": [
+            "Why B fails: Clients need an assessment of their own project."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Keep the Skill, and add ten versions of each sentence, from which Claude chooses one at a time.",
+          "why": [
+            "Why C fails: Varied form letters are still form letters."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Give up the Skill, and let each consultant write the reports freely with their own prompts in future.",
+          "why": [
+            "Why D fails: It would solve the complaint and lose the common structure and figures."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: Standardise what has to be the same, and leave room for judgment."
+      ]
+    },
+    {
+      "id": "3-3-02",
+      "domain": 3,
+      "skill": "3.3",
+      "title": "Two Hundred Messages Later",
+      "setup": [
+        "A grant writer has worked with Claude in one chat for three weeks. Lately Claude mixes up the budget figures of an early draft with the current ones and forgets the word limit that was agreed in the first week."
+      ],
+      "stem": [
+        "What is the best way to continue?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Start a new chat and begin without any information, so that nothing from the old one can interfere.",
+          "why": [
+            "Why A fails: The confusion would be gone, and so would three weeks of decisions."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Repeat the word limit and the current figures in each message, and stay in the same chat until the deadline has passed.",
+          "why": [
+            "Why B fails: It costs effort with each message, and the outdated figures remain in the conversation."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Have the current decisions, figures and limits summarised, check the summary, and start a new chat with it.",
+          "why": [
+            "Why C is correct: The long chat holds outdated and current facts side by side. A checked summary carries over only what still counts."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Ask Claude to forget all of the early drafts, and go on in the same chat with the current version.",
+          "why": [
+            "Why D fails: The early drafts stay part of the conversation, whatever Claude is asked."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: When a long chat drifts, summarise, check and restart."
+      ]
+    },
+    {
+      "id": "6-2-03",
+      "domain": 6,
+      "skill": "6.2",
+      "title": "Two Steps Before the Analysis",
+      "setup": [
+        "A school authority wants Claude to analyse 1,200 reports on accidents. They contain pupils' names, schools and descriptions in free text. The policy allows analysis once pupils can't be identified."
+      ],
+      "stem": [
+        "Which two steps are needed before the upload? (Select 2.)"
+      ],
+      "select": 2,
+      "options": [
+        {
+          "letter": "A",
+          "text": "Ask Claude to confirm in writing that it will treat the 1,200 reports as confidential.",
+          "why": [
+            "Why A fails: A confirmation in a chat isn't a protective measure."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Remove the names, and screen the descriptions for names and details that point to a pupil.",
+          "why": [
+            "Why B is correct: Names appear in the columns and in the text, so both have to be cleaned."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Replace each name with the pupil's initials and class, so that cases can still be told apart.",
+          "why": [
+            "Why C fails: Initials with a class still point to one pupil in many cases."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Replace the school with a larger unit, such as a district, where few accidents could reveal a pupil.",
+          "why": [
+            "Why D is correct: Small groups can identify someone even without a name."
+          ]
+        },
+        {
+          "letter": "E",
+          "text": "Convert the reports into PDF files, so that the content can't be changed during the analysis.",
+          "why": [
+            "Why E fails: The format doesn't affect whether pupils can be identified."
+          ]
+        }
+      ],
+      "answers": [
+        "B",
+        "D"
+      ],
+      "why": [
+        "Key principle: Remove direct identifiers and reduce indirect ones."
+      ]
+    },
+    {
+      "id": "4-1-03",
+      "domain": 4,
+      "skill": "4.1",
+      "title": "The Budget Forecast",
+      "setup": [
+        "A theatre asks Claude for next year's budget forecast. Claude uses code on the figures of the last three years and calculates correctly. The forecast takes for granted that the city's grant continues. The grant ends in June."
+      ],
+      "stem": [
+        "What should be improved in the workflow?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Use five years in place of three, because a longer period makes a forecast from past figures more reliable.",
+          "why": [
+            "Why A fails: Past years don't show that the grant ends."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Leave out grants from the forecast, because income that isn't certain has no place in a budget.",
+          "why": [
+            "Why B fails: The grant runs until June. Leaving it out would be wrong as well."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "List the assumptions before the calculation, and have someone who knows the theatre confirm each one.",
+          "why": [
+            "Why C is correct: The calculation was right and its basis wrong. Known changes have to come from people who know them."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Have the calculation done twice by different models, and use the average of the two as the forecast.",
+          "why": [
+            "Why D fails: Both would calculate on the same wrong assumption."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: Exact calculation doesn't replace the check of assumptions."
+      ]
+    },
+    {
+      "id": "5-1-02",
+      "domain": 5,
+      "skill": "5.1",
+      "title": "Two Teams, Two Rules",
+      "setup": [
+        "A company's Project for product texts is used by the teams for private and business customers. The instructions say \"informal address for private customers, formal for business customers\". Texts often have the wrong form of address, because chats don't say which team is asking."
+      ],
+      "stem": [
+        "What is the simplest reliable solution?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "A neutral form of address for all texts, which is neither too informal nor too formal for customers.",
+          "why": [
+            "Why A fails: It gives up what both teams need."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "An additional instruction that Claude should pay more attention to which of the two teams is asking.",
+          "why": [
+            "Why B fails: Claude can't pay attention to information it doesn't get."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "A monthly review in which the wrong forms of address are counted and reported to the two teams.",
+          "why": [
+            "Why C fails: It measures the error and leaves it in place."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Two Projects, each with its own form of address and examples, so that the rule never depends on the chat.",
+          "why": [
+            "Why D is correct: The two uses have different rules. Separation removes the point at which the error occurs."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: If rules differ by use case, separate the configurations."
+      ]
+    },
+    {
+      "id": "2-4-02",
+      "domain": 2,
+      "skill": "2.4",
+      "title": "A Tool, Not a Text",
+      "setup": [
+        "A trainer asks Claude for help so that 25 course members can work out their own weekly study plan from their free hours. Claude writes a good explanation of the method in the chat. The members want to enter their hours and see a plan."
+      ],
+      "stem": [
+        "Which output form should the trainer ask for?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "An artifact: a small interactive planner that members can open, fill in with their hours, and use again.",
+          "why": [
+            "Why A is correct: The need is something to use, not to read. An artifact can be interactive and shared."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "A table in the chat that shows the plan for 5, 10 and 15 free hours, from which members can choose.",
+          "why": [
+            "Why B fails: Three fixed cases don't fit members whose hours differ by day."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "A spreadsheet that the trainer fills in for each of the members and then sends back to them.",
+          "why": [
+            "Why C fails: The members want to do it themselves, and each change of hours would go through the trainer."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "A PDF of the explanation, so that the members can print it and calculate their own plan on paper.",
+          "why": [
+            "Why D fails: It is easy to hand out but leaves the calculation to the members."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: Choose the form by what people will do with the output."
+      ]
+    },
+    {
+      "id": "5-4-02",
+      "domain": 5,
+      "skill": "5.4",
+      "title": "Slowly Getting Informal",
+      "setup": [
+        "A lawyer's Project wrote formal letters at first. Over four months, they have become more casual. Instructions, files and Skill are unchanged. In the memory there are entries such as \"prefers a relaxed tone\", from chats about the summer party that were held in the same Project."
+      ],
+      "stem": [
+        "Which measure restores the quality at its source?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Write \"formal!\" in each prompt, until Claude has got used to the formal tone of the letters again.",
+          "why": [
+            "Why A fails: It works against the entries and leaves them where they are."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Replace the files with more formal documents, so that Claude gets better models for its letters.",
+          "why": [
+            "Why B fails: The files haven't changed and led to formal letters before."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Rebuild the Project from the beginning, because a tone that has changed once can't be corrected.",
+          "why": [
+            "Why C fails: Three of the four layers are fine. A rebuild isn't needed."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Delete the entries on the relaxed tone from memory, and check with a typical letter if the tone is right.",
+          "why": [
+            "Why D is correct: The gradual change fits memory that has built up. The entries come from another context."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: Gradual drift with unchanged settings points to accumulated memory."
+      ]
+    },
+    {
+      "id": "2-1-04",
+      "domain": 2,
+      "skill": "2.1",
+      "title": "Complete on Paper",
+      "setup": [
+        "Claude turns a two-hour workshop transcript into minutes. The project lead checks them quickly: eight decisions, clearly worded, each with an owner. She remembers one decision, on moving the test phase, that isn't there."
+      ],
+      "stem": [
+        "What should she do with the minutes?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Add the missing decision herself, and send the minutes, because the other eight were all correct and clearly worded.",
+          "why": [
+            "Why A fails: The eight are correct, but that says nothing about whether a tenth or eleventh decision is missing."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Compare the minutes with the transcript for all decisions, since one known gap suggests there may be others.",
+          "why": [
+            "Why B is correct: One omission shows that the list isn't complete. Only the source can show how many more are missing."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Ask the participants to report any missing decisions after they have received the finished minutes.",
+          "why": [
+            "Why C fails: It passes an incomplete record to people who may act on it, and moves the check to them."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Ask Claude whether the minutes are complete, and send them as soon as Claude confirms that they are.",
+          "why": [
+            "Why D fails: Claude's confirmation is not a comparison with the source that she can rely on."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: Omissions don't show in the output. Check completeness against the source."
+      ]
+    },
+    {
+      "id": "3-3-03",
+      "domain": 3,
+      "skill": "3.3",
+      "title": "Keep Going or Start Fresh",
+      "setup": [
+        "A teacher has planned a biology unit with Claude in a chat. She now needs a letter to parents about a museum trip next month. The two tasks have nothing to do with each other."
+      ],
+      "stem": [
+        "What is the best way to begin the letter?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Continue in the biology chat, and ask Claude to leave out all that was said on biology so far.",
+          "why": [
+            "Why A fails: It adds an instruction to undo a context that could be avoided."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Continue in the biology chat, because Claude already knows her style from the messages in it.",
+          "why": [
+            "Why B fails: Her style can be stated in a line. The rest of the chat is about something else."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Open a new chat with the facts about the trip, since nothing from the biology unit is needed there.",
+          "why": [
+            "Why C is correct: A new, unrelated task gains nothing from the old context, which could only distract."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Ask Claude to summarise the biology unit, and begin a new chat for the letter with the summary.",
+          "why": [
+            "Why D fails: A summary helps when work goes on. The letter doesn't need the unit."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: New topic, new chat."
+      ]
+    },
+    {
+      "id": "6-1-02",
+      "domain": 6,
+      "skill": "6.1",
+      "title": "Grading the Final Exam",
+      "setup": [
+        "A nursing school wants Claude to grade essays in the final exam, which decides who gets a licence to practise. Teachers would receive the finished grades. The school has clear marking criteria."
+      ],
+      "stem": [
+        "Which arrangement can be justified?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Claude grades all essays, because the clear criteria leave no room for a judgment by the teachers.",
+          "why": [
+            "Why A fails: Essays always need judgment, even with clear criteria."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Claude suggests a grade with reasons, a qualified teacher reviews and decides each one, and students are told.",
+          "why": [
+            "Why B is correct: Grading that decides on a licence is high-risk. It needs a qualified person who can change the result, and disclosure."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Claude grades all essays twice, and the average counts, because this evens out possible errors.",
+          "why": [
+            "Why C fails: Two runs can share the same error, and no qualified person has decided."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Claude grades all essays, and a teacher reviews those that failed, because only they are affected.",
+          "why": [
+            "Why D fails: Someone who passes wrongly will work with patients. Each result matters."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: Exams that decide on a licence need a qualified human decision."
+      ]
+    },
+    {
+      "id": "1-2-03",
+      "domain": 1,
+      "skill": "1.2",
+      "title": "The Order of the Questions",
+      "setup": [
+        "A nonprofit director asks Claude first for a fundraising letter, then for the target group, and last for the campaign goal. The letter asks for monthly gifts, but the goal turns out to be a one-time appeal for a new roof."
+      ],
+      "stem": [
+        "What went wrong in the way the work was sequenced?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "The director did not ask for several letters, one of which might have matched the one-time appeal.",
+          "why": [
+            "Why A fails: A lucky match among several drafts isn't a method."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "The letter was asked for too briefly, and a longer prompt about style would have avoided the mismatch.",
+          "why": [
+            "Why B fails: More on style would not have told Claude that this was a one-time appeal."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "The decisions that shape the letter, goal and target group, were settled after the letter had been written.",
+          "why": [
+            "Why C is correct: Goal and audience decide what the letter asks for. They have to come first."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "The three questions were asked in one chat, so the answer to the first influenced the two answers that followed.",
+          "why": [
+            "Why D fails: One chat is useful here. The later answers could have built on earlier ones in the right order."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: Settle the decisions that others depend on first."
+      ]
+    },
+    {
+      "id": "4-2-03",
+      "domain": 4,
+      "skill": "4.2",
+      "title": "Easy to Undo, Hard to Undo",
+      "setup": [
+        "A library wants to hand over two tasks: suggesting keywords for new books in an internal catalogue, and deleting the accounts of members who seem inactive. Deleted accounts can't be restored."
+      ],
+      "stem": [
+        "How should the two be assigned?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Claude sets keywords with spot checks; for accounts it makes a list, and a person approves each deletion.",
+          "why": [
+            "Why A is correct: Keywords are easy to correct. A deletion is final and affects a member, so a person has to approve it."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Claude does both, because the two tasks follow clear rules and have been done in the same way for years.",
+          "why": [
+            "Why B fails: Clear rules can meet wrong data. The deletion couldn't be undone."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "A person does both, because errors in a catalogue and in member data are equally unpleasant for a library.",
+          "why": [
+            "Why C fails: Wrong keywords can be corrected in a moment. The two risks aren't equal."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Claude deletes the accounts, and a person sets keywords, since keywords need knowledge of the books.",
+          "why": [
+            "Why D fails: The step that can't be undone would run without approval."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: The harder a step is to reverse, the more it needs human approval."
+      ]
+    },
+    {
+      "id": "5-3-02",
+      "domain": 5,
+      "skill": "5.3",
+      "title": "Personal Style in a Team Project",
+      "setup": [
+        "In a shared Project, a team member adds to the instructions: \"I prefer long answers with many examples, and please call me Jo.\" Since then, all twelve members get long answers and are addressed as Jo."
+      ],
+      "stem": [
+        "What is the right correction?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Remove it from the Project instructions; Jo sets it in their own personal instructions.",
+          "why": [
+            "Why A is correct: Project instructions apply to all members. Personal preferences belong in the person's own settings."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Add the preferences of the other eleven members, so that Claude can choose the right ones for each person.",
+          "why": [
+            "Why B fails: It fills shared instructions with twelve sets of private wishes."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Create a separate Project for each of the twelve members, so that each can have their own instructions.",
+          "why": [
+            "Why C fails: It gives up the shared base because of one misplaced entry."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Leave it, and let the other members state in each chat that they aren't Jo and want short answers.",
+          "why": [
+            "Why D fails: Eleven people would have to correct one entry each time."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: Shared rules in the Project, personal preferences in your own settings."
+      ]
+    },
+    {
+      "id": "6-2-04",
+      "domain": 6,
+      "skill": "6.2",
+      "title": "Already Uploaded",
+      "setup": [
+        "A clerk notices that he has uploaded a file with 90 employees' bank details to a chat, against company policy. No answer has been used yet. He considers deleting the chat and saying nothing."
+      ],
+      "stem": [
+        "What should he do?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Ask Claude to confirm that the data hasn't been stored, and make a note of the answer for the file.",
+          "why": [
+            "Why A fails: Claude isn't the source for how data is handled in the organisation."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Delete the chat and say nothing, because the data is gone then and no harm has been done to anyone.",
+          "why": [
+            "Why B fails: He can't judge that alone. Deleted data may be retained for a time, and duties to report may apply."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Leave the chat, and wait to see if any of the 90 employees notices something unusual in the next weeks.",
+          "why": [
+            "Why C fails: Waiting increases possible harm and the delay."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Report it at once to the data protection contact, and follow their instructions on the file and chat.",
+          "why": [
+            "Why D is correct: Those responsible have to judge the consequences. Deadlines and duties may depend on a quick report."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: Report a data incident promptly; don't settle it alone."
+      ]
+    },
+    {
+      "id": "2-3-03",
+      "domain": 2,
+      "skill": "2.3",
+      "title": "Medication Leaflet",
+      "setup": [
+        "A clinic's office manager asks Claude to simplify a leaflet about taking a blood thinner before surgery. The new text is much easier to read. She has no medical training. One sentence now says \"stop taking it a few days before\"."
+      ],
+      "stem": [
+        "What has to happen before patients get the leaflet?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "The manager compares the leaflet with the original line by line, and corrects what looks different.",
+          "why": [
+            "Why A fails: She can spot differences but can't judge which of them are medically safe."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Claude is asked to check the leaflet for medical errors and to list the sentences it has changed.",
+          "why": [
+            "Why B fails: A list of changes helps the reviewer, but it doesn't replace a qualified one."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "A clinician reviews the whole text against the original, and corrects the vague timing.",
+          "why": [
+            "Why C is correct: An error could harm patients, and the manager can't judge it. It has to go to someone qualified."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "The leaflet gets a line telling patients to ask their doctor if anything in the text is unclear.",
+          "why": [
+            "Why D fails: Patients won't ask about a sentence that seems clear but is wrong."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: When harm is possible, escalate to someone qualified to judge."
+      ]
+    },
+    {
+      "id": "5-4-03",
+      "domain": 5,
+      "skill": "5.4",
+      "title": "Same Setup, New Task",
+      "setup": [
+        "A Project for short product texts works well. For two weeks, a new team has used it for technical manuals and complains about \"poor quality\": texts too short, no warnings, a promotional tone. The product texts are as good as before."
+      ],
+      "stem": [
+        "What is the right conclusion?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "The configuration is overloaded by two teams, and the number of chats per day should be limited.",
+          "why": [
+            "Why A fails: The number of chats isn't the cause."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "The configuration hasn't got worse; it's used for a task it wasn't made for, so manuals need their own.",
+          "why": [
+            "Why B is correct: For its purpose it still works. The instructions for short promotional texts don't suit manuals."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "The configuration has got worse, and its instructions have to be rewritten so that they suit both tasks.",
+          "why": [
+            "Why C fails: The product texts would suffer from rules that are made for manuals."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "The configuration is fine, and the new team should write better prompts for its technical manuals.",
+          "why": [
+            "Why D fails: They would have to work against the instructions with each prompt."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: Before you call it degradation, check if the use case has changed."
+      ]
+    },
+    {
+      "id": "3-1-03",
+      "domain": 3,
+      "skill": "3.1",
+      "title": "Same Client, Every Week",
+      "setup": [
+        "A consultant works with one client for six months. In each new chat she uploads the same contract, the same style notes and the same list of contacts, and explains the background again. Two colleagues on the team do the same."
+      ],
+      "stem": [
+        "Which capability best removes this repetition?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "One long chat that is continued for six months, so that the documents are uploaded only a single time.",
+          "why": [
+            "Why A fails: A chat of six months becomes crowded, and colleagues can't build their own work on it."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "An artifact that lists the documents and contacts, which each of the three can open beside a chat.",
+          "why": [
+            "Why B fails: An artifact is an output to look at. It doesn't give new chats the background."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "A shared Project that holds the documents as knowledge and the background as instructions.",
+          "why": [
+            "Why C is correct: Files and instructions stay available to each chat in the Project, and colleagues can work from the same base."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Research, so that Claude finds the background information on the client again for each new question.",
+          "why": [
+            "Why D fails: Research gathers sources for a question. The contract and style notes are internal and already at hand."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: For ongoing work with stable background, use a Project."
+      ]
+    },
+    {
+      "id": "4-3-02",
+      "domain": 4,
+      "skill": "4.3",
+      "title": "Same Input, Different Verdict",
+      "setup": [
+        "A quality team lets Claude rate supplier reports as green, amber or red. The same report got amber on Tuesday and green on Thursday. The prompt says: \"Rate the report by how serious the problems are.\""
+      ],
+      "stem": [
+        "What change would most improve the consistency?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Ask Claude to be stricter and more consistent when it rates the reports, and to think carefully each time.",
+          "why": [
+            "Why A fails: \"Stricter\" is as open to interpretation as \"how serious\", so verdicts can still differ."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Rate each report three times and use the most frequent colour, so that single deviations are evened out.",
+          "why": [
+            "Why B fails: It evens out a symptom. What amber means is still undefined."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Use only green and red, because with two colours there are fewer possibilities for a deviation.",
+          "why": [
+            "Why C fails: Borderline cases would still change, now between two extremes."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Define each colour with clear criteria and an example, and have the reason stated for each rating.",
+          "why": [
+            "Why D is correct: \"How serious\" leaves the limits open. Criteria fix them, and the reason makes each rating checkable."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: Repeatable results need defined criteria."
+      ]
+    },
+    {
+      "id": "6-1-03",
+      "domain": 6,
+      "skill": "6.1",
+      "title": "Two Signs of High Risk",
+      "setup": [
+        "A public employer collects ideas for using Claude and wants to find those that need a qualified human review and disclosure to the people affected."
+      ],
+      "stem": [
+        "Which two ideas belong to this group? (Select 2.)"
+      ],
+      "select": 2,
+      "options": [
+        {
+          "letter": "A",
+          "text": "Ranking residents' applications for a care allowance by how urgent they seem.",
+          "why": [
+            "Why A is correct: Access to public benefits affects basic needs and counts as high-risk."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Suggesting titles for the summer reading programme of the city library.",
+          "why": [
+            "Why B fails: Titles have no effect on an individual's rights or needs."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Rewriting the opening hours of the swimming pool in plain language.",
+          "why": [
+            "Why C fails: Errors would be a nuisance, but no decision about a person is made."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Turning the minutes of an internal meeting on parking into a list of tasks.",
+          "why": [
+            "Why D fails: It's an internal text that the participants can easily correct."
+          ]
+        },
+        {
+          "letter": "E",
+          "text": "Recommending which tenants of city flats should get a notice for unpaid rent.",
+          "why": [
+            "Why E is correct: Housing decisions affect a person's home and count as high-risk."
+          ]
+        }
+      ],
+      "answers": [
+        "A",
+        "E"
+      ],
+      "why": [
+        "Key principle: High risk means consequential decisions about individual people."
+      ]
+    },
+    {
+      "id": "2-4-03",
+      "domain": 2,
+      "skill": "2.4",
+      "title": "Raw Transcript Tone",
+      "setup": [
+        "Claude turns a site engineer's voice notes into an incident report for an insurer. The facts are right, but it keeps phrases such as \"the pump basically gave up\" and \"Dave reckons it was old\"."
+      ],
+      "stem": [
+        "What edit does the text need for its reader?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "A more dramatic description of the failure, so that the insurer understands how serious the event was for the site.",
+          "why": [
+            "Why A fails: Drama adds an impression the notes don't support and weakens the report."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Removal of all statements about the age of the pump, because the engineer did not measure it himself.",
+          "why": [
+            "Why B fails: It is relevant if it's marked as an assumption. Leaving it out withholds information."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Neutral wording that separates what was observed from what was assumed, and names sources by their role.",
+          "why": [
+            "Why C is correct: An insurer needs facts and assumptions kept apart in formal language. The content stays true to the notes."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "No edit, because the original words are the best evidence and any change would distort the report.",
+          "why": [
+            "Why D fails: The notes can be attached as evidence. The report itself needs a form the insurer can use."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: Adapt the language to the reader without changing the facts."
+      ]
+    },
+    {
+      "id": "4-1-04",
+      "domain": 4,
+      "skill": "4.1",
+      "title": "Research to Slides in One Night",
+      "setup": [
+        "A manager needs a presentation on heat pumps for a residents' meeting. Claude's Research report has 20 pages. She asks for slides from it, and the deck has 34 slides full of technical data. Residents want to know what it costs them and when work starts."
+      ],
+      "stem": [
+        "Which step between report and slides was missing?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Choosing the message: deciding which residents' questions the deck must answer, and what supports the answers.",
+          "why": [
+            "Why A is correct: A deliverable for an audience needs a selection. The report is the source, not the content."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Checking the layout: choosing a template with less space for text, so that the slides become shorter.",
+          "why": [
+            "Why B fails: A smaller template would still be filled with technical data."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Further research: looking for more recent data, so that residents get the latest figures on heat pumps.",
+          "why": [
+            "Why C fails: The figures weren't too old. They answered questions that nobody had."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Splitting the deck: showing 17 slides at each of two meetings, so that it's less for the residents.",
+          "why": [
+            "Why D fails: It spreads the wrong content over two evenings."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: Between research and output comes a decision about the message."
+      ]
+    },
+    {
+      "id": "1-1-04",
+      "domain": 1,
+      "skill": "1.1",
+      "title": "A Policy Summary for Two Readers",
+      "setup": [
+        "An HR partner needs a one-page summary of a 24-page parental leave policy for line managers, who must know what to approve and by when. Her prompt is \"Summarize this policy.\" The result covers the policy's history, legal background and definitions in equal depth, and the approval deadlines sit in the last paragraph."
+      ],
+      "stem": [
+        "Which prompt would most likely produce a page the managers can use?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "\"Summarize each section of this policy in two sentences, in the same order as the original document.\"",
+          "why": [
+            "Why A fails: Equal space per section repeats the original problem: deadlines get no more weight than the history."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "\"You are an expert HR lawyer with 20 years of experience. Summarize this policy in one accurate page.\"",
+          "why": [
+            "Why B fails: A role alone doesn't say who reads the page. A lawyer's view would give the legal background more weight, not less."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "\"Summarize this for line managers in one page: what they must approve, the deadline for each, and whom to ask.\"",
+          "why": [
+            "Why C is correct: It names the reader, the length and the content that matters to that reader, so Claude can decide what to leave out."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "\"Summarize this policy again, but make it much shorter and clearer, and keep only the most important points of it.\"",
+          "why": [
+            "Why D fails: \"Important\" depends on the reader, whom this prompt still doesn't name. Claude has to guess again."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: A summary is only useful for a named reader with a named decision to make."
+      ]
+    },
+    {
+      "guide": 1
+    },
+    {
+      "id": "4-3-03",
+      "domain": 4,
+      "skill": "4.3",
+      "title": "Drive Folder and Weekly Digest",
+      "setup": [
+        "Each Monday, a coordinator downloads 15 meeting notes from a shared drive, uploads them to Claude, and asks for a digest. Last week she forgot four files. The folder is always the same."
+      ],
+      "stem": [
+        "Which design fits the recurring task best?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Ask the 15 authors to send Claude a summary, so that the coordinator doesn't have to upload anything.",
+          "why": [
+            "Why A fails: It creates work for 15 people and more places where something can be missing."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Connect the drive, let Claude read this week's notes in the folder, and list the files used in the digest.",
+          "why": [
+            "Why B is correct: It removes the step in which files get lost, and the list shows at once if one is missing."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Set a reminder for Monday with the number of files, and continue to download and upload them by hand.",
+          "why": [
+            "Why C fails: A reminder helps a little, but the manual step remains."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Upload all of the notes for the year once, so that no single file can be forgotten in any of the coming months.",
+          "why": [
+            "Why D fails: Notes for the coming months don't exist yet."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: Connect a recurring source and make its completeness visible."
+      ]
+    },
+    {
+      "id": "6-3-03",
+      "domain": 6,
+      "skill": "6.3",
+      "title": "The Case Nobody Thought Of",
+      "setup": [
+        "A media company's policy covers texts written with Claude. Editors have started to use it to create charts for articles. Some label the charts as AI-made and some don't. All of them know the policy well, and it says nothing about charts."
+      ],
+      "stem": [
+        "What is the right corrective action?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Let each editor decide, because editors know their articles best and have followed the policy so far.",
+          "why": [
+            "Why A fails: It continues the inconsistent labels that readers already see."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Repeat the training on the existing policy, so that all of the editors treat charts in the same way.",
+          "why": [
+            "Why B fails: The training can't answer a question that the policy doesn't deal with."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Remove all charts made with Claude from past articles, because they were made without a rule.",
+          "why": [
+            "Why C fails: It's out of proportion. A rule and a check of labels come first."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Extend the policy with a rule for charts, tell the editors about it, and agree what to do until then.",
+          "why": [
+            "Why D is correct: People know the rules, but there isn't one for this case. That is a policy gap."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: No rule for the case: policy gap."
+      ]
+    },
+    {
+      "id": "3-1-04",
+      "domain": 3,
+      "skill": "3.1",
+      "title": "One Tool for Each Part",
+      "setup": [
+        "A sustainability manager must compare the company's own energy use, in a spreadsheet with 24 months of data, with new national targets that were published last week."
+      ],
+      "stem": [
+        "Which combination fits the task?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Memory for the targets and a chat for the spreadsheet, because the targets will be needed again.",
+          "why": [
+            "Why A fails: Memory can keep the targets later, but they have to be found first, and a chat isn't exact."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Research for both parts, because it can also find the company's energy use in public sources.",
+          "why": [
+            "Why B fails: The company's monthly data is in the spreadsheet, not on the web."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Web search for the new targets, and code-executed analysis of the spreadsheet for the company's figures.",
+          "why": [
+            "Why C is correct: Each part gets what it needs: current public information, and exact calculation on own data."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Code-executed analysis for both parts, because targets and energy use are both given as numbers.",
+          "why": [
+            "Why D fails: Code can't calculate targets that nobody has looked up."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: Break the task down, and choose a capability for each part."
+      ]
+    },
+    {
+      "id": "4-4-03",
+      "domain": 4,
+      "skill": "4.4",
+      "title": "Why It Can Be Wrong",
+      "setup": [
+        "A museum director asks why Claude's text on a painting named the wrong year, \"although it sounded so sure\". She has no technical knowledge and has to explain it to her staff."
+      ],
+      "stem": [
+        "Which explanation is accurate and easy to understand?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "\"Claude looks facts up in a database, and the year of the painting was entered there incorrectly.\"",
+          "why": [
+            "Why A fails: This is not how an answer without search comes about."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "\"Claude had a fault on that day. This happens from time to time, and it has been working normally since.\"",
+          "why": [
+            "Why B fails: It suggests a rare fault. Confident errors are a known property and can occur again."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "\"Claude writes what fits well, and it can sound sure and still be wrong. So we check facts such as dates.\"",
+          "why": [
+            "Why C is correct: It names the cause in plain words, separates tone from truth, and says what follows from it."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "\"Claude computes probabilities of tokens, and the decoding step selected a continuation that was false.\"",
+          "why": [
+            "Why D fails: It may be right in technical terms, but it doesn't help the staff."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: Explain limits in plain words, with the consequence for the work."
+      ]
+    },
+    {
+      "id": "2-2-02",
+      "domain": 2,
+      "skill": "2.2",
+      "title": "A Citation That Looks Real",
+      "setup": [
+        "Claude, without web search, supplies a policy brief with a study: authors, journal, year and page numbers. The journal exists. A search of its archive finds no such article in that year."
+      ],
+      "stem": [
+        "What should the policy officer do?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Ask Claude to confirm that the study exists, and keep the citation if Claude repeats the same details.",
+          "why": [
+            "Why A fails: Claude can repeat an invented detail with the same confidence. That isn't independent confirmation."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Remove the citation and the claim that rests on it, unless another source that she can open supports the claim.",
+          "why": [
+            "Why B is correct: The article can't be found, so nothing supports the claim. Only a source she has opened can."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Keep the citation but change the year to \"n.d.\", since the archive may have recorded the date wrongly.",
+          "why": [
+            "Why C fails: It covers up a failed check and passes the invented source on to readers."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Keep the claim and cite the journal in general, because the journal exists and covers this subject.",
+          "why": [
+            "Why D fails: A real journal doesn't support a claim that none of its articles is known to make."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: A detailed citation isn't evidence. Open the source or drop the claim."
+      ]
+    },
+    {
+      "id": "5-1-03",
+      "domain": 5,
+      "skill": "5.1",
+      "title": "Onboarding Assistant",
+      "setup": [
+        "An IT department wants a Project that answers new employees' questions. It must use only the current handbook, refer to a contact person if the handbook has no answer, and create an equipment list by a fixed procedure on request."
+      ],
+      "stem": [
+        "Which two configuration choices are right? (Select 2.)"
+      ],
+      "select": 2,
+      "options": [
+        {
+          "letter": "A",
+          "text": "A Skill for the equipment list, which is used when someone asks for it.",
+          "why": [
+            "Why A is correct: A procedure that is needed now and then fits a Skill."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "No instructions, because the handbook already contains all that Claude has to know about its behaviour.",
+          "why": [
+            "Why B fails: The handbook doesn't tell Claude what to do if it has no answer."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "The procedure for the equipment list as the first lines of the instructions, because it has ten steps.",
+          "why": [
+            "Why C fails: It would be read in each chat, although only a few need it."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "The current handbook as knowledge, with instructions to answer only from it and to name the contact person.",
+          "why": [
+            "Why D is correct: Source and behaviour are defined, including the case in which there is no answer."
+          ]
+        },
+        {
+          "letter": "E",
+          "text": "All of the older handbooks as knowledge too, so that Claude can explain what has changed over the years.",
+          "why": [
+            "Why E fails: New employees need what is valid now. Old versions lead to contradictory answers."
+          ]
+        }
+      ],
+      "answers": [
+        "A",
+        "D"
+      ],
+      "why": [
+        "Key principle: Define source, behaviour and procedure separately."
+      ]
+    },
+    {
+      "id": "6-1-04",
+      "domain": 6,
+      "skill": "6.1",
+      "title": "A Chatbot With a Human Name",
+      "setup": [
+        "A furniture shop wants a customer chat on its website that runs on Claude. The marketing team wants to call it \"Emma from the service team\" and to have it say that it is a person when customers ask."
+      ],
+      "stem": [
+        "What is the right assessment of this plan?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "The chat can be used as planned, because customers are interested in good answers, not in who gives them.",
+          "why": [
+            "Why A fails: Customers have to know that they're dealing with an AI. Good answers don't change that."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "The chat can be used as planned if an employee reads all of the conversations on the next morning.",
+          "why": [
+            "Why B fails: A later reading doesn't tell customers during the chat that they are talking to an AI."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "The chat can't be used, because customer service must be provided by people under the Usage Policy.",
+          "why": [
+            "Why C fails: The policy allows chatbots for customers, with disclosure."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "The chat can be used if customers are told that it's an AI; a claim to be human has to be dropped.",
+          "why": [
+            "Why D is correct: The Usage Policy asks consumer-facing chatbots to disclose that they are AI. A name is possible, deception isn't."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: A chatbot for the public has to say that it's an AI."
+      ]
+    },
+    {
+      "id": "1-2-04",
+      "domain": 1,
+      "skill": "1.2",
+      "title": "Handing Over Between Two Chats",
+      "setup": [
+        "A programme officer writes a grant application with Claude over several days. The needs analysis was done and approved in Monday's chat. On Wednesday she opens a new chat and asks for the budget narrative. It describes needs that are not in the approved analysis."
+      ],
+      "stem": [
+        "What should she have done before asking for the budget narrative?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Give the new chat the approved needs analysis, and ask for a budget narrative that refers only to it.",
+          "why": [
+            "Why A is correct: The next stage builds on an approved result, so that result has to be part of its input."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Ask for the budget narrative first and the needs analysis second, so that the two are written together.",
+          "why": [
+            "Why B fails: It reverses the dependency: the budget follows from the needs, and the approved analysis would still be missing."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Ask Claude to list common needs in grant applications, and to choose those that suit the budget.",
+          "why": [
+            "Why C fails: Common needs are not this organisation's approved needs. It invites the same error."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Write a longer budget prompt that explains what makes the narrative of a grant application convincing.",
+          "why": [
+            "Why D fails: General advice on narratives doesn't tell Claude which needs were approved on Monday."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: Pass the approved output of one stage into the next as its input."
+      ]
+    },
+    {
+      "id": "3-2-03",
+      "domain": 3,
+      "skill": "3.2",
+      "title": "Acquisition Memo",
+      "setup": [
+        "A strategy team writes one memo on whether to acquire a competitor. It must weigh conflicting reports, legal risks and three scenarios. It's needed in two days, and the decision involves 60 million."
+      ],
+      "stem": [
+        "Which model choice can best be defended?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "The fastest model, because the team can then produce many versions of the memo within the two days that are left.",
+          "why": [
+            "Why A fails: Many quick versions don't replace careful weighing of conflicting evidence."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "The fastest model at first, and a stronger one only if the board isn't convinced by the memo.",
+          "why": [
+            "Why B fails: It lets the board find the weaknesses that a better choice might have avoided."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "The most capable model at a high effort level, because the task is complex and an error would be costly.",
+          "why": [
+            "Why C is correct: Difficult reasoning and high stakes, with time to spare, justify the stronger and slower choice."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "The mid-tier model at a low effort level, because a memo is a text and texts are a routine task.",
+          "why": [
+            "Why D fails: The difficulty is in the reasoning, not in writing the text."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: Match model and effort to complexity and stakes."
+      ]
+    },
+    {
+      "id": "2-2-03",
+      "domain": 2,
+      "skill": "2.2",
+      "title": "Research With Links",
+      "setup": [
+        "An analyst uses Claude's research feature. The report has 22 citations with working links. She wants to use five of its statements in a proposal to a public authority."
+      ],
+      "stem": [
+        "What should she do before using them?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Open the sources of the five statements, and check that each one says what the report claims.",
+          "why": [
+            "Why A is correct: A working link shows that a page exists. Whether the page supports the statement has to be read there."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Use the statements as they are, because the research feature checks its sources before it cites them.",
+          "why": [
+            "Why B fails: Citations make checking easier. They don't replace it, and she remains responsible for the proposal."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Run the same research again, and use the five statements if they appear in the second report as well.",
+          "why": [
+            "Why C fails: Both runs may misread the same page in the same way."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Check that all of the 22 links open, because a working link shows that the statement is supported.",
+          "why": [
+            "Why D fails: Links can work while the page says something else, or something weaker."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: Citations are there to be followed. Check the claim, not only the link."
+      ]
+    },
+    {
+      "id": "1-3-03",
+      "domain": 1,
+      "skill": "1.3",
+      "title": "Two Causes in One Bad Draft",
+      "setup": [
+        "A school administrator asks Claude for \"a letter to parents about the change\". Claude writes about a new timetable, but the change is a new pickup point. The letter is also in English only, although a third of the parents read Portuguese."
+      ],
+      "stem": [
+        "Which two corrections address the causes? (Select 2.)"
+      ],
+      "select": 2,
+      "options": [
+        {
+          "letter": "A",
+          "text": "Ask Claude to think longer about what parents would want to know before it writes the letter.",
+          "why": [
+            "Why A fails: More thinking can't reveal which change is meant or what languages the parents read."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Ask for a letter about the timetable and a second one about pickup, and send whichever fits better.",
+          "why": [
+            "Why B fails: The timetable isn't changing, so one of the two letters would be about nothing."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Say who the readers are, and that the letter is needed in English and in Portuguese.",
+          "why": [
+            "Why C is correct: The language need was a missing constraint that Claude couldn't infer."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Say what the change is: from Monday, children are picked up at the north gate, not at the main entrance.",
+          "why": [
+            "Why D is correct: \"The change\" was ambiguous, and Claude filled the gap with a guess."
+          ]
+        },
+        {
+          "letter": "E",
+          "text": "Ask for a friendlier letter, because parents respond better to a personal tone than to a formal one.",
+          "why": [
+            "Why E fails: Tone was not among the faults."
+          ]
+        }
+      ],
+      "answers": [
+        "C",
+        "D"
+      ],
+      "why": [
+        "Key principle: One bad draft can have several causes. Fix each one."
+      ]
+    },
+    {
+      "id": "6-3-04",
+      "domain": 6,
+      "skill": "6.3",
+      "title": "A Report on AI Use",
+      "setup": [
+        "A manager gets a report on Claude in her department: number of chats, most active users, average length. She has to state whether the department works in line with the AI policy, which covers data classes, review and disclosure."
+      ],
+      "stem": [
+        "What does she need in addition?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "A sample of the work itself, checked for data classes, evidence of review, and disclosure where needed.",
+          "why": [
+            "Why A is correct: Usage figures show how much Claude is used, not how. Compliance shows in the work."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "A summary by Claude of the policy, so that she can attach it to the report on her department.",
+          "why": [
+            "Why B fails: The content of the policy is known. What is missing is evidence on whether it is followed."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "A comparison with the usage figures of other departments, to see if her own are unusually high.",
+          "why": [
+            "Why C fails: A high or low number of chats says nothing about compliance."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "A statement from the most active users that they know the policy and have kept to all of its rules in their work.",
+          "why": [
+            "Why D fails: Statements are a weak sign. The work can be checked directly."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: Measure compliance in the work, not in usage numbers."
+      ]
+    }
+  ]
+}

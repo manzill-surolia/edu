@@ -115,7 +115,7 @@ NOT_FOUND = r"""<!DOCTYPE html>
 <p>This address doesn't match a page. Pick up from one of these:</p>
 <ul>
   <li><a href="/Climb-to-be-certified/">Climb to be certified: home</a></li>
-  <li><a href="/CCAF/">CCAF</a></li>
+  <li><a href="/CCAF/">CCAF-Architect and CCAF-Associate</a></li>
 </ul>
 </main></body></html>
 """

@@ -1,0 +1,69 @@
+{
+  "about": "The blueprint of the Claude Certified Associate - Foundations exam (CCAO-F), section 5 of its official Exam Guide. `items` is how many of a practice form's 70 questions a domain gets, `weight` the guide's percentage. The guide names the skills and doesn't number them: 1.1 is the first skill it lists under domain 1.",
+  "source": "Claude Certified Associate - Foundations Exam Guide, version 1.1, effective December 7, 2026",
+  "domains": {
+    "1": {
+      "title": "Task Definition and Prompting",
+      "weight": 15,
+      "items": 11,
+      "skills": {
+        "1.1": "Prompt Construction",
+        "1.2": "Task Decomposition and Sequencing",
+        "1.3": "Prompt Diagnosis and Iteration"
+      }
+    },
+    "2": {
+      "title": "Output Evaluation and Quality Control",
+      "weight": 20,
+      "items": 14,
+      "skills": {
+        "2.1": "Output Evaluation and Fitness for Purpose",
+        "2.2": "Hallucination Detection and Verification",
+        "2.3": "Review Depth and Escalation",
+        "2.4": "Output Adaptation and Format Selection"
+      }
+    },
+    "3": {
+      "title": "Capability, Model, and Context Selection",
+      "weight": 15,
+      "items": 10,
+      "skills": {
+        "3.1": "Capability Selection",
+        "3.2": "Model and Effort Selection",
+        "3.3": "Context and Memory Management"
+      }
+    },
+    "4": {
+      "title": "Workflow Design and Integration",
+      "weight": 18,
+      "items": 13,
+      "skills": {
+        "4.1": "End-to-End Deliverable Workflows",
+        "4.2": "Delegation and Workflow Redesign",
+        "4.3": "Repeatable Workflow Design",
+        "4.4": "Capability Communication"
+      }
+    },
+    "5": {
+      "title": "Configuration and Knowledge Management",
+      "weight": 15,
+      "items": 10,
+      "skills": {
+        "5.1": "Project Configuration",
+        "5.2": "Connector and Knowledge Management",
+        "5.3": "Persistent-Instruction Design",
+        "5.4": "Configuration Lifecycle and Degradation"
+      }
+    },
+    "6": {
+      "title": "Responsible Use, Data Protection, and Governance",
+      "weight": 17,
+      "items": 12,
+      "skills": {
+        "6.1": "Use-Case Appropriateness",
+        "6.2": "Data Protection in Practice",
+        "6.3": "Policy, Ethics, and Diligence"
+      }
+    }
+  }
+}

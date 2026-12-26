@@ -1047,7 +1047,7 @@ DOMAINS = {
 }
 
 
-def _synthetic(q: dict) -> tuple[dict, list[dict]]:
+def synthetic(q: dict) -> tuple[dict, list[dict]]:
     """A guide or new question as an MCQ dict plus the blocks its setup and Why
     panel point into."""
     blocks: list[dict] = []
@@ -1196,14 +1196,14 @@ def load_assessments(pages: list[dict], mcqs: dict[str, list[dict]]) -> tuple[li
                 if q is None:
                     warnings.append(f"{path.stem}: no official sample {raw['guide']}")
                     continue
-                item["m"], item["blocks"] = _synthetic(q)
+                item["m"], item["blocks"] = synthetic(q)
                 item.update(kind="guide", domain=q["domain"], task=q["task"], guide=q["n"],
                             label=f'Official sample question {q["n"]} (Exam Guide, section 9)')
                 if q["scenario"] != sid:
                     warnings.append(f"{path.stem}: official sample {q['n']} is scenario {q['scenario']}, filed under {sid}")
                 stats["guide"] += 1
             else:
-                item["m"], item["blocks"] = _synthetic(raw)
+                item["m"], item["blocks"] = synthetic(raw)
                 item.update(kind="new", domain=raw["domain"], task=raw["task"],
                             label="Written for the practice assessments")
                 if raw.get("source"):  # a question about a file of a live project: "live-domain1#/hooks/normalize.py"
@@ -1232,8 +1232,16 @@ def load_assessments(pages: list[dict], mcqs: dict[str, list[dict]]) -> tuple[li
 
 
 def _new_warnings(form: str, raw: dict, m: dict) -> list[str]:
-    """Shape rules for a question written for an assessment (content/mcq-style.md)."""
+    """What is wrong with a question written for an Architect assessment: its shape, and its domain and task."""
     at = f"{form} {raw.get('id', '?')}"
+    out = shape_warnings(at, raw, m)
+    if not 1 <= raw.get("domain", 0) <= 5 or not str(raw.get("task", "")).startswith(f"{raw.get('domain')}."):
+        out.append(f"{at}: domain {raw.get('domain')} / task {raw.get('task')} don't match")
+    return out
+
+
+def shape_warnings(at: str, raw: dict, m: dict) -> list[str]:
+    """Shape rules for a question written for an assessment of either exam (content/mcq-style.md)."""
     out = mcq_warnings(at, [], [m])
     n = len(m["answers"])
     want = 5 if n > 1 else 4
@@ -1249,8 +1257,6 @@ def _new_warnings(form: str, raw: dict, m: dict) -> list[str]:
         out.append(f"{at}: select {raw.get('select')} but {n} answers")
     if not m["title"]:
         out.append(f"{at}: no title")
-    if not 1 <= raw.get("domain", 0) <= 5 or not str(raw.get("task", "")).startswith(f"{raw.get('domain')}."):
-        out.append(f"{at}: domain {raw.get('domain')} / task {raw.get('task')} don't match")
     return out
 
 

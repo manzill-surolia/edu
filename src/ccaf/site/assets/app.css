@@ -1349,6 +1349,7 @@ tbody tr:hover td { background: var(--bg-sunken); }
 @media (max-width: 600px) {
   .topbar { gap: 8px; padding: 0 12px; }
   .spacer { display: none; }
+  .brand-mark { font-size: 14px; line-height: 1.15; width: min-content; }  /* two short lines, breaking at the hyphen */
   .search-wrap { flex: 1; min-width: 0; }
   #navFilter, #navFilter:focus { width: 100%; }
   .rail-right { width: 100%; }

@@ -1,0 +1,146 @@
+{
+  "about": "The 3 sample questions from section 7 of the official Claude Certified Associate - Foundations Exam Guide (v1.1, effective December 7, 2026), word for word, one in each practice assessment and labelled as official there. Each option's reason is the guide's own rationale, split by sentence or clause (with a capital and a full stop added): one that names two options sits under both. The titles are ours.",
+  "source": "Claude Certified Associate - Foundations Exam Guide, section 7",
+  "questions": [
+    {
+      "n": 1,
+      "domain": 2,
+      "skill": "2.2",
+      "title": "A competitive brief for tomorrow",
+      "setup": [
+        "A marketing manager asks Claude to draft a one-page competitive brief for a client meeting tomorrow, uploading two internal research PDFs as source material. The draft reads well and includes three market-share percentages with named analyst-firm citations, a quotation attributed to a competitor’s CEO, and a summary of the client’s own product line. The manager has not yet opened the PDFs."
+      ],
+      "stem": [
+        "Which action should the manager take before the brief goes to the client?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Send the brief as drafted; the named analyst citations and the uploaded source material make the figures trustworthy enough for a first meeting, and the client can request corrections.",
+          "why": [
+            "Sending the draft unchecked (A) relies on the presence of citations rather than their accuracy."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Check each cited percentage and the CEO quotation against the uploaded PDFs or an authoritative source, and remove or flag anything that cannot be confirmed.",
+          "why": [
+            "Precise figures with named citations and an attributed quotation are exactly the pattern in which fabricated or confidently invented detail appears, and the brief is an external deliverable for which the manager remains accountable.",
+            "Independent verification against the uploaded sources or an authoritative external source separates verified claims from unverified ones."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Ask Claude to confirm that all figures and quotations in the brief are accurate and to add a note stating that the content has been verified.",
+          "why": [
+            "Asking Claude to confirm its own output (C) is not independent confirmation."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Delete every number and quotation from the brief so that nothing in it can be wrong, and present the qualitative summary alone.",
+          "why": [
+            "Stripping every specific (D) discards value without distinguishing what is supported from what is not."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": []
+    },
+    {
+      "n": 2,
+      "domain": 5,
+      "skill": "5.4",
+      "title": "Drafts that cite a retired price list",
+      "setup": [
+        "A team’s Client Proposals Project has produced consistent, well-formatted drafts for six months. Over the past three weeks, drafts have begun citing a pricing schedule the company retired last quarter and occasionally use terminology from a different client’s engagement. The Project instructions have not been edited, and the proposal-formatting Skill attached to the Project is unchanged."
+      ],
+      "stem": [
+        "Which action should the team take first?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Rewrite the Project instructions with stricter formatting and terminology rules, since instruction drift is the usual cause of inconsistent drafts.",
+          "why": [
+            "The instructions (A) and the Skill (B) are unchanged, so they cannot explain a change in output."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Remove the formatting Skill and rely on per-request prompting until a new version of the Skill is published.",
+          "why": [
+            "The instructions (A) and the Skill (B) are unchanged, so they cannot explain a change in output."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Replace the retired pricing document in the Project’s knowledge and delete the memories that reference the other client.",
+          "why": [
+            "The two symptoms point to two configuration layers. Citing a retired pricing schedule is the signature of a stale knowledge source; terminology from another client’s engagement is the signature of memory accumulated across workstreams.",
+            "Replacing the document and clearing the cross-client memories addresses both."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Switch to a more capable model, raise the effort level, and regenerate the recent drafts to see whether quality recovers.",
+          "why": [
+            "A different model or effort level (D) affects reasoning quality, not whether the Project is grounded in current, correctly scoped knowledge."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": []
+    },
+    {
+      "n": 3,
+      "domain": 6,
+      "skill": "6.2",
+      "title": "Attrition patterns in an HR export",
+      "setup": [
+        "An HR business partner wants to use Claude’s code-executed analysis to identify attrition patterns in a spreadsheet export that contains employee names, home addresses, salaries, performance ratings, and free-text exit-interview comments. Organizational policy classifies employee personal data as confidential and permits AI analysis only on de-identified data."
+      ],
+      "stem": [
+        "Which approach is consistent with policy?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Upload the file as-is in an incognito chat, since incognito chats are excluded from conversation history and memory and leave no record after the session.",
+          "why": [
+            "Incognito chats (A) control retention and memory but do not change what is disclosed."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "De-identify the export before uploading — remove names and addresses, replace identifiers with codes, and screen the exit-interview comments — and set memory controls to match the sensitivity of the work.",
+          "why": [
+            "Policy requires de-identification before AI analysis, so the data must be transformed before it is shared, and free-text comments are a non-obvious source of identifying detail that must be reviewed."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Upload the full file to a Project restricted to the HR team so that only authorized colleagues can see the data and the results.",
+          "why": [
+            "Restricting a Project to the HR team (C) controls who sees results but still uploads identifiable data."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Ask Claude to anonymize the data itself after upload, then delete the original file from the conversation.",
+          "why": [
+            "Asking Claude to anonymize after upload (D) shares the confidential data before any protection is applied."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": []
+    }
+  ]
+}
