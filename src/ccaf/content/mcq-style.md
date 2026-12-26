@@ -1,6 +1,6 @@
 # How the MCQs are written
 
-The rules for every multiple-choice question in the workbooks. They are modelled on the 12 sample questions in section 9 of the official *Claude Certified Architect – Foundations Exam Guide* (v1.1, November 2026). "Sample Qn" below means question n there. No script reads this file; `build_site.py` checks the measurable parts (see "What the build checks").
+The rules for every multiple-choice question in the workbooks. They are modelled on the 12 sample questions in section 9 of the official *Claude Certified Architect – Foundations Exam Guide* (v1.1, November 2026). "Sample Qn" below means question n there. The Associate exam's questions (`associate/`, see "The Associate exam") follow the same rules. No script reads this file; `build_site.py` checks the measurable parts (see "What the build checks").
 
 ## Why
 
@@ -101,3 +101,12 @@ It also prints an `mcq warning:` line for:
 Targets: each letter 20–30%, correct option longest in 40% of questions or fewer (chance is 25%), median ratio 1.15 or less, no giveaway words. Whether a wrong option is plausible can't be measured, so review it by eye.
 
 Multiple-response cards are counted apart, on the `mcq balance, multiple response:` line. It gives how many cards ask for each count, how often each letter is correct, how many cards have every correct option longer than every wrong one (target 0; chance for 2 of 5 is 10%), and the median ratio of average correct to average wrong (target 1.15 or less). Their `mcq warning:` lines cover a question that doesn't say how many to select, a count that differs from the answer, fewer than N + 2 options, and a correct option with no reason of its own.
+
+## The Associate exam
+
+`associate/assessment-<N>.json` are for *Claude Certified Associate - Foundations* (CCAO-F), a different exam. The rules above hold, with these differences:
+
+- **Who is asked:** a business user of claude.ai (HR, marketing, operations, teaching, public offices), never a developer. No code, API or MCP building, and no recall of prices, context sizes or rate limits, which its guide rules out.
+- **What is asked:** one of the guide's 21 skills (`blueprint.json`), as a decision in a concrete situation. Each question has its own situation; there are no shared scenarios.
+- **Product facts** (Projects, memory, incognito, Skills, connectors, artifacts) must match the current Anthropic help center.
+- **Typical wrong options:** asking Claude to confirm its own output, a stronger model for a problem of context or data, more rules where a source is out of date, removing the review instead of targeting it, an incognito chat as if it were permission to share data.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>__LABEL__: __TITLE__ · Live example · CCAF</title>
+<title>__LABEL__: __TITLE__ · Live example · CCAF-Architect</title>
 <meta name="description" content="__INTRO__">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316191d'/%3E%3Cpath d='M12 10 6 16l6 6M20 10l6 6-6 6' fill='none' stroke='%23818cf8' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -301,6 +301,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 @media (max-width: 900px) {
   :root { --top: 48px; }
   .brand span, .hide-s { display: none; }
+  .brand b { font-size: 14px; }
   .tabs { display: flex; height: 42px; border-bottom: 1px solid var(--line); background: var(--surface); }
   .tabs button { flex: 1; text-align: center; font-size: .9rem; color: var(--soft); border-bottom: 2px solid transparent; }
   .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--clay); font-weight: 600; }
@@ -320,13 +321,13 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="/CCAF/" title="CCAF library">
-    <b>CCAF</b><span>Live example</span>
+  <a class="brand" href="/CCAF/" title="CCAF-Architect library">
+    <b>CCAF-Architect</b><span>Live example</span>
   </a>
   __BACK__
   <div class="sp"></div>
   <nav aria-label="Site">
-    <a class="hide-s" href="__LIBRARY__" id="lib-link">CCAF library</a>
+    <a class="hide-s" href="__LIBRARY__" id="lib-link">CCAF-Architect library</a>
     <a class="dl" href="__ZIP__" download>Download<span class="hide-s"> code</span></a>
   </nav>
   <button class="theme-btn" type="button" data-act="theme" aria-label="Toggle theme" title="Light or dark"><span class="sun">☀</span><span class="moon">◑</span></button>
@@ -1091,7 +1092,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   }
 
   /* ---------- Start: the file in the address, else no file ---------- */
-  // "← CCAF library" is the way back; a domain's and a scenario's pages link nowhere else (a scenario is one project).
+  // "← CCAF-Architect Library" is the way back; a domain's and a scenario's pages link nowhere else (a scenario is one project).
   if (DATA.kind === "domains" || DATA.kind === "scenarios") $("#lib-link").hidden = true;
   var fromHash = function () { return /^#\//.test(location.hash) ? decodeURIComponent(location.hash.slice(2)) : ""; };
   var start = function (how) { var at = fromHash(); show(at || frontPage(), { from: at ? how : "start" }); };

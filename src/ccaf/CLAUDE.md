@@ -2,9 +2,9 @@
 
 Two workbooks of Claude Certified Architect — Foundations study material (`CCAF Cases.xlsx`, `CCAF Tasks.xlsx`) are the
 only source of the study text; hand-written layers live in `content/`. `build_site.py` writes the library's own pages
-into `site/`: the home page, the six practice assessments and the Final Cheat Sheet. The scenarios and task statements
-have no page here: the menu opens their code pages, which `../ccaf-live/build_live.py` writes. The root `build.py`
-runs both and copies them into `_site/CCAF/`; CI is the root `.github/workflows/pages.yml`.
+into `site/`: the home page, the six practice assessments, the three for the Associate exam and the Final Cheat Sheet.
+The scenarios and task statements have no page here: the menu opens their code pages, which
+`../ccaf-live/build_live.py` writes. The root `build.py` runs both and copies them into `_site/CCAF/`; CI is the root `.github/workflows/pages.yml`.
 
 ## Commands (from the repo root)
 
@@ -17,7 +17,7 @@ runs both and copies them into `_site/CCAF/`; CI is the root `.github/workflows/
 
 ## What the build prints, and the targets
 
-- `pages: 36 + 6 practice assessments`; `final cheat sheet: 172 exact names · 15 exam traps · 150 anti-patterns`.
+- `pages: 36 + 6 practice assessments + 3 for the Associate exam`; `final cheat sheet: 172 exact names · 15 exam traps · 150 anti-patterns`.
 - `explanations: N/428 code blocks annotated`: 0 missing, 0 stale, 0 uncovered lines after any workbook or parser
   change. `explainers: 37 specs` (`content/workflows.json`, drawn only in the PDFs).
 - `mcq cards: 148 (standard 141, inside code 4, verdict 3; 6 multiple response)` and no `mcq warning:`. `mcq balance:`
@@ -28,6 +28,8 @@ runs both and copies them into `_site/CCAF/`; CI is the root `.github/workflows/
   D4 12 · D5 9, 4 multiple response, 14 of each letter, longest ≤ 22/56, median ≤ 1.15, giveaways 0, no neighbours
   on the same task or scenario, no `assessment warning:`. Adding or removing an MCQ in a workbook shifts the card
   numbers in that page's assessment `ref`s; the `check` warning catches it.
+- `associate assessments: 3 forms, 210 items (3 guide, 207 new)` and a line per form: 70 items, 21 skills, D1 11 · D2 14 ·
+  D3 10 · D4 13 · D5 10 · D6 12, 6–7 multiple response, 15 or 16 of each letter, longest ≤ 40%, no `associate warning:`.
 - `concepts: 30 tasks, 248/248 guide items covered`, no `concept warning:`. `course: 136 lectures` unless the .docx changes.
 
 ## Parser (`ccaf_parse.py`, shared by the site and the PDFs)
@@ -61,6 +63,9 @@ A change to these heuristics changes the site and the PDFs at once, and can move
   options: [{letter, text, why}], answers, why}`, or a `{"todo": true}` slot (the form is then not built). Every item
   has `scenario` (1–6): tag what the question is about. Form 6 is about the code pages and names its file in `source`.
   No question appears twice across the six.
+- `associate/` (`associate.py`): the Associate exam (CCAO-F): `blueprint.json` (its guide's domains, weights and 21 skills,
+  and a form's questions per domain), `guide-samples.json` (the guide's 3 samples, word for word) and
+  `assessment-1..3.json`, whose questions have a `skill` ("2.3") in place of a task and a scenario.
 - `concepts.json`: the Final Cheat Sheet's data (`final_sheet.py`): `{about, guide: {"1.1": [k, s]}, domains: {"1":
   {summary, lastHour}}, tasks: {slug: {concepts: [{ref, text, to}], antipatterns: [{mistake, why, fix, to}], exact:
   [{name, note}]}}}`. One concept per guide Knowledge/Skills item, in our own words (no 8-word run may match the
@@ -91,9 +96,12 @@ A change to these heuristics changes the site and the PDFs at once, and can move
   Card panels: Scenario, Question, Your answer, Why; ids `mcq-k-<key>`.
 - **Practice assessments** (`assessment_pages`, `assessment_html`): title `ASSESS_TITLE`, so `/CCAF/full-syllabus/
   assessment<N>`. Nothing between the title and Question 1 but the score bar; each card has a scenario tag and a source
-  line; a results section per domain and scenario with `EXAM_PAGE`. Keep it that way.
-- **Menu:** Scenarios, Domain 1–5 (task statements), Exercises (`live_nav`), Practice Assessments, Final Cheat Sheet.
-  Code pages' "← CCAF library" returns to `/CCAF/#nav-<entry>`. `live_page()` / `href_of()` accept `live-example`,
+  line; a results section per domain and scenario with `EXAM_PAGE`. Keep it that way. The Associate's (`associate_pages`,
+  `associate_html`, slug = address `associate/assessment<N>`) share `assessment_shell`, with no scenario tag and results
+  by domain only. `BRAND` / `associate.BRAND` is the name in the top bar and the page title.
+- **Menu:** Scenarios, Domain 1–5 (task statements), Exercises (`live_nav`), Practice Assessments · CCAF-Architect,
+  Practice Assessments · CCAF-Associate, Final Cheat Sheet.
+  Code pages' "← CCAF-Architect Library" returns to `/CCAF/#nav-<entry>`. `live_page()` / `href_of()` accept `live-example`,
   `exercise` and `live-domain` links (`live-domain1#/hooks/normalize.py`).
 
 ## Assets (`site/assets/app.css`, `app.js`, hand-written; `?v=` is their content hash)

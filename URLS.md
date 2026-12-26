@@ -54,7 +54,7 @@ Rules of thumb:
 | Workflow N | `<page-name>/workflow<N>` | `/AZ-700/build-a-hub-spoke-network/workflow1` |
 | Cheat sheet for domain N | `<domain name>/cheat-sheet<N>`, where the name is the title without "Domain N: " | `/AZ-700/core-networking-infrastructure/cheat-sheet1` |
 | Cheat sheet for foundations | `foundations/cheat-sheetf0` | `/AZ-305/foundations/cheat-sheetf0` |
-| Practice assessment N | `<page-name>/assessment<N>`; the name is the assessment's title (the topics or case studies it covers), without "Practice exam · case studies" (AZ-305 → `s1-and-s2/assessment1`; CCAF's six all cover everything → `full-syllabus/assessment1`) | `/AZ-700/hub-spoke-hybrid-private-paas-virtual-wan-troubleshooting/assessment4` |
+| Practice assessment N | `<page-name>/assessment<N>`; the name is the assessment's title (the topics or case studies it covers), without "Practice exam · case studies" (AZ-305 → `s1-and-s2/assessment1`; CCAF's six Architect ones all cover everything → `full-syllabus/assessment1`; its three for the Associate exam → `associate/assessment1`) | `/AZ-700/hub-spoke-hybrid-private-paas-virtual-wan-troubleshooting/assessment4` |
 | CCAF scenario N: its live example | `<scenario's page-name>/live-example<N>` | `/CCAF/structured-data-extraction/live-example6` |
 | CCAF task X.Y: its code page | `<domain>/<page-name>/task<X><letter>`, written by `src/ccaf-live/build_live.py` (the domain's project showing only that task) | `/CCAF/agentic-architecture-and-orchestration/agentic-loop-implementation/task1a` |
 | Domain N in code (CCAF) | `<domain name>/live-domain<N>`, in the domain's folder | `/CCAF/agentic-architecture-and-orchestration/live-domain1` |
