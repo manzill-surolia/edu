@@ -1,39 +1,33 @@
-# AI Education
+# CCAF study library
 
-Website for **AI Education**, served at [edu.manzill.com](https://edu.manzill.com).
-
-- **Institute:** AI Manzill [AI Education Institute]
-- **Address:** 20, Navdurga Colony, Malviya Nagar, Jaipur, Rajasthan, India
-- **Phone:** 0141 6655323
+Study site for **Claude Certified Architect — Foundations**, served at
+[manzill-surolia.github.io/CCAF](https://manzill-surolia.github.io/CCAF/). The homepage and the other exams have their
+own repos: [Climb-to-be-certified](https://github.com/manzill-surolia/Climb-to-be-certified),
+[AZ-305](https://github.com/manzill-surolia/AZ-305), [AZ-700](https://github.com/manzill-surolia/AZ-700).
 
 ## What's on the site
 
 | URL | What it is | Source |
 | --- | --- | --- |
-| `/` | The homepage: three panes, no header bar: left empty, the middle the three libraries as a rising staircase (CCAF · AZ-305 · AZ-700), the right empty; no animation | `index.html` |
-| `/CCAF/` | Claude Certified Architect — Foundations: exam-task library merged with the course guide | `src/ccaf/` (+ `src/ccaf/course/`) |
-| `/AZ-305/` | AZ-305 Azure architect design study library | `src/az-305/` |
-| `/AZ-700/` | AZ-700 Azure networking study guide | `src/az-700/` |
+| `/CCAF/` | The library: exam tasks merged with the course guide | `src/ccaf/` (+ `src/ccaf/course/`) |
 | `/CCAF/<scenario title>/live-example1` … `6` | Runnable code for the exam's 6 scenarios: read it, run it in the browser, download it | `src/ccaf-live/scenarios/` |
 | `/CCAF/<domain name>/live-domain1` … `5` | Each exam domain as one runnable project, one program per task statement (and a page per task) | `src/ccaf-live/domains/` |
 | `/CCAF/<exercise title>/exercise1` … `4` | Runnable code for the exam's 4 hands-on exercises | `src/ccaf-live/exercises/` |
 
-Page URLs follow one pattern, written up in [URLS.md](URLS.md) (follow it for any new exam):
-`/<EXAM>/<page-name>/<label><number>` (domain items and foundations: `/<EXAM>/<family>/<page-name>/<label><number>`),
+Page URLs follow one pattern, shared by every exam and written up in [URLS.md](URLS.md):
+`/<EXAM>/<page-name>/<label><number>` (domain items: `/<EXAM>/<family>/<page-name>/<label><number>`),
 all lowercase after the exam code, with no `.html`.
 
 | Page | Example |
 | --- | --- |
-| Domain item | `/AZ-700/application-delivery-services/azure-front-door/skill3c`, `/AZ-305/business-continuity/backup-and-disaster-recovery/domain3a`, `/CCAF/agentic-architecture-and-orchestration/agentic-loop-implementation/task1a` |
-| Foundations (AZ-305) | `/AZ-305/foundations/microsoft-cloud-adoption-framework/foundation5` |
-| Case study | `/AZ-700/adventure-works-global-branches-with-virtual-wan/case-study5`; a CCAF scenario opens its code page, `/CCAF/customer-support-resolution-agent/live-example1` |
-| Workflow, cheat sheet, assessment | `/AZ-700/build-a-hub-spoke-network/workflow1`, `/AZ-700/core-networking-infrastructure/cheat-sheet1`, `/CCAF/full-syllabus/assessment1` |
-| Mindmap (AZ libraries), Final Cheat Sheet (CCAF) | `/AZ-700/mindmap`, `/CCAF/final-cheat-sheet` |
+| Task statement | `/CCAF/agentic-architecture-and-orchestration/agentic-loop-implementation/task1a` |
+| Scenario: opens its code page | `/CCAF/customer-support-resolution-agent/live-example1` |
+| Practice assessment | `/CCAF/full-syllabus/assessment1` |
+| Final Cheat Sheet | `/CCAF/final-cheat-sheet` |
 
-The rules are code in `src/sitekit.py`. A CCAF page has only its current address. The AZ libraries keep their earlier
-addresses (`/AZ-700/skill/1a`, `/AZ-700/azure-front-door/d3/3c`, `/AZ-305/foundation/5`, …) as redirect pages.
+The rules are code in `src/sitekit.py`, the same file in every exam repo. A page has only its current address.
 
-### CCAF: tasks + course in one library
+### Tasks + course in one library
 
 - Scenarios and task statements have no text page of their own: each task's `…/task<X><letter>` is its own code page
   (its domain's project showing only that task, written by `src/ccaf-live/build_live.py`), and a scenario's menu entry
@@ -55,12 +49,12 @@ Python 3.12+. CCAF reads its workbooks with `openpyxl`; the live examples valida
 pip install openpyxl==3.1.5 jsonschema==4.26.0
 python build.py            # build everything into _site/ and check every link
 python build.py --strict   # also fail on any builder warning (CI runs this)
-python serve.py            # preview at http://localhost:8000/ (serves extensionless addresses like Pages does)
+python serve.py            # preview at http://localhost:8000/CCAF/ (serves extensionless addresses like Pages does)
 ```
 
-`build.py` runs each library's `build_site.py`, copies the results into `_site/`, then checks
+`build.py` runs `src/ccaf/build_site.py` and `src/ccaf-live/build_live.py`, copies the results into `_site/CCAF/`, then checks
 that every internal link and `#anchor` resolves, no link uses `pages/`, `.html` or an old flat address, and no
-page has an AI key baked in. Each library's own notes are in its `CLAUDE.md`.
+page has an AI key baked in. The library's own notes are in `src/ccaf/CLAUDE.md`.
 
 ## Live examples and exercises
 
@@ -91,10 +85,8 @@ For all three kinds:
 
 ## Publishing
 
-`.github/workflows/pages.yml` builds and deploys `_site/` on every push to `main`.
+`.github/workflows/pages.yml` builds the site and deploys `_site/CCAF/` on every push to `main`.
 
-- In this repository: **Settings → Pages → Build and deployment → Source = GitHub Actions**.
-- Custom domain: `edu.manzill.com` (Settings → Pages → Custom domain), with a DNS **CNAME**
-  record `edu` → `manzill-surolia.github.io`, and **Enforce HTTPS** ticked.
-- `src/` is never published; only the built `_site/` is. The CCAF exam guide PDF is not in
-  this repository.
+- In this repository: **Settings → Pages → Build and deployment → Source = GitHub Actions**, no custom domain.
+- GitHub Pages serves the repo at `/<repo name>/`, so the repo must stay named `CCAF`: every link starts with `/CCAF/`.
+- `src/` is never published; only the built `_site/CCAF/` is. The CCAF exam guide PDF is not in this repository.

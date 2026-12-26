@@ -452,7 +452,7 @@ SHELL = """<!DOCTYPE html>
     <span class="brand-mark">CCAF</span>
     <span class="brand-sub">Task &amp; Course Library</span>
   </a>
-  <a class="home-link" href="/" title="Back to the AI Education home page">\u2190 <span class="home-long">AI Education</span><span class="home-short">Home</span></a>
+  <a class="home-link" href="/Climb-to-be-certified/" title="Back to the AI Education home page">\u2190 <span class="home-long">AI Education</span><span class="home-short">Home</span></a>
   <div class="spacer"></div>
   <label class="search-wrap">
     <input id="navFilter" type="search" placeholder="Filter {count} pages\u2026" autocomplete="off">

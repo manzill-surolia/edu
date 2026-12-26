@@ -1,5 +1,5 @@
-# Builds edu.manzill.com (homepage + CCAF, AZ-305, AZ-700 libraries) and deploys
-# _site/ to GitHub Pages. Pages source must be set to "GitHub Actions".
+# Builds the CCAF library and its code pages and deploys _site/CCAF/ to GitHub Pages,
+# at manzill-surolia.github.io/CCAF/. Pages source must be set to "GitHub Actions".
 name: Deploy site to GitHub Pages
 
 on:
@@ -32,13 +32,13 @@ jobs:
 
       - run: pip install openpyxl==3.1.5 jsonschema==4.26.0
 
-      # Builds every library, assembles _site/, and fails on any builder
+      # Builds the library and the code pages, assembles _site/, and fails on any builder
       # warning, broken link or anchor, old-style URL, or baked-in API key.
       - run: python build.py --strict
 
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: _site
+          path: _site/CCAF
 
   deploy:
     needs: build

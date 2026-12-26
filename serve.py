@@ -1,11 +1,12 @@
 """Preview _site/ locally the way GitHub Pages serves it.
 
-    python build.py && python serve.py      then open http://localhost:8000/
+    python build.py && python serve.py      then open the address it prints
 
-Like Pages, /AZ-700/mindmap serves AZ-700/mindmap.html and /CCAF/ serves
-CCAF/index.html, so the extensionless links work locally too. An address Pages
-can't find (/AZ-700/mindmap/ with a trailing slash, a folder with no index.html,
-a missing page) gets a 404 with _site/404.html, as on Pages.
+_site/ stands for manzill-surolia.github.io and holds one folder, this repo's site
+(_site/<EXAM>/). Like Pages, /<EXAM>/some/page serves some/page.html, so the
+extensionless links work locally too. An address Pages can't find (a trailing slash,
+a folder with no index.html, a missing page) gets a 404 with the site's own
+404.html, as on Pages. The homepage is another repo, so its link is a 404 here.
 """
 from __future__ import annotations
 
@@ -34,7 +35,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return super().send_head()
 
     def not_found(self):
-        page = SITE / "404.html"
+        page = SITE / self.path.split("/")[1] / "404.html"
         body = page.read_bytes() if page.is_file() else b"Not found"
         self.send_response(404)
         self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -46,5 +47,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
     handler = functools.partial(Handler, directory=str(SITE))
-    print(f"serving {SITE} at http://localhost:{port}/")
+    for site in sorted(SITE.glob("*/")):
+        print(f"serving {site} at http://localhost:{port}/{site.name}/")
     http.server.ThreadingHTTPServer(("", port), handler).serve_forever()

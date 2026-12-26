@@ -1,6 +1,7 @@
-"""Shared URL rules for every library built into edu.manzill.com.
+"""Shared URL rules for every exam library: CCAF, AZ-305 and AZ-700.
 
-The rules are written up for people in URLS.md at the repo root; keep the two
+Each exam has its own repo, and all three hold this same file: change it in all of them.
+The rules are written up for people in URLS.md in the CCAF repo; keep the two
 in step. Each builder keeps its own internal slugs (task-3-2, found-5,
 scenario-1, ...) because the content files refer to pages by them; only the
 published addresses follow the pattern
