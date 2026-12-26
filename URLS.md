@@ -129,4 +129,5 @@ case.
    - Put `"href": site.path(slug)` in `data/index.json`.
 5. Run `python build.py --strict`, then `python serve.py` and open `http://localhost:8000/<EXAM>/`. The build checks every link and `#anchor`, and fails if a link still uses `.html`, `pages/`, or an old address.
 6. In the new repo, set **Settings → Pages → Source** to **GitHub Actions**, then push to `main`.
-7. Add the exam as a step in `index.html` of the `Climb-to-be-certified` repo.
+7. In `index.html` of the `Climb-to-be-certified` repo, turn on the exam's "Coming soon" step, or add a step (its
+   `CLAUDE.md` says how).

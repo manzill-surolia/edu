@@ -157,7 +157,7 @@ a { color: inherit; text-decoration: none; }
   color: transparent;
 }
 .brand-sub { font-size: 12.5px; color: var(--text-faint); }
-/* Link back to the AI Education home page (its own repo, Climb-to-be-certified). */
+/* Link back to the Climb to be certified home page (its own repo). */
 .home-link {
   margin-left: 14px; padding: 3px 10px; border: 1px solid var(--border); border-radius: 999px;
   font-size: 12.5px; color: var(--text-faint); white-space: nowrap;

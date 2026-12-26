@@ -81,7 +81,7 @@ def assemble() -> None:
 NOT_FOUND = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Page not found · AI Education</title><meta name="robots" content="noindex">
+<title>Page not found · Climb to be certified</title><meta name="robots" content="noindex">
 <script>
 // GitHub Pages serves this page for any address it can't find. Send the reader on when a mistyped
 // form (a trailing slash, .html, other letter case) names a page, keeping the #anchor.
@@ -114,7 +114,7 @@ NOT_FOUND = r"""<!DOCTYPE html>
 <h1>Page not found</h1>
 <p>This address doesn't match a page. Pick up from one of these:</p>
 <ul>
-  <li><a href="/Climb-to-be-certified/">AI Education home</a></li>
+  <li><a href="/Climb-to-be-certified/">Climb to be certified: home</a></li>
   <li><a href="/CCAF/">CCAF</a></li>
 </ul>
 </main></body></html>
