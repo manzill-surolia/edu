@@ -1,7 +1,9 @@
-# URL pattern for edu.manzill.com
+# URL pattern for the exam libraries
 
 Every exam library follows this pattern. Use it for any new exam, so all addresses read the same way.
-The rules are code in `src/sitekit.py`; change this file and that one together.
+Each library is its own repo, named after its exam code, and GitHub Pages serves it at
+`manzill-surolia.github.io/<repo name>/`: that is the `/<EXAM>/` below. The rules are code in `src/sitekit.py`, the same
+file in every exam repo; change this file and all the copies together.
 
 ## The pattern
 
@@ -17,7 +19,7 @@ Parent family / title / sequence number. Each part is used when it has a name:
 
 | Part | Rule | Example |
 | --- | --- | --- |
-| `<EXAM>` | The exam code, in capitals, as on the homepage nav | `AZ-305`, `AZ-700`, `CCAF` |
+| `<EXAM>` | The exam code, in capitals, as on the homepage nav; also the repo's name | `AZ-305`, `AZ-700`, `CCAF` |
 | `<family>` | Domain items: the domain's name; foundations pages: `foundations`. The name is written the same way as a page name, without "Domain N" | "Domain 1 · Identity, governance & monitoring" → `identity-governance-and-monitoring` |
 | `<page-name>` | The page's own title, all lowercase: `&` becomes "and", and any run of other characters (spaces, commas, dots, slashes, colons) becomes one hyphen | "Azure Front Door" → `azure-front-door` |
 | `<label>` | What the exam calls this kind of page, lowercase | `skill`, `task`, `domain`, `case-study`, `scenario`, `workflow`, `live-example`, `live-domain`, `exercise` |
@@ -106,21 +108,25 @@ missing page, and on any link in an old form (`.html`, `pages/`, a flat `task-3b
 The AZ libraries keep theirs. `Site(..., legacy_task_dir=...)` turns this on: each page's earlier addresses are worked
 out by `sitekit.aliases` (flat `task-3c`; section folders `skill/3c`, `case-study/1`; `<page-name>/d3/3c`;
 `practice-exam/assessment4`; pages without their family folder), and `write_redirects()` writes a redirect page at
-each, keeping the `#anchor`. `/404.html` (written by `build.py`) also sends their old forms and out-of-date page names
+each, keeping the `#anchor`. `/<EXAM>/404.html` (written by `build.py`) also sends their old forms and out-of-date page names
 (`/AZ-700/<old-name>/skill3c`) to the page.
 
 In every library a folder on its own leads somewhere useful (`write_redirects()`): a folder holding one page opens it, a
-folder shared by several pages opens the library home. `/404.html` also fixes a trailing slash, `.html` or other letter
+folder shared by several pages opens the library home. `/<EXAM>/404.html` also fixes a trailing slash, `.html` or other letter
 case.
 
 ## Adding a new exam
 
-1. Put its builder in `src/<exam>/` (a `build_site.py` writing into `src/<exam>/site/`, with hand-written `site/assets/`).
-2. Name pages with the internal slugs above, and title each page as it should read in the URL.
-3. In the builder, create `Site(SITE, {slug: title}, item=..., case=...)` from `sitekit`.
+1. Create a public repo named with the exam code in capitals (`AZ-104`). Copy `build.py`, `serve.py`, `.gitignore`,
+   `src/sitekit.py` and `.github/workflows/pages.yml` from the `AZ-305` repo, and set the exam code at the top of
+   `build.py` and in the workflow's `path`.
+2. Put its builder in `src/<exam>/` (a `build_site.py` writing into `src/<exam>/site/`, with hand-written `site/assets/`).
+3. Name pages with the internal slugs above, and title each page as it should read in the URL.
+4. In the builder, create `Site(SITE, {slug: title}, item=..., case=...)` from `sitekit`.
    - `item` and `case` come from the table above.
    - Domain names come from the cheat sheet titles ("Domain 3: Application delivery services"); with no cheat sheets, pass `domains={3: "Application delivery services", ...}`.
    - Write every page through `site.write(site.file(slug), site.rewrite(html, slug))`, the index through `site.rewrite(html)`, and call `site.write_redirects()`.
    - Put `"href": site.path(slug)` in `data/index.json`.
-4. Add the exam to `LIBRARIES` in `build.py` and to the homepage nav in `index.html`.
 5. Run `python build.py --strict`, then `python serve.py` and open `http://localhost:8000/<EXAM>/`. The build checks every link and `#anchor`, and fails if a link still uses `.html`, `pages/`, or an old address.
+6. In the new repo, set **Settings → Pages → Source** to **GitHub Actions**, then push to `main`.
+7. Add the exam as a step in `index.html` of the `Climb-to-be-certified` repo.

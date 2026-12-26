@@ -1,18 +1,18 @@
 # CLAUDE.md
 
-edu.manzill.com: the institute homepage (`index.html`) plus one study library per exam (`src/ccaf`, `src/az-305`,
-`src/az-700`) and the CCAF code pages (`src/ccaf-live`), built into `_site/` by `python build.py --strict` and deployed
-by `.github/workflows/pages.yml`. See README.md.
+manzill-surolia.github.io/CCAF/: the CCAF study library (`src/ccaf`) and its code pages (`src/ccaf-live`), built into
+`_site/CCAF/` by `python build.py --strict` and deployed by `.github/workflows/pages.yml`. See README.md. The homepage
+(`Climb-to-be-certified`) and the other exams (`AZ-305`, `AZ-700`) are repos of their own.
 
-- **URLs:** every page address follows `URLS.md` (`/<EXAM>/<page-name>/<label><number>`, domain items and foundations
-  under their family, e.g. `/AZ-700/application-delivery-services/azure-front-door/skill3c`). The rules are code in
-  `src/sitekit.py`; change both together. A CCAF page has only its current address: when one changes, update the links.
+- **URLs:** every page address follows `URLS.md` (`/<EXAM>/<page-name>/<label><number>`, domain items under their
+  family, e.g. `/CCAF/agentic-architecture-and-orchestration/agentic-loop-implementation/task1a`). The rules are code in
+  `src/sitekit.py`; change both together, and copy `sitekit.py` to the `AZ-305` and `AZ-700` repos. A CCAF page has only its current address: when one changes, update the links.
 - **Code pages** (`src/ccaf-live`: `scenarios/`, `domains/`, `exercises/`): read its `AUTHORING.md` before changing a
   page; `python build_live.py --only scenarios/1` (or `domains/1`) checks one. `domains/` quotes the CCAF task
   workbook, and the build checks each quote against the sheet.
 - **New exam:** follow "Adding a new exam" in `URLS.md`.
 - **Checks:** `python build.py --strict` must pass (links, anchors, no links in old address forms, no baked-in AI key).
-  Preview with `python serve.py`.
+  Preview with `python serve.py` (`http://localhost:8000/CCAF/`).
 - **Never publish** the CCAF exam guide PDF or any page with a baked-in API key.
 
 ## What the owner wants on every code page (keep these)
